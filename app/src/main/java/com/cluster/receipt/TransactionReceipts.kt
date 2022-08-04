@@ -6,14 +6,11 @@ package com.cluster.receipt
 import android.content.Context
 import com.cluster.BuildConfig
 import com.cluster.R
+import com.cluster.core.data.model.*
 import com.cluster.pos.printer.logo
 import com.cluster.pos.receipt.transactionStatus
-import com.cluster.core.data.model.AccountInfo
-import com.cluster.core.data.model.PayBillRequest
-import com.cluster.core.data.model.PayBillResponse
-import com.cluster.core.data.request.DepositRequest
-import com.cluster.core.data.request.FundsTransferRequest
-import com.cluster.core.data.request.WithdrawalRequest
+import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.request.*
 import com.cluster.core.data.response.CollectionPaymentResponse
 import com.cluster.core.util.*
 import com.cluster.core.util.delegates.defaultJson
@@ -93,27 +90,113 @@ fun withdrawalReceipt(
     footer(context)
 }
 
-fun collectionPaymentReceipt(context: Context, response: CollectionPaymentResponse) = printJob {
+fun tokenWithdrawalReceipt(
+    context: Context,
+    request: SubmitTokenRequest,
+    response: SubmitTokenResponse?,
+    transactionDate: String,
+    customerName: String?
+) = printJob {
     logo()
+    text(
+        text = "Token Withdrawal",
+        align = Alignment.MIDDLE,
+        fontSize = 35
+    )
     text(
         """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${context.localStorage.agentPhone}
         |--------------------------
-        |Amount NGN${response.amount}
+        |Amount NGN${request.amount}
         |
-        |Category ${response.collectionCategoryName}
-        |Payment Item: ${response.collectionPaymentItemName}
-        |
-        |Reference: ${response.collectionReference}
-        |Transaction Date: ${response.date?.format("dd-MM-yyyy hh:mm")}
+        |Account Number: ${request.customerAccountNumber.mask(4,2)}
+        |Customer Name: $customerName
+        |Token : ${request.customerToken}
+        |RRN: ${request.deviceNumber}${request.retrievalReferenceNumber}
+        |Transaction Date: $transactionDate
         """.trimMargin()
     )
     transactionStatus(
         context = context,
-        isSuccessful = response.isSuccessful == true,
-        responseCode = response.responseCode ?: "06",
-        reason = response.responseMessage,
+        isSuccessful = response?.isSuccessful == true,
+        responseCode = response?.responseCode ?: "06",
+        reason = response?.responseMessage,
+    )
+    footer(context)
+}
+
+fun collectionPaymentReceipt(
+    context: Context,
+    request: CollectionPaymentRequest,
+    transactionDate: String,
+    response: CollectionPaymentResponse?
+) = printJob {
+    logo()
+    text(
+        text = "Collections",
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
+        """
+        |Agent Code: ${context.localStorage.agent?.agentCode}
+        |Agent Phone: ${context.localStorage.agentPhone}
+        |--------------------------
+        |Amount NGN${request.amount}
+        |
+        |Payment Item Name: ${request.billerItemName}
+        |Payment Item Code: ${request.billerItemCode}
+        |Biller Name: ${request.billerName}
+        |Biller Code: ${request.billerCode}
+        |Category: ${response?.collectionCategoryName}
+        |Customer Phone number: ${request.customerPhoneNumber}
+        |Customer Name: ${request.customerName}
+        |RRN: ${request.deviceNumber}${request.retrievalReferenceNumber}
+        |Reference: ${response?.collectionReference}
+        |Transaction Date: $transactionDate
+        """.trimMargin()
+    )
+    transactionStatus(
+        context = context,
+        isSuccessful = response?.isSuccessful == true,
+        responseCode = response?.responseCode ?: "06",
+        reason = response?.responseMessage,
+    )
+    footer(context)
+}
+
+fun collectionReportReceipt(
+    context: Context,
+    response: CollectionPaymentResponse?,
+    request: CollectionReportRequest
+) = printJob {
+    logo()
+    text(
+        text = "Collections",
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
+        """
+        |Agent Code: ${context.localStorage.agent?.agentCode}
+        |Agent Phone: ${context.localStorage.agentPhone}
+        |--------------------------
+        |Amount NGN${response?.amount}
+        |
+        |Category: ${response?.collectionCategoryName}
+        |Payment Item Name: ${response?.collectionPaymentItemName}
+        |Customer Name: ${request.customerName}
+        |RRN: ${request.deviceNumber}${request.retrievalReferenceNumber}
+        |Reference: ${response?.collectionReference}
+        |Transaction Date: ${response?.date?.toString("dd-MM-yyyy hh:mm:ss")?.replace("T"," ")}
+        """.trimMargin()
+    )
+    transactionStatus(
+        context = context,
+        isSuccessful = response?.isSuccessful == true,
+        responseCode = response?.responseCode ?: "06",
+        reason = response?.responseMessage,
     )
     footer(context)
 }
@@ -163,6 +246,48 @@ fun billsPaymentReceipt(
         isSuccessful = response?.isSuccessful == true,
         responseCode = response?.responseCode ?: if (response!!.isSuccessful) "00" else "06",
         reason = response?.responseMessage,
+    )
+    footer(context)
+}
+
+fun posCashoutReceipt(
+    context: Context,
+    request: POSCashoutRequest,
+    transactionDate: String,
+    settlementDate: String?,
+    isSuccessful: Boolean = false,
+    reason: String? = null,
+    responseCode: String? = null
+) = printJob {
+
+    logo()
+    text(
+        text = "POS CASHOUT",
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
+        """
+        |Agent Code: ${context.localStorage.agent?.agentCode}
+        |Agent Phone: ${request.agentPhoneNumber}
+        |--------------------------
+        |Amount: NGN${request.amount}
+        |Transaction Ref: ${request.transactionReference}
+        |Settlement Date: $settlementDate
+        |Transaction Date: $transactionDate
+        |Masked Pan : ${request.maskedPan}
+        |Transaction Stan: ${request.transactionStan}
+        |CardType : ${request.cardType}
+        |Expiry Date: ${request.expiryDate}
+        |CardHolder Name: ${request.cardHolderName}
+        |RRN: ${request.retrievalReferenceNumber}
+        """.trimMargin()
+    )
+    transactionStatus(
+        context = context,
+        isSuccessful = isSuccessful,
+        responseCode = responseCode!!,
+        reason = reason,
     )
     footer(context)
 }

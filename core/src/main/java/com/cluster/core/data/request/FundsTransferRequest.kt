@@ -71,3 +71,51 @@ data class FundsTransferRequest(
         val currency: String = "NGN",
     )
 }
+
+@Serializable
+data class POSCashoutRequest(
+    @SerialName("AgentPhoneNumber")
+    val agentPhoneNumber: String? = null,
+
+    @SerialName("AgentCode")
+    val agentCode: String? = null,
+
+    @SerialName("Amount")
+    val amount: Double = 0.0,
+
+    @SerialName("TransactionReference")
+    val transactionReference: String?,
+
+    @SerialName("DeviceNumber")
+    val deviceNumber: Int = 0,
+
+    @SerialName("PAN")
+    var maskedPan: String? = "",
+
+    @SerialName("STAN")
+    var transactionStan: String? = "",
+
+    @SerialName("CardType")
+    var cardType: String? = "",
+
+    @SerialName("ExpiryDate")
+    var expiryDate: String? = "",
+
+    @SerialName("RetrievalReferenceNumber")
+    var retrievalReferenceNumber: String? = "",
+
+    @SerialName("CardHolder")
+    var cardHolderName: String? = "",
+)
+
+@Serializable
+data class CollectionReportRequest(
+    @SerialName("DeviceNumber")
+    val deviceNumber: Int = 0,
+
+    @SerialName("RetrievalReferenceNumber")
+    var retrievalReferenceNumber: String? = "",
+
+    @SerialName("CustomerName")
+    var customerName: String? = "",
+)

@@ -3,6 +3,7 @@ package com.cluster
 object Routes {
     const val Home = "home"
     const val FundsTransfer = "transactions/funds-transfer"
+    const val CardlessWithdrawal = "transactions/cardless-withdrawal"
     const val TransactionSummary = "transactions/summary"
     const val PinChange = "agent/pin-change"
     const val ChangePassword = "auth/password/change"
@@ -20,6 +21,7 @@ object Routes {
     const val SubscriptionHistory = "subscription/history"
     const val AgentLoanRequest = "agent/loan/request"
     const val AgentLoanHistory = "agent/loan/history"
+    const val OverdraftQualify = "agent/loan/overdraftQualify"
 
     fun supportConversation(reference: String, title: String) =
         "support/cases/${reference}/${title}/thread"
