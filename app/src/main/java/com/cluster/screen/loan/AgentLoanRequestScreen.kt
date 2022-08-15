@@ -23,6 +23,7 @@ import com.cluster.viewmodel.AppViewModel
 import com.google.firebase.analytics.FirebaseAnalytics
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import java.lang.NullPointerException
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -69,43 +70,46 @@ fun AgentLoanRequestScreen(
         if (!shouldProceed) {
             return@requestLoan
         }
-        //val pin = dialogProvider.getAgentPin() ?: return@requestLoan
-
-        val enterPin = dialogProvider.getPin("Agent Pin") ?: return@requestLoan
 
         loadingMessage = "Processing request"
-        val agentLoanRequest = AgentLoanRequest(
-            institutionCode = localStorage.institutionCode,
-            agentPhoneNumber = localStorage.agentPhone,
-            agentPin = enterPin,
-            amount = amount,
-            geoLocation = localStorage.lastKnownLocation,
-            loanProductId = loan!!.loanProductId,
-            tenure = loan!!.tenure,
-            deviceNumber = localStorage.deviceNumber,
-            feeAmount = loan!!.feeRate * amount / 100.0,
-            requestReference = transactionReference,
-            retrievalReferenceNumber = transactionReference,
-        )
-        val (response, error) = safeRunIO {
-            agentLoansService.process(agentLoanRequest)
-        }
-        loadingMessage = ""
+        try {
+            val pin = dialogProvider.getAgentPin() ?: return@requestLoan
+            val agentLoanRequest = AgentLoanRequest(
+                institutionCode = localStorage.institutionCode,
+                agentPhoneNumber = localStorage.agentPhone,
+                agentPin = pin,
+                amount = amount,
+                geoLocation = localStorage.lastKnownLocation,
+                loanProductId = loan!!.loanProductId,
+                tenure = loan!!.tenure,
+                deviceNumber = localStorage.deviceNumber,
+                feeAmount = loan!!.feeRate * amount / 100.0,
+                requestReference = transactionReference,
+                retrievalReferenceNumber = transactionReference,
+            )
+            val (response, error) = safeRunIO {
+                agentLoansService.process(agentLoanRequest)
+            }
+            loadingMessage = ""
 
-        if (error != null) {
-            dialogProvider.showErrorAndWait(error)
-            return@requestLoan
-        }
-        if (response!!.isFailure()) {
-            dialogProvider.showErrorAndWait(response.responseMessage!!)
-            return@requestLoan
-        }
+            if (error != null) {
+                dialogProvider.showErrorAndWait(error)
+                return@requestLoan
+            }
+            if (response!!.isFailure()) {
+                dialogProvider.showErrorAndWait(response.responseMessage!!)
+                return@requestLoan
+            }
 
-        /*val newAgentLoanEligibility = localStorage.agentLoanEligibility?.copy(isEligible = false)
-        localStorage.agentLoanEligibility = newAgentLoanEligibility
-        appViewModel.agentLoan.value = newAgentLoanEligibility*/
-        dialogProvider.showSuccessAndWait(response.responseMessage ?: "Successful")
-        navController.popBackStack()
+            /*val newAgentLoanEligibility = localStorage.agentLoanEligibility?.copy(isEligible = false)
+            localStorage.agentLoanEligibility = newAgentLoanEligibility
+            appViewModel.agentLoan.value = newAgentLoanEligibility*/
+            dialogProvider.showSuccessAndWait(response.responseMessage ?: "Successful")
+            navController.popBackStack()
+
+        } catch (error:ArrayIndexOutOfBoundsException){
+            print(error.localizedMessage)
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
