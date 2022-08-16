@@ -70,46 +70,42 @@ fun AgentLoanRequestScreen(
         if (!shouldProceed) {
             return@requestLoan
         }
+        val pin = dialogProvider.getAgentPin() ?: return@requestLoan
 
+        val agentLoanRequest = AgentLoanRequest(
+            institutionCode = localStorage.institutionCode,
+            agentPhoneNumber = localStorage.agentPhone,
+            agentPin = pin,
+            amount = amount,
+            geoLocation = localStorage.lastKnownLocation,
+            loanProductId = loan!!.loanProductId,
+            tenure = loan!!.tenure,
+            deviceNumber = localStorage.deviceNumber,
+            feeAmount = loan!!.feeRate * amount / 100.0,
+            requestReference = transactionReference,
+            retrievalReferenceNumber = transactionReference,
+        )
         loadingMessage = "Processing request"
-        try {
-            val pin = dialogProvider.getAgentPin() ?: return@requestLoan
-            val agentLoanRequest = AgentLoanRequest(
-                institutionCode = localStorage.institutionCode,
-                agentPhoneNumber = localStorage.agentPhone,
-                agentPin = pin,
-                amount = amount,
-                geoLocation = localStorage.lastKnownLocation,
-                loanProductId = loan!!.loanProductId,
-                tenure = loan!!.tenure,
-                deviceNumber = localStorage.deviceNumber,
-                feeAmount = loan!!.feeRate * amount / 100.0,
-                requestReference = transactionReference,
-                retrievalReferenceNumber = transactionReference,
-            )
-            val (response, error) = safeRunIO {
-                agentLoansService.process(agentLoanRequest)
-            }
-            loadingMessage = ""
 
-            if (error != null) {
-                dialogProvider.showErrorAndWait(error)
-                return@requestLoan
-            }
-            if (response!!.isFailure()) {
-                dialogProvider.showErrorAndWait(response.responseMessage!!)
-                return@requestLoan
-            }
-
-            /*val newAgentLoanEligibility = localStorage.agentLoanEligibility?.copy(isEligible = false)
-            localStorage.agentLoanEligibility = newAgentLoanEligibility
-            appViewModel.agentLoan.value = newAgentLoanEligibility*/
-            dialogProvider.showSuccessAndWait(response.responseMessage ?: "Successful")
-            navController.popBackStack()
-
-        } catch (error:ArrayIndexOutOfBoundsException){
-            print(error.localizedMessage)
+        val (response, error) = safeRunIO {
+            agentLoansService.process(agentLoanRequest)
         }
+        loadingMessage = ""
+
+        if (error != null) {
+            dialogProvider.showErrorAndWait(error)
+            return@requestLoan
+        }
+        if (response!!.isFailure()) {
+            dialogProvider.showErrorAndWait(response.responseMessage!!)
+            return@requestLoan
+        }
+
+        /*val newAgentLoanEligibility = localStorage.agentLoanEligibility?.copy(isEligible = false)
+        localStorage.agentLoanEligibility = newAgentLoanEligibility
+        appViewModel.agentLoan.value = newAgentLoanEligibility*/
+        dialogProvider.showSuccessAndWait(response.responseMessage ?: "Successful")
+        navController.popBackStack()
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
