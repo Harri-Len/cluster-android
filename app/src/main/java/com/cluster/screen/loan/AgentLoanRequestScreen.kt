@@ -52,7 +52,7 @@ fun AgentLoanRequestScreen(
     val currentLoanTime = LocalDateTime.now()
     val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
-    suspend fun requestSomething(){
+    suspend fun requestLoan(){
         val notice = """
             |1. You are about to request for an overdraft. 
             |2. Your overdraft offer is ${amount.toCurrencyFormat()}
@@ -85,13 +85,12 @@ fun AgentLoanRequestScreen(
             requestReference = transactionReference,
             retrievalReferenceNumber = transactionReference,
         )
-        //loadingMessage = "Processing request"
 
         dialogProvider.showProgressBar("Processing request")
         val (response, error) = safeRunIO {
             agentLoansService.process(agentLoanRequest)
         }
-        //loadingMessage = ""
+
         dialogProvider.hideProgressBar()
 
         if (error != null) {
@@ -109,10 +108,6 @@ fun AgentLoanRequestScreen(
         dialogProvider.showSuccessAndWait(response.responseMessage ?: "Successful")
         navController.popBackStack()
     }
-
-//    val requestLoan = suspend requestLoan@{
-//
-//    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         CreditClubAppBar(
@@ -171,7 +166,7 @@ fun AgentLoanRequestScreen(
             AppButton(
                 onClick = {
                     activeJob = coroutineScope.launch {
-                        requestSomething()
+                        requestLoan()
                     }
                 },
             ) {
