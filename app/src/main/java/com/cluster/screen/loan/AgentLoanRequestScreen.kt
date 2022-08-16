@@ -19,6 +19,7 @@ import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.util.safeRunIO
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.ui.*
+import com.cluster.utility.roundTo2dp
 import com.cluster.viewmodel.AppViewModel
 import com.google.firebase.analytics.FirebaseAnalytics
 import kotlinx.coroutines.Job
@@ -81,7 +82,7 @@ fun AgentLoanRequestScreen(
             loanProductId = loan!!.loanProductId,
             tenure = loan!!.tenure,
             deviceNumber = localStorage.deviceNumber,
-            feeAmount = loan!!.feeRate * amount / 100.0,
+            feeAmount = ((loan!!.feeRate * amount) / 100.0).roundTo2dp(),
             requestReference = transactionReference,
             retrievalReferenceNumber = transactionReference,
         )
