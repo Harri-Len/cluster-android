@@ -70,12 +70,12 @@ fun AgentLoanRequestScreen(
         if (!shouldProceed) {
             return@requestLoan
         }
-        val pin = dialogProvider.getAgentPin() ?: return@requestLoan
+        //val pin = dialogProvider.getAgentPin() ?: return@requestLoan
 
         val agentLoanRequest = AgentLoanRequest(
             institutionCode = localStorage.institutionCode,
             agentPhoneNumber = localStorage.agentPhone,
-            agentPin = pin,
+            agentPin = "1111",
             amount = amount,
             geoLocation = localStorage.lastKnownLocation,
             loanProductId = loan!!.loanProductId,
