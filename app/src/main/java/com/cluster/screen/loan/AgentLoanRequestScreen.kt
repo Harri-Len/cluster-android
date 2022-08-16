@@ -52,7 +52,7 @@ fun AgentLoanRequestScreen(
     val currentLoanTime = LocalDateTime.now()
     val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
-    val requestLoan = suspend requestLoan@{
+    suspend fun requestSomething(){
         val notice = """
             |1. You are about to request for an overdraft. 
             |2. Your overdraft offer is ${amount.toCurrencyFormat()}
@@ -68,14 +68,14 @@ fun AgentLoanRequestScreen(
             subtitle = notice
         )
         if (!shouldProceed) {
-            return@requestLoan
+            return
         }
-        //val pin = dialogProvider.getAgentPin() ?: return@requestLoan
+        val pin = dialogProvider.getAgentPin() ?: return
 
         val agentLoanRequest = AgentLoanRequest(
             institutionCode = localStorage.institutionCode,
             agentPhoneNumber = localStorage.agentPhone,
-            agentPin = "1111",
+            agentPin = pin,
             amount = amount,
             geoLocation = localStorage.lastKnownLocation,
             loanProductId = loan!!.loanProductId,
@@ -85,20 +85,22 @@ fun AgentLoanRequestScreen(
             requestReference = transactionReference,
             retrievalReferenceNumber = transactionReference,
         )
-        loadingMessage = "Processing request"
+        //loadingMessage = "Processing request"
 
+        dialogProvider.showProgressBar("Processing request")
         val (response, error) = safeRunIO {
             agentLoansService.process(agentLoanRequest)
         }
-        loadingMessage = ""
+        //loadingMessage = ""
+        dialogProvider.hideProgressBar()
 
         if (error != null) {
             dialogProvider.showErrorAndWait(error)
-            return@requestLoan
+            return
         }
         if (response!!.isFailure()) {
             dialogProvider.showErrorAndWait(response.responseMessage!!)
-            return@requestLoan
+            return
         }
 
         /*val newAgentLoanEligibility = localStorage.agentLoanEligibility?.copy(isEligible = false)
@@ -107,6 +109,10 @@ fun AgentLoanRequestScreen(
         dialogProvider.showSuccessAndWait(response.responseMessage ?: "Successful")
         navController.popBackStack()
     }
+
+//    val requestLoan = suspend requestLoan@{
+//
+//    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         CreditClubAppBar(
@@ -165,7 +171,7 @@ fun AgentLoanRequestScreen(
             AppButton(
                 onClick = {
                     activeJob = coroutineScope.launch {
-                        requestLoan()
+                        requestSomething()
                     }
                 },
             ) {
