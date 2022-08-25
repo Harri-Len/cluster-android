@@ -58,7 +58,7 @@ fun AgentLoanRequestScreen(
             |1. You are about to request for an overdraft. 
             |2. Your overdraft offer is ${amount.toCurrencyFormat()}
             |3. You will be able to access ${amount.toCurrencyFormat()} more than your current balance.
-            |4. This is not Loan.
+            |4. This is not a Loan.
             |5. A processing fee of ${loan!!.feeRate}% will be charged upfront.
             |6. The overdraft amount will be available for use within 24hrs.
             |7. The automatic repayment will be processed after 24hrs.
