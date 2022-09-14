@@ -101,7 +101,7 @@ fun crossBankTokenReceipt(
 ) = printJob {
     logo()
     text(
-        "CrossBank Withdrawal",
+        "Token Withdrawal",
         align = Alignment.MIDDLE,
         fontSize = 35,
     )
@@ -150,7 +150,6 @@ fun tokenWithdrawalReceipt(
         |Bank: $bankName
         |Account Number: ${request.customerAccountNumber.mask(4,2)}
         |Customer Name: $customerName
-        |Token : ${request.customerToken}
         |RRN: ${request.deviceNumber}${request.retrievalReferenceNumber}
         |Transaction Date: $transactionDate
         """.trimMargin()
