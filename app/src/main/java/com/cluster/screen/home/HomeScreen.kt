@@ -1,12 +1,14 @@
 package com.cluster.screen.home
 
+import android.content.SharedPreferences
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -25,7 +27,7 @@ import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.api.SubscriptionService
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.CreditClubFragment
-import com.cluster.core.util.safeRunIO
+import com.cluster.core.util.delegates.getArrayList
 import com.cluster.ui.rememberBean
 import com.cluster.ui.rememberRetrofitService
 import com.cluster.utility.openPageById
@@ -37,8 +39,10 @@ import java.util.*
 fun HomeScreen(
     mainNavController: NavController,
     composeNavController: NavHostController,
-    fragment: CreditClubFragment
+    fragment: CreditClubFragment,
+    preferences: SharedPreferences
 ) {
+    val returnedList = getArrayList("institution_features", preferences)
     val composableRouteFunctionIds = remember {
         mapOf(
             R.id.agent_change_pin_button to Routes.PinChange,
@@ -59,7 +63,8 @@ fun HomeScreen(
     val bottomNavigationItems = remember {
         buildList {
             add(BottomNavScreens.Home)
-            if (institutionConfig.categories.customers) {
+            if (returnedList != null) {
+                if(returnedList.contains("ACC") || returnedList.contains("CBE"))
                 add(BottomNavScreens.Customer)
             }
             add(BottomNavScreens.Transactions)
@@ -143,6 +148,7 @@ fun HomeScreen(
                         homeNavController = homeNavController,
                         composeNavController = composeNavController,
                         fragment = fragment,
+                        preferences = preferences
                     )
                 }
             }

@@ -145,7 +145,7 @@ fun tokenWithdrawalReceipt(
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${context.localStorage.agentPhone}
         |--------------------------
-        |Amount NGN${request.amount}
+        |Amount: NGN${request.amount}
         |
         |Bank: $bankName
         |Account Number: ${request.customerAccountNumber.mask(4,2)}

@@ -1,5 +1,6 @@
 package com.cluster.screen.home
 
+import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.AlertDialog
@@ -19,6 +20,7 @@ import com.cluster.components.BottomNavScreens
 import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.model.SubscriptionPlan
 import com.cluster.core.ui.CreditClubFragment
+import com.cluster.core.util.delegates.getArrayList
 import com.cluster.viewmodel.AppViewModel
 import com.cluster.viewmodel.ProvideViewModelStoreOwner
 import org.koin.androidx.compose.viewModel
@@ -28,29 +30,34 @@ fun NavGraphBuilder.homeRoutes(
     homeNavController: NavHostController,
     composeNavController: NavHostController,
     fragment: CreditClubFragment,
+    preferences: SharedPreferences
 ) {
+    val returnedList = getArrayList("institution_features", preferences)
     composable(BottomNavScreens.Home.route) {
         ProvideViewModelStoreOwner(
             viewModelStoreOwner = fragment.requireActivity(),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 BalanceCard()
-                if(institutionConfig.flows.getALoan != null) {
-                    LoanOfferSection(
-                        onRequestOverdraft = {
-                            composeNavController.navigate(Routes.AgentLoanRequest)
-                        },
-                        onShowHistory = {
-                            composeNavController.navigate(Routes.AgentLoanHistory)
-                        },
-                        onOverdraftQualify = {
-                            composeNavController.navigate(Routes.OverdraftQualify)
-                        }
-                    )
+                if(returnedList != null) {
+                    if(returnedList.contains("AGL")) {
+                        LoanOfferSection(
+                            onRequestOverdraft = {
+                                composeNavController.navigate(Routes.AgentLoanRequest)
+                            },
+                            onShowHistory = {
+                                composeNavController.navigate(Routes.AgentLoanHistory)
+                            },
+                            onOverdraftQualify = {
+                                composeNavController.navigate(Routes.OverdraftQualify)
+                            }
+                        )
+                    }
                 }
                 HomeCategoryButtons(
                     homeNavController = homeNavController,
                     institutionConfig = institutionConfig,
+                    preferences = preferences
                 )
             }
         }
@@ -59,6 +66,7 @@ fun NavGraphBuilder.homeRoutes(
         CustomerScreen(
             fragment = fragment,
             institutionConfig = institutionConfig,
+            preferences = preferences
         )
     }
     composable(BottomNavScreens.Transactions.route) {
@@ -66,6 +74,7 @@ fun NavGraphBuilder.homeRoutes(
             fragment = fragment,
             institutionConfig = institutionConfig,
             composeNavController = composeNavController,
+            preferences = preferences
         )
     }
     composable(BottomNavScreens.Loans.route) {
@@ -78,6 +87,7 @@ fun NavGraphBuilder.homeRoutes(
             ProfileScreen(
                 composeNavController = composeNavController,
                 fragment = fragment,
+                preferences = preferences
             )
         }
     }
