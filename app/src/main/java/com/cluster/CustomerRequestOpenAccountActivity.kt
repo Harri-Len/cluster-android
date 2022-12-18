@@ -1,6 +1,7 @@
 package com.cluster
 
 import android.os.Bundle
+import android.util.Log
 import android.view.MenuItem
 import androidx.activity.viewModels
 import androidx.fragment.app.Fragment
@@ -18,6 +19,7 @@ import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.request.CustomerRequest
 import com.cluster.core.data.response.BackendResponse
 import com.cluster.core.ui.CreditClubActivity
+import com.cluster.core.util.format
 import com.cluster.core.util.hasOccurred
 import com.cluster.core.util.safeRunIO
 import com.cluster.core.util.showNetworkError
@@ -27,6 +29,8 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.koin.android.ext.android.inject
 import org.koin.core.parameter.parametersOf
+import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.*
 
 class CustomerRequestOpenAccountActivity : CreditClubActivity(R.layout.activity_open_account) {
@@ -79,12 +83,15 @@ class CustomerRequestOpenAccountActivity : CreditClubActivity(R.layout.activity_
     private suspend fun createCustomer() {
         val gender = viewModel.gender.value
 
+        val newDateOfBirth = viewModel.dob.value
+        //Log.d("OkHttpClient", "Here to check the date: $newDateOfBirth")
+        //val formattedDate = LocalDate.parse(newDateOfBirth).format("uuuu-MM-dd")
         request.customerLastName = viewModel.surname.value?.trim()
         request.customerFirstName = viewModel.firstName.value?.trim()
-        request.dateOfBirth = viewModel.dob.value
+        request.dateOfBirth = newDateOfBirth
         request.placeOfBirth = viewModel.placeOfBirth.value?.trim()
         request.customerPhoneNumber = viewModel.phoneNumber.value?.trim()
-        request.gender = gender?.substring(0, 1)?.toLowerCase(Locale.getDefault())
+        request.gender = gender?.substring(0, 1)?.lowercase(Locale.getDefault())
         request.geoLocation = localStorage.lastKnownLocation
         request.starterPackNumber = viewModel.starterPackNo.value?.trim()
         request.address = viewModel.address.value?.trim()
@@ -103,6 +110,8 @@ class CustomerRequestOpenAccountActivity : CreditClubActivity(R.layout.activity_
         additionalInformation.country = "NGN"
         additionalInformation.state = viewModel.addressState.value?.name
         additionalInformation.lga = viewModel.addressLga.value?.name
+        additionalInformation.referralCode = viewModel.referralCode.value
+        additionalInformation.referralAccountNo = viewModel.referralAcctNo.value
 
         //additionalInformation.setIDCard(idCardString);
         //additionalInformation.setOccupation(occupation);
