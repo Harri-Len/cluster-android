@@ -164,9 +164,10 @@ class GeneralInfoFragment : CreditClubFragment(R.layout.fragment_customer_reques
             return dialogProvider.showError("Please enter a Date of birth")
         }
 
-        if(viewModel.referralAcctNo.value?.length != 10){
+        val referralAccountNo = viewModel.referralAcctNo.value
+        if(!referralAccountNo.isNullOrBlank() && referralAccountNo.length != 10){
             return indicateError(
-                "Referral Account number cannot be more than 10 digits",
+                "Referral Account number must be 10 digits",
                 binding.referralAccountNo
             )
         }
