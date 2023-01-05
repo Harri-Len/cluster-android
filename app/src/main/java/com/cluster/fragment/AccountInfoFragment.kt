@@ -99,7 +99,7 @@ class AccountInfoFragment : CreditClubFragment(R.layout.fragment_customer_reques
             return
         }
         val newDateOfBirth = result.dob
-        val formatter = DateTimeFormatter.ofPattern("dd-MMM-yyyy")
+        val formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy")
         val formattedDate = LocalDate.parse(newDateOfBirth, formatter)
 
         viewModel.run {
