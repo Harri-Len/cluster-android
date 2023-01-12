@@ -7,7 +7,6 @@ import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Card
 import androidx.compose.material.Icon
@@ -15,8 +14,7 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FileCopy
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,11 +30,14 @@ import androidx.navigation.compose.rememberNavController
 import com.cluster.R
 import com.cluster.Routes
 import com.cluster.core.data.api.PayWithTransferService
+import com.cluster.core.data.model.ConfirmStatusResponse
 import com.cluster.core.data.model.InitiatePayment
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.safeRunIO
 import com.cluster.core.util.toCurrencyFormat
+import com.cluster.pos.printer.PrintJob
+import com.cluster.receipt.payWithTransferReceipt
 import com.cluster.ui.*
 import com.cluster.ui.theme.CreditClubTheme
 import kotlinx.coroutines.CoroutineScope
@@ -64,9 +65,10 @@ fun PayWithTransferDetails(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val payWithTransferService : PayWithTransferService by rememberRetrofitService()
+    var confirmStatusResponse : ConfirmStatusResponse? by remember{ mutableStateOf(null) }
+    var receipt: PrintJob? by remember { mutableStateOf(null) }
     val ioScope = CoroutineScope(Dispatchers.IO)
     val localStorage : LocalStorage by rememberBean()
-    val scrollState = rememberScrollState()
     var timerTask : TimerTask? = null
 
     val confirmStatus : suspend CoroutineScope.() -> Unit =
@@ -84,11 +86,18 @@ fun PayWithTransferDetails(
                 dialogProvider.showInfo(response.message)
                 timerTask?.cancel()
             }
+
+            confirmStatusResponse = response.data!!
+            receipt = payWithTransferReceipt(
+                context = context,
+                confirmStatusResponse = response,
+                initiatePayment = initiatePaymentResponse
+            )
         }
 
     val confirmStatusOnBtnPress : suspend CoroutineScope.() -> Unit =
         confirmStatusOnBtnPress@{
-            dialogProvider.showProgressBar("Generating transaction status..", isCancellable = true) {
+            dialogProvider.showProgressBar("Getting transaction status..", isCancellable = true) {
                 onClose {
                     cancel()
                 }
@@ -121,7 +130,21 @@ fun PayWithTransferDetails(
             if(response.isUssdSuccess()){
                 dialogProvider.showInfo(response.message)
             }
+
+            confirmStatusResponse = response.data!!
+            receipt = payWithTransferReceipt(
+                context = context,
+                confirmStatusResponse = response,
+                initiatePayment = initiatePaymentResponse
+            )
         }
+
+    if(receipt != null && confirmStatusResponse != null){
+        ReceiptDetails(
+            navController = navController,
+            printJob = receipt!!
+        )
+    }
 
     ioScope.launch {
         timerTask = Timer().scheduleAtFixedRate(
@@ -292,8 +315,8 @@ fun PayWithTransferDetails(
         Spacer(modifier = Modifier.height(8.dp))
         AppPWTWhiteButton(
             onClick = {
-                navController.navigate(Routes.PayWithTransfer)
                 timerTask?.cancel()
+                navController.navigate(Routes.PayWithTransfer)
             }
         ) {
             Text(

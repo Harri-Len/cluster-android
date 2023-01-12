@@ -30,6 +30,14 @@ data class ConfirmStatusResponse(
     val amountExpected : Double? = 0.0,
     @SerialName("AmountPaid")
     val amountPaid : Double? = 0.0,
+    @SerialName("Narration")
+    val narration : String?,
+    @SerialName("CustomerName")
+    val customerName: String?,
+    @SerialName("SenderName")
+    val senderName : String?,
+    @SerialName("SenderBank")
+    val senderBank : String?
 )
 
 @Serializable
