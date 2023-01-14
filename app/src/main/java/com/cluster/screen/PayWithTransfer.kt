@@ -43,7 +43,6 @@ fun PayWithTransfer(
     dialogProvider : DialogProvider
 ){
     var amountString by remember{ mutableStateOf("") }
-    val amountIsValid = amountString.isNotBlank()
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val payWithTransferService : PayWithTransferService by rememberRetrofitService()
@@ -76,7 +75,7 @@ fun PayWithTransfer(
                     agentPhoneNumber = agent?.phoneNumber,
                     institutionCode = localStorage.institutionCode,
                     agentPin = assignPin,
-                    customerName = "Ifedayo Adekoya",
+                    customerName = "",
                     retrievalReferenceNumber = localStorage.newTransactionReference(),
                     geolocation = localStorage.lastKnownLocation,
                     deviceNumber = localStorage.deviceNumber,
