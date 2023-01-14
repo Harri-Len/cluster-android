@@ -2,13 +2,8 @@ package com.cluster.adapter
 
 import com.cluster.R
 import com.cluster.core.data.model.PWTTransactionReportResponse
-import com.cluster.core.data.model.PosTransactionReport
-import com.cluster.core.type.TransactionType
 import com.cluster.core.ui.SimpleBindingAdapter
-import com.cluster.core.util.CREDIT_CLUB_DATE_PATTERN
-import com.cluster.core.util.timeAgo
 import com.cluster.core.util.toCurrencyFormat
-import com.cluster.core.util.toInstant
 import com.cluster.ui.databinding.ItemPayWithTransferBinding
 
 class PWTReportAdapter(override var values: List<PWTTransactionReportResponse.PayWithTransferReport>) :
@@ -28,7 +23,7 @@ class PWTReportAdapter(override var values: List<PWTTransactionReportResponse.Pa
         val transaction = values[position]
 
         with(holder.binding){
-            receivedAmountTv.text = transaction.amountReceived?.toCurrencyFormat()
+            receivedAmountTv.text = transaction.amountReceived.div(100.0)?.toCurrencyFormat()
             expectedAmountTv.text = transaction.expectedAmount?.toCurrencyFormat()
             customerNameTv.text = transaction.customerName
             virtualAccountTv.text = transaction.virtualAccountNumber
