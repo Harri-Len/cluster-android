@@ -179,9 +179,10 @@ fun payWithTransferReceipt(
         """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${context.localStorage.agentPhone}
+        |Agent Name: ${confirmStatusResponse.data?.customerName}
         |--------------------------
         |Amount Expected: NGN${confirmStatusResponse.data?.amountExpected}
-        |Amount Received: NGN${confirmStatusResponse.data?.amountPaid}
+        |Amount Received: NGN${confirmStatusResponse.data?.amountPaid?.div(100.0)}
         |
         |Date: ${Instant.now().toString("dd-MM-yyyy hh:mm")}
         |Agent Account: ${initiatePayment.virtualAccountNumber}
