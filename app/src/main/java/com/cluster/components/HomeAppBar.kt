@@ -14,6 +14,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -61,7 +62,10 @@ fun HomeAppBar(
                     badge = {
                         if(badgeValue > 0){
                             Badge{
-                                Text(text = badgeValue.toString())
+                                Text(
+                                    text = badgeValue.toString(),
+                                    color = Color.White
+                                )
                             }
                         }
                     }

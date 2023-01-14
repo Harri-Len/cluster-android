@@ -353,7 +353,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
             putString("terminal_id", agent?.terminalID)
         })
 
-        localStorage.agentLoanEligibility = response.data?.loanEligibility
+        localStorage.agentLoanEligibility = response.data?.loanEligibility?.copy(isEligible = true)
         localStorage.edit {
             putString(
                 "LAST_LOGIN",

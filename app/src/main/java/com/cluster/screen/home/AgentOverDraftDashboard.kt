@@ -1,0 +1,177 @@
+package com.cluster.screen.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Card
+import androidx.compose.material.Divider
+import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.cluster.R
+import com.cluster.ui.theme.CreditClubTheme
+
+@Composable
+fun AgentOverDraftDashboard(
+    onShowHistory: () -> Unit
+){
+    Card(
+        modifier = Modifier
+            .height(215.dp)
+            .fillMaxWidth()
+            .padding(6.dp),
+        elevation = 2.dp,
+        backgroundColor = colorResource(id = R.color.colorBalanceCardBg),
+        contentColor = MaterialTheme.colors.onSecondary,
+        shape = RoundedCornerShape(22.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(start = 15.dp, top = 24.dp, end = 15.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Active Overdraft",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colors.onSecondary,
+                    modifier = Modifier.weight(1f)
+                )
+                Card(
+                    modifier = Modifier
+                        .height(30.dp)
+                        .width(90.dp)
+                        .clickable(onClick = onShowHistory),
+                    shape = RoundedCornerShape(10.dp),
+                    backgroundColor = colorResource(id = R.color.unreadColor),
+                    contentColor = MaterialTheme.colors.primary
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "View history",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                Text(
+                    text = "Total Amount Owed",
+                    fontSize = 10.sp,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "N30,200,000",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+            }
+            Spacer(modifier = Modifier.height(7.dp))
+            Row{
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                ) {
+                    Text(
+                        text = "Amount Borrowed",
+                        fontSize = 10.sp
+                    )
+                    Text(
+                        text = "N30,000,000",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Column(
+                    horizontalAlignment = Alignment.End
+                ) {
+                    Text(
+                        text = "Interest Accrued",
+                        fontSize = 10.sp
+                    )
+                    Text(
+                        text = "N200,000",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(20.dp))
+            Box(
+                modifier = Modifier
+                        .fillMaxWidth()
+                        .height(30.dp)
+                        .background(Color.Transparent),
+                contentAlignment = Alignment.Center
+
+            ){
+                Divider(
+                        modifier = Modifier
+                            .ignoreHorizontalParentPadding(15.dp)
+                            .height(30.dp)
+                            .background(colorResource(id = R.color.overdueLoanColor))
+                            .align(Alignment.Center)
+                    )
+                Column(
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Payment Overdue since 30th January, 2023",
+                        fontSize = 12.sp,
+                        color = Color.White,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
+fun Modifier.ignoreHorizontalParentPadding(horizontal: Dp): Modifier {
+    return this.layout { measurable, constraints ->
+        val overridenWidth = constraints.maxWidth + 2 * horizontal.roundToPx()
+        val placeable = measurable.measure(constraints.copy(maxWidth = overridenWidth))
+        layout(placeable.width, placeable.height) {
+            placeable.place(0, 0)
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun DefaultPreview(){
+    CreditClubTheme {
+        AgentOverDraftDashboard(
+            onShowHistory = {
+
+            }
+        )
+    }
+}
