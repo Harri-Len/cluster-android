@@ -2,6 +2,8 @@ package com.cluster.screen.home
 
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
@@ -43,6 +45,7 @@ fun HomeScreen(
     preferences: SharedPreferences
 ) {
     val returnedList = getArrayList("institution_features", preferences)
+    val scrollState = rememberScrollState()
     val composableRouteFunctionIds = remember {
         mapOf(
             R.id.agent_change_pin_button to Routes.PinChange,
@@ -132,7 +135,9 @@ fun HomeScreen(
         backgroundColor = colorResource(R.color.menuBackground)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState),
         ) {
             Column(
                 modifier = Modifier
@@ -153,15 +158,15 @@ fun HomeScreen(
                 }
             }
 
-            if (currentRoute == BottomNavScreens.Home.route) {
-                FrequentlyUsed(onItemClick = {
-                    if (composableRouteFunctionIds.containsKey(it)) {
-                        composeNavController.navigate(composableRouteFunctionIds[it]!!)
-                    } else {
-                        fragment.openPageById(it)
-                    }
-                })
-            }
+//            if (currentRoute == BottomNavScreens.Home.route && !viewModel.isActiveOverdraft.value) {
+//                FrequentlyUsed(onItemClick = {
+//                    if (composableRouteFunctionIds.containsKey(it)) {
+//                        composeNavController.navigate(composableRouteFunctionIds[it]!!)
+//                    } else {
+//                        fragment.openPageById(it)
+//                    }
+//                })
+//            }
 
             Spacer(
                 modifier = Modifier

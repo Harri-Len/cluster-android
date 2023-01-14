@@ -24,6 +24,9 @@ import com.cluster.ui.rememberDialogProvider
 import com.cluster.ui.rememberRetrofitService
 import kotlinx.coroutines.launch
 
+
+var MIN_HEIGHT = 70
+var MAX_HEIGHT = 120
 @Composable
 fun BalanceCard() {
     var balance by remember { mutableStateOf(0.0) }
@@ -74,7 +77,7 @@ fun BalanceCard() {
     val coroutineScope = rememberCoroutineScope()
     Card(
         modifier = Modifier
-            .heightIn(100.dp, 170.dp)
+            .heightIn(MIN_HEIGHT.dp, MAX_HEIGHT.dp)
             .fillMaxWidth()
             .padding(6.dp),
         elevation = 2.dp,

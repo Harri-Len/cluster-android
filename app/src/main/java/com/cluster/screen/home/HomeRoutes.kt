@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
@@ -23,7 +24,9 @@ import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.delegates.getArrayList
 import com.cluster.viewmodel.AppViewModel
 import com.cluster.viewmodel.ProvideViewModelStoreOwner
+import org.koin.androidx.compose.inject
 import org.koin.androidx.compose.viewModel
+
 
 fun NavGraphBuilder.homeRoutes(
     institutionConfig: InstitutionConfig,
@@ -34,26 +37,34 @@ fun NavGraphBuilder.homeRoutes(
 ) {
     val returnedList = getArrayList("institution_features", preferences)
     composable(BottomNavScreens.Home.route) {
+        val appViewModel : AppViewModel = viewModel()
         ProvideViewModelStoreOwner(
             viewModelStoreOwner = fragment.requireActivity(),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 BalanceCard()
-                if(returnedList != null) {
-                    if(returnedList.contains("AGL")) {
-                        LoanOfferSection(
-                            onRequestOverdraft = {
-                                composeNavController.navigate(Routes.AgentLoanRequest)
-                            },
-                            onShowHistory = {
-                                composeNavController.navigate(Routes.AgentLoanHistory)
-                            },
-                            onOverdraftQualify = {
-                                composeNavController.navigate(Routes.OverdraftQualify)
-                            }
-                        )
+//                if(returnedList != null) {
+//                    if(returnedList.contains("AGL") && !appViewModel.isActiveOverdraft.value) {
+//                        MIN_HEIGHT = 100
+//                        MAX_HEIGHT = 170
+//                        LoanOfferSection(
+//                            onRequestOverdraft = {
+//                                composeNavController.navigate(Routes.AgentLoanRequest)
+//                            },
+//                            onShowHistory = {
+//                                composeNavController.navigate(Routes.AgentLoanHistory)
+//                            },
+//                            onOverdraftQualify = {
+//                                composeNavController.navigate(Routes.OverdraftQualify)
+//                            }
+//                        )
+//                    }
+//                }
+                AgentOverDraftDashboard(
+                    onShowHistory = {
+                        composeNavController.navigate(Routes.AgentLoanHistory)
                     }
-                }
+                )
                 HomeCategoryButtons(
                     homeNavController = homeNavController,
                     institutionConfig = institutionConfig,
