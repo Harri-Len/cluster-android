@@ -85,4 +85,5 @@ class AppViewModel : ViewModel() {
     // Agent loan
     val agentLoan = MutableStateFlow<AgentLoanEligibility?>(null)
     val agentLoanHistory = MutableStateFlow<List<AgentLoanRecord>>(emptyList())
+    val isActiveOverdraft = MutableStateFlow(false)
 }
