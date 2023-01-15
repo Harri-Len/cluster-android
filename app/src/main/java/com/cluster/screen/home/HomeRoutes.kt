@@ -43,23 +43,23 @@ fun NavGraphBuilder.homeRoutes(
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 BalanceCard()
-//                if(returnedList != null) {
-//                    if(returnedList.contains("AGL") && !appViewModel.isActiveOverdraft.value) {
-//                        MIN_HEIGHT = 100
-//                        MAX_HEIGHT = 170
-//                        LoanOfferSection(
-//                            onRequestOverdraft = {
-//                                composeNavController.navigate(Routes.AgentLoanRequest)
-//                            },
-//                            onShowHistory = {
-//                                composeNavController.navigate(Routes.AgentLoanHistory)
-//                            },
-//                            onOverdraftQualify = {
-//                                composeNavController.navigate(Routes.OverdraftQualify)
-//                            }
-//                        )
-//                    }
-//                }
+                if(returnedList != null) {
+                    if(returnedList.contains("AGL") && !appViewModel.isActiveOverdraft.value) {
+                        MIN_HEIGHT = 100
+                        MAX_HEIGHT = 170
+                        LoanOfferSection(
+                            onRequestOverdraft = {
+                                composeNavController.navigate(Routes.AgentLoanRequest)
+                            },
+                            onShowHistory = {
+                                composeNavController.navigate(Routes.AgentLoanHistory)
+                            },
+                            onOverdraftQualify = {
+                                composeNavController.navigate(Routes.OverdraftQualify)
+                            }
+                        )
+                    }
+                }
                 AgentOverDraftDashboard(
                     onShowHistory = {
                         composeNavController.navigate(Routes.AgentLoanHistory)
