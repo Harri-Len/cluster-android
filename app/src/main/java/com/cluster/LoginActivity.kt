@@ -11,14 +11,13 @@ import android.view.View
 import androidx.compose.ui.graphics.Outline
 import androidx.core.content.edit
 import androidx.databinding.library.BuildConfig
+import androidx.fragment.app.activityViewModels
 import coil.Coil
 import coil.request.ImageRequest
 import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.*
-import com.cluster.core.data.model.FeatureData
-import com.cluster.core.data.model.GetFeatureResponse
-import com.cluster.core.data.model.LoginRequest
-import com.cluster.core.data.model.SurveyQuestion
+import com.cluster.core.data.model.*
+import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.request.SubmitSurveyRequest
 import com.cluster.core.data.response.isSuccessful
 import com.cluster.core.ui.CreditClubActivity
@@ -37,11 +36,13 @@ import com.cluster.pos.extension.posParameter
 import com.cluster.pos.model.PosTenant
 import com.cluster.ui.SurveyDialog
 import com.cluster.ui.dataBinding
+import com.cluster.viewmodel.AppViewModel
 import kotlinx.coroutines.*
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import java.lang.reflect.Type
 import java.time.Instant
 import java.util.*
@@ -58,6 +59,8 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     private val binding: ActivityLoginBinding by dataBinding()
     private val posApiService: PosApiService by retrofitService()
     private val staticService: StaticService by retrofitService()
+    private val agentLoanService: AgentLoansService by retrofitService()
+    private val appViewModel: AppViewModel by viewModel()
     private val authService: AuthService by retrofitService()
     private val versionService: VersionService by retrofitService()
     private lateinit var featureCodes: String
