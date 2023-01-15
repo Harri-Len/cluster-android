@@ -52,14 +52,18 @@ fun AgentOverDraftDashboard(
     val interestAccrued = remember(overdraftResponse?.interestAccrued){
         overdraftResponse?.interestAccrued?.toCurrencyFormat().toString()
     }
-    val backgroundColor: Color
-    val textColor: Color
-    val overdueString: String
-    if(currentDate <= dueDate.toString() && currentTime < dueTime.toString()){
+    var backgroundColor = colorResource(id = R.color.unreadColor)
+    var textColor = colorResource(id = R.color.unreadColor)
+    var overdueString = remember{""}
+    if(currentDate <= dueDate.toString() && currentTime <= dueTime.toString()){
         overdueString = "Next repayment due : $convertedDueDate"
         backgroundColor = colorResource(id = R.color.unreadColor)
         textColor = colorResource(id = R.color.black)
-    } else {
+    } else if(currentDate == dueDate.toString() && currentTime > dueTime.toString()){
+        overdueString = "Payment overdue since $convertedDueDate"
+        backgroundColor = colorResource(id = R.color.overdueLoanColor)
+        textColor = colorResource(id = R.color.white)
+    } else if(currentDate > dueDate.toString() && currentTime > dueTime.toString()){
         overdueString = "Payment overdue since $convertedDueDate"
         backgroundColor = colorResource(id = R.color.overdueLoanColor)
         textColor = colorResource(id = R.color.white)
@@ -67,6 +71,7 @@ fun AgentOverDraftDashboard(
 
     Log.d("OkHttpClient", "Here to check the current time $currentTime")
     Log.d("OkHttpClient", "Here to check the due time $dueTime")
+    Log.d("OkHttpClient", "Here to check the due date $dueDate")
 
     Card(
         modifier = Modifier
