@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
@@ -42,9 +43,12 @@ fun HomeScreen(
     mainNavController: NavController,
     composeNavController: NavHostController,
     fragment: CreditClubFragment,
-    preferences: SharedPreferences
+    preferences: SharedPreferences,
+    viewModel: AppViewModel
 ) {
     val returnedList = getArrayList("institution_features", preferences)
+    val returnedODValues = viewModel.agentLoanOverdraft.collectAsState()
+    val frequentlyUsedView = returnedODValues.value
     val scrollState = rememberScrollState()
     val composableRouteFunctionIds = remember {
         mapOf(
@@ -57,7 +61,6 @@ fun HomeScreen(
             R.id.fn_subscription to Routes.Subscription,
         )
     }
-    val viewModel: AppViewModel = viewModel()
     val localStorage: LocalStorage by rememberBean()
     val subscriptionService: SubscriptionService by rememberRetrofitService()
     val institutionConfig: InstitutionConfig by rememberBean()
@@ -153,20 +156,21 @@ fun HomeScreen(
                         homeNavController = homeNavController,
                         composeNavController = composeNavController,
                         fragment = fragment,
-                        preferences = preferences
+                        preferences = preferences,
+                        appViewModel = viewModel
                     )
                 }
             }
 
-//            if (currentRoute == BottomNavScreens.Home.route && !viewModel.isActiveOverdraft.value) {
-//                FrequentlyUsed(onItemClick = {
-//                    if (composableRouteFunctionIds.containsKey(it)) {
-//                        composeNavController.navigate(composableRouteFunctionIds[it]!!)
-//                    } else {
-//                        fragment.openPageById(it)
-//                    }
-//                })
-//            }
+            if (currentRoute == BottomNavScreens.Home.route && frequentlyUsedView == null) {
+                FrequentlyUsed(onItemClick = {
+                    if (composableRouteFunctionIds.containsKey(it)) {
+                        composeNavController.navigate(composableRouteFunctionIds[it]!!)
+                    } else {
+                        fragment.openPageById(it)
+                    }
+                })
+            }
 
             Spacer(
                 modifier = Modifier

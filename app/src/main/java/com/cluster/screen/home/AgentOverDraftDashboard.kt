@@ -31,6 +31,7 @@ import com.cluster.core.util.format
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.ui.theme.CreditClubTheme
 import com.cluster.viewmodel.AppViewModel
+import org.koin.androidx.compose.inject
 import java.time.Instant
 import java.time.LocalDate
 
@@ -55,15 +56,25 @@ fun AgentOverDraftDashboard(
     var backgroundColor = colorResource(id = R.color.unreadColor)
     var textColor = colorResource(id = R.color.unreadColor)
     var overdueString = remember{""}
-    if(currentDate <= dueDate.toString() && currentTime <= dueTime.toString()){
+//    if(currentDate <= dueDate.toString() && currentTime <= dueTime.toString()){
+//        overdueString = "Next repayment due : $convertedDueDate"
+//        backgroundColor = colorResource(id = R.color.unreadColor)
+//        textColor = colorResource(id = R.color.black)
+//    } else if(currentDate == dueDate.toString() && currentTime > dueTime.toString()){
+//        overdueString = "Payment overdue since $convertedDueDate"
+//        backgroundColor = colorResource(id = R.color.overdueLoanColor)
+//        textColor = colorResource(id = R.color.white)
+//    } else if(currentDate > dueDate.toString() && currentTime > dueTime.toString()){
+//        overdueString = "Payment overdue since $convertedDueDate"
+//        backgroundColor = colorResource(id = R.color.overdueLoanColor)
+//        textColor = colorResource(id = R.color.white)
+//    }
+
+    if(overdraftResponse?.isOverdue == false){
         overdueString = "Next repayment due : $convertedDueDate"
         backgroundColor = colorResource(id = R.color.unreadColor)
         textColor = colorResource(id = R.color.black)
-    } else if(currentDate == dueDate.toString() && currentTime > dueTime.toString()){
-        overdueString = "Payment overdue since $convertedDueDate"
-        backgroundColor = colorResource(id = R.color.overdueLoanColor)
-        textColor = colorResource(id = R.color.white)
-    } else if(currentDate > dueDate.toString() && currentTime > dueTime.toString()){
+    } else if(overdraftResponse?.isOverdue == true){
         overdueString = "Payment overdue since $convertedDueDate"
         backgroundColor = colorResource(id = R.color.overdueLoanColor)
         textColor = colorResource(id = R.color.white)
@@ -95,6 +106,7 @@ fun AgentOverDraftDashboard(
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colors.onSecondary,
+                    fontFamily = FontFamily(Font(R.font.inter_bold)),
                     modifier = Modifier.weight(1f)
                 )
                 Card(
@@ -113,7 +125,8 @@ fun AgentOverDraftDashboard(
                         Text(
                             text = "View history",
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily(Font(R.font.inter_medium)),
                         )
                     }
 
@@ -137,14 +150,17 @@ fun AgentOverDraftDashboard(
                     fontSize = 10.sp,
                     textAlign = TextAlign.Center,
                     fontFamily = FontFamily(
-                        Font(R.font.rajdhani)
+                        Font(R.font.inter_regular, FontWeight.Normal)
                     )
                 )
                 Text(
                     text = totalAmountOwed?.toCurrencyFormat().toString(),
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    fontFamily = FontFamily(
+                        Font(R.font.inter_bold)
+                    )
                 )
             }
             Spacer(modifier = Modifier.height(7.dp))
@@ -155,12 +171,16 @@ fun AgentOverDraftDashboard(
                 ) {
                     Text(
                         text = "Amount Borrowed",
-                        fontSize = 10.sp
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily(
+                            Font(R.font.inter_regular, FontWeight.Normal)
+                        )
                     )
                     Text(
                         text = amountBorrowed,
                         fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily(Font(R.font.inter_bold)),
                     )
                 }
                 Column(
@@ -168,12 +188,16 @@ fun AgentOverDraftDashboard(
                 ) {
                     Text(
                         text = "Interest Accrued",
-                        fontSize = 10.sp
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily(
+                            Font(R.font.inter_regular, FontWeight.Normal)
+                        )
                     )
                     Text(
                         text = interestAccrued,
                         fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily(Font(R.font.inter_bold)),
                     )
                 }
             }
@@ -190,7 +214,7 @@ fun AgentOverDraftDashboard(
                         modifier = Modifier
                             .ignoreHorizontalParentPadding(15.dp)
                             .height(30.dp)
-                            .background(backgroundColor)
+                            .background(backgroundColor.copy(alpha = 0.75f))
                             .align(Alignment.Center)
                     )
                 Column(
@@ -199,6 +223,7 @@ fun AgentOverDraftDashboard(
                 ) {
                     Text(
                         text = overdueString,
+                        fontFamily = FontFamily(Font(R.font.inter_regular)),
                         fontSize = 12.sp,
                         color = textColor,
                         textAlign = TextAlign.Center
