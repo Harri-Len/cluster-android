@@ -1,5 +1,6 @@
 package com.cluster.screen.home
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -9,24 +10,66 @@ import androidx.compose.material.Divider
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cluster.R
+import com.cluster.core.util.format
+import com.cluster.core.util.toCurrencyFormat
 import com.cluster.ui.theme.CreditClubTheme
+import com.cluster.viewmodel.AppViewModel
+import org.koin.androidx.compose.inject
+import java.time.Instant
+import java.time.LocalDate
 
 @Composable
 fun AgentOverDraftDashboard(
     onShowHistory: () -> Unit
 ){
+    val appViewModel : AppViewModel = viewModel()
+    val agentOverdraftResponse = appViewModel.agentLoanOverdraft.collectAsState()
+    val overdraftResponse = agentOverdraftResponse.value
+    val convertedDueDate = overdraftResponse?.dueDate?.format("dd MMMM, yyyy")
+    val dueDate = overdraftResponse?.dueDate?.format("dd/MM/yyyy")
+    val dueTime = overdraftResponse?.dueDate?.format("hh:mm:ss")
+    val currentTime = Instant.now().format("hh:mm:ss")
+    val amountBorrowed = remember(overdraftResponse?.amountBorrowed){
+        overdraftResponse?.amountBorrowed?.toCurrencyFormat().toString()
+    }
+    val interestAccrued = remember(overdraftResponse?.interestAccrued){
+        overdraftResponse?.interestAccrued?.toCurrencyFormat().toString()
+    }
+    var backgroundColor = colorResource(id = R.color.unreadColor)
+    var textColor = colorResource(id = R.color.unreadColor)
+    var overdueString = remember{""}
+
+    if(overdraftResponse?.isOverdue == false){
+        overdueString = "Next repayment due : $convertedDueDate"
+        backgroundColor = colorResource(id = R.color.unreadColor)
+        textColor = colorResource(id = R.color.black)
+    } else if(overdraftResponse?.isOverdue == true){
+        overdueString = "Payment overdue since $convertedDueDate"
+        backgroundColor = colorResource(id = R.color.overdueLoanColor)
+        textColor = colorResource(id = R.color.white)
+    }
+
+    Log.d("OkHttpClient", "Here to check the current time $currentTime")
+    Log.d("OkHttpClient", "Here to check the due time $dueTime")
+    Log.d("OkHttpClient", "Here to check the due date $dueDate")
+
     Card(
         modifier = Modifier
             .height(215.dp)
@@ -49,6 +92,7 @@ fun AgentOverDraftDashboard(
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colors.onSecondary,
+                    fontFamily = FontFamily(Font(R.font.inter_bold)),
                     modifier = Modifier.weight(1f)
                 )
                 Card(
@@ -67,13 +111,20 @@ fun AgentOverDraftDashboard(
                         Text(
                             text = "View history",
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily(Font(R.font.inter_medium)),
                         )
                     }
 
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
+            val totalAmountOwed = overdraftResponse?.interestAccrued?.let { interestAccrued ->
+                overdraftResponse.amountBorrowed?.plus(
+                    interestAccrued
+                )
+            }
+
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
@@ -83,13 +134,19 @@ fun AgentOverDraftDashboard(
                 Text(
                     text = "Total Amount Owed",
                     fontSize = 10.sp,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    fontFamily = FontFamily(
+                        Font(R.font.inter_regular, FontWeight.Normal)
+                    )
                 )
                 Text(
-                    text = "N30,200,000",
-                    fontSize = 24.sp,
+                    text = totalAmountOwed?.toCurrencyFormat().toString(),
+                    fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    fontFamily = FontFamily(
+                        Font(R.font.inter_bold)
+                    )
                 )
             }
             Spacer(modifier = Modifier.height(7.dp))
@@ -100,12 +157,16 @@ fun AgentOverDraftDashboard(
                 ) {
                     Text(
                         text = "Amount Borrowed",
-                        fontSize = 10.sp
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily(
+                            Font(R.font.inter_regular, FontWeight.Normal)
+                        )
                     )
                     Text(
-                        text = "N30,000,000",
+                        text = amountBorrowed,
                         fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily(Font(R.font.inter_bold)),
                     )
                 }
                 Column(
@@ -113,21 +174,25 @@ fun AgentOverDraftDashboard(
                 ) {
                     Text(
                         text = "Interest Accrued",
-                        fontSize = 10.sp
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily(
+                            Font(R.font.inter_regular, FontWeight.Normal)
+                        )
                     )
                     Text(
-                        text = "N200,000",
+                        text = interestAccrued,
                         fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily(Font(R.font.inter_bold)),
                     )
                 }
             }
             Spacer(modifier = Modifier.height(20.dp))
             Box(
                 modifier = Modifier
-                        .fillMaxWidth()
-                        .height(30.dp)
-                        .background(Color.Transparent),
+                    .fillMaxWidth()
+                    .height(30.dp)
+                    .background(Color.Transparent),
                 contentAlignment = Alignment.Center
 
             ){
@@ -135,7 +200,7 @@ fun AgentOverDraftDashboard(
                         modifier = Modifier
                             .ignoreHorizontalParentPadding(15.dp)
                             .height(30.dp)
-                            .background(colorResource(id = R.color.overdueLoanColor))
+                            .background(backgroundColor.copy(alpha = 0.75f))
                             .align(Alignment.Center)
                     )
                 Column(
@@ -143,9 +208,10 @@ fun AgentOverDraftDashboard(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Payment Overdue since 30th January, 2023",
+                        text = overdueString,
+                        fontFamily = FontFamily(Font(R.font.inter_regular)),
                         fontSize = 12.sp,
-                        color = Color.White,
+                        color = textColor,
                         textAlign = TextAlign.Center
                     )
                 }

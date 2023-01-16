@@ -25,8 +25,8 @@ import com.cluster.ui.rememberRetrofitService
 import kotlinx.coroutines.launch
 
 
-var MIN_HEIGHT = 70
-var MAX_HEIGHT = 120
+var MIN_HEIGHT : Int = 0
+var MAX_HEIGHT : Int = 0
 @Composable
 fun BalanceCard() {
     var balance by remember { mutableStateOf(0.0) }

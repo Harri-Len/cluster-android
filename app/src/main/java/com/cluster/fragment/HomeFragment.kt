@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.net.Uri
@@ -29,10 +28,7 @@ import com.cluster.Routes
 import com.cluster.activity.UpdateActivity
 import com.cluster.clusterNavigation
 import com.cluster.conversation.LocalBackPressedDispatcher
-import com.cluster.core.data.api.AppConfig
-import com.cluster.core.data.api.NotificationService
-import com.cluster.core.data.api.SubscriptionService
-import com.cluster.core.data.api.retrofitService
+import com.cluster.core.data.api.*
 import com.cluster.core.data.model.NotificationRequest
 import com.cluster.core.data.prefs.AppDataStorage
 import com.cluster.core.data.prefs.LocalStorage
@@ -60,6 +56,7 @@ class HomeFragment : CreditClubFragment() {
     private val appViewModel: AppViewModel by activityViewModels()
     private val notificationService: NotificationService by retrofitService()
     private val subscriptionService: SubscriptionService by retrofitService()
+    private val agentLoanService: AgentLoansService by retrofitService()
     private val preferences by lazy { context?.getSharedPreferences("JSON_STORAGE", 0) }
     private val appDataStorage: AppDataStorage by inject()
     private val expectedValidityPeriod = 5
@@ -78,6 +75,13 @@ class HomeFragment : CreditClubFragment() {
                     notificationViewModel = notificationViewModel,
                     appViewModel = appViewModel,
                     localStorage = localStorage,
+                )
+            }
+            coroutineScope {
+                getActiveOverdrafts(
+                    viewModel = appViewModel,
+                    localStorage = localStorage,
+                    agentLoansService = agentLoanService
                 )
             }
             if (institutionConfig.categories.subscriptions) {
@@ -156,7 +160,8 @@ class HomeFragment : CreditClubFragment() {
                                             mainNavController = fragmentNavController,
                                             composeNavController = composeNavController,
                                             fragment = this@HomeFragment,
-                                            preferences = preferences!!
+                                            preferences = preferences!!,
+                                            viewModel = appViewModel
                                         )
                                     }
                                 }
@@ -200,6 +205,23 @@ class HomeFragment : CreditClubFragment() {
             viewModel.validityPeriodCheck.value = subscription.data!!.plan.validityPeriod
             viewModel.isSubActive.value = subscription.data!!.plan.isActive
             viewModel.daysToExpiry.value = subscription.data!!.daysToExpiry
+        }
+    }
+
+    private suspend fun getActiveOverdrafts(
+        viewModel: AppViewModel,
+        localStorage: LocalStorage,
+        agentLoansService: AgentLoansService
+    ){
+        val(agentLoanOverdraft) = safeRunIO {
+            agentLoansService.getActiveOverdraft(
+                institutionCode = localStorage.institutionCode!!,
+                phoneNumber = "08051211209"
+            )
+        }
+        if (agentLoanOverdraft?.data != null){
+            viewModel.agentLoanOverdraft.value = agentLoanOverdraft.data!!
+            viewModel.isActiveOverdraft.value = agentLoanOverdraft.isSuccessful
         }
     }
 
