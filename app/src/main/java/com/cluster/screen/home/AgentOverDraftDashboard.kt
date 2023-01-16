@@ -44,7 +44,6 @@ fun AgentOverDraftDashboard(
     val overdraftResponse = agentOverdraftResponse.value
     val convertedDueDate = overdraftResponse?.dueDate?.format("dd MMMM, yyyy")
     val dueDate = overdraftResponse?.dueDate?.format("dd/MM/yyyy")
-    val currentDate = LocalDate.now().format("dd/MM/yyyy")
     val dueTime = overdraftResponse?.dueDate?.format("hh:mm:ss")
     val currentTime = Instant.now().format("hh:mm:ss")
     val amountBorrowed = remember(overdraftResponse?.amountBorrowed){
@@ -56,19 +55,6 @@ fun AgentOverDraftDashboard(
     var backgroundColor = colorResource(id = R.color.unreadColor)
     var textColor = colorResource(id = R.color.unreadColor)
     var overdueString = remember{""}
-//    if(currentDate <= dueDate.toString() && currentTime <= dueTime.toString()){
-//        overdueString = "Next repayment due : $convertedDueDate"
-//        backgroundColor = colorResource(id = R.color.unreadColor)
-//        textColor = colorResource(id = R.color.black)
-//    } else if(currentDate == dueDate.toString() && currentTime > dueTime.toString()){
-//        overdueString = "Payment overdue since $convertedDueDate"
-//        backgroundColor = colorResource(id = R.color.overdueLoanColor)
-//        textColor = colorResource(id = R.color.white)
-//    } else if(currentDate > dueDate.toString() && currentTime > dueTime.toString()){
-//        overdueString = "Payment overdue since $convertedDueDate"
-//        backgroundColor = colorResource(id = R.color.overdueLoanColor)
-//        textColor = colorResource(id = R.color.white)
-//    }
 
     if(overdraftResponse?.isOverdue == false){
         overdueString = "Next repayment due : $convertedDueDate"
