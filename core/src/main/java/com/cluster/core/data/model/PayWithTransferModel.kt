@@ -34,8 +34,8 @@ data class ConfirmStatusResponse(
     val narration : String?,
     @SerialName("CustomerName")
     val customerName: String?,
-    @SerialName("SenderName")
-    val senderName : String?,
+    @SerialName("CustomerAccountNumber")
+    val customerAccountNumber : String?,
     @SerialName("SenderBank")
     val senderBank : String?
 )
