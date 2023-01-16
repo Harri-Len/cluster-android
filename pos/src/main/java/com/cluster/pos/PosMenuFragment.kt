@@ -44,7 +44,6 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
         checkRequirements()
         Log.d("OkHttpClient", "I want to check the returned list : $returnedList")
         binding.run {
-            purchaseButton.cardMenu.visibility = View.VISIBLE
             if (returnedList != null) {
                 if (returnedList.contains("CHB")) {
                     chargebackButton.cardMenu.visibility = View.VISIBLE

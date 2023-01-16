@@ -82,8 +82,16 @@ fun PayWithTransferDetails(
             if(response == null){
                 return@confirmStatus
             }
+
+            if(error != null){
+                return@confirmStatus
+            }
+
+            if(!response.isUssdSuccess()){
+                return@confirmStatus
+            }
+
             if(response.isUssdSuccess()){
-                dialogProvider.showInfo(response.message)
                 timerTask?.cancel()
             }
 
@@ -128,7 +136,7 @@ fun PayWithTransferDetails(
             }
 
             if(response.isUssdSuccess()){
-                dialogProvider.showInfo(response.message)
+                timerTask?.cancel()
             }
 
             confirmStatusResponse = response.data!!
@@ -144,6 +152,7 @@ fun PayWithTransferDetails(
             navController = navController,
             printJob = receipt!!
         )
+        return
     }
 
     ioScope.launch {
