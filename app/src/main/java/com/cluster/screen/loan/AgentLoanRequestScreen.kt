@@ -106,7 +106,6 @@ fun AgentLoanRequestScreen(
         localStorage.agentLoanEligibility = newAgentLoanEligibility
         appViewModel.agentLoan.value = newAgentLoanEligibility*/
         dialogProvider.showSuccessAndWait(response.responseMessage ?: "Successful")
-        appViewModel.isActiveOverdraft.value = true
         navController.popBackStack()
     }
 
