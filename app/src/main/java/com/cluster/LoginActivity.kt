@@ -1,6 +1,5 @@
 package com.cluster
 
-import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -8,22 +7,21 @@ import android.provider.Settings
 import android.text.TextUtils
 import android.util.Log
 import android.view.View
-import androidx.compose.ui.graphics.Outline
 import androidx.core.content.edit
 import androidx.databinding.library.BuildConfig
-import androidx.fragment.app.activityViewModels
 import coil.Coil
 import coil.request.ImageRequest
 import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.*
-import com.cluster.core.data.model.*
-import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.model.LoginRequest
+import com.cluster.core.data.model.SurveyQuestion
 import com.cluster.core.data.request.SubmitSurveyRequest
 import com.cluster.core.data.response.isSuccessful
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.getLatestVersion
 import com.cluster.core.util.*
-import com.cluster.core.util.delegates.*
+import com.cluster.core.util.delegates.addItemToList
+import com.cluster.core.util.delegates.jsonStore
 import com.cluster.databinding.ActivityLoginBinding
 import com.cluster.pos.InvalidRemoteConnectionInfo
 import com.cluster.pos.Platform
@@ -36,17 +34,13 @@ import com.cluster.pos.extension.posParameter
 import com.cluster.pos.model.PosTenant
 import com.cluster.ui.SurveyDialog
 import com.cluster.ui.dataBinding
-import com.cluster.viewmodel.AppViewModel
 import kotlinx.coroutines.*
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
-import org.koin.androidx.viewmodel.ext.android.viewModel
-import java.lang.reflect.Type
 import java.time.Instant
 import java.util.*
-import kotlin.collections.ArrayList
 
 private const val PASSWORD_LENGTH = 6
 
@@ -59,11 +53,8 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     private val binding: ActivityLoginBinding by dataBinding()
     private val posApiService: PosApiService by retrofitService()
     private val staticService: StaticService by retrofitService()
-    private val agentLoanService: AgentLoansService by retrofitService()
-    private val appViewModel: AppViewModel by viewModel()
     private val authService: AuthService by retrofitService()
     private val versionService: VersionService by retrofitService()
-    private lateinit var featureCodes: String
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -316,6 +307,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
 
         if (!syncAgentInfo()) return
         if (!getInstitutionFeatures()) return
+
         dialogProvider.showProgressBar("Logging you in")
         val deviceID = localStorage.deviceNumber
         val terminalID = localStorage.agent?.terminalID
@@ -356,7 +348,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
             putString("terminal_id", agent?.terminalID)
         })
 
-        localStorage.agentLoanEligibility = response.data?.loanEligibility?.copy(isEligible = true)
+        localStorage.agentLoanEligibility = response.data?.loanEligibility
         localStorage.edit {
             putString(
                 "LAST_LOGIN",

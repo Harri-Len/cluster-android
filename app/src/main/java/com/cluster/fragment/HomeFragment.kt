@@ -77,6 +77,13 @@ class HomeFragment : CreditClubFragment() {
                     localStorage = localStorage,
                 )
             }
+            coroutineScope {
+                getActiveOverdrafts(
+                    viewModel = appViewModel,
+                    localStorage = localStorage,
+                    agentLoansService = agentLoanService
+                )
+            }
             if (institutionConfig.categories.subscriptions) {
                 coroutineScope {
                     appViewModel.loadSubscriptionData(
@@ -103,14 +110,6 @@ class HomeFragment : CreditClubFragment() {
             }
             else
                 return@launch
-        }
-
-        mainScope.launch {
-            getActiveOverdrafts(
-                viewModel = appViewModel,
-                localStorage = localStorage,
-                agentLoansService = agentLoanService
-            )
         }
 
         val hasPosUpdateManager = Platform.isPOS && Platform.deviceType != 2
@@ -161,7 +160,8 @@ class HomeFragment : CreditClubFragment() {
                                             mainNavController = fragmentNavController,
                                             composeNavController = composeNavController,
                                             fragment = this@HomeFragment,
-                                            preferences = preferences!!
+                                            preferences = preferences!!,
+                                            viewModel = appViewModel
                                         )
                                     }
                                 }
@@ -213,16 +213,15 @@ class HomeFragment : CreditClubFragment() {
         localStorage: LocalStorage,
         agentLoansService: AgentLoansService
     ){
-        Log.d("OkHttpClient", "Did the api get called here")
         val(agentLoanOverdraft) = safeRunIO {
             agentLoansService.getActiveOverdraft(
                 institutionCode = localStorage.institutionCode!!,
                 phoneNumber = "08051211209"
             )
         }
-        Log.d("OkHttpClient", "Did the api get called here 2")
         if (agentLoanOverdraft?.data != null){
             viewModel.agentLoanOverdraft.value = agentLoanOverdraft.data!!
+            viewModel.isActiveOverdraft.value = agentLoanOverdraft.isSuccessful
         }
     }
 

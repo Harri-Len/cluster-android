@@ -3,10 +3,7 @@ package com.cluster.core.data.prefs
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import com.cluster.core.data.model.AgentInfo
-import com.cluster.core.data.model.AgentLoanEligibility
-import com.cluster.core.data.model.AuthResponse
-import com.cluster.core.data.model.GetFeatureResponse
+import com.cluster.core.data.model.*
 import com.cluster.core.util.delegates.*
 
 /**
@@ -32,7 +29,6 @@ class LocalStorage(
         AgentLoanEligibility.serializer(),
         defaultJson
     )
-
     fun getString(key: String): String? = getString(key, null)
 
     fun putString(key: String, value: String?) = edit { putString(key, value) }
