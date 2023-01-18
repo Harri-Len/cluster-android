@@ -30,18 +30,20 @@ fun NavGraphBuilder.homeRoutes(
     composable(BottomNavScreens.Home.route) {
         val agentODValue = appViewModel.agentLoanOverdraft.collectAsState()
         val returnedODValues = agentODValue.value
-        Log.d("OkHttpClient", "Check the value of Agent overdraft response interestAccrued: ${agentODValue.value?.interestAccrued}")
-        Log.d("OkHttpClient", "Check the value of Agent overdraft response amountBorrowed: ${agentODValue.value?.amountBorrowed}")
-        Log.d("OkHttpClient", "Check the value of Agent overdraft response dueDate: ${agentODValue.value?.dueDate}")
         ProvideViewModelStoreOwner(
             viewModelStoreOwner = fragment.requireActivity(),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 BalanceCard()
                 if(returnedList != null) {
-                    if(returnedList.contains("AGL") && returnedODValues == null) {
-                        MIN_HEIGHT = 100
-                        MAX_HEIGHT = 170
+                    if (returnedList.contains("AGL") && returnedODValues != null) {
+                        AgentOverDraftDashboard(
+                            onShowHistory = {
+                                composeNavController.navigate(Routes.AgentLoanHistory)
+                            }
+                        )
+                    }
+                    else if(returnedList.contains("AGL") && returnedODValues == null) {
                         LoanOfferSection(
                             onRequestOverdraft = {
                                 composeNavController.navigate(Routes.AgentLoanRequest)
@@ -51,15 +53,6 @@ fun NavGraphBuilder.homeRoutes(
                             },
                             onOverdraftQualify = {
                                 composeNavController.navigate(Routes.OverdraftQualify)
-                            }
-                        )
-                    }
-                    else if (returnedList.contains("AGL") && returnedODValues != null) {
-                        MIN_HEIGHT = 70
-                        MAX_HEIGHT = 120
-                        AgentOverDraftDashboard(
-                            onShowHistory = {
-                                composeNavController.navigate(Routes.AgentLoanHistory)
                             }
                         )
                     }
