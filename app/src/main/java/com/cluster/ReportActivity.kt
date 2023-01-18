@@ -188,8 +188,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             TransactionType.POSCashOut -> {
 
                 val request = POSTransactionReportRequest(
-                    agentPhoneNumber = localStorage.agentPhone,
-                    institutionCode = localStorage.institutionCode,
+                    agentPhoneNumber = "08184548880",
+                    institutionCode = "100616",
                     from = binding.content.startDateContentTv.value,
                     to = binding.content.endDateContentTv.value,
                     status = selectedTransactionStatus.code,
