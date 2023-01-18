@@ -16,7 +16,6 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cluster.R
-import com.cluster.core.util.toCurrencyFormat
 import com.cluster.viewmodel.AppViewModel
 
 @Composable
@@ -48,7 +47,6 @@ fun LoanOfferSection(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (isEligible) {
                     Text(
-                        //text = "Get a loan of up to ${loan!!.maxAmount.toCurrencyFormat()}",
                         text = "Request an Overdraft",
                         style = MaterialTheme.typography.button,
                         color = MaterialTheme.colors.onSecondary,

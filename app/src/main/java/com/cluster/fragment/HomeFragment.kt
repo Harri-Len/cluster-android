@@ -216,7 +216,7 @@ class HomeFragment : CreditClubFragment() {
         val(agentLoanOverdraft) = safeRunIO {
             agentLoansService.getActiveOverdraft(
                 institutionCode = localStorage.institutionCode!!,
-                phoneNumber = "08051211209"
+                phoneNumber = localStorage.agentPhone!!
             )
         }
         if (agentLoanOverdraft?.data != null){

@@ -31,9 +31,7 @@ import com.cluster.core.util.format
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.ui.theme.CreditClubTheme
 import com.cluster.viewmodel.AppViewModel
-import org.koin.androidx.compose.inject
 import java.time.Instant
-import java.time.LocalDate
 
 @Composable
 fun AgentOverDraftDashboard(
@@ -82,7 +80,7 @@ fun AgentOverDraftDashboard(
     ) {
         Column(
             modifier = Modifier
-                .padding(start = 15.dp, top = 24.dp, end = 15.dp)
+                .padding(start = 15.dp, top = 20.dp, end = 15.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically
@@ -200,7 +198,7 @@ fun AgentOverDraftDashboard(
                         modifier = Modifier
                             .ignoreHorizontalParentPadding(15.dp)
                             .height(30.dp)
-                            .background(backgroundColor.copy(alpha = 0.75f))
+                            .background(backgroundColor)
                             .align(Alignment.Center)
                     )
                 Column(
