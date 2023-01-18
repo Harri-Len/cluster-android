@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cluster.R
 import com.cluster.core.data.api.StaticService
 import com.cluster.core.data.prefs.LocalStorage
@@ -22,11 +23,10 @@ import com.cluster.core.util.toCurrencyFormat
 import com.cluster.ui.rememberBean
 import com.cluster.ui.rememberDialogProvider
 import com.cluster.ui.rememberRetrofitService
+import com.cluster.viewmodel.AppViewModel
 import kotlinx.coroutines.launch
 
 
-var MIN_HEIGHT : Int = 0
-var MAX_HEIGHT : Int = 0
 @Composable
 fun BalanceCard() {
     var balance by remember { mutableStateOf(0.0) }
@@ -77,7 +77,7 @@ fun BalanceCard() {
     val coroutineScope = rememberCoroutineScope()
     Card(
         modifier = Modifier
-            .heightIn(MIN_HEIGHT.dp, MAX_HEIGHT.dp)
+            .heightIn(100.dp, 120.dp)
             .fillMaxWidth()
             .padding(6.dp),
         elevation = 2.dp,
@@ -100,7 +100,7 @@ fun BalanceCard() {
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "LEDGER BALANCE: $ledgerBalanceFormatted",
+                    text = "Ledger Balance: $ledgerBalanceFormatted",
                     style = MaterialTheme.typography.button,
                     color = MaterialTheme.colors.onSecondary,
                     modifier = Modifier
