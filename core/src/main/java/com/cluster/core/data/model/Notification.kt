@@ -11,14 +11,16 @@ data class Notification(
     val agentPhoneNumber: String?,
 
     @SerialName("DateLogged")
-    @Serializable(with = TimeInstantSerializer::class)
-    val dateLogged: Instant?,
+    val dateLogged: String?,
 
     @SerialName("Header")
     val header: String?,
 
     @SerialName("ID")
     val id: Int,
+
+    @SerialName("DisplayMessage")
+    val displayMessage: String? = null,
 
     @SerialName("IsActive")
     val isActive: Boolean?,
