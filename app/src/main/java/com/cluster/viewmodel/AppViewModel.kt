@@ -3,6 +3,7 @@ package com.cluster.viewmodel
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import com.cluster.core.data.api.AgentLoansService
 import com.cluster.core.data.api.SubscriptionService
 import com.cluster.core.data.model.*
 import com.cluster.core.data.prefs.LocalStorage
@@ -79,6 +80,23 @@ class AppViewModel : ViewModel() {
                 subscriptionService = subscriptionService,
                 subscriptionId = subscriptionId.toLong(),
             )
+        }
+    }
+
+    suspend fun getActiveOverdrafts(
+        viewModel: AppViewModel,
+        localStorage: LocalStorage,
+        agentLoansService: AgentLoansService
+    ){
+        val(agentLoanOverdraft) = safeRunIO {
+            agentLoansService.getActiveOverdraft(
+                institutionCode = localStorage.institutionCode!!,
+                phoneNumber = localStorage.agentPhone!!
+            )
+        }
+        if (agentLoanOverdraft?.data != null){
+            viewModel.agentLoanOverdraft.value = agentLoanOverdraft.data!!
+            viewModel.isActiveOverdraft.value = agentLoanOverdraft.isSuccessful
         }
     }
 
