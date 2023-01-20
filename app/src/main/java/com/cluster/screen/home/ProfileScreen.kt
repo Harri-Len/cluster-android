@@ -33,6 +33,7 @@ import com.cluster.R
 import com.cluster.activity.UpdateActivity
 import com.cluster.components.NavigationRow
 import com.cluster.core.config.InstitutionConfig
+import com.cluster.core.data.api.AgentLoansService
 import com.cluster.core.data.api.SubscriptionService
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.CreditClubFragment
@@ -60,15 +61,27 @@ fun ProfileScreen(
     val agent = localStorage.agent
     val context = LocalContext.current
     val subscriptionService: SubscriptionService by rememberRetrofitService()
+    val agentLoanService: AgentLoansService by rememberRetrofitService()
 
     val returnedList = getArrayList("institution_features", preferences)
 
-    LaunchedEffect(1) {
+    LaunchedEffect(key1 = 1) {
+        if(returnedList != null && returnedList.contains("AGL")){
+            coroutineScope {
+                viewModel.getActiveOverdrafts(
+                    viewModel = viewModel,
+                    localStorage = localStorage,
+                    agentLoansService = agentLoanService
+                )
+            }
+        }
         if (institutionConfig.categories.subscriptions) {
-            viewModel.loadSubscriptionData(
-                subscriptionService = subscriptionService,
-                localStorage = localStorage,
-            )
+            coroutineScope {
+                viewModel.loadSubscriptionData(
+                    subscriptionService = subscriptionService,
+                    localStorage = localStorage,
+                )
+            }
         }
     }
 

@@ -27,6 +27,7 @@ import com.cluster.components.HomeAppBar
 import com.cluster.components.SubMenuBottomNavigation
 import com.cluster.components.currentRoute
 import com.cluster.core.config.InstitutionConfig
+import com.cluster.core.data.api.AgentLoansService
 import com.cluster.core.data.api.SubscriptionService
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.CreditClubFragment
@@ -63,6 +64,7 @@ fun HomeScreen(
     }
     val localStorage: LocalStorage by rememberBean()
     val subscriptionService: SubscriptionService by rememberRetrofitService()
+    val agentLoansService : AgentLoansService by rememberRetrofitService()
     val institutionConfig: InstitutionConfig by rememberBean()
     val homeNavController = rememberNavController()
     val scaffoldState = rememberScaffoldState()
@@ -97,7 +99,16 @@ fun HomeScreen(
         else -> greetingMessage
     }
 
-    LaunchedEffect(key1 = 1) {
+    LaunchedEffect(key1 = 2) {
+        if(returnedList != null && returnedList.contains("AGL")){
+            coroutineScope {
+                viewModel.getActiveOverdrafts(
+                    viewModel = viewModel,
+                    localStorage = localStorage,
+                    agentLoansService = agentLoansService
+                )
+            }
+        }
         if (institutionConfig.categories.subscriptions) {
             coroutineScope {
                 viewModel.loadSubscriptionData(
