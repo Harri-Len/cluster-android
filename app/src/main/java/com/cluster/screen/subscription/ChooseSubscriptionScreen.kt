@@ -23,7 +23,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.cluster.R
 import com.cluster.core.data.api.SubscriptionService
-import com.cluster.core.data.model.SubscriptionMilestone
 import com.cluster.core.data.model.SubscriptionPlan
 import com.cluster.core.data.model.SubscriptionRequest
 import com.cluster.core.data.prefs.LocalStorage
@@ -161,16 +160,24 @@ fun ChooseSubscriptionScreen(
                     }
 
                     BottomSheetScaffoldDetails(item = selectedPlan!!)
-
                     AppButton(onClick = {
                         coroutineScope.launch {
                             bottomSheetScaffoldState.bottomSheetState.collapse()
+                            val feeDiscount = if(selectedPlan?.options?.isNotEmpty() == true){
+                                selectedPlan!!.options?.get(0)?.feeDiscount?.toInt()
+                            } else 0
+                            val maximumTransactionCount = if(selectedPlan?.options?.isNotEmpty() == true){
+                                selectedPlan!!.options?.get(0)?.maximumTransactionCount?.toInt()
+                            } else 0
+                            val maximumBenefitVolume = if(selectedPlan?.options?.isNotEmpty() == true){
+                                selectedPlan!!.options?.get(0)?.maximumBenefitVolume?.toCurrencyFormat()
+                            } else "NGN0"
                             val notice = """
-                                    |1. Your ${selectedPlan!!.options?.get(0)?.feeDiscount?.toInt()}% discount will run from now till the end of your tenure 
-                                    |2. You will experience ${selectedPlan!!.options?.get(0)?.feeDiscount?.toInt()}% discount on all transaction charges on Cashout alone. 
-                                    |3. The ${selectedPlan!!.options?.get(0)?.feeDiscount?.toInt()}% discount for cashout will stop once you exceed ${selectedPlan!!.options?.get(0)?.maximumTransactionCount?.toInt()} cashout transactions.
-                                    |4. The ${selectedPlan!!.options?.get(0)?.feeDiscount?.toInt()}% discount will stop once you exceed ${selectedPlan!!.options?.get(0)?.maximumBenefitVolume?.toCurrencyFormat()} in transaction value.
-                                    |5. Once the ${selectedPlan!!.options?.get(0)?.feeDiscount?.toInt()}% discount stops, you will start getting charged a low fee until your subscription expires.
+                                    |1. Your $feeDiscount% discount will run from now till the end of your tenure 
+                                    |2. You will experience $feeDiscount% discount on all transaction charges on Cashout alone. 
+                                    |3. The $feeDiscount% discount for cashout will stop once you exceed $maximumTransactionCount cashout transactions.
+                                    |4. The $feeDiscount% discount will stop once you exceed $maximumBenefitVolume in transaction value.
+                                    |5. Once the $feeDiscount% discount stops, you will start getting charged a low fee until your subscription expires.
                                     |6. When your subscription expires, you will be reverted to the base plan.
                                     |7. You cannot pause a subscription.
                                     |8. You cannot rollover a subscription.
@@ -267,9 +274,24 @@ fun ChooseSubscriptionScreen(
 private inline fun BottomSheetScaffoldDetails(
     item: SubscriptionPlan
 ){
-    val formattedCurrent = remember(item) { (item.options?.get(0)?.maximumTransactionCount)!!.toInt() }
+    val formattedCurrent = remember(item){
+        if(item.options?.isNotEmpty() == true)
+            item.options?.get(0)?.maximumTransactionCount?.toInt()
+        else 0
+    }
 
-    val formattedTarget = remember(item) { item.options?.get(0)?.maximumBenefitVolume!!.toCurrencyFormat() }
+    val formattedTarget = remember(item){
+        if(item.options?.isNotEmpty() == true)
+            item.options?.get(0)?.maximumBenefitVolume?.toCurrencyFormat()
+        else "NGN0"
+    }
+
+    val theSubscriptionFee = remember(item){
+        if(item.options?.isNotEmpty() == true)
+            item.options?.get(0)?.feeDiscount.toString()
+        else
+            "0"
+    }
 
     Column (
         modifier = Modifier.fillMaxWidth()
@@ -310,7 +332,7 @@ private inline fun BottomSheetScaffoldDetails(
                     .padding(start = 0.dp),
             )
             Text(
-                text =  item.options?.get(0)?.feeDiscount.toString() + "%",
+                text = "$theSubscriptionFee%",
                 maxLines = 1,
                 style = MaterialTheme.typography.body1,
                 color = colorResource(R.color.ef_grey),

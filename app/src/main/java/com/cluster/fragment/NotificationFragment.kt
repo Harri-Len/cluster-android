@@ -40,10 +40,7 @@ import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.model.Notification
 import com.cluster.core.data.model.NotificationRequest
 import com.cluster.core.ui.CreditClubFragment
-import com.cluster.core.util.createDialog
-import com.cluster.core.util.debug
-import com.cluster.core.util.safeRunIO
-import com.cluster.core.util.timeAgo
+import com.cluster.core.util.*
 import com.cluster.ui.theme.CreditClubTheme
 import com.google.accompanist.insets.ProvideWindowInsets
 import kotlinx.coroutines.CoroutineScope
@@ -161,7 +158,7 @@ class NotificationFragment : CreditClubFragment(R.layout.notification_fragment) 
 @Composable
 private fun NotificationItem(notification: Notification, onClick: () -> Unit) {
     val formattedDate = remember(notification.dateLogged) {
-        notification.dateLogged?.timeAgo() ?: ""
+        notification.dateLogged?.toInstant(CREDIT_CLUB_DATE_PATTERN)?.timeAgo()
     }
     val backgroundColour = if(notification.isRead == true) colorResource(id = R.color.white) else colorResource(
         id = R.color.unreadNotColor
@@ -191,7 +188,7 @@ private fun NotificationItem(notification: Notification, onClick: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = formattedDate,
+                text = formattedDate!!,
                 maxLines = 1,
                 style = MaterialTheme.typography.caption,
                 color = colorResource(R.color.ef_grey),
@@ -214,7 +211,7 @@ private fun NotificationItem(notification: Notification, onClick: () -> Unit) {
 @Preview
 @Composable
 private fun NotificationItemPreview() {
-    val dateLogged = Instant.now()
+    val dateLogged = "2022-11-25T11:18:10"
     LazyColumn {
         items(5) {
             val notification = Notification(
