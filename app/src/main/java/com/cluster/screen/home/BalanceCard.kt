@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cluster.R
 import com.cluster.core.data.api.StaticService
 import com.cluster.core.data.prefs.LocalStorage
@@ -23,7 +22,6 @@ import com.cluster.core.util.toCurrencyFormat
 import com.cluster.ui.rememberBean
 import com.cluster.ui.rememberDialogProvider
 import com.cluster.ui.rememberRetrofitService
-import com.cluster.viewmodel.AppViewModel
 import kotlinx.coroutines.launch
 
 

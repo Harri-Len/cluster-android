@@ -78,7 +78,7 @@ class HomeFragment : CreditClubFragment() {
                 )
             }
             coroutineScope {
-                getActiveOverdrafts(
+                appViewModel.getActiveOverdrafts(
                     viewModel = appViewModel,
                     localStorage = localStorage,
                     agentLoansService = agentLoanService
@@ -207,24 +207,6 @@ class HomeFragment : CreditClubFragment() {
             viewModel.daysToExpiry.value = subscription.data!!.daysToExpiry
         }
     }
-
-    private suspend fun getActiveOverdrafts(
-        viewModel: AppViewModel,
-        localStorage: LocalStorage,
-        agentLoansService: AgentLoansService
-    ){
-        val(agentLoanOverdraft) = safeRunIO {
-            agentLoansService.getActiveOverdraft(
-                institutionCode = localStorage.institutionCode!!,
-                phoneNumber = localStorage.agentPhone!!
-            )
-        }
-        if (agentLoanOverdraft?.data != null){
-            viewModel.agentLoanOverdraft.value = agentLoanOverdraft.data!!
-            viewModel.isActiveOverdraft.value = agentLoanOverdraft.isSuccessful
-        }
-    }
-
 
     private suspend fun getNotifications(
         notificationService: NotificationService,
