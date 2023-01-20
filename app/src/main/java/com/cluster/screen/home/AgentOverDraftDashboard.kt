@@ -64,10 +64,6 @@ fun AgentOverDraftDashboard(
         textColor = colorResource(id = R.color.white)
     }
 
-    Log.d("OkHttpClient", "Here to check the current time $currentTime")
-    Log.d("OkHttpClient", "Here to check the due time $dueTime")
-    Log.d("OkHttpClient", "Here to check the due date $dueDate")
-
     Card(
         modifier = Modifier
             .height(215.dp)
