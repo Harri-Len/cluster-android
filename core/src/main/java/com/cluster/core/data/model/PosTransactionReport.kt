@@ -82,6 +82,9 @@ class PosTransactionReport {
 
         @SerialName("DateTime")
         var transactionDateTime: String? = ""
+
+        @SerialName("StampDutyCharge")
+        val stampDutyCharge: Double = 0.0
     }
 }
 

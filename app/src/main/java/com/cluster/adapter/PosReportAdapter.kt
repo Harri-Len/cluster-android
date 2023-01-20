@@ -4,10 +4,8 @@ import android.view.View
 import com.cluster.core.data.model.PosTransactionReport
 import com.cluster.core.type.TransactionType
 import com.cluster.core.ui.SimpleBindingAdapter
+import com.cluster.core.util.*
 import com.cluster.pos.Platform
-import com.cluster.core.util.CREDIT_CLUB_DATE_PATTERN
-import com.cluster.core.util.timeAgo
-import com.cluster.core.util.toInstant
 import com.cluster.ui.R
 import com.cluster.ui.databinding.ItemPosCashoutBinding
 
@@ -37,7 +35,7 @@ class PosReportAdapter(override var values: List<PosTransactionReport.Report>) :
             customerNameTv.text = transaction.transactionReference
             timeOccurredTv.text =
                 transaction.dateLogged.toInstant(CREDIT_CLUB_DATE_PATTERN).timeAgo()
-            toTv.text = null
+            stampDuty.text = "Additional ${transaction.stampDutyCharge.toCurrencyFormat()} deducted for stamp duty"
             if (transaction.settlementDate == null) {
                 dateSettledTv.text = "Unsettled"
                 dateSettledTv.setTextColor(
