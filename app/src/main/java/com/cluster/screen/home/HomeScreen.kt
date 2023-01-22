@@ -2,11 +2,14 @@ package com.cluster.screen.home
 
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
@@ -24,6 +27,7 @@ import com.cluster.components.HomeAppBar
 import com.cluster.components.SubMenuBottomNavigation
 import com.cluster.components.currentRoute
 import com.cluster.core.config.InstitutionConfig
+import com.cluster.core.data.api.AgentLoansService
 import com.cluster.core.data.api.SubscriptionService
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.CreditClubFragment
@@ -40,9 +44,13 @@ fun HomeScreen(
     mainNavController: NavController,
     composeNavController: NavHostController,
     fragment: CreditClubFragment,
-    preferences: SharedPreferences
+    preferences: SharedPreferences,
+    viewModel: AppViewModel
 ) {
     val returnedList = getArrayList("institution_features", preferences)
+    val returnedODValues = viewModel.agentLoanOverdraft.collectAsState()
+    val frequentlyUsedView = returnedODValues.value
+    val scrollState = rememberScrollState()
     val composableRouteFunctionIds = remember {
         mapOf(
             R.id.agent_change_pin_button to Routes.PinChange,
@@ -54,9 +62,9 @@ fun HomeScreen(
             R.id.fn_subscription to Routes.Subscription,
         )
     }
-    val viewModel: AppViewModel = viewModel()
     val localStorage: LocalStorage by rememberBean()
     val subscriptionService: SubscriptionService by rememberRetrofitService()
+    val agentLoansService : AgentLoansService by rememberRetrofitService()
     val institutionConfig: InstitutionConfig by rememberBean()
     val homeNavController = rememberNavController()
     val scaffoldState = rememberScaffoldState()
@@ -91,7 +99,16 @@ fun HomeScreen(
         else -> greetingMessage
     }
 
-    LaunchedEffect(key1 = 1) {
+    LaunchedEffect(key1 = 2) {
+        if(returnedList != null && returnedList.contains("AGL")){
+            coroutineScope {
+                viewModel.getActiveOverdrafts(
+                    viewModel = viewModel,
+                    localStorage = localStorage,
+                    agentLoansService = agentLoansService
+                )
+            }
+        }
         if (institutionConfig.categories.subscriptions) {
             coroutineScope {
                 viewModel.loadSubscriptionData(
@@ -132,7 +149,9 @@ fun HomeScreen(
         backgroundColor = colorResource(R.color.menuBackground)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState),
         ) {
             Column(
                 modifier = Modifier
@@ -148,12 +167,13 @@ fun HomeScreen(
                         homeNavController = homeNavController,
                         composeNavController = composeNavController,
                         fragment = fragment,
-                        preferences = preferences
+                        preferences = preferences,
+                        appViewModel = viewModel
                     )
                 }
             }
 
-            if (currentRoute == BottomNavScreens.Home.route) {
+            if (currentRoute == BottomNavScreens.Home.route && frequentlyUsedView == null) {
                 FrequentlyUsed(onItemClick = {
                     if (composableRouteFunctionIds.containsKey(it)) {
                         composeNavController.navigate(composableRouteFunctionIds[it]!!)
