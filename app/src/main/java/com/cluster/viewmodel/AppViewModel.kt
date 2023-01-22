@@ -96,7 +96,6 @@ class AppViewModel : ViewModel() {
         }
         if (agentLoanOverdraft?.data != null){
             viewModel.agentLoanOverdraft.value = agentLoanOverdraft.data!!
-            viewModel.isActiveOverdraft.value = agentLoanOverdraft.isSuccessful
         }
     }
 
@@ -104,6 +103,5 @@ class AppViewModel : ViewModel() {
     // Agent loan
     val agentLoan = MutableStateFlow<AgentLoanEligibility?>(null)
     val agentLoanHistory = MutableStateFlow<List<AgentLoanRecord>>(emptyList())
-    val isActiveOverdraft = MutableStateFlow(false)
     val agentLoanOverdraft = MutableStateFlow<AgentLoanActiveOverdraftResponse?>(null)
 }

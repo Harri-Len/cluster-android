@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import android.util.Log
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraphBuilder
@@ -12,10 +13,16 @@ import androidx.navigation.compose.composable
 import com.cluster.Routes
 import com.cluster.components.BottomNavScreens
 import com.cluster.core.config.InstitutionConfig
+import com.cluster.core.data.api.AgentLoansService
+import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.delegates.getArrayList
+import com.cluster.core.util.safeRunIO
+import com.cluster.ui.rememberBean
+import com.cluster.ui.rememberRetrofitService
 import com.cluster.viewmodel.AppViewModel
 import com.cluster.viewmodel.ProvideViewModelStoreOwner
+import kotlinx.coroutines.coroutineScope
 
 
 fun NavGraphBuilder.homeRoutes(
@@ -29,10 +36,25 @@ fun NavGraphBuilder.homeRoutes(
     val returnedList = getArrayList("institution_features", preferences)
     composable(BottomNavScreens.Home.route) {
         val agentODValue = appViewModel.agentLoanOverdraft.collectAsState()
+        val localStorage : LocalStorage by rememberBean()
+        val agentLoanService : AgentLoansService by rememberRetrofitService()
         val returnedODValues = agentODValue.value
         ProvideViewModelStoreOwner(
             viewModelStoreOwner = fragment.requireActivity(),
         ) {
+            LaunchedEffect(key1 = 1){
+                if(returnedList != null && returnedList.contains("AGL")){
+                    coroutineScope {
+                        appViewModel.getActiveOverdrafts(
+                                viewModel = appViewModel,
+                                localStorage = localStorage,
+                                agentLoansService = agentLoanService
+                        )
+                        appViewModel.agentLoanOverdraft
+                    }
+                }
+            }
+
             Column(modifier = Modifier.fillMaxSize()) {
                 BalanceCard()
                 if(returnedList != null) {
