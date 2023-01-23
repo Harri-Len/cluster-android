@@ -429,6 +429,7 @@
     <string name="transactions">Transactions</string>
     <string name="loans">Loans</string>
     <string name="funds_transfer">Funds Transfer</string>
+    <string name="card_transfer">Card Transfer</string>
     <string name="make_transfer">Make Transfer</string>
     <string name="other_bank">Other Bank</string>
     <string name="withdraw_using_token">Mobile Token</string>
