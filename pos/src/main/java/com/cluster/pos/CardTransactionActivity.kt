@@ -246,17 +246,6 @@ abstract class CardTransactionActivity : PosActivity() {
                     }
 
                     val route = getSupportedRoute(cardData.pan, viewModel.amount.value!!)
-                    Log.d("Result", "Just here to check the route ${route.id}")
-                    Log.d("Result", "Just here to check the route ${route.host}")
-                    Log.d("Result", "Just here to check the route ${route.dukptConfig}")
-                    Log.d("Result", "Just here to check the route ${route.key1}")
-                    Log.d("Result", "Just here to check the route ${route.key2}")
-                    Log.d("Result", "Just here to check the route ${route.label}")
-                    Log.d("Result", "Just here to check the route ${route.nodeName}")
-                    Log.d("Result", "Just here to check the route ${route.port}")
-                    Log.d("Result", "Just here to check the route ${route.requeryConfig}")
-                    Log.d("Result", "Just here to check the route ${route.sslEnabled}")
-                    Log.d("Result", "Just here to check the route ${route.timeout}")
                     if (route == InvalidRemoteConnectionInfo) {
                         dialogProvider.hideProgressBar()
                         renderTransactionFailure("No supported route for this card/amount combination")
