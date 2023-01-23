@@ -144,10 +144,6 @@ class CollectionPaymentFragment : CreditClubFragment(R.layout.collection_payment
 
         viewModel.paymentItemAmount.value = binding.amountInput.value
 
-        Log.d("OkHttpClient", "Checking the amount Input for the transaction ${binding.amountInput.value}")
-        Log.d("OkHttpClient", "Checking the amount Input for the transaction ${viewModel.paymentItemAmount.value}")
-
-
         var customFieldRequest = arrayListOf<CollectionCustomerValidationRequest.CustomFields>()
         val customerFieldCheck = viewModel.paymentItem.value?.customFields
         if(!customerFieldCheck.isNullOrEmpty()) {
