@@ -8,8 +8,9 @@ import java.time.format.DateTimeFormatter
 import java.util.*
 
 private const val defaultZone = "+0100"
-const val CREDIT_CLUB_DATE_PATTERN = "uuuu-MM-dd'T'HH:mm:ss[.SSSSSSS][.SSSSSS][.SSS][xxx][xx][X]"
+const val CREDIT_CLUB_DATE_PATTERN = "uuuu-MM-dd'T'HH:mm:ss[.SSSSSSS][.SSSSSS][.SSS][.SS][.S][xxx][xx][x][X]"
 const val CREDIT_CLUB_REQUEST_DATE_PATTERN = "uuuu-MM-dd'T'HH:mm:ss[.SSS]"
+const val CREDIT_CLUB_DATE_PATTERN_2 = "uuuu-MM-dd'T'HH:mm:ss[.SS]"
 
 private fun formatter(pattern: String, zoneID: String = defaultZone): DateTimeFormatter {
     return DateTimeFormatter

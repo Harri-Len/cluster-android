@@ -3,12 +3,14 @@ package com.cluster.viewmodel
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import com.cluster.core.data.api.AgentLoansService
 import com.cluster.core.data.api.SubscriptionService
 import com.cluster.core.data.model.*
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.util.safeRunIO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import java.time.Duration
 import java.time.Instant
@@ -81,8 +83,25 @@ class AppViewModel : ViewModel() {
         }
     }
 
+    suspend fun getActiveOverdrafts(
+        viewModel: AppViewModel,
+        localStorage: LocalStorage,
+        agentLoansService: AgentLoansService
+    ){
+        val(agentLoanOverdraft) = safeRunIO {
+            agentLoansService.getActiveOverdraft(
+                institutionCode = localStorage.institutionCode!!,
+                phoneNumber = localStorage.agentPhone!!
+            )
+        }
+        if (agentLoanOverdraft?.data != null){
+            viewModel.agentLoanOverdraft.value = agentLoanOverdraft.data!!
+        }
+    }
+
 
     // Agent loan
     val agentLoan = MutableStateFlow<AgentLoanEligibility?>(null)
     val agentLoanHistory = MutableStateFlow<List<AgentLoanRecord>>(emptyList())
+    val agentLoanOverdraft = MutableStateFlow<AgentLoanActiveOverdraftResponse?>(null)
 }
