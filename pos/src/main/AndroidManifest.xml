@@ -60,6 +60,14 @@
             android:theme="@style/AppTheme.NoActionBar"
             android:windowSoftInputMode="adjustUnspecified|stateHidden" />
         <activity
+            android:name="com.cluster.pos.CardTransferActivity"
+            android:configChanges="orientation|keyboardHidden"
+            android:exported="false"
+            android:label="Make Transfer Payment"
+            android:launchMode="singleTask"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:windowSoftInputMode="adjustUnspecified|stateHidden" />
+        <activity
             android:name="com.cluster.pos.ReversalActivity"
             android:configChanges="orientation|keyboardHidden"
             android:exported="false"
