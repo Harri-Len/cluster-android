@@ -2,6 +2,7 @@ package com.cluster.pos
 
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
+import android.util.Log
 import android.view.View
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -84,6 +85,7 @@ internal inline fun CardTransactionActivity.showAmountPage(
 
             amountString = "$amountString$num".toLong().toString()
             binding.amountTv.text = ((amountString.toDoubleOrNull() ?: 0.0) / 100).format()
+
         }
     }
     binding.number2000.setOnClickListener(presetNumberClickListener)
@@ -117,6 +119,26 @@ internal inline fun CardTransactionActivity.confirmAmounts(
 }
 
 internal fun CardTransactionActivity.renderTransactionFailure(
+    message: String = "",
+    subMessage: String = "Please remove card"
+) {
+    val binding = DataBindingUtil.setContentView<PageTransactionErrorBinding>(
+        this,
+        R.layout.page_transaction_error
+    )
+    binding.lifecycleOwner = this
+    val cardReaderEvent = viewModel.cardReaderEvent.value
+    binding.message.text = message
+    binding.subMessage.text = if (cardReaderEvent == CardReaderEvent.CHIP) subMessage else ""
+
+    onTransactionDidFinish()
+
+    val closeListener = View.OnClickListener { finish() }
+    binding.closeBtn.setOnClickListener(closeListener)
+    binding.goBack.setOnClickListener(closeListener)
+}
+
+internal fun CTTransactionActivity.renderTransactionFailure(
     message: String = "",
     subMessage: String = "Please remove card"
 ) {
