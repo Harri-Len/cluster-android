@@ -18,5 +18,6 @@
     <item name="airtime_button" type="id" />
     <item name="funds_transfer_button" type="id" />
     <item name="collection_payment_button" type="id" />
+    <item name="card_transfer_button" type="id" />
     <item name="loan_request_button" type="id" />
 </resources>

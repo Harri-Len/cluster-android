@@ -2,68 +2,45 @@ package com.cluster.screen.cardTransfer
 
 import android.content.Intent
 import android.content.SharedPreferences
-import android.util.Log
-import androidx.annotation.DrawableRes
-import androidx.appcompat.content.res.AppCompatResources
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.cluster.R
 import com.cluster.core.config.InstitutionConfig
-import com.cluster.core.data.ClusterObjectBox
-import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.FundsTransferService
 import com.cluster.core.data.model.Bank
-import com.cluster.core.data.model.PendingTransaction
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.request.FundsTransferRequest
 import com.cluster.core.data.response.NameEnquiryResponse
-import com.cluster.core.data.response.RetryPolicy
-import com.cluster.core.type.TransactionType
+import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.ui.widget.DialogProvider
-import com.cluster.core.util.*
-import com.cluster.core.util.delegates.defaultJson
-import com.cluster.core.util.delegates.getArrayList
+import com.cluster.core.util.getMessage
+import com.cluster.core.util.isKotlinNPE
+import com.cluster.core.util.safeRunIO
+import com.cluster.core.util.toCurrencyFormat
+import com.cluster.pos.CardTransferActivity
 import com.cluster.pos.printer.PrintJob
-import com.cluster.receipt.fundsTransferReceipt
-import com.cluster.screen.ReceiptDetails
 import com.cluster.ui.*
-import io.objectbox.Box
-import io.objectbox.kotlin.boxFor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
-import java.time.Instant
-import java.util.*
-import kotlin.math.roundToInt
 
 private const val FUNDS_TRANSFER_AUTH_TOKEN = "95C1D8B4-7589-4F70-8F20-473E89FB5F01"
 
@@ -71,19 +48,15 @@ private const val FUNDS_TRANSFER_AUTH_TOKEN = "95C1D8B4-7589-4F70-8F20-473E89FB5
 fun CardTransfer(
     navController: NavController,
     dialogProvider: DialogProvider,
-    preferences: SharedPreferences
+    preferences: SharedPreferences,
+    fragment: CreditClubFragment
 ) {
     val context = LocalContext.current
     val fundsTransferService: FundsTransferService by rememberRetrofitService()
-    val fundsTransferTransactionService: FundsTransferService by rememberRetrofitService(
-        TRANSACTIONS_CLIENT
-    )
     val localStorage: LocalStorage by rememberBean()
     val institutionConfig: InstitutionConfig by rememberBean()
-
     val coroutineScope = rememberCoroutineScope()
     var activeJob: Job? by remember { mutableStateOf(null) }
-
     var loadingMessage by remember { mutableStateOf("") }
     var isSameBank: Boolean? by rememberSaveable { mutableStateOf(null) }
     var bank: Bank? by remember(isSameBank) { mutableStateOf(null) }
@@ -93,6 +66,11 @@ fun CardTransfer(
     var nameEnquiryResponse: NameEnquiryResponse? by remember(bank, receiverAccountNumber) {
         mutableStateOf(null)
     }
+    val transactionAmountIsValid = remember(transferAmountString, withdrawalAmountString){
+        with(transferAmountString.toDoubleOrNull()){
+            this != null && this > 0.0 && this < withdrawalAmountString.toDoubleOrNull()!!
+        }
+    }
     val isVerified = nameEnquiryResponse != null
     var narration by remember { mutableStateOf("") }
     var agentPin by remember { mutableStateOf("") }
@@ -101,6 +79,7 @@ fun CardTransfer(
     val accountNumberIsValid = remember(receiverAccountNumber) {
         receiverAccountNumber.isNotBlank() && receiverAccountNumber.length == institutionConfig.bankAccountNumberLength
     }
+    var withdrawalFee = remember{ mutableStateOf(0.0) }
 
     val amountIsValid = remember(withdrawalAmountString) {
         with(withdrawalAmountString.toDoubleOrNull()) {
@@ -123,10 +102,10 @@ fun CardTransfer(
     var errorMessage by remember(receiverAccountNumber, withdrawalAmountString, transferAmountString) {
         mutableStateOf("")
     }
-    var showConfirmation by remember(nameEnquiryResponse, isSameBank) { mutableStateOf(false) }
+    var showConfirmation by remember { mutableStateOf(false) }
     var showAmountPage by remember{ mutableStateOf(false) }
     var amountPageSwitcher by remember{ mutableStateOf(false) }
-    val title = when {
+    var title = when {
         !isVerified -> stringResource(R.string.enter_account)
         showAmountPage -> stringResource(id = R.string.enter_amount)
         showConfirmation -> stringResource(R.string.confirm)
@@ -342,6 +321,24 @@ fun CardTransfer(
                             .padding(top = 16.dp, start = 16.dp, end = 16.dp)
                             .fillMaxWidth(),
                         singleLine = true,
+                        isError = transferAmountString.isNotBlank() && !transactionAmountIsValid
+                    )
+                }
+                if(transferAmountString.isNotBlank() && !transactionAmountIsValid){
+                    errorMessage = "Transfer amount cannot be more than withdrawal amount"
+                }
+                item("withdrawal-charge"){
+                    OutlinedTextField(
+                        label = {Text(text = "Transaction Charge")},
+                        value = withdrawalFee.value.toString(),
+                        onValueChange = {withdrawalFee.value.toString()},
+                        keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
+                        enabled = false,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .padding(top = 16.dp, start = 16.dp, end = 16.dp)
+                            .fillMaxWidth(),
+                        singleLine = true,
                     )
                 }
             }
@@ -383,9 +380,23 @@ fun CardTransfer(
                         else if(!showConfirmation) {
                             showConfirmation = true
                             amountPageSwitcher = true
+                            title = "Confirm"
                         }
                         else {
-                            //navController.navigate(R.id.action_to_chargeback)
+                            val intent = Intent(context, CardTransferActivity::class.java)
+                            val pin = dialogProvider.getAgentPin("Enter Pin") ?: ""
+                            intent.apply {
+                                putExtra("transferAmount", transferAmountString)
+                                putExtra("withdrawalAmount", withdrawalAmountString)
+                                putExtra("beneficiaryAccountName", beneficiaryAccountName)
+                                putExtra("beneficiaryAccountNumber", receiverAccountNumber)
+                                putExtra("beneficiaryBankName", bank!!.name)
+                                putExtra("narration", narration)
+                                putExtra("transactionCharge", withdrawalFee.toString())
+                                putExtra("agentPin", pin)
+                            }
+                            context.startActivity(intent)
+                            //fragment.openPageById(R.id.card_transfer_button)
                         }
                     }
                 }

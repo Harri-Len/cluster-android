@@ -9,5 +9,6 @@ enum class TransactionType(val type: String) {
     Reversal("REVERSAL"),
     Balance("BALANCE INQUIRY"),
     SalesComplete("SALES COMPLETION"),
-    PreAuth("PRE AUTHORIZATION")
+    PreAuth("PRE AUTHORIZATION"),
+    CardTransfer("CARD TRANSFER")
 }
