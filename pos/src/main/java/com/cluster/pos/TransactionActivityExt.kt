@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.databinding.DataBindingUtil
+import com.cluster.core.data.model.CardTransferReportRequest
 import com.cluster.core.util.format
 import com.cluster.pos.card.AccountType
 import com.cluster.pos.card.CardReaderEvent
@@ -19,6 +20,7 @@ import com.cluster.pos.extension.transactionAmount4
 import com.cluster.pos.models.FinancialTransaction
 import com.cluster.pos.models.PosTransaction
 import com.cluster.pos.printer.PrinterStatus
+import com.cluster.pos.printer.posCTReceipt
 import com.cluster.pos.printer.posReceipt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -204,6 +206,62 @@ internal fun CardTransactionActivity.showTransactionStatusPage(posTransaction: P
         val receipt = posReceipt(
             posTransaction = posTransaction,
             isCustomerCopy = true,
+        )
+        printer.printAsync(receipt)
+    }
+
+    val closeListener = View.OnClickListener { finish() }
+    binding.goBack.setOnClickListener(closeListener)
+}
+
+internal fun CTTransactionActivity.showTransactionStatusPage(posTransaction: PosTransaction, cardTransferReportRequest: CardTransferReportRequest) {
+    onTransactionDidFinish()
+    val binding = DataBindingUtil.setContentView<PageVerifyCashoutBinding>(
+        this,
+        R.layout.page_verify_cashout
+    )
+    binding.lifecycleOwner = this
+
+    if (posTransaction.responseCode == "00") {
+        binding.message.text = getString(R.string.transaction_successful)
+        binding.amountText.text = posTransaction.amount
+        binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_satisfied)
+        ImageViewCompat.setImageTintList(
+            binding.transactionStatusIcon, ColorStateList.valueOf(
+                ContextCompat.getColor(this, R.color.colorPrimary)
+            )
+        )
+        binding.message.setTextColor(ContextCompat.getColor(this, R.color.colorPrimary))
+    } else {
+        binding.message.text = isoResponseMessage(posTransaction.responseCode)
+        binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
+        ImageViewCompat.setImageTintList(
+            binding.transactionStatusIcon, ColorStateList.valueOf(
+                ContextCompat.getColor(this, R.color.app_orange)
+            )
+        )
+        binding.message.setTextColor(ContextCompat.getColor(this, R.color.app_orange))
+    }
+
+    binding.amountText.text = posTransaction.amount
+    if (transactionType == TransactionType.Balance) {
+        binding.printMerchantCopy.visibility = View.GONE
+    }
+
+    binding.printMerchantCopy.setOnClickListener {
+        val receipt = posCTReceipt(
+            posTransaction = posTransaction,
+            isCustomerCopy = false,
+            cardTransferReportRequest = cardTransferReportRequest
+        )
+        printer.printAsync(receipt)
+    }
+
+    binding.printCustomerCopy.setOnClickListener {
+        val receipt = posCTReceipt(
+            posTransaction = posTransaction,
+            isCustomerCopy = true,
+            cardTransferReportRequest = cardTransferReportRequest
         )
         printer.printAsync(receipt)
     }
