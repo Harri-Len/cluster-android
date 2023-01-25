@@ -24,6 +24,8 @@ import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.*
 import com.cluster.core.util.delegates.deleteArrayList
+import com.cluster.pos.CardTransferActivity
+import com.cluster.pos.CardWithdrawalActivity
 import com.cluster.pos.Platform
 import com.cluster.ui.rememberBean
 import kotlinx.coroutines.CoroutineScope
@@ -182,6 +184,8 @@ fun CreditClubFragment.openPageById(id: Int) {
         }
 
         R.id.loan_request_button -> startActivity(CreditClubLoanRequestActivity::class.java)
+
+        R.id.card_transfer_button -> startActivity(CardTransferActivity::class.java)
 
         R.id.bvn_update_button -> startActivity(BVNUpdateActivity::class.java)
 

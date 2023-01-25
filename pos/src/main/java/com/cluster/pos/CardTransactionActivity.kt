@@ -420,11 +420,8 @@ abstract class CardTransactionActivity : PosActivity() {
                 )
                 if (transactionType == TransactionType.Balance) {
                     val additionalAmount = response.additionalAmounts54?.substring(8,20)
-                    Log.d("System.out", "Here to check the additional amount ${additionalAmount}")
                     val amountDouble = additionalAmount?.toDoubleOrNull()?.div(100)
-                    Log.d("System.out", "Here to check the amount double ${amountDouble}")
                     posTransaction.amount = amountDouble?.toCurrencyFormat() ?: "NGN0.00"
-                    Log.d("System.out", "Here to check the posTransaction amount ${posTransaction.amount}")
                 }
             }
 
