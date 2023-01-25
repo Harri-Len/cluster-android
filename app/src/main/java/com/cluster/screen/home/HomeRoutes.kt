@@ -1,46 +1,71 @@
 package com.cluster.screen.home
 
 import android.content.SharedPreferences
+import android.util.Log
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.AlertDialog
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Text
-import androidx.compose.material.TextButton
-import androidx.compose.runtime.*
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cluster.Routes
 import com.cluster.components.BottomNavScreens
 import com.cluster.core.config.InstitutionConfig
-import com.cluster.core.data.model.SubscriptionPlan
+import com.cluster.core.data.api.AgentLoansService
+import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.delegates.getArrayList
+import com.cluster.core.util.safeRunIO
+import com.cluster.ui.rememberBean
+import com.cluster.ui.rememberRetrofitService
 import com.cluster.viewmodel.AppViewModel
 import com.cluster.viewmodel.ProvideViewModelStoreOwner
-import org.koin.androidx.compose.viewModel
+import kotlinx.coroutines.coroutineScope
+
 
 fun NavGraphBuilder.homeRoutes(
     institutionConfig: InstitutionConfig,
     homeNavController: NavHostController,
     composeNavController: NavHostController,
     fragment: CreditClubFragment,
-    preferences: SharedPreferences
+    preferences: SharedPreferences,
+    appViewModel: AppViewModel
 ) {
     val returnedList = getArrayList("institution_features", preferences)
     composable(BottomNavScreens.Home.route) {
+        val agentODValue = appViewModel.agentLoanOverdraft.collectAsState()
+        val localStorage : LocalStorage by rememberBean()
+        val agentLoanService : AgentLoansService by rememberRetrofitService()
+        val returnedODValues = agentODValue.value
         ProvideViewModelStoreOwner(
             viewModelStoreOwner = fragment.requireActivity(),
         ) {
+            LaunchedEffect(key1 = 1){
+                if(returnedList != null && returnedList.contains("AGL")){
+                    coroutineScope {
+                        appViewModel.getActiveOverdrafts(
+                                viewModel = appViewModel,
+                                localStorage = localStorage,
+                                agentLoansService = agentLoanService
+                        )
+                        appViewModel.agentLoanOverdraft
+                    }
+                }
+            }
+
             Column(modifier = Modifier.fillMaxSize()) {
                 BalanceCard()
                 if(returnedList != null) {
-                    if(returnedList.contains("AGL")) {
+                    if (returnedList.contains("AGL") && returnedODValues != null) {
+                        AgentOverDraftDashboard(
+                            onShowHistory = {
+                                composeNavController.navigate(Routes.AgentLoanHistory)
+                            }
+                        )
+                    }
+                    else if(returnedList.contains("AGL") && returnedODValues == null) {
                         LoanOfferSection(
                             onRequestOverdraft = {
                                 composeNavController.navigate(Routes.AgentLoanRequest)
@@ -54,6 +79,8 @@ fun NavGraphBuilder.homeRoutes(
                         )
                     }
                 }
+
+
                 HomeCategoryButtons(
                     homeNavController = homeNavController,
                     institutionConfig = institutionConfig,

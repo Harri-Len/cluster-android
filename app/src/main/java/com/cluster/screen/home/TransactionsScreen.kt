@@ -46,7 +46,16 @@ fun TransactionsScreen(
                 )
             }
         }
+
         if (returnedList != null) {
+            if(returnedList.contains("PWT")){
+                item {
+                    SmallMenuButton(
+                        text = "Pay With Transfer",
+                        icon = painterResource(id = R.drawable.payday_loan),
+                        onClick = { composeNavController.navigate(Routes.PayWithTransfer)})
+                }
+            }
             if (returnedList.contains("DPS")) {
                 item {
                     SmallMenuButton(
@@ -106,12 +115,6 @@ fun TransactionsScreen(
                     )
                 }
             }
-//            item {
-//                SmallMenuButton(
-//                    text = "Pay With Transfer",
-//                    icon = painterResource(id = R.drawable.payday_loan),
-//                    onClick = { composeNavController.navigate(Routes.PayWithTransfer)})
-//            }
             if (returnedList.contains("COL")) {
                 item {
                     SmallMenuButton(

@@ -43,7 +43,6 @@ fun PayWithTransfer(
     dialogProvider : DialogProvider
 ){
     var amountString by remember{ mutableStateOf("") }
-    val amountIsValid = amountString.isNotBlank()
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val payWithTransferService : PayWithTransferService by rememberRetrofitService()
@@ -74,9 +73,9 @@ fun PayWithTransfer(
 
                 val initiatePaymentRequest = InitiatePaymentRequest(
                     agentPhoneNumber = agent?.phoneNumber,
-                    institutionCode = "100616",
+                    institutionCode = localStorage.institutionCode,
                     agentPin = assignPin,
-                    customerName = "Ifedayo Adekoya",
+                    customerName = "",
                     retrievalReferenceNumber = localStorage.newTransactionReference(),
                     geolocation = localStorage.lastKnownLocation,
                     deviceNumber = localStorage.deviceNumber,
@@ -84,7 +83,7 @@ fun PayWithTransfer(
                     additionalInformation = Json.encodeToString(serializer, additional)
                 )
 
-                dialogProvider.showProgressBar("Generating Payment Details..", isCancellable = true) {
+                dialogProvider.showProgressBar("Generating Transfer Details..", isCancellable = true) {
                     onClose {
                         cancel()
                     }
@@ -146,7 +145,7 @@ fun PayWithTransfer(
                                 errorMessage = ""
                                 val (response, error) = safeRunIO {
                                     payWithTransferService.getAmountFee(
-                                        institutionCode = "100616",
+                                        institutionCode = localStorage.institutionCode!!,
                                         phoneNumber = localStorage.agentPhone!!,
                                         amount = it
                                     )

@@ -4,6 +4,7 @@ import com.cluster.core.data.response.BackendResponse
 import com.cluster.core.data.response.BackendResponseContract
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.util.*
 
 @Serializable
 data class GetFee(
@@ -26,9 +27,17 @@ data class InitiatePayment(
 @Serializable
 data class ConfirmStatusResponse(
     @SerialName("AmountExpected")
-    val amountExpected : Int? = 0,
+    val amountExpected : Double? = 0.0,
     @SerialName("AmountPaid")
-    val amountPaid : Int? = 0
+    val amountPaid : Double? = 0.0,
+    @SerialName("Narration")
+    val narration : String?,
+    @SerialName("CustomerName")
+    val customerName: String?,
+    @SerialName("CustomerAccountNumber")
+    val customerAccountNumber : String?,
+    @SerialName("SenderBank")
+    val senderBank : String?
 )
 
 @Serializable

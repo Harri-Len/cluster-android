@@ -11,6 +11,7 @@ import com.cluster.pos.printer.logo
 import com.cluster.pos.receipt.transactionStatus
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.request.*
+import com.cluster.core.data.response.ApiResponse
 import com.cluster.core.data.response.CollectionPaymentResponse
 import com.cluster.core.util.*
 import com.cluster.core.util.delegates.defaultJson
@@ -159,6 +160,44 @@ fun tokenWithdrawalReceipt(
         isSuccessful = response?.isSuccessful == true,
         responseCode = response?.respCode ?: "06",
         reason = response?.message,
+    )
+    footer(context)
+}
+
+fun payWithTransferReceipt(
+    context: Context,
+    confirmStatusResponse: ApiResponse<ConfirmStatusResponse>,
+    initiatePayment: InitiatePayment
+) = printJob {
+    logo()
+    text(
+        text = "Pay With Transfer",
+        align = Alignment.MIDDLE,
+        fontSize = 35
+    )
+    text(
+        """
+        |Agent Code: ${context.localStorage.agent?.agentCode}
+        |Agent Phone: ${context.localStorage.agentPhone}
+        |Agent Name: ${confirmStatusResponse.data?.customerName}
+        |--------------------------
+        |Amount Expected: NGN${confirmStatusResponse.data?.amountExpected}
+        |Amount Received: NGN${confirmStatusResponse.data?.amountPaid}
+        |
+        |Date: ${Instant.now().toString("dd-MM-yyyy hh:mm")}
+        |Agent Account: ${initiatePayment.virtualAccountNumber}
+        |Customer Account Number: ${confirmStatusResponse.data?.customerAccountNumber}
+        |Customer Bank Name: ${confirmStatusResponse.data?.senderBank}
+        |Customer Name: ${confirmStatusResponse.data?.customerName}
+        |Reference: ${initiatePayment.trackingReference}
+        |Narration: ${confirmStatusResponse.data?.narration}
+        """.trimMargin()
+    )
+    transactionStatus(
+        context = context,
+        isSuccessful = confirmStatusResponse.isUssdSuccess(),
+        responseCode = confirmStatusResponse.code,
+        reason = confirmStatusResponse.message,
     )
     footer(context)
 }
@@ -318,6 +357,44 @@ fun posCashoutReceipt(
         |Expiry Date: ${request.expiryDate}
         |CardHolder Name: ${request.cardHolderName}
         |RRN: ${request.retrievalReferenceNumber}
+        """.trimMargin()
+    )
+    transactionStatus(
+        context = context,
+        isSuccessful = isSuccessful,
+        responseCode = responseCode!!,
+        reason = reason,
+    )
+    footer(context)
+}
+
+fun payWithTransferReceipt(
+    context: Context,
+    request: PWTReceiptRequest,
+    isSuccessful: Boolean = false,
+    reason: String? = null,
+    responseCode: String?
+) = printJob{
+
+    logo()
+    text(
+        text = "PAY WITH TRANSFER",
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
+        """
+        |Agent Code: ${context.localStorage.agent?.agentCode}
+        |Agent Phone: ${request.agentPhoneNumber}
+        |--------------------------
+        |Expected Amount: NGN${request.expectedAmount}
+        |Received Amount: NGN${request.amountReceived}
+        |Customer Name: ${request.customerName}
+        |Customer Account Number: ${request.customerAcctNumber}
+        |Virtual Account : ${request.virtualAccountNumber}
+        |Transaction Date: ${request.date?.replace("T", " ")}
+        |Narration: ${request.narration}
+        |RRN: ${request.rrn}
         """.trimMargin()
     )
     transactionStatus(

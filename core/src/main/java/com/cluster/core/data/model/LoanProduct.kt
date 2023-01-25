@@ -106,3 +106,18 @@ data class AgentLoanSearchRequest(
     @SerialName("ToDate")
     val toDate: String = ""
 )
+
+@Serializable
+data class AgentLoanActiveOverdraftResponse(
+    @SerialName("DueDate")
+    @Serializable(with = TimeInstantSerializer::class)
+    val dueDate: Instant? = null,
+    @SerialName("InterestAccrued")
+    val interestAccrued: Double? = 0.0,
+    @SerialName("AmountBorrowed")
+    val amountBorrowed: Double? = 0.0,
+    @SerialName("AmountOwed")
+    val amountOwed: Double? = 0.0,
+    @SerialName("IsOverdue")
+    val isOverdue: Boolean = false
+)

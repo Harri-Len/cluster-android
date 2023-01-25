@@ -24,6 +24,7 @@ import com.cluster.ui.rememberDialogProvider
 import com.cluster.ui.rememberRetrofitService
 import kotlinx.coroutines.launch
 
+
 @Composable
 fun BalanceCard() {
     var balance by remember { mutableStateOf(0.0) }
@@ -74,7 +75,7 @@ fun BalanceCard() {
     val coroutineScope = rememberCoroutineScope()
     Card(
         modifier = Modifier
-            .heightIn(100.dp, 170.dp)
+            .heightIn(100.dp, 120.dp)
             .fillMaxWidth()
             .padding(6.dp),
         elevation = 2.dp,
@@ -97,7 +98,7 @@ fun BalanceCard() {
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "LEDGER BALANCE: $ledgerBalanceFormatted",
+                    text = "Ledger Balance: $ledgerBalanceFormatted",
                     style = MaterialTheme.typography.button,
                     color = MaterialTheme.colors.onSecondary,
                     modifier = Modifier
