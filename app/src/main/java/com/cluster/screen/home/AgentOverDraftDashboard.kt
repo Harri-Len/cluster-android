@@ -41,9 +41,6 @@ fun AgentOverDraftDashboard(
     val agentOverdraftResponse = appViewModel.agentLoanOverdraft.collectAsState()
     val overdraftResponse = agentOverdraftResponse.value
     val convertedDueDate = overdraftResponse?.dueDate?.format("dd MMMM, yyyy")
-    val dueDate = overdraftResponse?.dueDate?.format("dd/MM/yyyy")
-    val dueTime = overdraftResponse?.dueDate?.format("hh:mm:ss")
-    val currentTime = Instant.now().format("hh:mm:ss")
     val amountBorrowed = remember(overdraftResponse?.amountBorrowed){
         overdraftResponse?.amountBorrowed?.toCurrencyFormat().toString()
     }
@@ -114,7 +111,7 @@ fun AgentOverDraftDashboard(
             }
             Spacer(modifier = Modifier.height(10.dp))
             val totalAmountOwed = overdraftResponse?.interestAccrued?.let { interestAccrued ->
-                overdraftResponse.amountBorrowed?.plus(
+                overdraftResponse.amountOwed?.plus(
                     interestAccrued
                 )
             }

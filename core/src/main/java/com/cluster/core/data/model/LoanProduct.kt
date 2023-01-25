@@ -116,6 +116,8 @@ data class AgentLoanActiveOverdraftResponse(
     val interestAccrued: Double? = 0.0,
     @SerialName("AmountBorrowed")
     val amountBorrowed: Double? = 0.0,
+    @SerialName("AmountOwed")
+    val amountOwed: Double? = 0.0,
     @SerialName("IsOverdue")
     val isOverdue: Boolean = false
 )
