@@ -23,8 +23,10 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.cluster.R
 import com.cluster.core.config.InstitutionConfig
+import com.cluster.core.data.api.CardTransferService
 import com.cluster.core.data.api.FundsTransferService
 import com.cluster.core.data.model.Bank
+import com.cluster.core.data.model.GetCTFee
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.request.FundsTransferRequest
 import com.cluster.core.data.response.NameEnquiryResponse
@@ -41,6 +43,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
+
+/**
+ * Created by Ifedayo Adekoya <iadekoya@appzonegroup.com> on 21/01/2023.
+ * Appzone Ltd
+ */
 
 private const val FUNDS_TRANSFER_AUTH_TOKEN = "95C1D8B4-7589-4F70-8F20-473E89FB5F01"
 
@@ -73,12 +80,14 @@ fun CardTransfer(
     }
     val isVerified = nameEnquiryResponse != null
     var narration by remember { mutableStateOf("") }
-    var agentPin by remember { mutableStateOf("") }
     var receipt: PrintJob? by remember { mutableStateOf(null) }
     val transactionReference = rememberTransactionReference()
     val accountNumberIsValid = remember(receiverAccountNumber) {
         receiverAccountNumber.isNotBlank() && receiverAccountNumber.length == institutionConfig.bankAccountNumberLength
     }
+    var getCTFee : GetCTFee? by remember { mutableStateOf(null) }
+    val isCTFeeCalculated = getCTFee != null
+    val cardTransferService : CardTransferService by rememberRetrofitService()
     var withdrawalFee = remember{ mutableStateOf(0.0) }
 
     val amountIsValid = remember(withdrawalAmountString) {
@@ -107,7 +116,7 @@ fun CardTransfer(
     var amountPageSwitcher by remember{ mutableStateOf(false) }
     var title = when {
         !isVerified -> stringResource(R.string.enter_account)
-        showAmountPage -> stringResource(id = R.string.enter_amount)
+        showAmountPage -> stringResource(id = R.string.confirm)
         showConfirmation -> stringResource(R.string.confirm)
         else -> stringResource(R.string.card_transfer)
     }
@@ -302,7 +311,36 @@ fun CardTransfer(
                         label = { Text(text = "Withdrawal Amount") },
                         value = withdrawalAmountString,
                         keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
-                        onValueChange = { withdrawalAmountString = it },
+                        onValueChange = {
+                            withdrawalAmountString = it
+                            if(it.length > 2){
+                                coroutineScope.launch {
+                                    errorMessage = ""
+                                    val(response, error) = safeRunIO {
+                                        cardTransferService.getCardTransferFee(
+                                            institutionCode = localStorage.institutionCode!!,
+                                            phoneNumber = localStorage.agentPhone!!,
+                                            amount = it
+                                        )
+                                    }
+                                    if(error != null){
+                                        if (error is SerializationException || error.isKotlinNPE()) {
+                                            errorMessage = "Unable to get transaction details"
+                                            return@launch
+                                        }
+                                        errorMessage = error.getMessage(context)
+                                    }
+                                    if(response == null){
+                                        errorMessage = "No response from server"
+                                        return@launch
+                                    }
+                                    if(!response.isUssdSuccess()){
+                                        errorMessage = response.message!!
+                                        return@launch
+                                    }
+                                    getCTFee = response.data
+                                }
+                            } },
                         maxLines = 1,
                         modifier = Modifier
                             .padding(top = 16.dp, start = 16.dp, end = 16.dp)
@@ -327,19 +365,22 @@ fun CardTransfer(
                 if(transferAmountString.isNotBlank() && !transactionAmountIsValid){
                     errorMessage = "Transfer amount cannot be more than withdrawal amount"
                 }
-                item("withdrawal-charge"){
-                    OutlinedTextField(
-                        label = {Text(text = "Transaction Charge")},
-                        value = withdrawalFee.value.toString(),
-                        onValueChange = {withdrawalFee.value.toString()},
-                        keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
-                        enabled = false,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .padding(top = 16.dp, start = 16.dp, end = 16.dp)
-                            .fillMaxWidth(),
-                        singleLine = true,
-                    )
+                withdrawalFee.value = getCTFee?.totalFee ?: 0.0
+                if(isCTFeeCalculated){
+                    item("withdrawal-charge"){
+                        OutlinedTextField(
+                            label = {Text(text = "Transaction Charge")},
+                            value = withdrawalFee.value.toString(),
+                            onValueChange = {withdrawalFee.value.toString()},
+                            keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
+                            enabled = false,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .padding(top = 16.dp, start = 16.dp, end = 16.dp)
+                                .fillMaxWidth(),
+                            singleLine = true,
+                        )
+                    }
                 }
             }
 
@@ -371,7 +412,7 @@ fun CardTransfer(
                 ErrorMessage(errorMessage)
             }
         }
-        if(loadingMessage.isBlank() && accountNumberIsValid){
+        if(loadingMessage.isBlank() && accountNumberIsValid || transactionAmountIsValid){
             AppButton(
                 onClick = {
                     activeJob = coroutineScope.launch {
@@ -392,7 +433,8 @@ fun CardTransfer(
                                 putExtra("beneficiaryAccountNumber", receiverAccountNumber)
                                 putExtra("beneficiaryBankName", bank!!.name)
                                 putExtra("narration", narration)
-                                putExtra("transactionCharge", withdrawalFee.toString())
+                                putExtra("bankCode", bank!!.bankCode)
+                                putExtra("transactionCharge", withdrawalFee.value.toString())
                                 putExtra("agentPin", pin)
                             }
                             context.startActivity(intent)

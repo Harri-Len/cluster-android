@@ -9,20 +9,13 @@ import com.cluster.pos.card.CardReaderEvent
 class CardTransferViewModel : ViewModel() {
     val amountString = MutableLiveData("0")
     val withdrawalLongAmount = MutableLiveData(0L)
-    val withdrawalAmtString = MutableLiveData("0")
-    val transferAmtString = MutableLiveData("0")
-    val agentPinString = MutableLiveData("0")
-    val recipientBank = MutableLiveData("")
-    val recipientAccountNumber = MutableLiveData("")
-    val beneficiaryName = MutableLiveData("")
-    val narration = MutableLiveData("")
-    val transactionCharge = MutableLiveData(0.0)
     val withdrawalAmount = MutableLiveData(0.00)
     val withdrawalAmountCurrencyFormat = MutableLiveData("NGN0.00")
     val withdrawalAmountNumberFormat = MutableLiveData("0.00")
     val accountType = MutableLiveData<AccountType>()
     val cardReaderEvent = MutableLiveData<CardReaderEvent>()
     val cardData = MutableLiveData<CardData>()
+    val reference = MutableLiveData("")
 
     private val nextOperation = MutableLiveData<Function0<Unit>?>()
 
