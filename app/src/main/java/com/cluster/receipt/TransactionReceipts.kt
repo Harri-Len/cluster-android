@@ -182,7 +182,7 @@ fun payWithTransferReceipt(
         |Agent Name: ${confirmStatusResponse.data?.customerName}
         |--------------------------
         |Amount Expected: NGN${confirmStatusResponse.data?.amountExpected}
-        |Amount Received: NGN${confirmStatusResponse.data?.amountPaid?.div(100.0)}
+        |Amount Received: NGN${confirmStatusResponse.data?.amountPaid}
         |
         |Date: ${Instant.now().toString("dd-MM-yyyy hh:mm")}
         |Agent Account: ${initiatePayment.virtualAccountNumber}
