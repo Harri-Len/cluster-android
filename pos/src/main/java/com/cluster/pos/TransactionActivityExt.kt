@@ -216,9 +216,9 @@ internal fun CardTransactionActivity.showTransactionStatusPage(posTransaction: P
 
 internal fun CTTransactionActivity.showTransactionStatusPage(posTransaction: PosTransaction, cardTransferReportRequest: CardTransferReportRequest) {
     onTransactionDidFinish()
-    val binding = DataBindingUtil.setContentView<PageVerifyCardTransferBinding>(
+    val binding = DataBindingUtil.setContentView<PageVerifyCashoutBinding>(
         this,
-        R.layout.page_verify_cardTransfer
+        R.layout.page_verify_cashout
     )
     binding.lifecycleOwner = this
 
