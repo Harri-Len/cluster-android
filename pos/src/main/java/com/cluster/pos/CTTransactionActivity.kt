@@ -1,5 +1,6 @@
 package com.cluster.pos
 
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -9,6 +10,8 @@ import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.viewModels
+import androidx.navigation.findNavController
+import androidx.navigation.fragment.findNavController
 import com.cluster.core.data.api.CardTransferService
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.model.*
@@ -22,12 +25,12 @@ import com.cluster.pos.extension.*
 import com.cluster.pos.helpers.IsoSocketHelper
 import com.cluster.pos.model.ConnectionInfo
 import com.cluster.pos.model.getSupportedRoute
+import com.cluster.pos.models.CardTransferUpdateStatus
 import com.cluster.pos.models.FinancialTransaction
 import com.cluster.pos.models.PosTransaction
 import com.cluster.pos.models.Reversal
 import com.cluster.pos.printer.PrinterStatus
 import com.cluster.pos.printer.posCTReceipt
-import com.cluster.pos.printer.posReceipt
 import com.cluster.pos.service.CallHomeService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -44,18 +47,16 @@ import java.time.Instant
 import java.util.*
 import kotlin.concurrent.schedule
 
+@SuppressLint("Registered")
 abstract class CTTransactionActivity : PosActivity() {
     private val posManager : PosManager by inject { parametersOf(this) }
     internal val sessionData : PosManager.SessionData get() = posManager.sessionData
     internal val viewModel : CardTransferViewModel by viewModels()
-    internal var previousMessage: ISOMsg? = null
     abstract var transactionType: TransactionType
     private lateinit var cardData: CardData
-    private val posApiService: PosApiService by retrofitService()
     private val cardTransferService: CardTransferService by retrofitService()
     private val posPreferences: PosPreferences by inject()
     private val callHomeService: CallHomeService by inject()
-    var readCardData = null
     lateinit var posParameter: PosParameter
     private val retrievalReferenceNumber by lazy {
         localStorage.newTransactionReference()
@@ -295,6 +296,7 @@ abstract class CTTransactionActivity : PosActivity() {
         val first6 = pan?.substring(0,6)
         val last4 = pan?.takeLast(4)
         val finalPanString = "$first6*********$last4"
+        val theAmount = request.transactionAmount4?.toDouble()?.div(100)
 
         val request = InitiateTransaction(
             retrievalReferenceNumber = retrievalReferenceNumber,
@@ -306,8 +308,8 @@ abstract class CTTransactionActivity : PosActivity() {
             requestReference = retrievalReferenceNumber,
             applyFee = true,
             feeAmount = transactionCharge,
-            feeBearerAccount = localStorage.agentPhone,
-            feeSuspenseAccount = null,
+            feeBearerAccount = "Agent",
+            feeSuspenseAccount = localStorage.agentPhone,
             additionalInformation = Json.encodeToString(serializer, additional),
             terminalID = agent?.terminalID,
             fundsTransferDetails = FundsTransferDetails(
@@ -321,7 +323,7 @@ abstract class CTTransactionActivity : PosActivity() {
                 transferAmount = transferAmount
             ),
             cardWithdrawalDetails = CardWithdrawalDetails(
-                withdrawalAmount = request.transactionAmount4,
+                withdrawalAmount = theAmount.toString(),
                 bankName = getString(R.string.pos_acquirer),
                 maskedPan = finalPanString,
                 transactionType = transactionType.toString() ,
@@ -447,7 +449,9 @@ abstract class CTTransactionActivity : PosActivity() {
         val beneficiaryAccountNumber = intent.getStringExtra("beneficiaryAccountNumber")
         val beneficiaryAccountName = intent.getStringExtra("beneficiaryAccountName")
 
-        val newBeneficiaryAcctNumber = "${beneficiaryAccountNumber?.substring(0,5)}$******${beneficiaryAccountNumber?.takeLast(3)}"
+        val newBeneficiaryAcctNumber = "" +
+                "${beneficiaryAccountNumber?.substring(0,5)}" +
+                "******${beneficiaryAccountNumber?.takeLast(3)}"
         val cardTransferRequest = CardTransferReportRequest(
             transferAmount = transferAmount,
             beneficiaryName = beneficiaryAccountName,
@@ -462,6 +466,12 @@ abstract class CTTransactionActivity : PosActivity() {
             }
 
             if (response == null) {
+                withContext(Dispatchers.IO){
+                    updateTransactionStatus(
+                        reference = viewModel.reference.value!!,
+                        responseCode = "null"
+                    )
+                }
                 showTransactionStatusPage(posTransaction, cardTransferRequest)
 
                 // Routes currently only support either Requery or Reversal but not both
@@ -481,6 +491,22 @@ abstract class CTTransactionActivity : PosActivity() {
             if (request.retrievalReferenceNumber37 != response.retrievalReferenceNumber37) {
                 response.responseCode39 = "X6"
                 posTransaction.responseCode = "X6"
+
+                withContext(Dispatchers.IO){
+                    updateTransactionStatus(
+                        reference = viewModel.reference.value!!,
+                        responseCode = response.responseCode39!!
+                    )
+                }
+            }
+
+            if(response.responseCode39 == "91"){
+                withContext(Dispatchers.IO){
+                    updateTransactionStatus(
+                        reference = viewModel.reference.value!!,
+                        responseCode = "91"
+                    )
+                }
             }
 
             response.set(4, request.transactionAmount4)
@@ -504,8 +530,11 @@ abstract class CTTransactionActivity : PosActivity() {
             }
 
             if (response.isSuccessful) {
-                mainScope.launch {
-
+                withContext(Dispatchers.IO){
+                    updateTransactionStatus(
+                        reference = viewModel.reference.value!!,
+                        responseCode = response.responseCode39!!
+                    )
                 }
                 if (transactionType == TransactionType.Balance) {
                     val additionalAmount = response.additionalAmounts54?.substring(8,20)
@@ -530,6 +559,36 @@ abstract class CTTransactionActivity : PosActivity() {
             }
         } finally {
             dialogProvider.hideProgressBar()
+        }
+    }
+
+    private suspend fun updateTransactionStatus(
+        reference : String,
+        responseCode: String
+    ){
+        val (response, error) = safeRunIO {
+            cardTransferService.updateStatus(
+                reference = reference,
+                institutionCode = localStorage.institutionCode!!,
+                responseCode = responseCode
+            )
+        }
+
+        if(!response!!.isUssdSuccess() || error != null){
+            val updateStatusDbRequest = CardTransferUpdateStatus()
+            updateStatusDbRequest.institutionCode = localStorage.institutionCode!!
+            updateStatusDbRequest.reference = reference
+            updateStatusDbRequest.responseCode = responseCode
+
+            posDatabase.runInTransaction {
+                posDatabase.cardTransferUpdateStatusDao().save(updateStatusDbRequest)
+            }
+        }
+
+        if(response.isUssdSuccess()){
+            debugOnly {
+                debug("Transaction updated successfully")
+            }
         }
     }
 

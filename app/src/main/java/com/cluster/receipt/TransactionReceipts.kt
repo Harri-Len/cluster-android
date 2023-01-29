@@ -4,6 +4,7 @@
 package com.cluster.receipt
 
 import android.content.Context
+import androidx.compose.ui.text.toUpperCase
 import com.cluster.BuildConfig
 import com.cluster.R
 import com.cluster.core.data.model.*
@@ -366,6 +367,46 @@ fun posCashoutReceipt(
         reason = reason,
     )
     footer(context)
+}
+
+fun cardTransferReceipt(
+    context: Context,
+    request: CardTransferReceipt,
+    isSuccessful: Boolean = false,
+    reason: String? = null,
+    responseCode: String?
+) = printJob{
+
+    logo()
+    text(
+        text = "CARD TRANSFER",
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
+        """
+        |Agent Code: ${context.localStorage.agent?.agentCode}
+        |Agent Phone: ${context.localStorage.agentPhone}
+        |--------------------------
+        |Transfer Amount: NGN${request.transferAmount.toCurrencyFormat()}
+        |Withdrawal Amount: NGN${request.withdrawalAmount.toCurrencyFormat()}
+        |Beneficiary Name: ${request.beneficiaryName?.uppercase()}
+        |Beneficiary Account Number: ${request.beneficiaryAccount}
+        |Beneficiary bank : ${request.beneficiaryBank}
+        |Masked Pan : ${request.maskedPan}
+        |Transaction Date: ${request.date?.format("dd-MM-yyyy hh:mm:ss:SSS")}
+        |STAN: ${request.stan}
+        |Reference: ${request.transactionReference}
+        """.trimMargin()
+    )
+    transactionStatus(
+        context = context,
+        isSuccessful = isSuccessful,
+        responseCode = responseCode!!,
+        reason = reason,
+    )
+    footer(context)
+
 }
 
 fun payWithTransferReceipt(

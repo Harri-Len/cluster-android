@@ -3,6 +3,7 @@ package com.cluster
 import android.os.Bundle
 import android.view.View
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.cluster.adapter.CardTransferAdapter
 import com.cluster.adapter.PWTReportAdapter
 import com.cluster.adapter.TransactionReportAdapter
 import com.cluster.databinding.ActivityReportBinding
@@ -39,6 +40,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private var transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType)
     private var posReportAdapter = PosReportAdapter(emptyList())
     private var pwtReportAdapter = PWTReportAdapter(emptyList())
+    private var cardTransferAdapter = CardTransferAdapter(emptyList())
     private var endDate = LocalDate.now()
     private var startDate = endDate.minusDays(0)
     private val reportService: ReportService by retrofitService()
@@ -185,6 +187,32 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 pwtReportAdapter.setData(response.payWithTransferReport?.toList())
             }
 
+            TransactionType.CardTransfer -> {
+                val request = CTTransactionReportRequest(
+                    agentPhoneNumber = localStorage.agentPhone,
+                    agentCode = localStorage.agent?.agentCode,
+                    institutionCode = localStorage.institutionCode,
+                    from = binding.content.startDateContentTv.value,
+                    to = binding.content.endDateContentTv.value,
+                    status = selectedTransactionStatus.code,
+                    startIndex = "$startIndex",
+                    maxSize = "$maxSize"
+                )
+
+                dialogProvider.showProgressBar("Getting Card transfer transactions")
+                val (response, error) = safeRunIO {
+                    reportService.getCardTransferReport(request)
+                }
+                dialogProvider.hideProgressBar()
+                if(error != null) return dialogProvider.showError(error)
+                response ?: dialogProvider.showInternalError()
+
+                binding.content.totalCountContentTv.text = response?.totalCount.toString()
+                binding.content.totalVolumeContentTv.text = "--"
+                cardTransferAdapter.setData(response?.cardTransferReport?.toList())
+
+            }
+
             TransactionType.POSCashOut -> {
 
                 val request = POSTransactionReportRequest(
@@ -256,7 +284,17 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     printPosCashoutReceipt(item, type)
                 }
             }
-        } else {
+        }
+        else if(selectedTransactionType == TransactionType.CardTransfer){
+            cardTransferAdapter = CardTransferAdapter(emptyList())
+            binding.content.container.adapter = cardTransferAdapter
+            cardTransferAdapter.setOnPrintClickListener{ item ->
+                mainScope.launch {
+                    printCardTransferReceipt(item)
+                }
+            }
+        }
+        else {
             transactionAdapter =
                 TransactionReportAdapter(
                     emptyList(),
@@ -269,6 +307,40 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 }
             }
         }
+    }
+
+    private suspend fun printCardTransferReceipt(item: CardTransferReportResponse.CardTransferReport){
+        val cardTransferReceipt = CardTransferReceipt(
+            transferAmount = item.transferAmount,
+            withdrawalAmount = item.withdrawalAmount,
+            feeAmount = item.feeAmount,
+            beneficiaryName = item.beneficiaryName,
+            beneficiaryAccount = item.beneficiaryAccount,
+            beneficiaryBank = item.beneficiaryBank,
+            transactionReference = item.transactionReference,
+            stan = item.stan,
+            maskedPan = item.maskedPan,
+            date = item.date
+        )
+
+        val responseCode =  when(selectedTransactionStatus) {
+            TransactionStatus.Successful -> "00"
+            TransactionStatus.Failed -> "06"
+            TransactionStatus.Pending -> "24"
+            TransactionStatus.NotFound -> "XX"
+            else -> {
+                "06"
+            }
+        }
+        posPrinter.print(
+            cardTransferReceipt(
+                context = this,
+                request = cardTransferReceipt,
+                isSuccessful = selectedTransactionStatus == TransactionStatus.Successful,
+                reason = selectedTransactionStatus.label,
+                responseCode = responseCode
+            )
+        )
     }
 
     private suspend fun printPayWithTransferReceipt(item: PWTTransactionReportResponse.PayWithTransferReport){

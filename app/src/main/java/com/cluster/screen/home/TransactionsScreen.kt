@@ -46,15 +46,15 @@ fun TransactionsScreen(
                 )
             }
         }
-
-        item {
-            SmallMenuButton(
-                text = "Card Transfer",
-                icon = painterResource(id = R.drawable.card_pan),
-                onClick = { composeNavController.navigate(Routes.CardsTransfer)})
-        }
-
         if (returnedList != null) {
+            if(returnedList.contains("CTR")){
+                item {
+                    SmallMenuButton(
+                        text = "Card Transfer",
+                        icon = painterResource(id = R.drawable.card_pan),
+                        onClick = { composeNavController.navigate(Routes.CardsTransfer)})
+                }
+            }
             if(returnedList.contains("PWT")){
                 item {
                     SmallMenuButton(
