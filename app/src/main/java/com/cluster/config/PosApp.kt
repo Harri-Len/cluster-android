@@ -61,6 +61,11 @@ fun Application.startPosApp() {
         constraints = constraints,
     )
 
+    workManager.registerPeriodicWorker<CardTransferStatusUpdateWorker>(
+        uniqueWorkName = "APP_CARD_TRANSFER_UPDATE_STATUS",
+        constraints = constraints
+    )
+
     // mPOS app updates will be handled by google play store
     if (Platform.deviceType != 2) {
         workManager.registerPeriodicWorker<AppUpdateWorker>(constraints)

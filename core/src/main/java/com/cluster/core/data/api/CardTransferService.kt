@@ -7,6 +7,7 @@ import com.cluster.core.data.response.ApiResponse
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface CardTransferService {
@@ -22,4 +23,11 @@ interface CardTransferService {
     suspend fun initiateTransaction(
         @Body initiateTransaction: InitiateTransaction
     ) : ApiResponse<InitiateTransactionResponse>
+
+    @POST("api/CardTransfer/{reference}/UpdateStatus")
+    suspend fun updateStatus(
+        @Path("reference") reference: String,
+        @Query("institutionCode") institutionCode : String,
+        @Query("responseCode") responseCode: String
+    ) : ApiResponse<String>
 }

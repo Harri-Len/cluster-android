@@ -1,8 +1,10 @@
 package com.cluster.core.data.api
 
+import com.cluster.core.data.model.CardTransferReportResponse
 import com.cluster.core.data.model.PWTTransactionReportResponse
 import com.cluster.core.data.model.PosTransactionReport
 import com.cluster.core.data.model.TransactionReport
+import com.cluster.core.data.request.CTTransactionReportRequest
 import com.cluster.core.data.request.POSTransactionReportRequest
 import com.cluster.core.data.request.PWTTransactionReportRequest
 import com.cluster.core.type.ReportTypeField
@@ -39,4 +41,9 @@ interface ReportService {
     suspend fun getPWTTransactions(
         @Body request: PWTTransactionReportRequest
     ) : PWTTransactionReportResponse
+
+    @POST("api/Report/CardTransferReport")
+    suspend fun getCardTransferReport(
+        @Body request: CTTransactionReportRequest
+    ) : CardTransferReportResponse
 }

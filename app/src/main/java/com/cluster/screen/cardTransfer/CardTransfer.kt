@@ -39,6 +39,8 @@ import com.cluster.core.util.toCurrencyFormat
 import com.cluster.pos.CardTransferActivity
 import com.cluster.pos.printer.PrintJob
 import com.cluster.ui.*
+import com.cluster.utility.FunctionIds
+import com.cluster.utility.FunctionUsageTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -58,6 +60,7 @@ fun CardTransfer(
     preferences: SharedPreferences,
     fragment: CreditClubFragment
 ) {
+    FunctionUsageTracker(FunctionIds.CARD_TRANSFER)
     val context = LocalContext.current
     val fundsTransferService: FundsTransferService by rememberRetrofitService()
     val localStorage: LocalStorage by rememberBean()
@@ -394,7 +397,7 @@ fun CardTransfer(
                 item(key = "confirm-bank") {
                     DataItem(
                         label = "Beneficiary Bank",
-                        value =  bank!!.shortName ?: ""
+                        value = bank!!.shortName ?: ""
                     )
                 }
                 item(key = "confirm-withdrawal-amount") {
