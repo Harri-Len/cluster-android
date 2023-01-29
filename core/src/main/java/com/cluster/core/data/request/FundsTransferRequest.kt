@@ -1,7 +1,9 @@
 package com.cluster.core.data.request
 
+import com.cluster.core.serializer.TimeInstantSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.time.Instant
 
 @Serializable
 data class FundsTransferRequest(
@@ -170,4 +172,29 @@ data class PWTReceiptRequest(
     val expectedAmount: Double = 0.00,
     @SerialName("AgentAccount")
     val agentAccount : String = ""
+)
+
+@Serializable
+data class CardTransferReceipt(
+    @SerialName("TransferAmount")
+    var transferAmount: Double = 0.0,
+    @SerialName("WithdrawalAmount")
+    var withdrawalAmount: Double = 0.0,
+    @SerialName("Fee")
+    var feeAmount : Double? = 0.0,
+    @SerialName("BeneficiaryName")
+    var beneficiaryName : String? = null,
+    @SerialName("BeneficiaryAccount")
+    var beneficiaryAccount : String? = null,
+    @SerialName("BeneficiaryBank")
+    var beneficiaryBank : String? = null,
+    @SerialName("TransactionReference")
+    var transactionReference: String? = null,
+    @SerialName("STAN")
+    var stan : String? = null,
+    @SerialName("MaskedPAN")
+    var maskedPan : String? = null,
+    @SerialName("Date")
+    @Serializable(with = TimeInstantSerializer::class)
+    var date: Instant? = null
 )

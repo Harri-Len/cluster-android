@@ -48,10 +48,14 @@ class LocalInstitutionConfig private constructor(
             val transactionArray = arrayListOf<String>()
             if(returnedList == null || returnedList.isEmpty()){
                 transactionArray.add("Nothing")
+                transactionArray.add("CardTransfer")
             }
             else if(returnedList != null) {
                 if(returnedList.contains("PWT")) {
                     transactionArray.add("PayWithTransfer")
+                }
+                if(returnedList.contains("CTR")){
+                    transactionArray.add("CardTransfer")
                 }
                 if (returnedList.contains("DPS")){
                     transactionArray.add("CashIn")

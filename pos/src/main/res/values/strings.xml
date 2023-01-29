@@ -126,4 +126,7 @@
     <string name="cancel">Cancel</string>
     <string name="proceed">Proceed</string>
     <string name="transaction_processing">Transaction Processing</string>
+    <string name="merchant_receipt">Merchant Receipt</string>
+    <string name="customer_receipt">Customer Receipt</string>
+    <string name="please_remove_card">Please remove card</string>
 </resources>
