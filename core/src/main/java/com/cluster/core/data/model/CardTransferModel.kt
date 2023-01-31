@@ -119,5 +119,7 @@ data class CardTransferReportRequest(
     @SerialName("BeneficiaryName")
     val beneficiaryName: String?,
     @SerialName("BeneficiaryAccountNumber")
-    val beneficiaryAccountNumber: String?
+    val beneficiaryAccountNumber: String?,
+    @SerialName("Narration")
+    val narration: String?
 )

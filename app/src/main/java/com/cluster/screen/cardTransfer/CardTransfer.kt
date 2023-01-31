@@ -56,9 +56,7 @@ private const val FUNDS_TRANSFER_AUTH_TOKEN = "95C1D8B4-7589-4F70-8F20-473E89FB5
 @Composable
 fun CardTransfer(
     navController: NavController,
-    dialogProvider: DialogProvider,
-    preferences: SharedPreferences,
-    fragment: CreditClubFragment
+    dialogProvider: DialogProvider
 ) {
     FunctionUsageTracker(FunctionIds.CARD_TRANSFER)
     val context = LocalContext.current
@@ -75,11 +73,6 @@ fun CardTransfer(
     var transferAmountString by remember(bank) { mutableStateOf("") }
     var nameEnquiryResponse: NameEnquiryResponse? by remember(bank, receiverAccountNumber) {
         mutableStateOf(null)
-    }
-    val transactionAmountIsValid = remember(transferAmountString, withdrawalAmountString){
-        with(transferAmountString.toDoubleOrNull()){
-            this != null && this > 0.0 && this < withdrawalAmountString.toDoubleOrNull()!!
-        }
     }
     val isVerified = nameEnquiryResponse != null
     var narration by remember { mutableStateOf("") }
@@ -98,13 +91,32 @@ fun CardTransfer(
             this != null && this > 0.0
         }
     }
+    val transactionAmountIsValid = remember(transferAmountString, withdrawalAmountString){
+        with(transferAmountString.toDoubleOrNull()){
+            this != null && this > 0.0 && this < (withdrawalAmountString.toDoubleOrNull() ?: 0.0 )
+        }
+    }
     val transferAmountIsValid = remember(transferAmountString){
         with(transferAmountString.toDoubleOrNull()){
             this != null && this > 0.0
         }
     }
-    val withdrawalAmount = remember(withdrawalAmountString) { if (amountIsValid) withdrawalAmountString.toDouble() else 0.0 }
-    val transferAmount = remember(transferAmountString) {if (transferAmountIsValid) transferAmountString.toDouble() else 0.0}
+    val transferAmountIsZero = remember(transferAmountString){
+        with(transferAmountString.toDoubleOrNull()){
+            this != null && this == 0.0
+        }
+    }
+    val withdrawalAmountIsZero = remember(withdrawalAmountString){
+        with(withdrawalAmountString.toDoubleOrNull()){
+            this != null && this == 0.0
+        }
+    }
+    val withdrawalAmount = remember(withdrawalAmountString) {
+        if (amountIsValid) withdrawalAmountString.toDouble() else 0.0
+    }
+    val transferAmount = remember(transferAmountString) {
+        if (transferAmountIsValid) transferAmountString.toDouble() else 0.0
+    }
     val formattedWithdrawalAmount = remember(withdrawalAmount, amountIsValid) {
         if (amountIsValid) withdrawalAmount.toCurrencyFormat() else ""
     }
@@ -365,10 +377,19 @@ fun CardTransfer(
                         isError = transferAmountString.isNotBlank() && !transactionAmountIsValid
                     )
                 }
-                if(transferAmountString.isNotBlank() && !transactionAmountIsValid){
-                    errorMessage = "Transfer amount cannot be more than withdrawal amount"
+                if(transferAmountIsZero || withdrawalAmountIsZero){
+                    errorMessage = "Invalid amount entered. Amount cannot be zero"
+                }
+                if(errorMessage.isBlank() && transferAmountString.isNotBlank() &&
+                    transferAmountString != "0" && !transactionAmountIsValid){
+                    errorMessage = "Transfer amount cannot be the same or more than withdrawal amount"
                 }
                 withdrawalFee.value = getCTFee?.totalFee ?: 0.0
+                val difference = withdrawalAmount.minus(transferAmount)
+                if(errorMessage.isBlank() && difference < withdrawalFee.value){
+                    errorMessage = "The difference in the withdrawal and transfer amount must be " +
+                            "greater than transaction charge."
+                }
                 if(isCTFeeCalculated){
                     item("withdrawal-charge"){
                         OutlinedTextField(
@@ -415,8 +436,8 @@ fun CardTransfer(
                 ErrorMessage(errorMessage)
             }
         }
-        if(loadingMessage.isBlank() && accountNumberIsValid || transactionAmountIsValid){
-            AppButton(
+        if((loadingMessage.isBlank() && accountNumberIsValid)){
+            AppCTButton(
                 onClick = {
                     activeJob = coroutineScope.launch {
                         if(!showAmountPage)
@@ -429,6 +450,14 @@ fun CardTransfer(
                         else {
                             val intent = Intent(context, CardTransferActivity::class.java)
                             val pin = dialogProvider.getAgentPin("Enter Pin") ?: ""
+                            if(pin.isBlank()){
+                                dialogProvider.showErrorAndWait("Pin cannot be empty")
+                                return@launch
+                            }
+                            if(pin.length != 4){
+                                dialogProvider.showErrorAndWait("Agent pin must be 4 digits")
+                                return@launch
+                            }
                             intent.apply {
                                 putExtra("transferAmount", transferAmountString)
                                 putExtra("withdrawalAmount", withdrawalAmountString)
@@ -444,7 +473,11 @@ fun CardTransfer(
                             //fragment.openPageById(R.id.card_transfer_button)
                         }
                     }
-                }
+                },
+                isEnabled = when {
+                    showAmountPage -> !(transferAmountIsZero || withdrawalAmountIsZero || !transactionAmountIsValid)
+                    else -> true
+                } as Boolean
             ) {
                 Text(
                     text = when {
