@@ -68,10 +68,8 @@ fun NavGraphBuilder.clusterNavigation(
 
     composable(Routes.CardsTransfer){
         CardTransfer(
-            fragment = fragment,
             navController = navController,
-            dialogProvider = dialogProvider,
-            preferences = preferences
+            dialogProvider = dialogProvider
         )
     }
     
