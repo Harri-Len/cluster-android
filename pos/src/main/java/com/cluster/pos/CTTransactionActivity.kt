@@ -10,14 +10,11 @@ import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.viewModels
-import androidx.navigation.findNavController
-import androidx.navigation.fragment.findNavController
 import com.cluster.core.data.api.CardTransferService
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.model.*
 import com.cluster.core.data.prefs.newTransactionReference
 import com.cluster.core.util.*
-import com.cluster.pos.api.PosApiService
 import com.cluster.pos.card.*
 import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.data.create
@@ -448,6 +445,7 @@ abstract class CTTransactionActivity : PosActivity() {
         val transferAmount = intent.getStringExtra("transferAmount")
         val beneficiaryAccountNumber = intent.getStringExtra("beneficiaryAccountNumber")
         val beneficiaryAccountName = intent.getStringExtra("beneficiaryAccountName")
+        val transferNarration = intent.getStringExtra("narration")
 
         val newBeneficiaryAcctNumber = "" +
                 "${beneficiaryAccountNumber?.substring(0,5)}" +
@@ -455,7 +453,8 @@ abstract class CTTransactionActivity : PosActivity() {
         val cardTransferRequest = CardTransferReportRequest(
             transferAmount = transferAmount,
             beneficiaryName = beneficiaryAccountName,
-            beneficiaryAccountNumber = newBeneficiaryAcctNumber
+            beneficiaryAccountNumber = newBeneficiaryAcctNumber,
+            narration = transferNarration
         )
 
         try{
@@ -542,7 +541,6 @@ abstract class CTTransactionActivity : PosActivity() {
                     posTransaction.amount = amountDouble?.toCurrencyFormat() ?: "NGN0.00"
                 }
             }
-
             showTransactionStatusPage(posTransaction, cardTransferRequest)
             val receipt = posCTReceipt(
                 posTransaction = posTransaction,

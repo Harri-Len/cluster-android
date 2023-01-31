@@ -231,6 +231,11 @@ fun posCTReceipt(
         align = Alignment.MIDDLE,
     )
     text(
+        text = "CARD TRANSFER",
+        align = Alignment.MIDDLE,
+        fontSize = 30,
+    )
+    text(
         """${posTransaction.merchantDetails}
             |Merchant Id: ${posTransaction.merchantId}
             |Agent Name: ${posTransaction.agentName}
@@ -250,12 +255,8 @@ fun posCTReceipt(
             |Verification Mode: PIN
             |
             |Beneficiary Name: ${cardTransferReportRequest.beneficiaryName}
+            |Narration: ${cardTransferReportRequest.narration}
             |Beneficiary Account Number: ${cardTransferReportRequest.beneficiaryAccountNumber}""".trimMargin()
-    )
-    text(
-        text = "CARD TRANSFER",
-        align = Alignment.MIDDLE,
-        fontSize = 25,
     )
     text(
         text = """WITHDRAWAL AMOUNT: ${posTransaction.amount}""".trimMargin()
