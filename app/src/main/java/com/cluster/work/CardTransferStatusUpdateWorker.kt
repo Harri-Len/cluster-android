@@ -35,6 +35,7 @@ class CardTransferStatusUpdateWorker(
             async {
                 val(response) = safeRunSuspend {
                     cardTransferService.updateStatus(
+                        geoLocation = localStorage.lastKnownLocation,
                         reference = cardTransferRequest.reference,
                         institutionCode = institutionCode!!,
                         responseCode = cardTransferRequest.responseCode

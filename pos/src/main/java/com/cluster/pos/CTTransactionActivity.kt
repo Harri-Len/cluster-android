@@ -566,6 +566,7 @@ abstract class CTTransactionActivity : PosActivity() {
     ){
         val (response, error) = safeRunIO {
             cardTransferService.updateStatus(
+                geoLocation = localStorage.lastKnownLocation,
                 reference = reference,
                 institutionCode = localStorage.institutionCode!!,
                 responseCode = responseCode
