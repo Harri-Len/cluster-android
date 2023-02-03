@@ -32,10 +32,7 @@ import com.cluster.core.data.request.FundsTransferRequest
 import com.cluster.core.data.response.NameEnquiryResponse
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.ui.widget.DialogProvider
-import com.cluster.core.util.getMessage
-import com.cluster.core.util.isKotlinNPE
-import com.cluster.core.util.safeRunIO
-import com.cluster.core.util.toCurrencyFormat
+import com.cluster.core.util.*
 import com.cluster.pos.CardTransferActivity
 import com.cluster.pos.printer.PrintJob
 import com.cluster.ui.*
@@ -66,6 +63,7 @@ fun CardTransfer(
     val coroutineScope = rememberCoroutineScope()
     var activeJob: Job? by remember { mutableStateOf(null) }
     var loadingMessage by remember { mutableStateOf("") }
+    var agentPin by remember{ mutableStateOf("") }
     var isSameBank: Boolean? by rememberSaveable { mutableStateOf(null) }
     var bank: Bank? by remember(isSameBank) { mutableStateOf(null) }
     var receiverAccountNumber by remember(bank) { mutableStateOf("") }
@@ -187,6 +185,49 @@ fun CardTransfer(
             }
         }
     val beneficiaryAccountName = nameEnquiryResponse?.beneficiaryAccountName ?: "Unknown Account"
+    
+    val validateAgentPin: suspend CoroutineScope.() -> Boolean =
+        remember(agentPin){
+            validateAgentPin@{
+                agentPin = dialogProvider.getAgentPin("Enter Pin") ?: ""
+                if(agentPin.isBlank()){
+                    dialogProvider.showErrorAndWait("Pin cannot be empty")
+                    return@validateAgentPin false
+                }
+                if(agentPin.length != 4){
+                    dialogProvider.showErrorAndWait("Agent pin must be 4 digits")
+                    return@validateAgentPin false
+                }
+
+                dialogProvider.showProgressBar("Validating Agent Pin")
+                val (response, error) = safeRunIO {
+                    cardTransferService.validateAgentPin(
+                        pin = agentPin,
+                        phoneNumber = localStorage.agentPhone!!,
+                        institutionCode = localStorage.institutionCode!!
+                    )
+                }
+                dialogProvider.hideProgressBar()
+                if(error != null){
+                    if (error is SerializationException || error.isKotlinNPE()) {
+                        errorMessage = "Unable to get transaction details"
+                        return@validateAgentPin false
+                    }
+                    errorMessage = error.getMessage(context)
+                }
+                if(response == null){
+                    errorMessage = "No response from server"
+                    return@validateAgentPin false
+                }
+                if(response.isUssdSuccess()){
+                    debugOnly {
+                        debug("Agent Pin validated successfully.")
+                    }
+                    return@validateAgentPin true
+                }
+                return@validateAgentPin true
+            }
+        }
 
     LaunchedEffect(receiverAccountNumber) {
         if (accountNumberIsValid && loadingMessage.isBlank() && nameEnquiryResponse == null) {
@@ -448,16 +489,8 @@ fun CardTransfer(
                             title = "Confirm"
                         }
                         else {
+                            if(!validateAgentPin()) return@launch
                             val intent = Intent(context, CardTransferActivity::class.java)
-                            val pin = dialogProvider.getAgentPin("Enter Pin") ?: ""
-                            if(pin.isBlank()){
-                                dialogProvider.showErrorAndWait("Pin cannot be empty")
-                                return@launch
-                            }
-                            if(pin.length != 4){
-                                dialogProvider.showErrorAndWait("Agent pin must be 4 digits")
-                                return@launch
-                            }
                             intent.apply {
                                 putExtra("transferAmount", transferAmountString)
                                 putExtra("withdrawalAmount", withdrawalAmountString)
@@ -467,7 +500,7 @@ fun CardTransfer(
                                 putExtra("narration", narration)
                                 putExtra("bankCode", bank!!.bankCode)
                                 putExtra("transactionCharge", withdrawalFee.value.toString())
-                                putExtra("agentPin", pin)
+                                putExtra("agentPin", agentPin)
                             }
                             context.startActivity(intent)
                             //fragment.openPageById(R.id.card_transfer_button)
