@@ -558,7 +558,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 val request = CrossBankRequest(
                     agentPhoneNumber = localStorage.agentPhone,
                     institutionCode = localStorage.institutionCode,
-                    customerAccountNumber = item.to!!,
+                    customerAccountNumber = item.to ?: "",
                     amount = item.amount.toString(),
                     retrievalReferenceNumber = item.uniqueReference,
                     deviceNumber = localStorage.deviceNumber,
