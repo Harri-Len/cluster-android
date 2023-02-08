@@ -155,7 +155,7 @@ data class PWTReceiptRequest(
     @SerialName("Narration")
     val narration : String? = "",
     @SerialName("CustomerAccountName")
-    val customerAccountName : String = "",
+    val customerAccountName : String? = "",
     @SerialName("CustomerAccountNumber")
     val customerAcctNumber : String? = "",
     @SerialName("AmountReceived")
@@ -164,6 +164,8 @@ data class PWTReceiptRequest(
     val customerName: String? = "",
     @SerialName("AgentAccountName")
     val agentAccountName: String = "",
+    @SerialName("CustomerBankName")
+    val customerBankName: String? = "",
     @SerialName("Date")
     val date: String? = "",
     @SerialName("RRN")

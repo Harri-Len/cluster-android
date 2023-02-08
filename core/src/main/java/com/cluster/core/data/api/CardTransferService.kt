@@ -3,6 +3,7 @@ package com.cluster.core.data.api
 import com.cluster.core.data.model.GetCTFee
 import com.cluster.core.data.model.InitiateTransaction
 import com.cluster.core.data.model.InitiateTransactionResponse
+import com.cluster.core.data.model.ValidateTransactionPinRequest
 import com.cluster.core.data.response.ApiResponse
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -35,8 +36,6 @@ interface CardTransferService {
 
     @POST("Auth/ValidateTransactionPin")
     suspend fun validateAgentPin(
-        @Query("Pin") pin: String,
-        @Query("PhoneNumber") phoneNumber: String,
-        @Query("InstitutionCode") institutionCode: String
+        @Body validateTransactionPinRequest: ValidateTransactionPinRequest
     ) : ApiResponse<String>
 }

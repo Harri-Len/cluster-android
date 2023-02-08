@@ -112,6 +112,8 @@ class PWTTransactionReportResponse{
         var customerAccountName : String = ""
         @SerialName("CustomerAccountNumber")
         var customerAcctNumber : String? = ""
+        @SerialName("CustomerBankName")
+        val customerBankName: String? = ""
         @SerialName("AmountReceived")
         var amountReceived: Double = 0.00
         @SerialName("CustomerName")
