@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 13,
-    "identityHash": "869f3f40162d1ef204712bff8119bb18",
+    "identityHash": "267890611f204d6c9121a24e7bf08b86",
     "entities": [
       {
         "tableName": "FinancialTransaction",
@@ -595,12 +595,50 @@
         },
         "indices": [],
         "foreignKeys": []
+      },
+      {
+        "tableName": "CardTransferUpdateStatus",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `reference` TEXT NOT NULL, `institutionCode` TEXT NOT NULL, `responseCode` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reference",
+            "columnName": "reference",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "institutionCode",
+            "columnName": "institutionCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "responseCode",
+            "columnName": "responseCode",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "columnNames": [
+            "id"
+          ],
+          "autoGenerate": true
+        },
+        "indices": [],
+        "foreignKeys": []
       }
     ],
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '869f3f40162d1ef204712bff8119bb18')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '267890611f204d6c9121a24e7bf08b86')"
     ]
   }
 }

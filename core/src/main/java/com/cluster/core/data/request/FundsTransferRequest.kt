@@ -1,7 +1,9 @@
 package com.cluster.core.data.request
 
+import com.cluster.core.serializer.TimeInstantSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.time.Instant
 
 @Serializable
 data class FundsTransferRequest(
@@ -153,7 +155,7 @@ data class PWTReceiptRequest(
     @SerialName("Narration")
     val narration : String? = "",
     @SerialName("CustomerAccountName")
-    val customerAccountName : String = "",
+    val customerAccountName : String? = "",
     @SerialName("CustomerAccountNumber")
     val customerAcctNumber : String? = "",
     @SerialName("AmountReceived")
@@ -162,6 +164,8 @@ data class PWTReceiptRequest(
     val customerName: String? = "",
     @SerialName("AgentAccountName")
     val agentAccountName: String = "",
+    @SerialName("CustomerBankName")
+    val customerBankName: String? = "",
     @SerialName("Date")
     val date: String? = "",
     @SerialName("RRN")
@@ -170,4 +174,29 @@ data class PWTReceiptRequest(
     val expectedAmount: Double = 0.00,
     @SerialName("AgentAccount")
     val agentAccount : String = ""
+)
+
+@Serializable
+data class CardTransferReceipt(
+    @SerialName("TransferAmount")
+    var transferAmount: Double = 0.0,
+    @SerialName("WithdrawalAmount")
+    var withdrawalAmount: Double = 0.0,
+    @SerialName("Fee")
+    var feeAmount : Double? = 0.0,
+    @SerialName("BeneficiaryName")
+    var beneficiaryName : String? = null,
+    @SerialName("BeneficiaryAccount")
+    var beneficiaryAccount : String? = null,
+    @SerialName("BeneficiaryBank")
+    var beneficiaryBank : String? = null,
+    @SerialName("TransactionReference")
+    var transactionReference: String? = null,
+    @SerialName("STAN")
+    var stan : String? = null,
+    @SerialName("MaskedPAN")
+    var maskedPan : String? = null,
+    @SerialName("Date")
+    @Serializable(with = TimeInstantSerializer::class)
+    var date: Instant? = null
 )

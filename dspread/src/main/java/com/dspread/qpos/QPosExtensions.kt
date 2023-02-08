@@ -81,6 +81,7 @@ inline val TransactionType.asQposTransactionType: QPOSService.TransactionType
         TransactionType.Balance -> QPOSService.TransactionType.INQUIRY
         TransactionType.SalesComplete -> QPOSService.TransactionType.SALE
         TransactionType.PreAuth -> QPOSService.TransactionType.PREAUTH
+        TransactionType.CardTransfer -> QPOSService.TransactionType.GOODS
     }
 
 fun List<TLV>.getTlv(tag: String): TLV? {

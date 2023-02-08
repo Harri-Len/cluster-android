@@ -2,8 +2,10 @@ package com.cluster.pos.printer
 
 import android.content.Context
 import com.cluster.core.data.api.AppConfig
+import com.cluster.core.data.model.CardTransferReportRequest
 import com.cluster.core.util.format
 import com.cluster.core.util.localStorage
+import com.cluster.core.util.toCurrencyFormat
 import com.cluster.pos.R
 import com.cluster.pos.card.isoResponseMessage
 import com.cluster.pos.extension.*
@@ -178,6 +180,92 @@ fun posReceipt(
     text(
         text = """AMOUNT: ${posTransaction.amount}
             |RRN: ${posTransaction.retrievalReferenceNumber}""".trimMargin()
+    )
+
+    val isSuccessful = posTransaction.responseCode == "00"
+    val message = if (isSuccessful) "TRANSACTION APPROVED" else "TRANSACTION DECLINED"
+    text(
+        text = message,
+        align = Alignment.MIDDLE,
+        fontSize = 25,
+    )
+    if (!isSuccessful) {
+        text(
+            text = isoResponseMessage(posTransaction.responseCode),
+            align = Alignment.MIDDLE,
+        )
+    }
+    text(
+        text = "-----------------------------",
+        align = Alignment.MIDDLE,
+        fontSize = 15,
+    )
+    text(
+        text = "${posTransaction.appName}. Powered by ${posTransaction.bankName}",
+        align = Alignment.MIDDLE,
+        fontSize = 15,
+    )
+    text(
+        text = posTransaction.website!!,
+        align = Alignment.MIDDLE,
+        walkPaperAfterPrint = 10,
+        fontSize = 15,
+    )
+}
+
+fun posCTReceipt(
+    posTransaction: PosTransaction,
+    isCustomerCopy: Boolean = false,
+    isReprint: Boolean = false,
+    cardTransferReportRequest: CardTransferReportRequest
+) = printJob {
+    logo()
+    if (isReprint) {
+        text(
+            text = "***REPRINT***",
+            align = Alignment.MIDDLE,
+        )
+    }
+    text(
+        text = if (isCustomerCopy) "***CUSTOMER COPY***" else "***MERCHANT COPY***",
+        align = Alignment.MIDDLE,
+    )
+    text(
+        text = "CARD TRANSFER",
+        align = Alignment.MIDDLE,
+        fontSize = 30,
+    )
+    text(
+        """${posTransaction.merchantDetails}
+            |Merchant Id: ${posTransaction.merchantId}
+            |Agent Name: ${posTransaction.agentName}
+            |Agent Code: ${posTransaction.agentCode}
+            |TID: ${posTransaction.terminalId}
+            |
+            |${posTransaction.dateTime?.format("dd/MM/yyyy hh:mm", "+0100")}
+            |
+            |${posTransaction.cardType}
+            |Card: ${posTransaction.pan}
+            |STAN: ${posTransaction.stan}
+            |PAN Seq No: 01
+            |Cardholder: ${posTransaction.cardHolder}
+            |EXP:${posTransaction.expiryDate}
+            |Acquirer: ${posTransaction.bankName}
+            |PTSP:${posTransaction.ptsp}
+            |Verification Mode: PIN
+            |
+            |Beneficiary Name: ${cardTransferReportRequest.beneficiaryName}
+            |Narration: ${cardTransferReportRequest.narration}
+            |Beneficiary Account Number: ${cardTransferReportRequest.beneficiaryAccountNumber}""".trimMargin()
+    )
+
+    text(
+        text = """TRANSFER AMOUNT: ${cardTransferReportRequest.transferAmount?.toDouble()?.toCurrencyFormat()}
+            |RRN: ${posTransaction.retrievalReferenceNumber}""".trimMargin()
+    )
+
+    text(
+        text = """TOTAL AMOUNT: ${posTransaction.amount}""".trimMargin()
     )
 
     val isSuccessful = posTransaction.responseCode == "00"
