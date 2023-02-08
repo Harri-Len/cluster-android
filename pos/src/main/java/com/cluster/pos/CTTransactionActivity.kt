@@ -72,15 +72,20 @@ abstract class CTTransactionActivity : PosActivity() {
         }
         registerReceiver(screenStateReceiver, filter)
 
-        val withdrawalAmount = intent.getStringExtra("withdrawalAmount")
-        withdrawalAmount.apply{
-            viewModel.withdrawalLongAmount.value = withdrawalAmount?.toLongOrNull()
-            viewModel.withdrawalAmount.value = (withdrawalAmount?.toDoubleOrNull() ?: 0.0)
+        val withdrawalAmount = intent.getStringExtra("transferAmount")
+        val transactionFee = intent.getStringExtra("transactionCharge")
+
+        val totalAmount = withdrawalAmount?.toDoubleOrNull()?.plus(transactionFee?.toDoubleOrNull()!!)
+        val originalAmount = totalAmount?.toInt().toString()
+
+        originalAmount.apply{
+            viewModel.transferLongAmount.value = originalAmount.toLongOrNull()
+            viewModel.transferAmount.value = (originalAmount.toDoubleOrNull() ?: 0.0)
         }
 
-        viewModel.withdrawalAmount.observe(this){
-            viewModel.withdrawalAmountCurrencyFormat.value = it.toCurrencyFormat()
-            viewModel.withdrawalAmountNumberFormat.value = it.format()
+        viewModel.transferAmount.observe(this){
+            viewModel.transferAmountCurrencyFormat.value = it.toCurrencyFormat()
+            viewModel.transferAmountNumberFormat.value = it.format()
         }
 
         checkParameters()
@@ -188,7 +193,7 @@ abstract class CTTransactionActivity : PosActivity() {
 
     fun readCard() {
         stopTimer()
-        posManager.sessionData.amount = viewModel.withdrawalLongAmount.value!! * 100
+        posManager.sessionData.amount = viewModel.transferLongAmount.value!! * 100
 
         val cardLimit: Double = localStorage.agent?.cardLimit ?: 50000.0
         if (cardLimit < posManager.sessionData.amount / 100) {
@@ -198,7 +203,7 @@ abstract class CTTransactionActivity : PosActivity() {
 
         mainScope.launch {
             posManager.cardReader.endWatch()
-            val cardData = posManager.cardReader.read(viewModel.withdrawalAmountCurrencyFormat.value!!)
+            val cardData = posManager.cardReader.read(viewModel.transferAmountCurrencyFormat.value!!)
             if (cardData == null) {
                 renderTransactionFailure("Transaction Cancelled", "")
                 return@launch
@@ -229,7 +234,7 @@ abstract class CTTransactionActivity : PosActivity() {
                         return@launch
                     }
 
-                    val route = getSupportedRoute(cardData.pan, viewModel.withdrawalAmount.value!!)
+                    val route = getSupportedRoute(cardData.pan, viewModel.transferAmount.value!!)
                     if (route == InvalidRemoteConnectionInfo) {
                         dialogProvider.hideProgressBar()
                         renderTransactionFailure("No supported route for this card/amount combination")
@@ -261,7 +266,7 @@ abstract class CTTransactionActivity : PosActivity() {
         val agentPin = intent.getStringExtra("agentPin")
 
         val supportedRoute =
-            posPreferences.binRoutes?.getSupportedRoute(request.pan!!, viewModel.withdrawalAmount.value!!)
+            posPreferences.binRoutes?.getSupportedRoute(request.pan!!, viewModel.transferAmount.value!!)
         val remoteConnectionInfo = supportedRoute ?: config.remoteConnectionInfo
         posParameter = remoteConnectionInfo.getParameter(this@CTTransactionActivity)
 
@@ -293,7 +298,7 @@ abstract class CTTransactionActivity : PosActivity() {
         val first6 = pan?.substring(0,6)
         val last4 = pan?.takeLast(4)
         val finalPanString = "$first6*********$last4"
-        val theAmount = request.transactionAmount4?.toDouble()?.div(100)
+        val transferAmounts = request.transactionAmount4?.toDouble()?.div(100)
 
         val request = InitiateTransaction(
             retrievalReferenceNumber = retrievalReferenceNumber,
@@ -320,10 +325,10 @@ abstract class CTTransactionActivity : PosActivity() {
                 transferAmount = transferAmount
             ),
             cardWithdrawalDetails = CardWithdrawalDetails(
-                withdrawalAmount = theAmount.toString(),
+                withdrawalAmount = transferAmounts.toString(),
                 bankName = getString(R.string.pos_acquirer),
                 maskedPan = finalPanString,
-                transactionType = transactionType.toString() ,
+                transactionType = transactionType.toString(),
                 stan = request.stan11,
                 cardType = cardType,
                 expiryDate = request.cardExpirationDate14,
@@ -367,7 +372,7 @@ abstract class CTTransactionActivity : PosActivity() {
     fun makeRequest(request: ISOMsg) = mainScope.launch {
         stopTimer()
         val supportedRoute =
-            posPreferences.binRoutes?.getSupportedRoute(request.pan!!, viewModel.withdrawalAmount.value!!)
+            posPreferences.binRoutes?.getSupportedRoute(request.pan!!, viewModel.transferAmount.value!!)
         val remoteConnectionInfo = supportedRoute ?: config.remoteConnectionInfo
         posParameter = remoteConnectionInfo.getParameter(this@CTTransactionActivity)
 

@@ -180,7 +180,7 @@ fun payWithTransferReceipt(
         """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${context.localStorage.agentPhone}
-        |Agent Name: ${confirmStatusResponse.data?.customerName}
+        |Agent Name: ${context.localStorage.agent?.agentName}
         |--------------------------
         |Amount Expected: NGN${confirmStatusResponse.data?.amountExpected}
         |Amount Received: NGN${confirmStatusResponse.data?.amountPaid}
@@ -427,10 +427,12 @@ fun payWithTransferReceipt(
         """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${request.agentPhoneNumber}
-        |--------------------------
+        |Agent Name: ${request.agentAccountName}
+        |--------------------------------
         |Expected Amount: NGN${request.expectedAmount}
         |Received Amount: NGN${request.amountReceived}
         |Customer Name: ${request.customerName}
+        |Customer Bank: ${request.customerBankName}
         |Customer Account Number: ${request.customerAcctNumber}
         |Virtual Account : ${request.virtualAccountNumber}
         |Transaction Date: ${request.date?.replace("T", " ")}

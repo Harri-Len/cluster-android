@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">TrezPay 2.0</string>
+    <string name="app_name">Cluster</string>
     <string name="institution_name">Cluster</string>
     <string name="institution_website" />
     <string name="pos_acquirer">@string/institution_name</string>

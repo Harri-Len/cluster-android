@@ -123,3 +123,15 @@ data class CardTransferReportRequest(
     @SerialName("Narration")
     val narration: String?
 )
+
+@Serializable
+data class ValidateTransactionPinRequest(
+    @SerialName("Pin")
+    val pin: String?,
+    @SerialName("PhoneNumber")
+    val phoneNumber: String?,
+    @SerialName("InstitutionCode")
+    val institutionCode: String?,
+    @SerialName("TransactionType")
+    val transactionType: Int?
+)

@@ -1,7 +1,6 @@
 package com.cluster.screen.cardTransfer
 
 import android.content.Intent
-import android.content.SharedPreferences
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,10 +26,10 @@ import com.cluster.core.data.api.CardTransferService
 import com.cluster.core.data.api.FundsTransferService
 import com.cluster.core.data.model.Bank
 import com.cluster.core.data.model.GetCTFee
+import com.cluster.core.data.model.ValidateTransactionPinRequest
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.request.FundsTransferRequest
 import com.cluster.core.data.response.NameEnquiryResponse
-import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.*
 import com.cluster.pos.CardTransferActivity
@@ -42,6 +41,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
+import com.cluster.core.type.TransactionType
 
 /**
  * Created by Ifedayo Adekoya <iadekoya@appzonegroup.com> on 21/01/2023.
@@ -84,16 +84,6 @@ fun CardTransfer(
     val cardTransferService : CardTransferService by rememberRetrofitService()
     var withdrawalFee = remember{ mutableStateOf(0.0) }
 
-    val amountIsValid = remember(withdrawalAmountString) {
-        with(withdrawalAmountString.toDoubleOrNull()) {
-            this != null && this > 0.0
-        }
-    }
-    val transactionAmountIsValid = remember(transferAmountString, withdrawalAmountString){
-        with(transferAmountString.toDoubleOrNull()){
-            this != null && this > 0.0 && this < (withdrawalAmountString.toDoubleOrNull() ?: 0.0 )
-        }
-    }
     val transferAmountIsValid = remember(transferAmountString){
         with(transferAmountString.toDoubleOrNull()){
             this != null && this > 0.0
@@ -104,19 +94,8 @@ fun CardTransfer(
             this != null && this == 0.0
         }
     }
-    val withdrawalAmountIsZero = remember(withdrawalAmountString){
-        with(withdrawalAmountString.toDoubleOrNull()){
-            this != null && this == 0.0
-        }
-    }
-    val withdrawalAmount = remember(withdrawalAmountString) {
-        if (amountIsValid) withdrawalAmountString.toDouble() else 0.0
-    }
     val transferAmount = remember(transferAmountString) {
         if (transferAmountIsValid) transferAmountString.toDouble() else 0.0
-    }
-    val formattedWithdrawalAmount = remember(withdrawalAmount, amountIsValid) {
-        if (amountIsValid) withdrawalAmount.toCurrencyFormat() else ""
     }
     val formattedTransferAmount = remember(transferAmount, transferAmountIsValid){
         if(transferAmountIsValid) transferAmount.toCurrencyFormat() else ""
@@ -199,13 +178,15 @@ fun CardTransfer(
                     return@validateAgentPin false
                 }
 
+                val validateTransactionPinRequest = ValidateTransactionPinRequest(
+                    pin = agentPin,
+                    phoneNumber = localStorage.agentPhone!!,
+                    institutionCode = localStorage.institutionCode!!,
+                    transactionType = TransactionType.CardTransfer.code
+                )
                 dialogProvider.showProgressBar("Validating Agent Pin")
                 val (response, error) = safeRunIO {
-                    cardTransferService.validateAgentPin(
-                        pin = agentPin,
-                        phoneNumber = localStorage.agentPhone!!,
-                        institutionCode = localStorage.institutionCode!!
-                    )
+                    cardTransferService.validateAgentPin(validateTransactionPinRequest)
                 }
                 dialogProvider.hideProgressBar()
                 if(error != null){
@@ -217,6 +198,10 @@ fun CardTransfer(
                 }
                 if(response == null){
                     errorMessage = "No response from server"
+                    return@validateAgentPin false
+                }
+                if(!response.isUssdSuccess()){
+                    errorMessage = response.message ?: "Agent transaction pin incorrect"
                     return@validateAgentPin false
                 }
                 if(response.isUssdSuccess()){
@@ -362,13 +347,13 @@ fun CardTransfer(
             }
 
             if(showAmountPage && !amountPageSwitcher){
-                item(key = "withdrawal-amount") {
+                item(key = "transfer-amount") {
                     OutlinedTextField(
-                        label = { Text(text = "Withdrawal Amount") },
-                        value = withdrawalAmountString,
+                        label = { Text(text = "Transfer Amount") },
+                        value = transferAmountString,
                         keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
                         onValueChange = {
-                            withdrawalAmountString = it
+                            transferAmountString = it
                             if(it.length > 2){
                                 coroutineScope.launch {
                                     errorMessage = ""
@@ -391,6 +376,9 @@ fun CardTransfer(
                                         return@launch
                                     }
                                     if(!response.isUssdSuccess()){
+                                        errorMessage = response.message ?: "Invalid amount"
+                                    }
+                                    if(!response.isUssdSuccess()){
                                         errorMessage = response.message!!
                                         return@launch
                                     }
@@ -404,33 +392,10 @@ fun CardTransfer(
                         singleLine = true,
                     )
                 }
-                item(key = "transfer-amount") {
-                    OutlinedTextField(
-                        label = { Text(text = "Transfer Amount") },
-                        value = transferAmountString,
-                        keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
-                        onValueChange = { transferAmountString = it },
-                        maxLines = 1,
-                        modifier = Modifier
-                            .padding(top = 16.dp, start = 16.dp, end = 16.dp)
-                            .fillMaxWidth(),
-                        singleLine = true,
-                        isError = transferAmountString.isNotBlank() && !transactionAmountIsValid
-                    )
-                }
-                if(transferAmountIsZero || withdrawalAmountIsZero){
+                if(transferAmountIsZero){
                     errorMessage = "Invalid amount entered. Amount cannot be zero"
                 }
-                if(errorMessage.isBlank() && transferAmountString.isNotBlank() &&
-                    transferAmountString != "0" && !transactionAmountIsValid){
-                    errorMessage = "Transfer amount cannot be the same or more than withdrawal amount"
-                }
                 withdrawalFee.value = getCTFee?.totalFee ?: 0.0
-                val difference = withdrawalAmount.minus(transferAmount)
-                if(errorMessage.isBlank() && difference < withdrawalFee.value){
-                    errorMessage = "The difference in the withdrawal and transfer amount must be " +
-                            "greater than transaction charge."
-                }
                 if(isCTFeeCalculated){
                     item("withdrawal-charge"){
                         OutlinedTextField(
@@ -462,9 +427,6 @@ fun CardTransfer(
                         value = bank!!.shortName ?: ""
                     )
                 }
-                item(key = "confirm-withdrawal-amount") {
-                    DataItem(label = "Withdrawal Amount", value = formattedWithdrawalAmount)
-                }
                 item(key = "confirm-transfer-amount") {
                     DataItem(label = "Transfer Amount", value = formattedTransferAmount)
                 }
@@ -493,7 +455,6 @@ fun CardTransfer(
                             val intent = Intent(context, CardTransferActivity::class.java)
                             intent.apply {
                                 putExtra("transferAmount", transferAmountString)
-                                putExtra("withdrawalAmount", withdrawalAmountString)
                                 putExtra("beneficiaryAccountName", beneficiaryAccountName)
                                 putExtra("beneficiaryAccountNumber", receiverAccountNumber)
                                 putExtra("beneficiaryBankName", bank!!.name)
@@ -508,7 +469,7 @@ fun CardTransfer(
                     }
                 },
                 isEnabled = when {
-                    showAmountPage -> !(transferAmountIsZero || withdrawalAmountIsZero || !transactionAmountIsValid)
+                    showAmountPage -> (!transferAmountIsZero)
                     else -> true
                 } as Boolean
             ) {

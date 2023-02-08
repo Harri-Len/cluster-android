@@ -258,13 +258,14 @@ fun posCTReceipt(
             |Narration: ${cardTransferReportRequest.narration}
             |Beneficiary Account Number: ${cardTransferReportRequest.beneficiaryAccountNumber}""".trimMargin()
     )
-    text(
-        text = """WITHDRAWAL AMOUNT: ${posTransaction.amount}""".trimMargin()
-    )
 
     text(
         text = """TRANSFER AMOUNT: ${cardTransferReportRequest.transferAmount?.toDouble()?.toCurrencyFormat()}
             |RRN: ${posTransaction.retrievalReferenceNumber}""".trimMargin()
+    )
+
+    text(
+        text = """TOTAL AMOUNT: ${posTransaction.amount}""".trimMargin()
     )
 
     val isSuccessful = posTransaction.responseCode == "00"
