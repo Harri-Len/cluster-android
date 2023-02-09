@@ -67,7 +67,6 @@ fun CardTransfer(
     var isSameBank: Boolean? by rememberSaveable { mutableStateOf(null) }
     var bank: Bank? by remember(isSameBank) { mutableStateOf(null) }
     var receiverAccountNumber by remember(bank) { mutableStateOf("") }
-    var withdrawalAmountString by remember(bank) { mutableStateOf("") }
     var transferAmountString by remember(bank) { mutableStateOf("") }
     var nameEnquiryResponse: NameEnquiryResponse? by remember(bank, receiverAccountNumber) {
         mutableStateOf(null)
@@ -89,6 +88,9 @@ fun CardTransfer(
             this != null && this > 0.0
         }
     }
+
+    val transferAmtNotBlank = remember(transferAmountString){ transferAmountString.isNotBlank() }
+
     val transferAmountIsZero = remember(transferAmountString){
         with(transferAmountString.toDoubleOrNull()){
             this != null && this == 0.0
@@ -100,7 +102,7 @@ fun CardTransfer(
     val formattedTransferAmount = remember(transferAmount, transferAmountIsValid){
         if(transferAmountIsValid) transferAmount.toCurrencyFormat() else ""
     }
-    var errorMessage by remember(receiverAccountNumber, withdrawalAmountString, transferAmountString) {
+    var errorMessage by remember(receiverAccountNumber, transferAmountString) {
         mutableStateOf("")
     }
     var showConfirmation by remember { mutableStateOf(false) }
@@ -166,7 +168,11 @@ fun CardTransfer(
     val beneficiaryAccountName = nameEnquiryResponse?.beneficiaryAccountName ?: "Unknown Account"
     
     val validateAgentPin: suspend CoroutineScope.() -> Boolean =
-        remember(agentPin){
+        remember(
+            transferAmountString,
+            receiverAccountNumber,
+            agentPin
+        ){
             validateAgentPin@{
                 agentPin = dialogProvider.getAgentPin("Enter Pin") ?: ""
                 if(agentPin.isBlank()){
@@ -195,6 +201,7 @@ fun CardTransfer(
                         return@validateAgentPin false
                     }
                     errorMessage = error.getMessage(context)
+                    return@validateAgentPin false
                 }
                 if(response == null){
                     errorMessage = "No response from server"
@@ -249,7 +256,6 @@ fun CardTransfer(
                     showConfirmation = false
                     receiverAccountNumber = ""
                     narration = ""
-                    withdrawalAmountString = ""
                     loadingMessage = ""
                 }
             },
@@ -415,6 +421,7 @@ fun CardTransfer(
             }
 
             if (showConfirmation) {
+                errorMessage = ""
                 item(key = "confirm-beneficiary") {
                     DataItem(
                         label = "Beneficiary",
@@ -469,7 +476,7 @@ fun CardTransfer(
                     }
                 },
                 isEnabled = when {
-                    showAmountPage -> (!transferAmountIsZero)
+                    showAmountPage -> !(transferAmountIsZero || !transferAmtNotBlank)
                     else -> true
                 } as Boolean
             ) {
