@@ -7,4 +7,6 @@ import kotlinx.serialization.Serializable
 data class AuthResponsePayload(
     @SerialName("Loan")
     val loanEligibility: AgentLoanEligibility? = null,
+    @SerialName("Token")
+    val authorizationToken : String = ""
 )

@@ -8,6 +8,7 @@ import retrofit2.http.Body
 import retrofit2.http.Header
 import retrofit2.http.Headers
 import retrofit2.http.POST
+import retrofit2.http.Query
 
 interface AuthService {
     @POST("Auth/Login")
@@ -24,6 +25,12 @@ interface AuthService {
 
     @POST("Auth/Verify")
     suspend fun verify(@Body verificationRequest: VerificationRequest): BackendResponse?
+
+    @POST("Auth/RefreshToken")
+    suspend fun refreshToken(
+        @Query("phoneNumber") phoneNumber: String,
+        @Query("institutionCode") institutionCode: String
+    ) : BackendResponseWithPayload<String>?
 
     @POST("Auth/SendLoginPinResetOTP")
     suspend fun sendLoginPinResetOTP(@Body sendLoginPinRequestOTP: SendLoginPinRequestOTP): BackendResponse?
