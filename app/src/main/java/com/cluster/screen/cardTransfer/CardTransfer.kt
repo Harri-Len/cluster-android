@@ -593,7 +593,7 @@ fun CardTransfer(
                     }
                 },
                 isEnabled = when {
-                    showAmountPage -> !(transferAmountIsZero || !transferAmtNotBlank)
+                    showAmountPage -> (!(transferAmountIsZero || !transferAmtNotBlank) && isCTFeeCalculated)
                     else -> true
                 } as Boolean
             ) {
