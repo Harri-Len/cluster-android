@@ -114,6 +114,12 @@ fun FundsTransfer(
         }
     }
     val amount = remember(amountString) { if (amountIsValid) amountString.toDouble() else 0.0 }
+    val availableBalance = remember{ mutableStateOf(1000.0) }
+    val enableButton = remember(amountString, availableBalance.value, amountIsValid){
+        with(amountString.toDoubleOrNull()){
+            this != null && this > 0.0 && this <= availableBalance.value
+        }
+    }
     val formattedAmount = remember(amount, amountIsValid) {
         if (amountIsValid) amount.toCurrencyFormat() else ""
     }
@@ -493,12 +499,15 @@ fun FundsTransfer(
                 }
                 if (isVerified && !showConfirmation) {
                     item(key = "account-name") {
-                        Text(
-                            beneficiaryAccountName,
+                        OutlinedTextField(
+                            label = { Text(text = "Beneficiary Name") },
+                            value = beneficiaryAccountName,
+                            enabled = false,
+                            onValueChange = { },
                             modifier = Modifier
-                                .padding(top = 4.dp, start = 16.dp, end = 16.dp)
+                                .padding(top = 16.dp, start = 16.dp, end = 16.dp)
                                 .fillMaxWidth(),
-                            fontSize = 18.sp,
+                            singleLine = true,
                         )
                     }
                 }
@@ -517,6 +526,25 @@ fun FundsTransfer(
                         singleLine = true,
                     )
                 }
+                item(key="availableBalance"){
+                    Row(
+                        modifier = Modifier
+                            .padding(top = 12.dp, start = 20.dp)
+                    ) {
+                        Text(
+                            text = "Available Balance",
+                            style = MaterialTheme.typography.body1,
+                            modifier = Modifier,
+                            fontSize = 20.sp
+                        )
+                        Text(
+                            availableBalance.value.toCurrencyFormat(),
+                            style = MaterialTheme.typography.body1,
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                            fontSize = 20.sp
+                        )
+                    }
+                }
                 item(key = "narration") {
                     OutlinedTextField(
                         value = narration,
@@ -528,6 +556,10 @@ fun FundsTransfer(
                             .padding(top = 16.dp, start = 16.dp, end = 16.dp)
                             .fillMaxWidth(),
                     )
+                }
+
+                if(!enableButton && amountIsValid){
+                    errorMessage = "The amount entered cannot be greater than the available balance"
                 }
             }
 
@@ -558,7 +590,7 @@ fun FundsTransfer(
             }
         }
         if (loadingMessage.isBlank() && accountNumberIsValid && amountIsValid && receipt == null) {
-            AppButton(
+            AppCTButton(
                 onClick = {
                     activeJob = coroutineScope.launch {
                         when {
@@ -567,7 +599,8 @@ fun FundsTransfer(
                             else -> validateAccount()
                         }
                     }
-                }
+                },
+                isEnabled = enableButton
             ) {
                 Text(
                     text = when {
