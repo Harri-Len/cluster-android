@@ -98,7 +98,7 @@ fun SmallMenuButton(
                     alignment = Alignment.Center,
                     modifier = Modifier
                         .padding(30.dp)
-                        .size(35.dp),
+                        .size(50.dp),
                     colorFilter = if (menuButtonIconTint.alpha == 0f) null else ColorFilter.tint(
                         menuButtonIconTint
                     )

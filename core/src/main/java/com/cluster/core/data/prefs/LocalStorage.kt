@@ -19,6 +19,8 @@ class LocalStorage(
     var agentPhone: String? by valueStore(AGENT_PHONE)
     var sessionID: String? by valueStore(SESSION_ID)
     var lastKnownLocation: String by valueStore("LAST_KNOWN_LOCATION", "0.00;0.00")
+    var authorizationToken: String? by valueStore(AUTH_TOKEN)
+    var lastLogin : String? by valueStore(LAST_LOGIN)
 
     val authResponse: AuthResponse? by jsonStore(KEY_AUTH, AuthResponse.serializer(), defaultJson)
     var agent: AgentInfo? by jsonStore(AGENT_INFO, AgentInfo.serializer(), defaultJson)
@@ -42,6 +44,8 @@ class LocalStorage(
         const val FEATURE_CODE = "FEATURE_CODE"
         const val USSD_CHANNEL = "USSD"
         const val MOBILE_CHANNEL = "MOBILE"
+        const val AUTH_TOKEN = "AUTH_TOKEN"
+        const val LAST_LOGIN = "LAST_LOGIN"
 
         const val SuccessCount = "SUCCESS_COUNT"
         const val NoInternetCount = "NO_INTERNET_COUNT"
