@@ -349,6 +349,8 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         })
 
         localStorage.agentLoanEligibility = response.data?.loanEligibility
+        localStorage.authorizationToken = response.data?.authorizationToken
+        localStorage.lastLogin = Instant.now().format(CREDIT_CLUB_REQUEST_DATE_PATTERN)
         localStorage.edit {
             putString(
                 "LAST_LOGIN",

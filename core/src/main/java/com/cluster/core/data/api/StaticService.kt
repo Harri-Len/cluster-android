@@ -8,6 +8,7 @@ import com.cluster.core.data.response.BackendResponseWithPayload
 import com.cluster.core.data.response.MiniStatementResponse
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Query
 
@@ -41,6 +42,12 @@ interface StaticService {
 
     @POST("CreditClubStatic/AgentBalanceEnquiry")
     suspend fun agentBalanceEnquiry(@Body request: BalanceEnquiryRequest): Balance?
+
+    @POST("CreditClubStatic/AgentBalanceEnquiry")
+    suspend fun agentBalanceWithToken(
+        @Header("Authorization") authToken : String = "",
+        @Body request: BalanceEnquiryRequest
+    ) : Balance?
 
     @POST("CreditClubStatic/CustomerBalanceEnquiry")
     suspend fun customerBalanceEnquiry(@Body request: BalanceEnquiryRequest): Balance?

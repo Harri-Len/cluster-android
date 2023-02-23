@@ -75,6 +75,16 @@ data class FundsTransferRequest(
 }
 
 @Serializable
+data class GetFTFee(
+    @SerialName("Fee")
+    val fee:Double,
+    @SerialName("Vat")
+    val vat : Double,
+    @SerialName("TotalFee")
+    val totalFee : Double,
+)
+
+@Serializable
 data class POSCashoutRequest(
     @SerialName("AgentPhoneNumber")
     val agentPhoneNumber: String? = null,
