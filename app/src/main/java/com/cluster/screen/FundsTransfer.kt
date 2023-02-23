@@ -47,6 +47,7 @@ import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.request.BalanceEnquiryRequest
 import com.cluster.core.data.request.FundsTransferRequest
 import com.cluster.core.data.request.GetFTFee
+import com.cluster.core.data.response.GetTransactionLimitResponse
 import com.cluster.core.data.response.NameEnquiryResponse
 import com.cluster.core.data.response.RetryPolicy
 import com.cluster.core.type.TransactionType
@@ -102,8 +103,15 @@ fun FundsTransfer(
 
     //Get transfer fee
     var getFTFee : GetFTFee? by remember { mutableStateOf(null) }
-    val isFTFeeCalculated = getFTFee != null
+    var isFTFeeCalculated = getFTFee != null
     var transferFee = remember{ mutableStateOf(0.0) }
+
+    //Get transaction limit variablies
+    var getTransactionLimitResponse : GetTransactionLimitResponse? by remember{ mutableStateOf(null) }
+    var isLimitRetrieved = getTransactionLimitResponse != null
+    var transactionLimit = remember{ mutableStateOf(0.0) }
+    var cumulativeLimit = remember{ mutableStateOf(0.0) }
+    var currentTransactionValue = remember{ mutableStateOf(0.0) }
 
     val isVerified = nameEnquiryResponse != null
     var narration by remember { mutableStateOf("") }
@@ -135,6 +143,16 @@ fun FundsTransfer(
             this != null && this > 0.0 && this <= availableBalance.value
         }
     }
+    val transactionLimitCheck = remember(amountString, transactionLimit.value, amountIsValid){
+        with(amountString.toDoubleOrNull()){
+            this != null && this > 0.0 && this <= transactionLimit.value
+        }
+    }
+    val cumulativeCheck = remember(cumulativeLimit.value, currentTransactionValue.value){
+        with(currentTransactionValue.value){
+            this < cumulativeLimit.value
+        }
+    }
     val formattedAmount = remember(amount, amountIsValid) {
         if (amountIsValid) amount.toCurrencyFormat() else ""
     }
@@ -152,6 +170,33 @@ fun FundsTransfer(
     val clusterObjectBox: ClusterObjectBox by rememberBean()
     val pendingTransactionsBox: Box<PendingTransaction> = remember {
         clusterObjectBox.boxStore.boxFor()
+    }
+
+    val getTransactionLimit: suspend CoroutineScope.() -> Unit =
+        remember{
+            getTransactionLimit@{
+                errorMessage = ""
+                val (response, error) = safeRunIO {
+                    fundsTransferService.getTransactionLimit(
+                        institutionCode = localStorage.institutionCode!!,
+                        phoneNumber = localStorage.agentPhone!!,
+                        transactionType = if(isSameBank == true)
+                            TransactionType.LocalFundsTransfer
+                        else
+                            TransactionType.FundsTransferCommercialBank
+                    )
+                }
+                if(error != null) return@getTransactionLimit
+                if(response == null) return@getTransactionLimit
+                if(!response.isUssdSuccess()) return@getTransactionLimit
+
+                getTransactionLimitResponse = response.data
+            }
+        }
+    if(isLimitRetrieved){
+        transactionLimit.value = getTransactionLimitResponse?.transactionLimit ?: 0.0
+        cumulativeLimit.value = getTransactionLimitResponse?.cumulativeLimit ?: 0.0
+        currentTransactionValue.value = getTransactionLimitResponse?.currentTransactionValue ?: 0.0
     }
 
     val refreshBalanceToken: suspend CoroutineScope.() -> Unit =
@@ -407,6 +452,9 @@ fun FundsTransfer(
             }
             agentBalanceEnquiry()
         }
+        coroutineScope.launch {
+            getTransactionLimit()
+        }
     }
 
     if (retryPolicy == RetryPolicy.ManualRetry || retryPolicy == RetryPolicy.RetryLater) {
@@ -615,9 +663,6 @@ fun FundsTransfer(
                                         return@launch
                                     }
                                     if(!response.isUssdSuccess()){
-                                        errorMessage = response.message ?: "Invalid amount"
-                                    }
-                                    if(!response.isUssdSuccess()){
                                         errorMessage = response.message!!
                                         return@launch
                                     }
@@ -681,9 +726,24 @@ fun FundsTransfer(
                     )
                 }
 
-                if(!enableButton && amountIsValid){
-                    errorMessage = "The amount entered cannot be greater than the available balance of ${availableBalance.value.toCurrencyFormat()}"
+                if(amountString.isEmpty() || amountString.length <= 2){
+                    getFTFee = null
                 }
+
+                if(amountIsValid) {
+                    if(!transactionLimitCheck){
+                        errorMessage = "The amount cannot be greater than the transaction limit of ${transactionLimit.value.toCurrencyFormat()}"
+                    }
+                    if (!enableButton) {
+                        errorMessage =
+                            "The amount entered cannot be greater than the available balance of ${availableBalance.value.toCurrencyFormat()}"
+                    }
+                }
+
+                if(!cumulativeCheck){
+                    errorMessage = "Maximum cumulative balance exceeded on account"
+                }
+
             }
 
             if (showConfirmation) {
@@ -704,7 +764,7 @@ fun FundsTransfer(
                     DataItem(label = "Amount", value = formattedAmount)
                 }
                 item(key = "confirm-fee") {
-                    DataItem(label = "Fee", value = transferFee.value.toCurrencyFormat())
+                    DataItem(label = "Transfer Fee", value = transferFee.value.toCurrencyFormat())
                 }
                 item(key = "narration") {
                     DataItem(label = "Narration", value = narration)
@@ -726,7 +786,7 @@ fun FundsTransfer(
                         }
                     }
                 },
-                isEnabled = enableButton
+                isEnabled = enableButton && isFTFeeCalculated && transactionLimitCheck && cumulativeCheck
             ) {
                 Text(
                     text = when {
