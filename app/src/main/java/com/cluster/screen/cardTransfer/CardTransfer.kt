@@ -30,9 +30,12 @@ import com.cluster.core.data.model.ValidateTransactionPinRequest
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.request.FundsTransferRequest
 import com.cluster.core.data.response.NameEnquiryResponse
+import com.cluster.core.type.TransactionType
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.*
-import com.cluster.pos.CardTransferActivity
+import com.cluster.pos.*
+import com.cluster.pos.api.PosApiService
+import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.printer.PrintJob
 import com.cluster.ui.*
 import com.cluster.utility.FunctionIds
@@ -41,7 +44,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
-import com.cluster.core.type.TransactionType
+import org.koin.androidx.compose.inject
+import java.time.Instant
 
 /**
  * Created by Ifedayo Adekoya <iadekoya@appzonegroup.com> on 21/01/2023.
@@ -58,16 +62,20 @@ fun CardTransfer(
     FunctionUsageTracker(FunctionIds.CARD_TRANSFER)
     val context = LocalContext.current
     val fundsTransferService: FundsTransferService by rememberRetrofitService()
+    val posApiService : PosApiService by rememberRetrofitService()
     val localStorage: LocalStorage by rememberBean()
     val institutionConfig: InstitutionConfig by rememberBean()
+    val config: PosConfig by inject()
+    val posPreferences: PosPreferences by inject()
+    val parameters: PosParameter by inject()
     val coroutineScope = rememberCoroutineScope()
     var activeJob: Job? by remember { mutableStateOf(null) }
     var loadingMessage by remember { mutableStateOf("") }
     var agentPin by remember{ mutableStateOf("") }
     var isSameBank: Boolean? by rememberSaveable { mutableStateOf(null) }
+    var keyDownloaded : Boolean by remember{ mutableStateOf(false) }
     var bank: Bank? by remember(isSameBank) { mutableStateOf(null) }
     var receiverAccountNumber by remember(bank) { mutableStateOf("") }
-    var withdrawalAmountString by remember(bank) { mutableStateOf("") }
     var transferAmountString by remember(bank) { mutableStateOf("") }
     var nameEnquiryResponse: NameEnquiryResponse? by remember(bank, receiverAccountNumber) {
         mutableStateOf(null)
@@ -89,6 +97,9 @@ fun CardTransfer(
             this != null && this > 0.0
         }
     }
+
+    val transferAmtNotBlank = remember(transferAmountString){ transferAmountString.isNotBlank() }
+
     val transferAmountIsZero = remember(transferAmountString){
         with(transferAmountString.toDoubleOrNull()){
             this != null && this == 0.0
@@ -100,7 +111,7 @@ fun CardTransfer(
     val formattedTransferAmount = remember(transferAmount, transferAmountIsValid){
         if(transferAmountIsValid) transferAmount.toCurrencyFormat() else ""
     }
-    var errorMessage by remember(receiverAccountNumber, withdrawalAmountString, transferAmountString) {
+    var errorMessage by remember(receiverAccountNumber, transferAmountString) {
         mutableStateOf("")
     }
     var showConfirmation by remember { mutableStateOf(false) }
@@ -111,6 +122,100 @@ fun CardTransfer(
         showAmountPage -> stringResource(id = R.string.confirm)
         showConfirmation -> stringResource(R.string.confirm)
         else -> stringResource(R.string.card_transfer)
+    }
+
+    val posParameterList: List<PosParameter> by lazy {
+        val connectionSequence = sequence {
+            if (config.remoteConnectionInfo != InvalidRemoteConnectionInfo) {
+                yield(config.remoteConnectionInfo)
+            }
+            posPreferences.binRoutes?.run {
+                for (binRoutes in this) {
+                    for (route in binRoutes.routes) {
+                        yield(route.connectionInfo)
+                    }
+                }
+            }
+        }
+
+        return@lazy connectionSequence
+            .distinctBy { "${it.host}:${it.port}" }
+            .map { it.getParameter(context) }
+            .toList()
+    }
+
+    val updateBinRoutes: suspend CoroutineScope.() -> Unit = {
+        dialogProvider.showProgressBar("Downloading pos settings")
+        val (response) = safeRunIO {
+            posApiService.getBinRoutes(
+                localStorage.institutionCode,
+                localStorage.agentPhone
+            )
+        }
+        dialogProvider.hideProgressBar()
+        if (response?.isSuccessful() == true) {
+            posPreferences.binRoutes = response.data
+        }
+    }
+
+    suspend fun checkKeysAndParameters() {
+        if (posParameterList.isEmpty()) {
+            dialogProvider.showError("No routes available")
+            return
+        }
+
+        val localDate = Instant.now().format("MMdd")
+        if (localDate == parameters.updatedAt) return
+
+        dialogProvider.showProgressBar("Downloading Keys")
+        for (parameterStore in posParameterList) {
+            val (_, error) = safeRunIO {
+                parameterStore.downloadKeys()
+                parameterStore.downloadParameters()
+            }
+            if (error != null) {
+                dialogProvider.hideProgressBar()
+                dialogProvider.showError("Download Failed. ${error.message}")
+                parameters.updatedAt = ""
+                keyDownloaded = false
+                return
+            }
+        }
+        dialogProvider.hideProgressBar()
+
+        parameters.updatedAt = localDate
+        keyDownloaded = true
+        dialogProvider.showSuccess("Download successful")
+    }
+
+    fun checkRequirements() {
+        if (config.terminalId.isEmpty()) {
+            return dialogProvider.showError("You need a terminal ID to access card functions. Please contact your administrator for assistance") {
+                onClose {
+                    return@onClose
+                }
+            }
+        }
+
+        if (!posPreferences.hasBinRoutes) {
+            return dialogProvider.confirm(
+                "We couldn't download some settings",
+                "Do you want to retry?"
+            ) {
+                onSubmit {
+                    if (it) {
+                        coroutineScope.launch {
+                            updateBinRoutes()
+                            checkRequirements()
+                        }
+                    } else navController.popBackStack()
+                }
+            }
+        }
+
+        coroutineScope.launch {
+            checkKeysAndParameters()
+        }
     }
 
     val validateAccount: suspend CoroutineScope.() -> Unit =
@@ -166,7 +271,11 @@ fun CardTransfer(
     val beneficiaryAccountName = nameEnquiryResponse?.beneficiaryAccountName ?: "Unknown Account"
     
     val validateAgentPin: suspend CoroutineScope.() -> Boolean =
-        remember(agentPin){
+        remember(
+            transferAmountString,
+            receiverAccountNumber,
+            agentPin
+        ){
             validateAgentPin@{
                 agentPin = dialogProvider.getAgentPin("Enter Pin") ?: ""
                 if(agentPin.isBlank()){
@@ -195,6 +304,7 @@ fun CardTransfer(
                         return@validateAgentPin false
                     }
                     errorMessage = error.getMessage(context)
+                    return@validateAgentPin false
                 }
                 if(response == null){
                     errorMessage = "No response from server"
@@ -214,14 +324,17 @@ fun CardTransfer(
             }
         }
 
+    LaunchedEffect(!keyDownloaded){
+        checkRequirements()
+    }
+
     LaunchedEffect(receiverAccountNumber) {
         if (accountNumberIsValid && loadingMessage.isBlank() && nameEnquiryResponse == null) {
             validateAccount()
         }
     }
 
-
-    if (isSameBank == null && bank == null) {
+    if (isSameBank == null && bank == null && parameters.managementDataString.isNotBlank()) {
         GetBank(
             title = "Select Bank",
             navController = navController,
@@ -249,7 +362,6 @@ fun CardTransfer(
                     showConfirmation = false
                     receiverAccountNumber = ""
                     narration = ""
-                    withdrawalAmountString = ""
                     loadingMessage = ""
                 }
             },
@@ -329,20 +441,19 @@ fun CardTransfer(
                             singleLine = true,
                         )
                     }
-                }
-            }
-            if (nameEnquiryResponse != null && !showConfirmation && !showAmountPage) {
-                item(key = "narration") {
-                    OutlinedTextField(
-                        value = narration,
-                        onValueChange = { narration = it },
-                        label = { Text(text = "Narration") },
-                        maxLines = 1,
-                        singleLine = true,
-                        modifier = Modifier
-                            .padding(top = 16.dp, start = 16.dp, end = 16.dp)
-                            .fillMaxWidth(),
-                    )
+                    item(key = "narration") {
+                        OutlinedTextField(
+                            value = narration,
+                            onValueChange = { narration = it },
+                            label = { Text(text = "Narration") },
+                            keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Text),
+                            maxLines = 1,
+                            singleLine = true,
+                            modifier = Modifier
+                                .padding(top = 16.dp, start = 16.dp, end = 16.dp)
+                                .fillMaxWidth(),
+                        )
+                    }
                 }
             }
 
@@ -415,6 +526,7 @@ fun CardTransfer(
             }
 
             if (showConfirmation) {
+                errorMessage = ""
                 item(key = "confirm-beneficiary") {
                     DataItem(
                         label = "Beneficiary",
@@ -428,10 +540,22 @@ fun CardTransfer(
                     )
                 }
                 item(key = "confirm-transfer-amount") {
-                    DataItem(label = "Transfer Amount", value = formattedTransferAmount)
+                    DataItem(
+                        label = "Transfer Amount",
+                        value = formattedTransferAmount
+                    )
+                }
+                item(key= "transfer-fee"){
+                    DataItem(
+                        label = "Transfer fee",
+                        value = withdrawalFee.value.toCurrencyFormat()
+                    )
                 }
                 item(key = "narration") {
-                    DataItem(label = "Narration", value = narration)
+                    DataItem(
+                        label = "Narration",
+                        value = narration
+                    )
                 }
             }
 
@@ -469,7 +593,7 @@ fun CardTransfer(
                     }
                 },
                 isEnabled = when {
-                    showAmountPage -> (!transferAmountIsZero)
+                    showAmountPage -> (!(transferAmountIsZero || !transferAmtNotBlank) && isCTFeeCalculated)
                     else -> true
                 } as Boolean
             ) {

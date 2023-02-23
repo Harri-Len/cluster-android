@@ -21,7 +21,9 @@ data class InitiatePayment(
     @SerialName("TrackingReference")
     val trackingReference: String?,
     @SerialName("VirtualAccountNumber")
-    val virtualAccountNumber: String?
+    val virtualAccountNumber: String?,
+    @SerialName("BankName")
+    val bankName: String?
 )
 
 @Serializable

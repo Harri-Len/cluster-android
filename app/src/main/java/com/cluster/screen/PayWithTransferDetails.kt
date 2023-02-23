@@ -225,7 +225,7 @@ fun PayWithTransferDetails(
                         )
                         Spacer(modifier = Modifier.height(20.dp))
                         Text(
-                            text = stringResource(id = R.string.institution_name),
+                            text = initiatePaymentResponse.bankName.toString(),
                             textAlign = TextAlign.Center,
                             fontSize = 25.sp,
                             modifier = Modifier
@@ -346,7 +346,8 @@ fun DefaultPreview2() {
             amount = amountVar,
             initiatePaymentResponse = InitiatePayment(
                 trackingReference = null,
-                virtualAccountNumber = "102345678"
+                virtualAccountNumber = "102345678",
+                bankName = "Cluster"
             ),
             dialogProvider = dialogProvider!!
         )
