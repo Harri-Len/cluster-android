@@ -2,10 +2,11 @@ package com.cluster.core.data.api
 
 import com.cluster.core.data.model.AgentFee
 import com.cluster.core.data.model.Bank
+import com.cluster.core.data.model.GetCTFee
 import com.cluster.core.data.request.FundsTransferRequest
-import com.cluster.core.data.response.BackendResponse
-import com.cluster.core.data.response.BackendResponseWithPayload
-import com.cluster.core.data.response.NameEnquiryResponse
+import com.cluster.core.data.request.GetFTFee
+import com.cluster.core.data.response.*
+import com.cluster.core.type.TransactionType
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -34,4 +35,19 @@ interface FundsTransferService {
 
     @POST("FundsTransfer/GetTransferFee")
     suspend fun getTransferFee(@Body request: FundsTransferRequest): BackendResponseWithPayload<AgentFee>?
+
+    @GET("api/CardTransfer/GetFee")
+    suspend fun getFundsTransferFee(
+        @Query("institutionCode") institutionCode : String,
+        @Query("phoneNumber") phoneNumber : String,
+        @Query("amount") amount : String,
+        @Query("transactionType") transactionType : Enum<TransactionType>
+    ) : ApiResponse<GetFTFee>
+
+    @GET("CreditClubStatic/GetTransactionLimit")
+    suspend fun getTransactionLimit(
+        @Query("institutionCode") institutionCode : String,
+        @Query("agentPhoneNumber") phoneNumber : String,
+        @Query("transactionType") transactionType : Enum<TransactionType>
+    ) : ApiResponse<GetTransactionLimitResponse?>
 }

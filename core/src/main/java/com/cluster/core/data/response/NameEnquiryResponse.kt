@@ -29,3 +29,15 @@ class NameEnquiryResponse {
     @SerialName("ResponseMessage")
     var responseMessage: String? = null
 }
+
+@Serializable
+data class GetTransactionLimitResponse(
+    @SerialName("TransactionLimit")
+    var transactionLimit: Double? = 0.0,
+
+    @SerialName("CummulativeLimit")
+    var cumulativeLimit: Double? = 0.0,
+
+    @SerialName("CurrentTransactionValue")
+    var currentTransactionValue: Double? = 0.0
+)
