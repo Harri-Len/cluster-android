@@ -1,6 +1,7 @@
 package com.cluster.screen
 
 import android.content.SharedPreferences
+import android.util.Log
 import androidx.annotation.DrawableRes
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.foundation.Image
@@ -26,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,11 +39,9 @@ import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.ClusterObjectBox
 import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.AuthService
-import com.cluster.core.data.api.CardTransferService
 import com.cluster.core.data.api.FundsTransferService
 import com.cluster.core.data.api.StaticService
 import com.cluster.core.data.model.Bank
-import com.cluster.core.data.model.GetCTFee
 import com.cluster.core.data.model.PendingTransaction
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.request.BalanceEnquiryRequest
@@ -64,7 +64,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
-import java.security.SecureRandom
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
@@ -100,20 +99,6 @@ fun FundsTransfer(
     var nameEnquiryResponse: NameEnquiryResponse? by remember(bank, receiverAccountNumber) {
         mutableStateOf(null)
     }
-
-    //Get transfer fee
-    var getFTFee : GetFTFee? by remember { mutableStateOf(null) }
-    var isFTFeeCalculated = getFTFee != null
-    var transferFee = remember{ mutableStateOf(0.0) }
-
-    //Get transaction limit variablies
-    var getTransactionLimitResponse : GetTransactionLimitResponse? by remember{ mutableStateOf(null) }
-    var isLimitRetrieved = getTransactionLimitResponse != null
-    var transactionLimit = remember{ mutableStateOf(0.0) }
-    var cumulativeLimit = remember{ mutableStateOf(0.0) }
-    var currentTransactionValue = remember{ mutableStateOf(0.0) }
-    val remainingDailyLimit = remember{ mutableStateOf(0.0) }
-
     val isVerified = nameEnquiryResponse != null
     var narration by remember { mutableStateOf("") }
     var agentPin by remember { mutableStateOf("") }
@@ -122,7 +107,19 @@ fun FundsTransfer(
     val accountNumberIsValid = remember(receiverAccountNumber) {
         receiverAccountNumber.isNotBlank() && receiverAccountNumber.length == institutionConfig.bankAccountNumberLength
     }
-    val (isFocused, setIsFocused) = remember{ mutableStateOf(false) }
+
+    //calculate the transfer fee
+    var getFTFee : GetFTFee? by remember { mutableStateOf(null) }
+    var isFTFeeCalculated = getFTFee != null
+    var transferFee by remember{ mutableStateOf(0.0) }
+
+    //Get transaction limit variables
+    var getTransactionLimitResponse : GetTransactionLimitResponse? by remember{ mutableStateOf(null) }
+    var isLimitRetrieved = getTransactionLimitResponse != null
+    var transactionLimit by remember{ mutableStateOf(0.0) }
+    var cumulativeLimit by remember{ mutableStateOf(0.0) }
+    var currentTransactionValue by remember{ mutableStateOf(0.0) }
+    var remainingDailyLimit by remember{ mutableStateOf(0.0) }
 
     //Check the features for Funds transfer in the shared preference
     val returnedList = getArrayList("institution_features", preferences);
@@ -139,20 +136,20 @@ fun FundsTransfer(
         }
     }
     val amount = remember(amountString) { if (amountIsValid) amountString.toDouble() else 0.0 }
-    val availableBalance = remember{ mutableStateOf(0.0) }
-    val enableButton = remember(amountString, availableBalance.value, amountIsValid){
+    var availableBalance by remember{ mutableStateOf(0.0) }
+    val enableButton = remember(amountString, availableBalance, amountIsValid){
         with(amountString.toDoubleOrNull()){
-            this != null && this > 0.0 && this <= availableBalance.value
+            this != null && this > 0.0 && this <= availableBalance
         }
     }
-    val transactionLimitCheck = remember(amountString, transactionLimit.value, amountIsValid){
+    val transactionLimitCheck = remember(amountString, transactionLimit, amountIsValid){
         with(amountString.toDoubleOrNull()){
-            this != null && this > 0.0 && this <= transactionLimit.value
+            this != null && this > 0.0 && this <= transactionLimit
         }
     }
-    val cumulativeCheck = remember(cumulativeLimit.value, currentTransactionValue.value){
-        with(currentTransactionValue.value){
-            this < cumulativeLimit.value
+    val cumulativeCheck = remember(cumulativeLimit, currentTransactionValue){
+        with(currentTransactionValue){
+            this < cumulativeLimit
         }
     }
     val formattedAmount = remember(amount, amountIsValid) {
@@ -196,10 +193,10 @@ fun FundsTransfer(
             }
         }
     if(isLimitRetrieved){
-        transactionLimit.value = getTransactionLimitResponse?.transactionLimit ?: 0.0
-        cumulativeLimit.value = getTransactionLimitResponse?.cumulativeLimit ?: 0.0
-        currentTransactionValue.value = getTransactionLimitResponse?.currentTransactionValue ?: 0.0
-        remainingDailyLimit.value = cumulativeLimit.value - currentTransactionValue.value
+        transactionLimit = getTransactionLimitResponse?.transactionLimit ?: 0.0
+        cumulativeLimit = getTransactionLimitResponse?.cumulativeLimit ?: 0.0
+        currentTransactionValue = getTransactionLimitResponse?.currentTransactionValue ?: 0.0
+        remainingDailyLimit = cumulativeLimit - currentTransactionValue
     }
 
     val refreshBalanceToken: suspend CoroutineScope.() -> Unit =
@@ -244,7 +241,7 @@ fun FundsTransfer(
                     return@agentBalanceEnquiry
                 }
 
-                availableBalance.value = response.availableBalance
+                availableBalance = response.availableBalance
             }
         }
 
@@ -448,6 +445,7 @@ fun FundsTransfer(
         }
     }
 
+    //Get the agent balance on entry
     LaunchedEffect(key1 = 1){
         coroutineScope.launch {
             if(isLastLoginMoreThan24hours(LocalDateTime.parse(localStorage.lastLogin))){
@@ -519,8 +517,6 @@ fun FundsTransfer(
                     narration = ""
                     amountString = ""
                     loadingMessage = ""
-                    getFTFee = null
-                    transferFee.value = 0.0
                 }
             },
         )
@@ -640,11 +636,11 @@ fun FundsTransfer(
                     OutlinedTextField(
                         label = { Text(text = "Amount") },
                         value = amountString,
-                        keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Phone),
-                        onValueChange = {
-                            amountString = it
+                        keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
+                        enabled = cumulativeCheck,
+                        onValueChange = { amountString = it
                             if(it.length > 2){
-                                coroutineScope.launch{
+                                coroutineScope.launch {
                                     errorMessage = ""
                                     val(response, error) = safeRunIO {
                                         fundsTransferService.getFundsTransferFee(
@@ -671,8 +667,7 @@ fun FundsTransfer(
                                     }
                                     getFTFee = response.data
                                 }
-                            }
-                        },
+                            } },
                         maxLines = 1,
                         modifier = Modifier
                             .padding(top = 16.dp, start = 16.dp, end = 16.dp)
@@ -680,64 +675,64 @@ fun FundsTransfer(
                         singleLine = true,
                     )
                 }
-                transferFee.value = getFTFee?.totalFee ?: 0.0
+                transferFee = getFTFee?.totalFee ?: 0.0
                 item(key="availableBalance"){
                     Row(
                         modifier = Modifier
-                            .padding(top = 12.dp, start = 16.dp)
+                            .padding(top = 12.dp, start = 18.dp)
                     ) {
                         if(!isFTFeeCalculated) {
                             Text(
                                 text = "Available Balance:",
                                 style = MaterialTheme.typography.body1,
                                 modifier = Modifier,
-                                fontSize = 15.sp
+                                fontSize = 18.sp
                             )
                             Text(
-                                availableBalance.value.toCurrencyFormat(),
+                                availableBalance.toCurrencyFormat(),
                                 style = MaterialTheme.typography.body1,
                                 modifier = Modifier.padding(horizontal = 5.dp),
-                                fontSize = 15.sp
+                                fontSize = 18.sp
                             )
                         } else {
                             Text(
                                 text = "Transaction Fee:",
                                 style = MaterialTheme.typography.body1,
                                 modifier = Modifier,
-                                fontSize = 15.sp
+                                fontSize = 18.sp
                             )
                             Text(
-                                transferFee.value.toCurrencyFormat(),
+                                transferFee.toCurrencyFormat(),
                                 style = MaterialTheme.typography.body1,
                                 modifier = Modifier.padding(horizontal = 5.dp),
-                                fontSize = 15.sp
+                                fontSize = 18.sp
                             )
                         }
                     }
-                    Row(
-                        modifier = Modifier
-                            .padding(top = 8.dp, start = 16.dp)
-                    ) {
-                        Text(
-                            text = "Remaining daily limit:",
-                            style = MaterialTheme.typography.body1,
-                            modifier = Modifier,
-                            fontSize = 15.sp
-                        )
-                        Text(
-                            remainingDailyLimit.value.toCurrencyFormat(),
-                            style = MaterialTheme.typography.body1,
-                            modifier = Modifier.padding(horizontal = 5.dp),
-                            fontSize = 15.sp
-                        )
-                    }
+                Row(
+                    modifier = Modifier
+                        .padding(top = 5.dp, start = 18.dp)
+                ) {
+                    Text(
+                        text = "Remaining daily limit:",
+                        style = MaterialTheme.typography.body1,
+                        modifier = Modifier,
+                        fontSize = 18.sp
+                    )
+                    Text(
+                        remainingDailyLimit.toCurrencyFormat(),
+                        style = MaterialTheme.typography.body1,
+                        modifier = Modifier.padding(horizontal = 5.dp),
+                        fontSize = 18.sp
+                    )
                 }
-
+                }
                 item(key = "narration") {
                     OutlinedTextField(
                         value = narration,
                         onValueChange = { narration = it },
                         label = { Text(text = "Narration") },
+                        enabled = cumulativeCheck,
                         maxLines = 1,
                         singleLine = true,
                         modifier = Modifier
@@ -752,22 +747,20 @@ fun FundsTransfer(
 
                 if(amountIsValid) {
                     if(!transactionLimitCheck){
-                        errorMessage = "You have a transaction limit of ${transactionLimit.value.toCurrencyFormat()} per transaction."
+                        errorMessage = "You have a transaction limit of ${transactionLimit.toCurrencyFormat()} per transaction."
                     }
-                    if(amountString.toDouble() > remainingDailyLimit.value){
-                        errorMessage = "Transaction amount cannot be more than your remaining limit of ${remainingDailyLimit.value.toCurrencyFormat()} "
+                    if(amountString.toDouble() > remainingDailyLimit){
+                        errorMessage = "Transaction amount cannot be more than your remaining daily limit of ${remainingDailyLimit.toCurrencyFormat()} "
                     }
                     if (!enableButton) {
                         errorMessage =
-                            "The amount entered cannot be greater than the available balance of ${availableBalance.value.toCurrencyFormat()}"
+                            "The transfer amount cannot be more than the available balance of ${availableBalance.toCurrencyFormat()}"
                     }
                 }
 
-
                 if(!cumulativeCheck){
-                    errorMessage = "Maximum cumulative balance exceeded on account"
+                    errorMessage = "Maximum cumulative balance exceeded on this account."
                 }
-
             }
 
             if (showConfirmation) {
@@ -788,7 +781,7 @@ fun FundsTransfer(
                     DataItem(label = "Amount", value = formattedAmount)
                 }
                 item(key = "confirm-fee") {
-                    DataItem(label = "Transfer Fee", value = transferFee.value.toCurrencyFormat())
+                    DataItem(label = "Transfer Fee", value = transferFee.toCurrencyFormat())
                 }
                 item(key = "narration") {
                     DataItem(label = "Narration", value = narration)
@@ -810,7 +803,7 @@ fun FundsTransfer(
                         }
                     }
                 },
-                isEnabled = enableButton && isFTFeeCalculated && transactionLimitCheck && cumulativeCheck && (amountString.toDouble() < remainingDailyLimit.value)
+                isEnabled = enableButton && isFTFeeCalculated && transactionLimitCheck && cumulativeCheck && (amountString.toDouble() <= remainingDailyLimit)
             ) {
                 Text(
                     text = when {
