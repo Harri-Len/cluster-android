@@ -112,6 +112,7 @@ fun FundsTransfer(
     var transactionLimit = remember{ mutableStateOf(0.0) }
     var cumulativeLimit = remember{ mutableStateOf(0.0) }
     var currentTransactionValue = remember{ mutableStateOf(0.0) }
+    val remainingDailyLimit = remember{ mutableStateOf(0.0) }
 
     val isVerified = nameEnquiryResponse != null
     var narration by remember { mutableStateOf("") }
@@ -121,6 +122,7 @@ fun FundsTransfer(
     val accountNumberIsValid = remember(receiverAccountNumber) {
         receiverAccountNumber.isNotBlank() && receiverAccountNumber.length == institutionConfig.bankAccountNumberLength
     }
+    val (isFocused, setIsFocused) = remember{ mutableStateOf(false) }
 
     //Check the features for Funds transfer in the shared preference
     val returnedList = getArrayList("institution_features", preferences);
@@ -137,7 +139,7 @@ fun FundsTransfer(
         }
     }
     val amount = remember(amountString) { if (amountIsValid) amountString.toDouble() else 0.0 }
-    val availableBalance = remember{ mutableStateOf(1000.0) }
+    val availableBalance = remember{ mutableStateOf(0.0) }
     val enableButton = remember(amountString, availableBalance.value, amountIsValid){
         with(amountString.toDoubleOrNull()){
             this != null && this > 0.0 && this <= availableBalance.value
@@ -197,6 +199,7 @@ fun FundsTransfer(
         transactionLimit.value = getTransactionLimitResponse?.transactionLimit ?: 0.0
         cumulativeLimit.value = getTransactionLimitResponse?.cumulativeLimit ?: 0.0
         currentTransactionValue.value = getTransactionLimitResponse?.currentTransactionValue ?: 0.0
+        remainingDailyLimit.value = cumulativeLimit.value - currentTransactionValue.value
     }
 
     val refreshBalanceToken: suspend CoroutineScope.() -> Unit =
@@ -637,7 +640,7 @@ fun FundsTransfer(
                     OutlinedTextField(
                         label = { Text(text = "Amount") },
                         value = amountString,
-                        keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
+                        keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Phone),
                         onValueChange = {
                             amountString = it
                             if(it.length > 2){
@@ -681,38 +684,55 @@ fun FundsTransfer(
                 item(key="availableBalance"){
                     Row(
                         modifier = Modifier
-                            .padding(top = 12.dp, start = 20.dp)
+                            .padding(top = 12.dp, start = 16.dp)
                     ) {
                         if(!isFTFeeCalculated) {
                             Text(
                                 text = "Available Balance:",
                                 style = MaterialTheme.typography.body1,
                                 modifier = Modifier,
-                                fontSize = 20.sp
+                                fontSize = 15.sp
                             )
                             Text(
                                 availableBalance.value.toCurrencyFormat(),
                                 style = MaterialTheme.typography.body1,
                                 modifier = Modifier.padding(horizontal = 5.dp),
-                                fontSize = 20.sp
+                                fontSize = 15.sp
                             )
                         } else {
                             Text(
                                 text = "Transaction Fee:",
                                 style = MaterialTheme.typography.body1,
                                 modifier = Modifier,
-                                fontSize = 20.sp
+                                fontSize = 15.sp
                             )
                             Text(
                                 transferFee.value.toCurrencyFormat(),
                                 style = MaterialTheme.typography.body1,
                                 modifier = Modifier.padding(horizontal = 5.dp),
-                                fontSize = 20.sp
+                                fontSize = 15.sp
                             )
                         }
                     }
-
+                    Row(
+                        modifier = Modifier
+                            .padding(top = 8.dp, start = 16.dp)
+                    ) {
+                        Text(
+                            text = "Remaining daily limit:",
+                            style = MaterialTheme.typography.body1,
+                            modifier = Modifier,
+                            fontSize = 15.sp
+                        )
+                        Text(
+                            remainingDailyLimit.value.toCurrencyFormat(),
+                            style = MaterialTheme.typography.body1,
+                            modifier = Modifier.padding(horizontal = 5.dp),
+                            fontSize = 15.sp
+                        )
+                    }
                 }
+
                 item(key = "narration") {
                     OutlinedTextField(
                         value = narration,
@@ -732,13 +752,17 @@ fun FundsTransfer(
 
                 if(amountIsValid) {
                     if(!transactionLimitCheck){
-                        errorMessage = "The amount cannot be greater than the transaction limit of ${transactionLimit.value.toCurrencyFormat()}"
+                        errorMessage = "You have a transaction limit of ${transactionLimit.value.toCurrencyFormat()} per transaction."
+                    }
+                    if(amountString.toDouble() > remainingDailyLimit.value){
+                        errorMessage = "Transaction amount cannot be more than your remaining limit of ${remainingDailyLimit.value.toCurrencyFormat()} "
                     }
                     if (!enableButton) {
                         errorMessage =
                             "The amount entered cannot be greater than the available balance of ${availableBalance.value.toCurrencyFormat()}"
                     }
                 }
+
 
                 if(!cumulativeCheck){
                     errorMessage = "Maximum cumulative balance exceeded on account"
@@ -786,7 +810,7 @@ fun FundsTransfer(
                         }
                     }
                 },
-                isEnabled = enableButton && isFTFeeCalculated && transactionLimitCheck && cumulativeCheck
+                isEnabled = enableButton && isFTFeeCalculated && transactionLimitCheck && cumulativeCheck && (amountString.toDouble() < remainingDailyLimit.value)
             ) {
                 Text(
                     text = when {
