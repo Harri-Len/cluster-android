@@ -45,7 +45,7 @@ interface StaticService {
 
     @POST("CreditClubStatic/AgentBalanceEnquiry")
     suspend fun agentBalanceWithToken(
-        @Header("Authorization") authToken : String = "",
+        @Header("Token") authToken : String = "",
         @Body request: BalanceEnquiryRequest
     ) : Balance?
 

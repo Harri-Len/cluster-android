@@ -82,7 +82,7 @@ fun CardTransfer(
     var getCTFee : GetCTFee? by remember { mutableStateOf(null) }
     val isCTFeeCalculated = getCTFee != null
     val cardTransferService : CardTransferService by rememberRetrofitService()
-    var withdrawalFee = remember{ mutableStateOf(0.0) }
+    var withdrawalFee by remember{ mutableStateOf(0.0) }
 
     val transferAmountIsValid = remember(transferAmountString){
         with(transferAmountString.toDoubleOrNull()){
@@ -352,8 +352,7 @@ fun CardTransfer(
                         label = { Text(text = "Transfer Amount") },
                         value = transferAmountString,
                         keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
-                        onValueChange = {
-                            transferAmountString = it
+                        onValueChange = { transferAmountString = it
                             if(it.length > 2){
                                 coroutineScope.launch {
                                     errorMessage = ""
@@ -395,13 +394,13 @@ fun CardTransfer(
                 if(transferAmountIsZero){
                     errorMessage = "Invalid amount entered. Amount cannot be zero"
                 }
-                withdrawalFee.value = getCTFee?.totalFee ?: 0.0
+                withdrawalFee = getCTFee?.totalFee ?: 0.0
                 if(isCTFeeCalculated){
                     item("withdrawal-charge"){
                         OutlinedTextField(
                             label = {Text(text = "Transaction Charge")},
-                            value = withdrawalFee.value.toString(),
-                            onValueChange = {withdrawalFee.value.toString()},
+                            value = withdrawalFee.toString(),
+                            onValueChange = {withdrawalFee.toString()},
                             keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
                             enabled = false,
                             maxLines = 1,
@@ -460,7 +459,7 @@ fun CardTransfer(
                                 putExtra("beneficiaryBankName", bank!!.name)
                                 putExtra("narration", narration)
                                 putExtra("bankCode", bank!!.bankCode)
-                                putExtra("transactionCharge", withdrawalFee.value.toString())
+                                putExtra("transactionCharge", withdrawalFee.toString())
                                 putExtra("agentPin", agentPin)
                             }
                             context.startActivity(intent)
