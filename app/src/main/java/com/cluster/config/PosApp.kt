@@ -30,7 +30,7 @@ import javax.net.ssl.TrustManagerFactory
  */
 
 fun Application.startPosApp() {
-    SocketJob.setTrustManagers(getTrustManagers(this))
+    //SocketJob.setTrustManagers(getTrustManagers(this))
     encryptPosConfig()
 
     val workManager = WorkManager.getInstance(this)

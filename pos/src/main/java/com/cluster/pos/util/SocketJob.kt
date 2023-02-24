@@ -1,6 +1,7 @@
 package com.cluster.pos.util
 
 import com.cluster.pos.RemoteConnectionInfo
+import com.cluster.pos.network.TrustSelfSignedX509TrustManager
 import okio.*
 import java.io.Closeable
 import java.io.IOException
@@ -13,6 +14,7 @@ import java.security.SecureRandom
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.TrustManager
+import javax.net.ssl.X509TrustManager
 
 private var trustManagers: Array<TrustManager?>? = null
 
@@ -101,9 +103,9 @@ object SocketJob {
         it.sendAndReceive(data = data)
     }
 
-    fun setTrustManagers(tManagers: Array<TrustManager?>) {
-        trustManagers = tManagers
-    }
+//    fun setTrustManagers(tManagers: Array<TrustManager?>) {
+//        trustManagers = tManagers
+//    }
 }
 
 fun RemoteConnectionInfo.tcp(
@@ -133,8 +135,10 @@ private fun getSocket(
         }
     }
 
+    val x509 : X509TrustManager? = null
+    val trustAllCerts = TrustSelfSignedX509TrustManager.wrap(x509)
     val sc = SSLContext.getInstance("TLSv1.2")
-    sc.init(null, trustManagers, SecureRandom())
+    sc.init(null, trustAllCerts, SecureRandom())
     val sslSocket = sc.socketFactory.createSocket() as SSLSocket
     sslSocket.soTimeout = timeoutInMilliSeconds
     val address = InetSocketAddress(remoteConnectionInfo.host, remoteConnectionInfo.port)
