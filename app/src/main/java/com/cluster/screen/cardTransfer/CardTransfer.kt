@@ -547,7 +547,7 @@ fun CardTransfer(
                 item(key= "transfer-fee"){
                     DataItem(
                         label = "Transfer fee",
-                        value = withdrawalFee.value.toCurrencyFormat()
+                        value = withdrawalFee.toCurrencyFormat()
                     )
                 }
                 item(key = "narration") {
