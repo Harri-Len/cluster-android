@@ -453,9 +453,9 @@ fun FundsTransfer(
             }
             agentBalanceEnquiry()
         }
-        coroutineScope.launch {
-            getTransactionLimit()
-        }
+//        coroutineScope.launch {
+//            getTransactionLimit()
+//        }
     }
 
     if (retryPolicy == RetryPolicy.ManualRetry || retryPolicy == RetryPolicy.RetryLater) {
@@ -546,15 +546,22 @@ fun FundsTransfer(
                                 SmallMenuButton(
                                     text = stringResource(R.string.funds_transfer_same_bank),
                                     icon = R.drawable.funds_transfer_same_bank,
-                                    onClick = { isSameBank = true },
+                                    onClick = { isSameBank = true
+                                        coroutineScope.launch {
+                                            getTransactionLimit()
+                                        }},
                                     draw = true,
                                 )
+
                             }
                             if(returnedList.contains("IFT")) {
                                 SmallMenuButton(
                                     text = stringResource(R.string.other_bank),
                                     icon = R.drawable.ic_bank_building,
-                                    onClick = { isSameBank = false },
+                                    onClick = { isSameBank = false
+                                        coroutineScope.launch {
+                                            getTransactionLimit()
+                                        }},
                                 )
                             }
                         } else{
