@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">TrezPay 2.0</string>
+    <string name="app_name">Cluster</string>
     <string name="institution_name">Cluster</string>
     <string name="institution_website" />
     <string name="pos_acquirer">@string/institution_name</string>
@@ -122,8 +122,11 @@
     <string name="network_parameters">Network Parameters</string>
     <string name="security">Security</string>
     <string name="device">Device</string>
-    <string name="ptsp_name">3GEE PAY</string>
+    <string name="ptsp_name">APPZONE</string>
     <string name="cancel">Cancel</string>
     <string name="proceed">Proceed</string>
     <string name="transaction_processing">Transaction Processing</string>
+    <string name="merchant_receipt">Merchant Receipt</string>
+    <string name="customer_receipt">Customer Receipt</string>
+    <string name="please_remove_card">Please remove card</string>
 </resources>

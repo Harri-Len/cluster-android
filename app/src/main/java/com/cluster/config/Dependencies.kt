@@ -188,4 +188,10 @@ val posWorkerModule = module {
             params = workerParams,
         )
     }
+    worker { (workerParams: WorkerParameters) ->
+        CardTransferStatusUpdateWorker(
+            context = androidContext(),
+            params = workerParams
+        )
+    }
 }

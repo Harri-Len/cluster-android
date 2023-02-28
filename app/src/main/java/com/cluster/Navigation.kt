@@ -14,6 +14,7 @@ import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.setResult
 import com.cluster.pos.printer.ParcelablePrintJob
 import com.cluster.screen.*
+import com.cluster.screen.cardTransfer.CardTransfer
 import com.cluster.screen.cardlesswithdrawal.CardlessWithdrawal
 import com.cluster.screen.cardlesswithdrawal.USSDTokenScreen
 import com.cluster.screen.loan.AgentLoanHistoryScreen
@@ -60,6 +61,13 @@ fun NavGraphBuilder.clusterNavigation(
 
     composable(Routes.PayWithTransfer){
         PayWithTransfer(
+            navController = navController,
+            dialogProvider = dialogProvider
+        )
+    }
+
+    composable(Routes.CardsTransfer){
+        CardTransfer(
             navController = navController,
             dialogProvider = dialogProvider
         )

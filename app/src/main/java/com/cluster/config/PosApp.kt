@@ -30,7 +30,7 @@ import javax.net.ssl.TrustManagerFactory
  */
 
 fun Application.startPosApp() {
-    SocketJob.setTrustManagers(getTrustManagers(this))
+    //SocketJob.setTrustManagers(getTrustManagers(this))
     encryptPosConfig()
 
     val workManager = WorkManager.getInstance(this)
@@ -59,6 +59,11 @@ fun Application.startPosApp() {
     workManager.registerPeriodicWorker<PosNotificationWorker>(
         uniqueWorkName = "APP_POS_NOTIFICATION",
         constraints = constraints,
+    )
+
+    workManager.registerPeriodicWorker<CardTransferStatusUpdateWorker>(
+        uniqueWorkName = "APP_CARD_TRANSFER_UPDATE_STATUS",
+        constraints = constraints
     )
 
     // mPOS app updates will be handled by google play store

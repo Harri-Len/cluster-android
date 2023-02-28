@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
  * Appzone Ltd
  */
 
-@IntDef(value = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,32])
+@IntDef(value = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,32,40,41])
 @Target(AnnotationTarget.VALUE_PARAMETER)
 @Retention(AnnotationRetention.RUNTIME)
 internal annotation class ReportTypeField
@@ -48,6 +48,7 @@ enum class TransactionType(val code: Int, val label: String) {
     POSCashOut(29, "POS Cash Out"),
     Nothing(16, "No Transactions Enabled"),
     PayWithTransfer(40, "Pay With Transfer"),
+    CardTransfer(41, "Card Transfer"),
     CollectionPayment(32, "Collections");
 
     companion object {

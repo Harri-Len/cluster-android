@@ -1,7 +1,9 @@
 package com.cluster.core.data.model
 
+import com.cluster.core.serializer.TimeInstantSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.time.Instant
 
 
 /**
@@ -110,6 +112,8 @@ class PWTTransactionReportResponse{
         var customerAccountName : String = ""
         @SerialName("CustomerAccountNumber")
         var customerAcctNumber : String? = ""
+        @SerialName("CustomerBankName")
+        val customerBankName: String? = ""
         @SerialName("AmountReceived")
         var amountReceived: Double = 0.00
         @SerialName("CustomerName")
@@ -124,5 +128,51 @@ class PWTTransactionReportResponse{
         var expectedAmount: Double = 0.00
         @SerialName("AgentAccount")
         var agentAccount : String = ""
+    }
+}
+
+@Serializable
+class CardTransferReportResponse{
+    @SerialName("Reports")
+    var cardTransferReport : List<CardTransferReport>? = null
+
+    @SerialName("totalCount")
+    var totalCount = 0
+
+    @Serializable
+    class CardTransferReport{
+        @SerialName("TransferAmount")
+        var transferAmount: Double = 0.0
+
+        @SerialName("WithdrawalAmount")
+        var withdrawalAmount: Double = 0.0
+
+        @SerialName("Fee")
+        var feeAmount : Double? = 0.0
+
+        @SerialName("BeneficiaryName")
+        var beneficiaryName : String? = null
+
+        @SerialName("BeneficiaryAccount")
+        var beneficiaryAccount : String? = null
+
+        @SerialName("BeneficiaryBank")
+        var beneficiaryBank : String? = null
+
+        @SerialName("TransactionReference")
+        var transactionReference: String? = null
+
+        @SerialName("STAN")
+        var stan : String? = null
+
+        @SerialName("MaskedPAN")
+        var maskedPan : String? = null
+
+        @SerialName("Date")
+        @Serializable(with = TimeInstantSerializer::class)
+        var date: Instant? = null
+
+        @SerialName("ID")
+        var id : Long? = 0L
     }
 }

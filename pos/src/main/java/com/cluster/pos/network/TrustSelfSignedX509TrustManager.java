@@ -13,15 +13,15 @@ public class TrustSelfSignedX509TrustManager implements X509TrustManager {
 
     @Override
     public void checkClientTrusted(X509Certificate[] chain, String authType) throws CertificateException {
-        delegate.checkClientTrusted(chain, authType);
+        //delegate.checkClientTrusted(chain, authType);
     }
 
     @Override
     public void checkServerTrusted(X509Certificate[] chain, String authType) throws CertificateException {
-        if (isSelfSigned(chain)) {
-            return;
-        }
-        delegate.checkServerTrusted(chain, authType);
+//        if (isSelfSigned(chain)) {
+//            return;
+//        }
+//        delegate.checkServerTrusted(chain, authType);
     }
 
     private boolean isSelfSigned(X509Certificate[] chain) {
@@ -30,7 +30,8 @@ public class TrustSelfSignedX509TrustManager implements X509TrustManager {
 
     @Override
     public X509Certificate[] getAcceptedIssuers() {
-        return delegate.getAcceptedIssuers();
+        //return delegate.getAcceptedIssuers();
+        return null;
     }
 
     public static X509TrustManager[] wrap(X509TrustManager delegate) {
