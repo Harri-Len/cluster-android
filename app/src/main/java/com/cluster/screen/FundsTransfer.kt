@@ -38,11 +38,16 @@ import com.cluster.R
 import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.ClusterObjectBox
 import com.cluster.core.data.TRANSACTIONS_CLIENT
+import com.cluster.core.data.api.AuthService
 import com.cluster.core.data.api.FundsTransferService
+import com.cluster.core.data.api.StaticService
 import com.cluster.core.data.model.Bank
 import com.cluster.core.data.model.PendingTransaction
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.request.BalanceEnquiryRequest
 import com.cluster.core.data.request.FundsTransferRequest
+import com.cluster.core.data.request.GetFTFee
+import com.cluster.core.data.response.GetTransactionLimitResponse
 import com.cluster.core.data.response.NameEnquiryResponse
 import com.cluster.core.data.response.RetryPolicy
 import com.cluster.core.type.TransactionType
@@ -60,6 +65,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import java.time.Instant
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import java.util.*
 import kotlin.math.roundToInt
 
@@ -73,6 +80,8 @@ fun FundsTransfer(
 ) {
     val context = LocalContext.current
     val fundsTransferService: FundsTransferService by rememberRetrofitService()
+    val staticService : StaticService by rememberRetrofitService()
+    val authService: AuthService by rememberRetrofitService()
     val fundsTransferTransactionService: FundsTransferService by rememberRetrofitService(
         TRANSACTIONS_CLIENT
     )
@@ -99,7 +108,20 @@ fun FundsTransfer(
         receiverAccountNumber.isNotBlank() && receiverAccountNumber.length == institutionConfig.bankAccountNumberLength
     }
 
-    //Check the features for Funds transfer in the sharedpreference
+    //calculate the transfer fee
+    var getFTFee : GetFTFee? by remember { mutableStateOf(null) }
+    var isFTFeeCalculated = getFTFee != null
+    var transferFee by remember{ mutableStateOf(0.0) }
+
+    //Get transaction limit variables
+    var getTransactionLimitResponse : GetTransactionLimitResponse? by remember{ mutableStateOf(null) }
+    var isLimitRetrieved = getTransactionLimitResponse != null
+    var transactionLimit by remember{ mutableStateOf(0.0) }
+    var cumulativeLimit by remember{ mutableStateOf(0.0) }
+    var currentTransactionValue by remember{ mutableStateOf(0.0) }
+    var remainingDailyLimit by remember{ mutableStateOf(0.0) }
+
+    //Check the features for Funds transfer in the shared preference
     val returnedList = getArrayList("institution_features", preferences);
 
     // variables for requery
@@ -114,6 +136,22 @@ fun FundsTransfer(
         }
     }
     val amount = remember(amountString) { if (amountIsValid) amountString.toDouble() else 0.0 }
+    var availableBalance by remember{ mutableStateOf(0.0) }
+    val enableButton = remember(amountString, availableBalance, amountIsValid){
+        with(amountString.toDoubleOrNull()){
+            this != null && this > 0.0 && this <= availableBalance
+        }
+    }
+    val transactionLimitCheck = remember(amountString, transactionLimit, amountIsValid){
+        with(amountString.toDoubleOrNull()){
+            this != null && this > 0.0 && this <= transactionLimit
+        }
+    }
+    val cumulativeCheck = remember(cumulativeLimit, currentTransactionValue){
+        with(currentTransactionValue){
+            this < cumulativeLimit
+        }
+    }
     val formattedAmount = remember(amount, amountIsValid) {
         if (amountIsValid) amount.toCurrencyFormat() else ""
     }
@@ -132,6 +170,80 @@ fun FundsTransfer(
     val pendingTransactionsBox: Box<PendingTransaction> = remember {
         clusterObjectBox.boxStore.boxFor()
     }
+
+    val getTransactionLimit: suspend CoroutineScope.() -> Unit =
+        remember{
+            getTransactionLimit@{
+                errorMessage = ""
+                val (response, error) = safeRunIO {
+                    fundsTransferService.getTransactionLimit(
+                        institutionCode = localStorage.institutionCode!!,
+                        phoneNumber = localStorage.agentPhone!!,
+                        transactionType = if(isSameBank == true)
+                            TransactionType.LocalFundsTransfer
+                        else
+                            TransactionType.FundsTransferCommercialBank
+                    )
+                }
+                if(error != null) return@getTransactionLimit
+                if(response == null) return@getTransactionLimit
+                if(!response.isUssdSuccess()) return@getTransactionLimit
+
+                getTransactionLimitResponse = response.data
+            }
+        }
+    if(isLimitRetrieved){
+        transactionLimit = getTransactionLimitResponse?.transactionLimit ?: 0.0
+        cumulativeLimit = getTransactionLimitResponse?.cumulativeLimit ?: 0.0
+        currentTransactionValue = getTransactionLimitResponse?.currentTransactionValue ?: 0.0
+        remainingDailyLimit = cumulativeLimit - currentTransactionValue
+    }
+
+    val refreshBalanceToken: suspend CoroutineScope.() -> Unit =
+        remember{
+            refreshBalanceToken@{
+                errorMessage = ""
+                val (response, error) = safeRunIO {
+                    authService.refreshToken(
+                        phoneNumber = localStorage.agentPhone!!,
+                        institutionCode = localStorage.institutionCode!!
+                    )
+                }
+                if(error != null) return@refreshBalanceToken
+                if(response == null) return@refreshBalanceToken
+                if(!response.isSuccessful) return@refreshBalanceToken
+
+                localStorage.authorizationToken = response.data
+            }
+        }
+
+    val agentBalanceEnquiry: suspend CoroutineScope.() -> Unit =
+        remember {
+            agentBalanceEnquiry@{
+                errorMessage = ""
+                val balanceEnquiryRequest = BalanceEnquiryRequest(
+                    agentPhoneNumber = localStorage.agentPhone,
+                    institutionCode = localStorage.institutionCode,
+                    agentPin = "",
+                    deviceNumber = localStorage.deviceNumber
+                )
+                loadingMessage = ""
+                val (response, error) = safeRunIO {
+                    staticService.agentBalanceWithToken(
+                        authToken = localStorage.authorizationToken ?: "",
+                        request = balanceEnquiryRequest
+                    )
+                }
+
+                if(error != null) return@agentBalanceEnquiry
+                if (response == null) return@agentBalanceEnquiry
+                if (!response.isSussessful) {
+                    return@agentBalanceEnquiry
+                }
+
+                availableBalance = response.availableBalance
+            }
+        }
 
     val validateAccount: suspend CoroutineScope.() -> Unit =
         remember(
@@ -333,6 +445,19 @@ fun FundsTransfer(
         }
     }
 
+    //Get the agent balance on entry
+    LaunchedEffect(key1 = 1){
+        coroutineScope.launch {
+            if(isLastLoginMoreThan24hours(LocalDateTime.parse(localStorage.lastLogin))){
+                refreshBalanceToken()
+            }
+            agentBalanceEnquiry()
+        }
+//        coroutineScope.launch {
+//            getTransactionLimit()
+//        }
+    }
+
     if (retryPolicy == RetryPolicy.ManualRetry || retryPolicy == RetryPolicy.RetryLater) {
         transactionPending = true
         retryPolicy = null
@@ -421,15 +546,22 @@ fun FundsTransfer(
                                 SmallMenuButton(
                                     text = stringResource(R.string.funds_transfer_same_bank),
                                     icon = R.drawable.funds_transfer_same_bank,
-                                    onClick = { isSameBank = true },
+                                    onClick = { isSameBank = true
+                                        coroutineScope.launch {
+                                            getTransactionLimit()
+                                        }},
                                     draw = true,
                                 )
+
                             }
                             if(returnedList.contains("IFT")) {
                                 SmallMenuButton(
                                     text = stringResource(R.string.other_bank),
                                     icon = R.drawable.ic_bank_building,
-                                    onClick = { isSameBank = false },
+                                    onClick = { isSameBank = false
+                                        coroutineScope.launch {
+                                            getTransactionLimit()
+                                        }},
                                 )
                             }
                         } else{
@@ -493,12 +625,15 @@ fun FundsTransfer(
                 }
                 if (isVerified && !showConfirmation) {
                     item(key = "account-name") {
-                        Text(
-                            beneficiaryAccountName,
+                        OutlinedTextField(
+                            label = { Text(text = "Beneficiary Name") },
+                            value = beneficiaryAccountName,
+                            enabled = false,
+                            onValueChange = { },
                             modifier = Modifier
-                                .padding(top = 4.dp, start = 16.dp, end = 16.dp)
+                                .padding(top = 16.dp, start = 16.dp, end = 16.dp)
                                 .fillMaxWidth(),
-                            fontSize = 18.sp,
+                            singleLine = true,
                         )
                     }
                 }
@@ -509,7 +644,37 @@ fun FundsTransfer(
                         label = { Text(text = "Amount") },
                         value = amountString,
                         keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
-                        onValueChange = { amountString = it },
+                        enabled = cumulativeCheck,
+                        onValueChange = { amountString = it
+                            if(it.length > 2){
+                                coroutineScope.launch {
+                                    errorMessage = ""
+                                    val(response, error) = safeRunIO {
+                                        fundsTransferService.getFundsTransferFee(
+                                            institutionCode = localStorage.institutionCode!!,
+                                            phoneNumber = localStorage.agentPhone!!,
+                                            amount = it,
+                                            transactionType = if(isSameBank == true) TransactionType.LocalFundsTransfer else TransactionType.FundsTransferCommercialBank
+                                        )
+                                    }
+                                    if(error != null){
+                                        if (error is SerializationException || error.isKotlinNPE()) {
+                                            errorMessage = "Unable to get transaction details"
+                                            return@launch
+                                        }
+                                        errorMessage = error.getMessage(context)
+                                    }
+                                    if(response == null){
+                                        errorMessage = "No response from server"
+                                        return@launch
+                                    }
+                                    if(!response.isUssdSuccess()){
+                                        errorMessage = response.message!!
+                                        return@launch
+                                    }
+                                    getFTFee = response.data
+                                }
+                            } },
                         maxLines = 1,
                         modifier = Modifier
                             .padding(top = 16.dp, start = 16.dp, end = 16.dp)
@@ -517,17 +682,91 @@ fun FundsTransfer(
                         singleLine = true,
                     )
                 }
+                transferFee = getFTFee?.totalFee ?: 0.0
+                item(key="availableBalance"){
+                    Row(
+                        modifier = Modifier
+                            .padding(top = 12.dp, start = 18.dp)
+                    ) {
+                        if(!isFTFeeCalculated) {
+                            Text(
+                                text = "Available Balance:",
+                                style = MaterialTheme.typography.body1,
+                                modifier = Modifier,
+                                fontSize = 18.sp
+                            )
+                            Text(
+                                availableBalance.toCurrencyFormat(),
+                                style = MaterialTheme.typography.body1,
+                                modifier = Modifier.padding(horizontal = 5.dp),
+                                fontSize = 18.sp
+                            )
+                        } else {
+                            Text(
+                                text = "Transaction Fee:",
+                                style = MaterialTheme.typography.body1,
+                                modifier = Modifier,
+                                fontSize = 18.sp
+                            )
+                            Text(
+                                transferFee.toCurrencyFormat(),
+                                style = MaterialTheme.typography.body1,
+                                modifier = Modifier.padding(horizontal = 5.dp),
+                                fontSize = 18.sp
+                            )
+                        }
+                    }
+                Row(
+                    modifier = Modifier
+                        .padding(top = 5.dp, start = 18.dp)
+                ) {
+                    Text(
+                        text = "Remaining daily limit:",
+                        style = MaterialTheme.typography.body1,
+                        modifier = Modifier,
+                        fontSize = 18.sp
+                    )
+                    Text(
+                        remainingDailyLimit.toCurrencyFormat(),
+                        style = MaterialTheme.typography.body1,
+                        modifier = Modifier.padding(horizontal = 5.dp),
+                        fontSize = 18.sp
+                    )
+                }
+                }
                 item(key = "narration") {
                     OutlinedTextField(
                         value = narration,
                         onValueChange = { narration = it },
                         label = { Text(text = "Narration") },
+                        enabled = cumulativeCheck,
                         maxLines = 1,
                         singleLine = true,
                         modifier = Modifier
                             .padding(top = 16.dp, start = 16.dp, end = 16.dp)
                             .fillMaxWidth(),
                     )
+                }
+
+                if(amountString.isEmpty() || amountString.length <= 2){
+                    getFTFee = null
+                }
+
+                if(amountIsValid) {
+                    if(!transactionLimitCheck){
+                        errorMessage = "You have a transaction limit of ${transactionLimit.toCurrencyFormat()} per transaction."
+                    }
+                    if(amountString.toDouble() > remainingDailyLimit){
+                        errorMessage = "Transaction amount cannot be more than your remaining daily limit of ${remainingDailyLimit.toCurrencyFormat()} "
+                    }
+                    if (!enableButton) {
+                        errorMessage =
+                            "The transfer amount cannot be more than the available balance of ${availableBalance.toCurrencyFormat()}"
+                    }
+                }
+
+                if(!cumulativeCheck){
+                    errorMessage = "Maximum cumulative balance exceeded on this account."
                 }
             }
 
@@ -548,6 +787,9 @@ fun FundsTransfer(
                 item(key = "confirm-amount") {
                     DataItem(label = "Amount", value = formattedAmount)
                 }
+                item(key = "confirm-fee") {
+                    DataItem(label = "Transfer Fee", value = transferFee.toCurrencyFormat())
+                }
                 item(key = "narration") {
                     DataItem(label = "Narration", value = narration)
                 }
@@ -558,7 +800,7 @@ fun FundsTransfer(
             }
         }
         if (loadingMessage.isBlank() && accountNumberIsValid && amountIsValid && receipt == null) {
-            AppButton(
+            AppCTButton(
                 onClick = {
                     activeJob = coroutineScope.launch {
                         when {
@@ -567,7 +809,8 @@ fun FundsTransfer(
                             else -> validateAccount()
                         }
                     }
-                }
+                },
+                isEnabled = enableButton && isFTFeeCalculated && transactionLimitCheck && cumulativeCheck && (amountString.toDouble() <= remainingDailyLimit)
             ) {
                 Text(
                     text = when {
@@ -579,6 +822,11 @@ fun FundsTransfer(
             }
         }
     }
+}
+
+fun isLastLoginMoreThan24hours(storedDate: LocalDateTime) : Boolean{
+    val currentTime = LocalDateTime.now()
+    return ChronoUnit.HOURS.between(storedDate, currentTime) > 23
 }
 
 @Composable

@@ -60,6 +60,8 @@ fun HomeScreen(
             R.id.ussd_withdrawal_button to Routes.UssdWithdrawal,
             R.id.fn_pending_transactions to Routes.PendingTransactions,
             R.id.fn_subscription to Routes.Subscription,
+            R.id.card_transfer_button to Routes.CardsTransfer,
+            R.id.pay_with_transfer_button to Routes.PayWithTransfer
         )
     }
     val localStorage: LocalStorage by rememberBean()

@@ -41,18 +41,25 @@ fun TransactionsScreen(
             item {
                 SmallMenuButton(
                     text = "Card Transactions",
-                    icon = painterResource(R.drawable.withdraw),
+                    icon = painterResource(R.drawable.card_transactions),
                     onClick = { fragment.openPageById(R.id.card_withdrawal_button) }
                 )
             }
         }
-
         if (returnedList != null) {
+            if(returnedList.contains("CTR")){
+                item {
+                    SmallMenuButton(
+                        text = "Card Transfer",
+                        icon = painterResource(id = R.drawable.card_transfer_icon),
+                        onClick = { composeNavController.navigate(Routes.CardsTransfer)})
+                }
+            }
             if(returnedList.contains("PWT")){
                 item {
                     SmallMenuButton(
                         text = "Pay With Transfer",
-                        icon = painterResource(id = R.drawable.payday_loan),
+                        icon = painterResource(id = R.drawable.pay_with_transfer),
                         onClick = { composeNavController.navigate(Routes.PayWithTransfer)})
                 }
             }
@@ -60,7 +67,7 @@ fun TransactionsScreen(
                 item {
                     SmallMenuButton(
                         text = "Deposit",
-                        icon = painterResource(R.drawable.deposit),
+                        icon = painterResource(R.drawable.deposit_icon),
                         onClick = { fragment.openPageById(R.id.deposit_button) }
                     )
                 }
@@ -69,7 +76,7 @@ fun TransactionsScreen(
                 item {
                     SmallMenuButton(
                         text = "Token Withdrawal",
-                        icon = painterResource(R.drawable.withdraw),
+                        icon = painterResource(R.drawable.token_withdrawal),
                         //onClick = { fragment.openPageById(R.id.token_withdrawal_button) }
                         onClick = {
                             composeNavController.navigate(Routes.CardlessWithdrawal)
@@ -81,7 +88,7 @@ fun TransactionsScreen(
                 item {
                     SmallMenuButton(
                         text = "USSD Withdrawal",
-                        icon = painterResource(R.drawable.withdraw),
+                        icon = painterResource(R.drawable.payday_loan),
                         onClick = {
                             composeNavController.navigate(Routes.UssdWithdrawal)
                         }
@@ -92,7 +99,7 @@ fun TransactionsScreen(
                 item {
                     SmallMenuButton(
                         text = "Bills Payment",
-                        icon = painterResource(R.drawable.payday_loan),
+                        icon = painterResource(R.drawable.funds_transfer_icon),
                         onClick = { fragment.openPageById(R.id.pay_bill_button) }
                     )
                 }
@@ -101,7 +108,7 @@ fun TransactionsScreen(
                 item {
                     SmallMenuButton(
                         text = "Airtime Topup",
-                        icon = painterResource(R.drawable.payday_loan),
+                        icon = painterResource(R.drawable.airtime_topup),
                         onClick = { fragment.openPageById(R.id.airtime_button) }
                     )
                 }
@@ -110,7 +117,7 @@ fun TransactionsScreen(
                 item {
                     SmallMenuButton(
                         text = "Funds Transfer",
-                        icon = painterResource(R.drawable.payday_loan),
+                        icon = painterResource(R.drawable.bills_payment_icon),
                         onClick = { composeNavController.navigate(Routes.FundsTransfer) }
                     )
                 }
@@ -119,7 +126,7 @@ fun TransactionsScreen(
                 item {
                     SmallMenuButton(
                         text = "Collections",
-                        icon = painterResource(R.drawable.payday_loan),
+                        icon = painterResource(R.drawable.collections_icon),
                         onClick = { fragment.openPageById(R.id.collection_payment_button) }
                     )
                 }

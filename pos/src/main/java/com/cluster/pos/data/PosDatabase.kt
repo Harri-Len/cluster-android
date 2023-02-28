@@ -17,8 +17,9 @@ import kotlin.coroutines.CoroutineContext
         PosNotification::class,
         IsoRequestLog::class,
         PosTransaction::class,
+        CardTransferUpdateStatus::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = true
 )
 @TypeConverters(RoomConverters::class)
@@ -29,6 +30,7 @@ abstract class PosDatabase : RoomDatabase() {
     abstract fun posNotificationDao(): PosNotificationDao
     abstract fun isoRequestLogDao(): IsoRequestLogDao
     abstract fun posTransactionDao(): PosTransactionDao
+    abstract fun cardTransferUpdateStatusDao() : CardTransferUpdateStatusDao
 
     companion object {
 
@@ -49,6 +51,7 @@ abstract class PosDatabase : RoomDatabase() {
                         MIGRATION_10_11,
                         MIGRATION_11_12,
                         MIGRATION_12_13,
+                        MIGRATION_13_14
                     ).build()
                 }
 

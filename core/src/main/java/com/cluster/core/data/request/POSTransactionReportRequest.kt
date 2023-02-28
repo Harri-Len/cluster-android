@@ -29,3 +29,15 @@ data class PWTTransactionReportRequest(
     val maxSize: String? = "",
     val status: Int? = 3,
 )
+
+@Serializable
+data class CTTransactionReportRequest(
+    val agentPhoneNumber: String? = "",
+    val institutionCode: String? = "",
+    val agentCode: String? = "",
+    val from: String? = "",
+    val to: String? = "",
+    val startIndex: String? = "",
+    val maxSize: String? = "",
+    val status: Int? = 3,
+)
