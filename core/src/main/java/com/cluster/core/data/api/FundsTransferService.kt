@@ -36,7 +36,7 @@ interface FundsTransferService {
     @POST("FundsTransfer/GetTransferFee")
     suspend fun getTransferFee(@Body request: FundsTransferRequest): BackendResponseWithPayload<AgentFee>?
 
-    @GET("api/CardTransfer/GetFee")
+    @GET("FundsTransfer/GetFee")
     suspend fun getFundsTransferFee(
         @Query("institutionCode") institutionCode : String,
         @Query("phoneNumber") phoneNumber : String,
