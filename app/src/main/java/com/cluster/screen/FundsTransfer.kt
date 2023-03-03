@@ -683,57 +683,57 @@ fun FundsTransfer(
                     )
                 }
                 transferFee = getFTFee?.totalFee ?: 0.0
-                item(key="availableBalance"){
-                    Row(
-                        modifier = Modifier
-                            .padding(top = 12.dp, start = 18.dp)
-                    ) {
-                        if(!isFTFeeCalculated) {
-                            Text(
-                                text = "Available Balance:",
-                                style = MaterialTheme.typography.body1,
-                                modifier = Modifier,
-                                fontSize = 18.sp
-                            )
-                            Text(
-                                availableBalance.toCurrencyFormat(),
-                                style = MaterialTheme.typography.body1,
-                                modifier = Modifier.padding(horizontal = 5.dp),
-                                fontSize = 18.sp
-                            )
-                        } else {
-                            Text(
-                                text = "Transaction Fee:",
-                                style = MaterialTheme.typography.body1,
-                                modifier = Modifier,
-                                fontSize = 18.sp
-                            )
-                            Text(
-                                transferFee.toCurrencyFormat(),
-                                style = MaterialTheme.typography.body1,
-                                modifier = Modifier.padding(horizontal = 5.dp),
-                                fontSize = 18.sp
-                            )
-                        }
-                    }
-                Row(
-                    modifier = Modifier
-                        .padding(top = 5.dp, start = 18.dp)
-                ) {
-                    Text(
-                        text = "Remaining daily limit:",
-                        style = MaterialTheme.typography.body1,
-                        modifier = Modifier,
-                        fontSize = 18.sp
-                    )
-                    Text(
-                        remainingDailyLimit.toCurrencyFormat(),
-                        style = MaterialTheme.typography.body1,
-                        modifier = Modifier.padding(horizontal = 5.dp),
-                        fontSize = 18.sp
-                    )
-                }
-                }
+//                item(key="availableBalance"){
+//                    Row(
+//                        modifier = Modifier
+//                            .padding(top = 12.dp, start = 18.dp)
+//                    ) {
+//                        if(!isFTFeeCalculated) {
+//                            Text(
+//                                text = "Available Balance:",
+//                                style = MaterialTheme.typography.body1,
+//                                modifier = Modifier,
+//                                fontSize = 18.sp
+//                            )
+//                            Text(
+//                                availableBalance.toCurrencyFormat(),
+//                                style = MaterialTheme.typography.body1,
+//                                modifier = Modifier.padding(horizontal = 5.dp),
+//                                fontSize = 18.sp
+//                            )
+//                        } else {
+//                            Text(
+//                                text = "Transaction Fee:",
+//                                style = MaterialTheme.typography.body1,
+//                                modifier = Modifier,
+//                                fontSize = 18.sp
+//                            )
+//                            Text(
+//                                transferFee.toCurrencyFormat(),
+//                                style = MaterialTheme.typography.body1,
+//                                modifier = Modifier.padding(horizontal = 5.dp),
+//                                fontSize = 18.sp
+//                            )
+//                        }
+//                    }
+//                Row(
+//                    modifier = Modifier
+//                        .padding(top = 5.dp, start = 18.dp)
+//                ) {
+//                    Text(
+//                        text = "Remaining daily limit:",
+//                        style = MaterialTheme.typography.body1,
+//                        modifier = Modifier,
+//                        fontSize = 18.sp
+//                    )
+//                    Text(
+//                        remainingDailyLimit.toCurrencyFormat(),
+//                        style = MaterialTheme.typography.body1,
+//                        modifier = Modifier.padding(horizontal = 5.dp),
+//                        fontSize = 18.sp
+//                    )
+//                }
+//                }
                 item(key = "narration") {
                     OutlinedTextField(
                         value = narration,
