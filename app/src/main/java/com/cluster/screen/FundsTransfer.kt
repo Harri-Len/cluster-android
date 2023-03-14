@@ -625,15 +625,12 @@ fun FundsTransfer(
                 }
                 if (isVerified && !showConfirmation) {
                     item(key = "account-name") {
-                        OutlinedTextField(
-                            label = { Text(text = "Beneficiary Name") },
-                            value = beneficiaryAccountName,
-                            enabled = false,
-                            onValueChange = { },
+                        Text(
+                            beneficiaryAccountName,
                             modifier = Modifier
-                                .padding(top = 16.dp, start = 16.dp, end = 16.dp)
+                                .padding(top = 4.dp, start = 16.dp, end = 16.dp)
                                 .fillMaxWidth(),
-                            singleLine = true,
+                            fontSize = 18.sp,
                         )
                     }
                 }
