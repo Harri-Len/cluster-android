@@ -211,6 +211,7 @@ dependencies {
     mfbgenericImplementation(project(":telpo"))
     mfbgenericImplementation(project(":nexgo"))
     mfbgenericImplementation(project(":dspread"))
+    mfbgenericImplementation(project(":horizonpay"))
 
     implementation("androidx.activity:activity-ktx:${Versions.activityKtx}")
     implementation("androidx.legacy:legacy-support-v4:1.0.0")
