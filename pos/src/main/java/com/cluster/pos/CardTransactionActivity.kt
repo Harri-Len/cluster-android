@@ -154,17 +154,17 @@ abstract class CardTransactionActivity : PosActivity() {
                 else -> {
                     viewModel.cardReaderEvent.value = cardEvent
                     restartTimer()
-//                            accountType = AccountType.Default
-//                            onSelectAccountType()
 
                     showSelectAccountScreen { accountType ->
                         viewModel.accountType.value = accountType
                         onSelectAccountType()
                     }
 
-                    if (cardEvent == CardReaderEvent.CHIP) {
-                        mainScope.launch {
-                            posManager.cardReader.onRemoveCard { finish() }
+                    if(Platform.deviceType != 5) {
+                        if (cardEvent == CardReaderEvent.CHIP) {
+                            mainScope.launch {
+                                posManager.cardReader.onRemoveCard { finish() }
+                            }
                         }
                     }
                 }
@@ -239,10 +239,12 @@ abstract class CardTransactionActivity : PosActivity() {
                         return@launch
                     }
 
-                    if (cardData.pinBlock.isBlank()) {
-                        dialogProvider.hideProgressBar()
-                        renderTransactionFailure("Could not validate PIN")
-                        return@launch
+                    if(Platform.deviceType != 5) {
+                        if (cardData.pinBlock.isBlank()) {
+                            dialogProvider.hideProgressBar()
+                            renderTransactionFailure("Could not validate PIN")
+                            return@launch
+                        }
                     }
 
                     val route = getSupportedRoute(cardData.pan, viewModel.amount.value!!)
@@ -251,6 +253,11 @@ abstract class CardTransactionActivity : PosActivity() {
                         renderTransactionFailure("No supported route for this card/amount combination")
                         return@launch
                     }
+                    Log.d("CheckConfig", "The config ${route.dukptConfig}")
+                    Log.d("CheckConfig", "The ip ${route.host}")
+                    Log.d("CheckConfig", "The node name ${route.nodeName}")
+                    Log.d("CheckConfig", "The ssl enabled ${route.sslEnabled}")
+                    Log.d("CheckConfig", "The port ${route.port}")
 
                     onReadCard(cardData)
                 }
