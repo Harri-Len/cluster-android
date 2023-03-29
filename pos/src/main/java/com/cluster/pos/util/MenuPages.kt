@@ -10,9 +10,11 @@ import com.cluster.pos.models.FinancialTransaction
 import com.cluster.pos.printer.Receipt
 import com.cluster.core.ui.widget.DateInputParams
 import com.cluster.core.ui.widget.TextFieldParams
+import com.cluster.pos.Platform
 import com.cluster.pos.printer.PrinterStatus
 import com.cluster.pos.printer.printJob
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -189,34 +191,61 @@ private suspend fun printReceipt(trn: FinancialTransaction, activity: PosActivit
 
     if (trn.type == "BALANCE INQUIRY") {
         receipt.isCustomerCopy = true
-
-        val printerStatus = activity.printer.print(receipt)
-        if (printerStatus != PrinterStatus.READY) {
-            activity.showError(printerStatus.message)
+        if(Platform.deviceType == 5){
+            val printerStatus = activity.printer.check()
+            if(printerStatus != PrinterStatus.READY){
+                activity.showError(printerStatus.message)
+                return
+            }
+            activity.printer.printAsync(printJob = receipt)
+        } else {
+            val printerStatus = activity.printer.print(receipt)
+            if (printerStatus != PrinterStatus.READY && Platform.deviceType != 5) {
+                activity.showError(printerStatus.message)
+            }
         }
-
         return
     }
 
     receipt.isCustomerCopy = false
 
     run {
-        val printerStatus = activity.printer.print(receipt)
-        if (printerStatus != PrinterStatus.READY) {
-            activity.showError(printerStatus.message)
-            return
+        if(Platform.deviceType == 5){
+            val printerStatus = activity.printer.check()
+            if(printerStatus != PrinterStatus.READY){
+                activity.showError(printerStatus.message)
+                return
+            }
+            activity.printer.print(printJob = receipt)
+            delay(2000)
+            val printCustomerCopy = activity.dialogProvider.getConfirmation(
+                title = "Print Customer Copy?",
+                subtitle = "",
+            )
+            if (printCustomerCopy) {
+                receipt.isCustomerCopy = true
+                activity.printer.print(printJob = receipt)
+            }
+        } else {
+            val printerStatus = activity.printer.print(receipt)
+            if (printerStatus != PrinterStatus.READY) {
+                activity.showError(printerStatus.message)
+                return
+            } else {
+                val printCustomerCopy = activity.dialogProvider.getConfirmation(
+                    title = "Print Customer Copy?",
+                    subtitle = "",
+                )
+                if (printCustomerCopy) {
+                    receipt.isCustomerCopy = true
+                    val printerStatus = activity.printer.print(receipt)
+                    if (printerStatus != PrinterStatus.READY) {
+                        activity.showError(printerStatus.message)
+                    }
+                }
+            }
         }
     }
 
-    val printCustomerCopy = activity.dialogProvider.getConfirmation(
-        title = "Print Customer Copy?",
-        subtitle = "",
-    )
-    if (printCustomerCopy) {
-        receipt.isCustomerCopy = true
-        val printerStatus = activity.printer.print(receipt)
-        if (printerStatus != PrinterStatus.READY) {
-            activity.showError(printerStatus.message)
-        }
-    }
+
 }

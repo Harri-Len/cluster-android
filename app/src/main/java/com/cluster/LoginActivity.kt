@@ -15,6 +15,7 @@ import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.*
 import com.cluster.core.data.model.LoginRequest
 import com.cluster.core.data.model.SurveyQuestion
+import com.cluster.core.data.prefs.getEncryptedSharedPreferences
 import com.cluster.core.data.request.SubmitSurveyRequest
 import com.cluster.core.data.response.isSuccessful
 import com.cluster.core.ui.CreditClubActivity
@@ -26,6 +27,7 @@ import com.cluster.databinding.ActivityLoginBinding
 import com.cluster.pos.InvalidRemoteConnectionInfo
 import com.cluster.pos.Platform
 import com.cluster.pos.PosConfig
+import com.cluster.pos.PosManager
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.data.PosDatabase
 import com.cluster.pos.data.PosPreferences
@@ -39,6 +41,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
+import org.koin.core.parameter.parametersOf
 import java.time.Instant
 import java.util.*
 
@@ -47,6 +50,7 @@ private const val PASSWORD_LENGTH = 6
 class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     private val posTenant: PosTenant by inject()
     private val posPreferences: PosPreferences by inject()
+    private val posManager : PosManager by inject { parametersOf(this) }
     private val jsonPrefs by lazy { getSharedPreferences("JSON_STORAGE", 0) }
     private val posDatabase: PosDatabase by inject()
     private val ioScope = CoroutineScope(Dispatchers.IO)
@@ -88,6 +92,11 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
             mainScope.launch {
                 updateBinRoutes()
                 checkRequirements()
+            }
+            if (Platform.deviceType == 5) {
+                mainScope.launch {
+                    safeRunIO { posManager.loadEmv() }
+                }
             }
         }
 
