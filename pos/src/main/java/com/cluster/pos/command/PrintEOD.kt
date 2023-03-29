@@ -4,6 +4,7 @@ import android.content.Context
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.format
 import com.cluster.core.util.toCurrencyFormat
+import com.cluster.pos.Platform
 import com.cluster.pos.data.PosDatabase
 import com.cluster.pos.extension.isSuccessful
 import com.cluster.pos.extension.retrievalReferenceNumber37
@@ -88,10 +89,19 @@ suspend fun printEOD(
     val printJob = printJob {
         text(text.toString(), walkPaperAfterPrint = 20)
     }
-    val printerStatus = posPrinter.print(printJob = printJob, message = "Printing Report")
-    if (printerStatus != PrinterStatus.READY) {
-        dialogProvider.showError(printerStatus.message)
-        return
+    if(Platform.deviceType == 5){
+        val printerStatus = posPrinter.check()
+        if(printerStatus != PrinterStatus.READY){
+            dialogProvider.showError(printerStatus.message)
+            return
+        }
+        posPrinter.printAsync(printJob = printJob, message = "Printing Report")
+    } else {
+        val printerStatus = posPrinter.print(printJob = printJob, message = "Printing Report")
+        if (printerStatus != PrinterStatus.READY) {
+            dialogProvider.showError(printerStatus.message)
+            return
+        }
     }
 
     dialogProvider.showProgressBar("Connecting to host")

@@ -171,9 +171,11 @@ abstract class CTTransactionActivity : PosActivity() {
                         onSelectAccountType()
                     }
 
-                    if (cardEvent == CardReaderEvent.CHIP) {
-                        mainScope.launch {
-                            posManager.cardReader.onRemoveCard { finish() }
+                    if(Platform.deviceType != 5) {
+                        if (cardEvent == CardReaderEvent.CHIP) {
+                            mainScope.launch {
+                                posManager.cardReader.onRemoveCard { finish() }
+                            }
                         }
                     }
                 }
@@ -228,10 +230,12 @@ abstract class CTTransactionActivity : PosActivity() {
                         return@launch
                     }
 
-                    if (cardData.pinBlock.isBlank()) {
-                        dialogProvider.hideProgressBar()
-                        renderTransactionFailure("Could not validate PIN")
-                        return@launch
+                    if(Platform.deviceType != 5) {
+                        if (cardData.pinBlock.isBlank()) {
+                            dialogProvider.hideProgressBar()
+                            renderTransactionFailure("Could not validate PIN")
+                            return@launch
+                        }
                     }
 
                     val route = getSupportedRoute(cardData.pan, viewModel.transferAmount.value!!)

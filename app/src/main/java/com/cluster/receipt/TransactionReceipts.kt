@@ -388,8 +388,8 @@ fun cardTransferReceipt(
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${context.localStorage.agentPhone}
         |--------------------------
-        |Transfer Amount: NGN${request.transferAmount.toCurrencyFormat()}
-        |Withdrawal Amount: NGN${request.withdrawalAmount.toCurrencyFormat()}
+        |Transfer Amount: ${request.transferAmount.toCurrencyFormat()}
+        |Withdrawal Amount: ${request.withdrawalAmount.toCurrencyFormat()}
         |Beneficiary Name: ${request.beneficiaryName?.uppercase()}
         |Beneficiary Account Number: ${request.beneficiaryAccount}
         |Beneficiary bank : ${request.beneficiaryBank}
