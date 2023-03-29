@@ -4,9 +4,7 @@ import android.content.SharedPreferences
 import android.util.Log
 import androidx.annotation.DrawableRes
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -85,6 +83,7 @@ fun FundsTransfer(
     val fundsTransferTransactionService: FundsTransferService by rememberRetrofitService(
         TRANSACTIONS_CLIENT
     )
+    val scrollState = rememberScrollState()
     val localStorage: LocalStorage by rememberBean()
     val institutionConfig: InstitutionConfig by rememberBean()
 
@@ -453,27 +452,11 @@ fun FundsTransfer(
             }
             agentBalanceEnquiry()
         }
-//        coroutineScope.launch {
-//            getTransactionLimit()
-//        }
     }
 
     if (retryPolicy == RetryPolicy.ManualRetry || retryPolicy == RetryPolicy.RetryLater) {
         transactionPending = true
         retryPolicy = null
-        /*TransactionStatusQuery(
-            onClose = {
-                retryPolicy = null
-            },
-            title = "Transaction pending",
-            loadingMessage = loadingMessage,
-            message = errorMessage,
-            onRequery = if (retryPolicy == RetryPolicy.ManualRetry) {
-                {
-                    activeJob = coroutineScope.launch { transferFunds() }
-                }
-            } else null,
-        )*/
         return
     }
 
@@ -501,7 +484,8 @@ fun FundsTransfer(
     Column(
         modifier = Modifier
             .background(colorResource(R.color.menuBackground))
-            .fillMaxSize(),
+            .fillMaxSize()
+            .verticalScroll(scrollState),
     ) {
         CreditClubAppBar(
             title = title,
@@ -625,15 +609,12 @@ fun FundsTransfer(
                 }
                 if (isVerified && !showConfirmation) {
                     item(key = "account-name") {
-                        OutlinedTextField(
-                            label = { Text(text = "Beneficiary Name") },
-                            value = beneficiaryAccountName,
-                            enabled = false,
-                            onValueChange = { },
+                        Text(
+                            beneficiaryAccountName,
                             modifier = Modifier
-                                .padding(top = 16.dp, start = 16.dp, end = 16.dp)
+                                .padding(top = 4.dp, start = 16.dp, end = 16.dp)
                                 .fillMaxWidth(),
-                            singleLine = true,
+                            fontSize = 18.sp,
                         )
                     }
                 }
@@ -683,57 +664,6 @@ fun FundsTransfer(
                     )
                 }
                 transferFee = getFTFee?.totalFee ?: 0.0
-                item(key="availableBalance"){
-                    Row(
-                        modifier = Modifier
-                            .padding(top = 12.dp, start = 18.dp)
-                    ) {
-                        if(!isFTFeeCalculated) {
-                            Text(
-                                text = "Available Balance:",
-                                style = MaterialTheme.typography.body1,
-                                modifier = Modifier,
-                                fontSize = 18.sp
-                            )
-                            Text(
-                                availableBalance.toCurrencyFormat(),
-                                style = MaterialTheme.typography.body1,
-                                modifier = Modifier.padding(horizontal = 5.dp),
-                                fontSize = 18.sp
-                            )
-                        } else {
-                            Text(
-                                text = "Transaction Fee:",
-                                style = MaterialTheme.typography.body1,
-                                modifier = Modifier,
-                                fontSize = 18.sp
-                            )
-                            Text(
-                                transferFee.toCurrencyFormat(),
-                                style = MaterialTheme.typography.body1,
-                                modifier = Modifier.padding(horizontal = 5.dp),
-                                fontSize = 18.sp
-                            )
-                        }
-                    }
-                Row(
-                    modifier = Modifier
-                        .padding(top = 5.dp, start = 18.dp)
-                ) {
-                    Text(
-                        text = "Remaining daily limit:",
-                        style = MaterialTheme.typography.body1,
-                        modifier = Modifier,
-                        fontSize = 18.sp
-                    )
-                    Text(
-                        remainingDailyLimit.toCurrencyFormat(),
-                        style = MaterialTheme.typography.body1,
-                        modifier = Modifier.padding(horizontal = 5.dp),
-                        fontSize = 18.sp
-                    )
-                }
-                }
                 item(key = "narration") {
                     OutlinedTextField(
                         value = narration,
@@ -786,9 +716,6 @@ fun FundsTransfer(
                 }
                 item(key = "confirm-amount") {
                     DataItem(label = "Amount", value = formattedAmount)
-                }
-                item(key = "confirm-fee") {
-                    DataItem(label = "Transfer Fee", value = transferFee.toCurrencyFormat())
                 }
                 item(key = "narration") {
                     DataItem(label = "Narration", value = narration)
