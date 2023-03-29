@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
-import android.util.Log
 import com.appzone.horizonpay.printer.CombBitmap
 import com.appzone.horizonpay.printer.GenerateBitmap
 import com.cluster.core.ui.widget.DialogProvider
@@ -12,7 +11,6 @@ import com.cluster.pos.printer.*
 import com.horizonpay.smartpossdk.aidl.printer.AidlPrinterListener
 import com.horizonpay.smartpossdk.aidl.printer.IAidlPrinter
 import com.horizonpay.smartpossdk.data.PrinterConst
-import com.horizonpay.smartpossdk.data.PrinterConst.AlignMode
 import kotlinx.coroutines.*
 
 class HorizonPrinter(
@@ -23,7 +21,7 @@ class HorizonPrinter(
     private val combBitmap = CombBitmap()
     private val devicePrinter : IAidlPrinter = HorizonDeviceSingleton.getDevicePrinter()!!.printer
     private val assetManager = context.assets
-    private val fontType : Typeface? = Typeface.createFromAsset(assetManager, "fonts/songti.ttf")
+    private val fontType : Typeface? = Typeface.createFromAsset(assetManager, "fonts/Fangsong.ttf")
 
     override fun check(): PrinterStatus = runBlocking {
         withContext(Dispatchers.IO){
@@ -50,22 +48,25 @@ class HorizonPrinter(
     ): PrinterStatus = withContext(Dispatchers.IO){
         if(devicePrinter.isSupport){
             devicePrinter.pushPaper()
-            for(node in printJob.nodes) when (node){
-                is ImageNode -> imageNode(node)
-                is TextNode -> textNode(node)
-                is WalkPaper -> walkpaper(node.walkPaperAfterPrint)
+            for(node in printJob.nodes) {
+                when(node){
+                    is ImageNode -> imageNode(node)
+                    is TextNode -> textNode(node)
+                    is WalkPaper -> walkpaper(node.walkPaperAfterPrint)
+                    else -> PrinterStatus.READY
+                }
             }
         }
+        val printBitMap = combBitmap.combBitmap
+        devicePrinter.printBmp(true, false, printBitMap, 0, aidlPrinterListener)
+        devicePrinter.cutPaper()
         val status = translateStatus(devicePrinter.printerState)
         status
     }
 
     private fun imageNode(node: ImageNode){
-        val bitMap = BitmapFactory.decodeResource(context.resources, node.drawable)
+        val bitMap : Bitmap = BitmapFactory.decodeResource(context.resources, node.drawable)
         combBitmap.addBitmap(bitMap)
-        val printImageBitMap = combBitmap.combBitmap
-        devicePrinter.printBmp(true, false, printImageBitMap, AlignMode.CENTER, aidlPrinterListener)
-        walkpaper(node.walkPaperAfterPrint)
     }
 
     private fun walkpaper(distance: Int) {
@@ -74,34 +75,29 @@ class HorizonPrinter(
                 GenerateBitmap
                     .str2Bitmap(
                         "\n".repeat(distance/3),
-                        1,
+                        20,
                         GenerateBitmap.AlignEnum.CENTER,
                         fontType,
                         false,
                         false
                     )
             )
-            val printWalkPrinter = combBitmap.combBitmap
-            devicePrinter.printBmp(true, false, printWalkPrinter, 1, aidlPrinterListener)
         }
     }
 
     private fun textNode(node: TextNode){
         devicePrinter.printGray = PrinterConst.Gray.LEVEL_4
-        val generatedBitMap = GenerateBitmap
-            .str2Bitmap(
-                node.text,
-                node.wordFont,
-                node.align.asAlignEnum,
-                fontType,
-                true,
-                false
-            )
         combBitmap.addBitmap(
-            generatedBitMap
+            GenerateBitmap
+                .str2Bitmap(
+                    node.text,
+                    node.wordFont,
+                    node.align.asAlignEnum,
+                    fontType,
+                    true,
+                    false
+                )
         )
-        val printBitMap : Bitmap = combBitmap.combBitmap
-        devicePrinter.printBmp(true, false, printBitMap, 0, aidlPrinterListener)
         walkpaper(node.walkPaperAfterPrint)
     }
 
@@ -114,17 +110,18 @@ class HorizonPrinter(
                     return
                 PrinterConst.RetCode.ERROR_PRINT_NOPAPER ->
                     return
+                PrinterConst.RetCode.ERROR_OTHER ->
+                    return
             }
         }
 
         override fun onPrintSuccess() {
-            Log.d("PrintStatus", "Printing Success")
+            combBitmap.removeAll()
         }
     }
 
     private fun translateStatus(code: Int) = when(code){
         PrinterConst.State.PRINTER_STATE_NORMAL -> PrinterStatus.READY
-        PrinterConst.State.PRINTER_STATE_BUSY -> PrinterStatus.NOT_READY
         PrinterConst.State.PRINTER_STATE_NOPAPER -> PrinterStatus.NO_PAPER
         PrinterConst.State.PRINTER_STATE_HIGHTEMP -> PrinterStatus.OVER_HEAT
         PrinterConst.State.ERROR_BATTERY_LOW -> PrinterStatus.LOW_BATTERY

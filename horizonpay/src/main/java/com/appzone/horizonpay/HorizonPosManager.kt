@@ -104,33 +104,6 @@ class HorizonPosManager(
         }
     }
 
-    private fun downloadAid(){
-        device?.emvL2?.deleteAllAids()
-        val aidEntityList : List<AidEntity> = AidsUtil.getAllAids()
-        for (i in aidEntityList.indices){
-            val emvAidPara = aidEntityList[i]
-            try {
-                device?.emvL2?.addAid(emvAidPara)
-            } catch (e: Exception){
-                e.printStackTrace()
-            }
-        }
-    }
-
-    private fun downloadCapks(){
-        device?.emvL2?.deleteAllCapks()
-        val capkEntityList : List<CapkEntity> = AidsUtil.getAllCapks()
-        try {
-            device?.emvL2?.addCapks(capkEntityList)
-            for(i in capkEntityList.indices){
-                val capkParameter = capkEntityList[i]
-                device?.emvL2?.addCapk(capkParameter)
-            }
-        } catch (e: Exception){
-            e.printStackTrace()
-        }
-    }
-
     private inline val String.prependLength get() = "${length / 2}${this}"
 
     private fun injectAid(){
