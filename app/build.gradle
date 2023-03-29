@@ -24,8 +24,8 @@ android {
         ndkVersion = "21.3.6528147"
         multiDexEnabled  true
         vectorDrawables.useSupportLibrary = true
-        versionCode 44
-        versionName "1.8.0"
+        versionCode 45
+        versionName "1.8.1"
 
         javaCompileOptions {
             annotationProcessorOptions {
@@ -192,11 +192,13 @@ dependencies {
     creditclubImplementation(project(":telpo"))
     polarisImplementation(project(":nexgo"))
     polarisImplementation(project(":telpo"))
+    polarisImplementation(project(":horizonpay"))
     accessImplementation(project(":telpo"))
     gtbankImplementation(project(":dspread"))
     purpleImplementation(project(":telpo"))
     purpleImplementation(project(":nexgo"))
     purpleImplementation(project(":dspread"))
+    purpleImplementation(project(":horizonpay"))
     groomingImplementation(project(":telpo"))
     groomingImplementation(project(":nexgo"))
     heritageImplementation(project(":wizar"))
@@ -205,9 +207,11 @@ dependencies {
     haloImplementation(project(":nexgo"))
     standardmfbImplementation(project(":nexgo"))
     standardmfbImplementation(project(":telpo"))
+    standardmfbImplementation(project(":horizonpay"))
     mfbgenericImplementation(project(":telpo"))
     mfbgenericImplementation(project(":nexgo"))
     mfbgenericImplementation(project(":dspread"))
+    mfbgenericImplementation(project(":horizonpay"))
 
     implementation("androidx.activity:activity-ktx:${Versions.activityKtx}")
     implementation("androidx.legacy:legacy-support-v4:1.0.0")

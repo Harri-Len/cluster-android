@@ -17,8 +17,10 @@ import com.cluster.core.data.clusterObjectBoxModule
 import com.cluster.core.data.prefs.AppDataStorage
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.moveTo
+import com.cluster.core.dukpt.SharedPref
 import com.cluster.model.online.AuthResponse
 import com.cluster.pos.Platform
+import com.cluster.pos.PosManager
 import com.cluster.pos.extension.getPosSerialNumber
 import com.cluster.utility.extensions.registerWorkers
 import com.cluster.utility.registerAppFunctions
@@ -56,6 +58,8 @@ class ClusterApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         AppCompatDelegate.setCompatVectorFromResourcesEnabled(true)
+        SharedPref[this, "ksn"] = PosManager.KSN
+        SharedPref[this, "ksnCounter"] = PosManager.KsnCounter
 
         startKoin {
             androidLogger(if (BuildConfig.DEBUG) Level.ERROR else Level.NONE)
