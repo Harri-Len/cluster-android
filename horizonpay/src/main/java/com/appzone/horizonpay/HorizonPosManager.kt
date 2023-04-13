@@ -168,7 +168,7 @@ class HorizonPosManager(
 
     companion object : PosManagerCompanion{
         override val id = "HorizonPOS"
-        override val deviceType = 5
+        override val deviceType = 7
         override val module = module {
             factory<PosManager> { (activity: CreditClubActivity) ->
                 HorizonPosManager(activity)

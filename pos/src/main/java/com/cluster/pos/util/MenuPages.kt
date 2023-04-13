@@ -191,7 +191,7 @@ private suspend fun printReceipt(trn: FinancialTransaction, activity: PosActivit
 
     if (trn.type == "BALANCE INQUIRY") {
         receipt.isCustomerCopy = true
-        if(Platform.deviceType == 5){
+        if(Platform.deviceType == 7){
             val printerStatus = activity.printer.check()
             if(printerStatus != PrinterStatus.READY){
                 activity.showError(printerStatus.message)
@@ -200,7 +200,7 @@ private suspend fun printReceipt(trn: FinancialTransaction, activity: PosActivit
             activity.printer.printAsync(printJob = receipt)
         } else {
             val printerStatus = activity.printer.print(receipt)
-            if (printerStatus != PrinterStatus.READY && Platform.deviceType != 5) {
+            if (printerStatus != PrinterStatus.READY && Platform.deviceType != 7) {
                 activity.showError(printerStatus.message)
             }
         }
@@ -210,7 +210,7 @@ private suspend fun printReceipt(trn: FinancialTransaction, activity: PosActivit
     receipt.isCustomerCopy = false
 
     run {
-        if(Platform.deviceType == 5){
+        if(Platform.deviceType == 7){
             val printerStatus = activity.printer.check()
             if(printerStatus != PrinterStatus.READY){
                 activity.showError(printerStatus.message)
