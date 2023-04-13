@@ -93,7 +93,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 updateBinRoutes()
                 checkRequirements()
             }
-            if (Platform.deviceType == 5) {
+            if (Platform.deviceType == 7) {
                 mainScope.launch {
                     safeRunIO { posManager.loadEmv() }
                 }
@@ -349,16 +349,9 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         if (response == null) return dialogProvider.showError("PIN is invalid")
         if (!response.isSuccessful) return dialogProvider.showError(response.responseMessage)
 
-        val agent = localStorage.agent
-        firebaseAnalytics.logEvent("login", Bundle().apply {
-            putString("agent_code", agent?.agentCode)
-            putString("institution_code", localStorage.institutionCode)
-            putString("phone_number", phoneNumber)
-            putString("terminal_id", agent?.terminalID)
-        })
-
         localStorage.agentLoanEligibility = response.data?.loanEligibility
         localStorage.authorizationToken = response.data?.authorizationToken
+        localStorage.institutionName = response.data?.institutionName
         localStorage.lastLogin = Instant.now().format(CREDIT_CLUB_REQUEST_DATE_PATTERN)
         localStorage.edit {
             putString(
@@ -366,6 +359,15 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 Instant.now().format(CREDIT_CLUB_REQUEST_DATE_PATTERN)
             )
         }
+
+        val agent = localStorage.agent
+        firebaseAnalytics.logEvent("login", Bundle().apply {
+            putString("agent_code", agent?.agentCode)
+            putString("institution_code", localStorage.institutionCode)
+            putString("institution_name", localStorage.institutionName)
+            putString("phone_number", phoneNumber)
+            putString("terminal_id", agent?.terminalID)
+        })
 
         val intent = Intent(this@LoginActivity, MainActivity::class.java)
         intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
