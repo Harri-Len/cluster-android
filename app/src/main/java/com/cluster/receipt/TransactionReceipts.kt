@@ -32,6 +32,11 @@ fun depositReceipt(
 ) = printJob {
     logo()
     text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
         text = "Deposit",
         align = Alignment.MIDDLE,
         fontSize = 35,
@@ -68,6 +73,11 @@ fun withdrawalReceipt(
 ) = printJob {
     logo()
     text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
         "Withdrawal",
         align = Alignment.MIDDLE,
         fontSize = 35,
@@ -102,6 +112,11 @@ fun crossBankTokenReceipt(
     customerName: String?
 ) = printJob {
     logo()
+    text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
     text(
         "Token Withdrawal",
         align = Alignment.MIDDLE,
@@ -138,6 +153,11 @@ fun tokenWithdrawalReceipt(
 ) = printJob {
     logo()
     text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
         text = "Token Withdrawal",
         align = Alignment.MIDDLE,
         fontSize = 35
@@ -171,6 +191,11 @@ fun payWithTransferReceipt(
     initiatePayment: InitiatePayment
 ) = printJob {
     logo()
+    text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
     text(
         text = "Pay With Transfer",
         align = Alignment.MIDDLE,
@@ -211,6 +236,11 @@ fun collectionPaymentReceipt(
 ) = printJob {
     logo()
     text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
         text = "Collections",
         align = Alignment.MIDDLE,
         fontSize = 35,
@@ -250,6 +280,11 @@ fun collectionReportReceipt(
 ) = printJob {
     logo()
     text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
         text = "Collections",
         align = Alignment.MIDDLE,
         fontSize = 35,
@@ -285,6 +320,11 @@ fun billsPaymentReceipt(
     response: PayBillResponse? = null,
 ) = printJob {
     logo()
+    text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
     text(
         text = if (request.isRecharge) "Airtime Recharge" else "Bills Payment",
         align = Alignment.MIDDLE,
@@ -339,6 +379,11 @@ fun posCashoutReceipt(
 
     logo()
     text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
         text = "POS CASHOUT",
         align = Alignment.MIDDLE,
         fontSize = 35,
@@ -379,6 +424,11 @@ fun cardTransferReceipt(
 
     logo()
     text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
         text = "CARD TRANSFER",
         align = Alignment.MIDDLE,
         fontSize = 35,
@@ -418,6 +468,11 @@ fun payWithTransferReceipt(
 ) = printJob{
 
     logo()
+    text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
     text(
         text = "PAY WITH TRANSFER",
         align = Alignment.MIDDLE,
@@ -462,6 +517,11 @@ fun fundsTransferReceipt(
 
     logo()
     text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
         text = "Funds Transfer",
         align = Alignment.MIDDLE,
         fontSize = 35,
@@ -501,6 +561,11 @@ fun newAccountReceipt(
     val agent = context.localStorage.agent
 
     logo()
+    text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
     text(
         title,
         align = Alignment.MIDDLE,

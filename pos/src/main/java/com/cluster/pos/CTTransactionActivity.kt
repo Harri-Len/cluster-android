@@ -171,7 +171,7 @@ abstract class CTTransactionActivity : PosActivity() {
                         onSelectAccountType()
                     }
 
-                    if(Platform.deviceType != 5) {
+                    if(Platform.deviceType != 7) {
                         if (cardEvent == CardReaderEvent.CHIP) {
                             mainScope.launch {
                                 posManager.cardReader.onRemoveCard { finish() }
@@ -230,7 +230,7 @@ abstract class CTTransactionActivity : PosActivity() {
                         return@launch
                     }
 
-                    if(Platform.deviceType != 5) {
+                    if(Platform.deviceType != 7) {
                         if (cardData.pinBlock.isBlank()) {
                             dialogProvider.hideProgressBar()
                             renderTransactionFailure("Could not validate PIN")
@@ -480,13 +480,14 @@ abstract class CTTransactionActivity : PosActivity() {
                         responseCode = "null"
                     )
                 }
-                showTransactionStatusPage(posTransaction, cardTransferRequest)
+                showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest)
 
                 // Routes currently only support either Requery or Reversal but not both
                 if (requeryConfig == null) {
                     attemptReversal(isoSocketHelper, request)
                 }
                 val receipt = posCTReceipt(
+                    this@CTTransactionActivity,
                     posTransaction = posTransaction,
                     isCustomerCopy = true,
                     cardTransferReportRequest = cardTransferRequest
@@ -550,15 +551,16 @@ abstract class CTTransactionActivity : PosActivity() {
                     posTransaction.amount = amountDouble?.toCurrencyFormat() ?: "NGN0.00"
                 }
             }
-            showTransactionStatusPage(posTransaction, cardTransferRequest)
+            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest)
             val receipt = posCTReceipt(
+                this@CTTransactionActivity,
                 posTransaction = posTransaction,
                 isCustomerCopy = true,
                 cardTransferReportRequest = cardTransferRequest
             )
             printer.printAsync(receipt)
         } catch (ex: Exception){
-            showTransactionStatusPage(posTransaction, cardTransferRequest)
+            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest)
             firebaseCrashlytics.recordException(ex)
             debugOnly { Log.e("CardTrans", ex.message, ex) }
             if (request.mti == "0200") {

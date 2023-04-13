@@ -138,6 +138,7 @@ RRN: $rrn"""
 }
 
 fun posReceipt(
+    context: Context,
     posTransaction: PosTransaction,
     isCustomerCopy: Boolean = false,
     isReprint: Boolean = false,
@@ -152,6 +153,11 @@ fun posReceipt(
     text(
         text = if (isCustomerCopy) "***CUSTOMER COPY***" else "***MERCHANT COPY***",
         align = Alignment.MIDDLE,
+    )
+    text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35
     )
     text(
         """${posTransaction.merchantDetails}
@@ -214,6 +220,7 @@ fun posReceipt(
 }
 
 fun posCTReceipt(
+    context: Context,
     posTransaction: PosTransaction,
     isCustomerCopy: Boolean = false,
     isReprint: Boolean = false,
@@ -229,6 +236,11 @@ fun posCTReceipt(
     text(
         text = if (isCustomerCopy) "***CUSTOMER COPY***" else "***MERCHANT COPY***",
         align = Alignment.MIDDLE,
+    )
+    text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35
     )
     text(
         text = "CARD TRANSFER",
