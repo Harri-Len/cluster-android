@@ -160,7 +160,7 @@ abstract class CardTransactionActivity : PosActivity() {
                         onSelectAccountType()
                     }
 
-                    if(Platform.deviceType != 5) {
+                    if(Platform.deviceType != 7) {
                         if (cardEvent == CardReaderEvent.CHIP) {
                             mainScope.launch {
                                 posManager.cardReader.onRemoveCard { finish() }
@@ -239,7 +239,7 @@ abstract class CardTransactionActivity : PosActivity() {
                         return@launch
                     }
 
-                    if(Platform.deviceType != 5) {
+                    if(Platform.deviceType != 7) {
                         if (cardData.pinBlock.isBlank()) {
                             dialogProvider.hideProgressBar()
                             renderTransactionFailure("Could not validate PIN")
@@ -367,7 +367,7 @@ abstract class CardTransactionActivity : PosActivity() {
             }
 
             if (response == null) {
-                showTransactionStatusPage(posTransaction)
+                showTransactionStatusPage(this@CardTransactionActivity, posTransaction)
 
                 // Routes currently only support either Requery or Reversal but not both
                 if (requeryConfig == null) {
@@ -375,6 +375,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 }
 
                 val receipt = posReceipt(
+                    this@CardTransactionActivity,
                     posTransaction = posTransaction,
                     isCustomerCopy = true,
                 )
@@ -421,14 +422,15 @@ abstract class CardTransactionActivity : PosActivity() {
                 }
             }
 
-            showTransactionStatusPage(posTransaction)
+            showTransactionStatusPage(this@CardTransactionActivity, posTransaction)
             val receipt = posReceipt(
+                this@CardTransactionActivity,
                 posTransaction = posTransaction,
                 isCustomerCopy = true
             )
             printer.printAsync(receipt)
         } catch (ex: Exception) {
-            showTransactionStatusPage(posTransaction)
+            showTransactionStatusPage(this@CardTransactionActivity, posTransaction)
             firebaseCrashlytics.recordException(ex)
             debugOnly { Log.e("CardTrans", ex.message, ex) }
             if (request.mti == "0200") {

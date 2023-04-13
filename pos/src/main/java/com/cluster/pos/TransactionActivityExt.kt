@@ -1,6 +1,7 @@
 package com.cluster.pos
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.res.ColorStateList
 import android.util.Log
 import android.view.View
@@ -160,7 +161,7 @@ internal fun CTTransactionActivity.renderTransactionFailure(
     binding.goBack.setOnClickListener(closeListener)
 }
 
-internal fun CardTransactionActivity.showTransactionStatusPage(posTransaction: PosTransaction) {
+internal fun CardTransactionActivity.showTransactionStatusPage(context: Context, posTransaction: PosTransaction) {
     onTransactionDidFinish()
     val binding = DataBindingUtil.setContentView<PageVerifyCashoutBinding>(
         this,
@@ -196,6 +197,7 @@ internal fun CardTransactionActivity.showTransactionStatusPage(posTransaction: P
 
     binding.printMerchantCopy.setOnClickListener {
         val receipt = posReceipt(
+            context = context,
             posTransaction = posTransaction,
             isCustomerCopy = false,
         )
@@ -204,6 +206,7 @@ internal fun CardTransactionActivity.showTransactionStatusPage(posTransaction: P
 
     binding.printCustomerCopy.setOnClickListener {
         val receipt = posReceipt(
+            context = context,
             posTransaction = posTransaction,
             isCustomerCopy = true,
         )
@@ -214,7 +217,7 @@ internal fun CardTransactionActivity.showTransactionStatusPage(posTransaction: P
     binding.goBack.setOnClickListener(closeListener)
 }
 
-internal fun CTTransactionActivity.showTransactionStatusPage(posTransaction: PosTransaction, cardTransferReportRequest: CardTransferReportRequest) {
+internal fun CTTransactionActivity.showTransactionStatusPage(context: Context, posTransaction: PosTransaction, cardTransferReportRequest: CardTransferReportRequest) {
     onTransactionDidFinish()
     val binding = DataBindingUtil.setContentView<PageVerifyCashoutBinding>(
         this,
@@ -250,6 +253,7 @@ internal fun CTTransactionActivity.showTransactionStatusPage(posTransaction: Pos
 
     binding.printMerchantCopy.setOnClickListener {
         val receipt = posCTReceipt(
+            context = context,
             posTransaction = posTransaction,
             isCustomerCopy = false,
             cardTransferReportRequest = cardTransferReportRequest
@@ -259,6 +263,7 @@ internal fun CTTransactionActivity.showTransactionStatusPage(posTransaction: Pos
 
     binding.printCustomerCopy.setOnClickListener {
         val receipt = posCTReceipt(
+            context = context,
             posTransaction = posTransaction,
             isCustomerCopy = true,
             cardTransferReportRequest = cardTransferReportRequest

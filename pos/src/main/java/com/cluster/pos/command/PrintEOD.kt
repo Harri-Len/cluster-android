@@ -89,7 +89,7 @@ suspend fun printEOD(
     val printJob = printJob {
         text(text.toString(), walkPaperAfterPrint = 20)
     }
-    if(Platform.deviceType == 5){
+    if(Platform.deviceType == 7){
         val printerStatus = posPrinter.check()
         if(printerStatus != PrinterStatus.READY){
             dialogProvider.showError(printerStatus.message)

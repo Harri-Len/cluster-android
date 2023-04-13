@@ -8,5 +8,7 @@ data class AuthResponsePayload(
     @SerialName("Loan")
     val loanEligibility: AgentLoanEligibility? = null,
     @SerialName("Token")
-    val authorizationToken : String = ""
+    val authorizationToken : String = "",
+    @SerialName("InstitutionName")
+    val institutionName: String? = null
 )
