@@ -336,7 +336,7 @@ fun CardTransfer(
     }
 
     if (isSameBank == null && bank == null && parameters.managementDataString.isNotBlank()) {
-        GetBank(
+        GetCTBank(
             title = "Select Bank",
             navController = navController,
             popOnSelect = false,
