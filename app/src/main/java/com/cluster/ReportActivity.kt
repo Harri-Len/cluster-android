@@ -350,7 +350,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             agentCode = item.agentCode,
             narration = item.narration,
             customerAccountName = item.customerAccountName,
-            customerAcctNumber = item.customerAcctNumber,
             customerBankName = item.customerBankName,
             amountReceived = item.amountReceived,
             customerName = item.customerName,

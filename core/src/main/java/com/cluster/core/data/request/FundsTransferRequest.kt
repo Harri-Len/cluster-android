@@ -166,8 +166,6 @@ data class PWTReceiptRequest(
     val narration : String? = "",
     @SerialName("CustomerAccountName")
     val customerAccountName : String? = "",
-    @SerialName("CustomerAccountNumber")
-    val customerAcctNumber : String? = "",
     @SerialName("AmountReceived")
     val amountReceived: Double = 0.00,
     @SerialName("CustomerName")
