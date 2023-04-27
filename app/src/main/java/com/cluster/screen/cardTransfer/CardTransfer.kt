@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.cluster.R
+import com.cluster.Routes
 import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.api.CardTransferService
 import com.cluster.core.data.api.FundsTransferService
@@ -335,13 +336,25 @@ fun CardTransfer(
     }
 
     if (isSameBank == null && bank == null && parameters.managementDataString.isNotBlank()) {
-        GetBank(
+        GetCTBank(
             title = "Select Bank",
             navController = navController,
             popOnSelect = false,
             onResult = { bank = it }
         )
         return
+    }
+
+    val isCompleted = remember { mutableStateOf(false) }
+
+    if (isCompleted.value) {
+        LaunchedEffect(Unit) {
+            navController.navigate(Routes.Home) {
+                popUpTo(navController.graph.id) {
+                    inclusive = true
+                }
+            }
+        }
     }
 
 
@@ -587,6 +600,7 @@ fun CardTransfer(
                                 putExtra("agentPin", agentPin)
                             }
                             context.startActivity(intent)
+                            isCompleted.value = true
                             //fragment.openPageById(R.id.card_transfer_button)
                         }
                     }

@@ -114,7 +114,7 @@ fun ReceiptDetails(
             modifier = Modifier.padding(horizontal = 10.dp),
             onClick = {
                 coroutineScope.launch {
-                    if(Platform.deviceType == 5){
+                    if(Platform.deviceType == 7){
                         val status = posPrinter.check()
                         errorMessage = if(status != PrinterStatus.READY) status.message else ""
                         posPrinter.printAsync(printJob)

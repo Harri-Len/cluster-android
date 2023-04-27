@@ -32,6 +32,11 @@ fun depositReceipt(
 ) = printJob {
     logo()
     text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
         text = "Deposit",
         align = Alignment.MIDDLE,
         fontSize = 35,
@@ -68,6 +73,11 @@ fun withdrawalReceipt(
 ) = printJob {
     logo()
     text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
         "Withdrawal",
         align = Alignment.MIDDLE,
         fontSize = 35,
@@ -102,6 +112,11 @@ fun crossBankTokenReceipt(
     customerName: String?
 ) = printJob {
     logo()
+    text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
     text(
         "Token Withdrawal",
         align = Alignment.MIDDLE,
@@ -138,6 +153,11 @@ fun tokenWithdrawalReceipt(
 ) = printJob {
     logo()
     text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
         text = "Token Withdrawal",
         align = Alignment.MIDDLE,
         fontSize = 35
@@ -172,6 +192,11 @@ fun payWithTransferReceipt(
 ) = printJob {
     logo()
     text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
         text = "Pay With Transfer",
         align = Alignment.MIDDLE,
         fontSize = 35
@@ -187,7 +212,6 @@ fun payWithTransferReceipt(
         |
         |Date: ${Instant.now().toString("dd-MM-yyyy hh:mm")}
         |Agent Account: ${initiatePayment.virtualAccountNumber}
-        |Customer Account Number: ${confirmStatusResponse.data?.customerAccountNumber}
         |Customer Bank Name: ${confirmStatusResponse.data?.senderBank}
         |Customer Name: ${confirmStatusResponse.data?.customerName}
         |Reference: ${initiatePayment.trackingReference}
@@ -210,6 +234,11 @@ fun collectionPaymentReceipt(
     response: CollectionPaymentResponse?
 ) = printJob {
     logo()
+    text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
     text(
         text = "Collections",
         align = Alignment.MIDDLE,
@@ -250,6 +279,11 @@ fun collectionReportReceipt(
 ) = printJob {
     logo()
     text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
         text = "Collections",
         align = Alignment.MIDDLE,
         fontSize = 35,
@@ -285,6 +319,11 @@ fun billsPaymentReceipt(
     response: PayBillResponse? = null,
 ) = printJob {
     logo()
+    text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
     text(
         text = if (request.isRecharge) "Airtime Recharge" else "Bills Payment",
         align = Alignment.MIDDLE,
@@ -339,6 +378,11 @@ fun posCashoutReceipt(
 
     logo()
     text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
         text = "POS CASHOUT",
         align = Alignment.MIDDLE,
         fontSize = 35,
@@ -378,6 +422,11 @@ fun cardTransferReceipt(
 ) = printJob{
 
     logo()
+    text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
     text(
         text = "CARD TRANSFER",
         align = Alignment.MIDDLE,
@@ -419,6 +468,11 @@ fun payWithTransferReceipt(
 
     logo()
     text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
         text = "PAY WITH TRANSFER",
         align = Alignment.MIDDLE,
         fontSize = 35,
@@ -433,7 +487,6 @@ fun payWithTransferReceipt(
         |Received Amount: NGN${request.amountReceived}
         |Customer Name: ${request.customerName}
         |Customer Bank: ${request.customerBankName}
-        |Customer Account Number: ${request.customerAcctNumber}
         |Virtual Account : ${request.virtualAccountNumber}
         |Transaction Date: ${request.date?.replace("T", " ")}
         |Narration: ${request.narration}
@@ -461,6 +514,11 @@ fun fundsTransferReceipt(
         "${request.beneficiaryAccountName} ${request.beneficiaryAccountNumber.mask(4, 2)}"
 
     logo()
+    text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
     text(
         text = "Funds Transfer",
         align = Alignment.MIDDLE,
@@ -501,6 +559,11 @@ fun newAccountReceipt(
     val agent = context.localStorage.agent
 
     logo()
+    text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
     text(
         title,
         align = Alignment.MIDDLE,
