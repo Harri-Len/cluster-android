@@ -212,7 +212,6 @@ fun payWithTransferReceipt(
         |
         |Date: ${Instant.now().toString("dd-MM-yyyy hh:mm")}
         |Agent Account: ${initiatePayment.virtualAccountNumber}
-        |Customer Account Number: ${confirmStatusResponse.data?.customerAccountNumber}
         |Customer Bank Name: ${confirmStatusResponse.data?.senderBank}
         |Customer Name: ${confirmStatusResponse.data?.customerName}
         |Reference: ${initiatePayment.trackingReference}
@@ -488,7 +487,6 @@ fun payWithTransferReceipt(
         |Received Amount: NGN${request.amountReceived}
         |Customer Name: ${request.customerName}
         |Customer Bank: ${request.customerBankName}
-        |Customer Account Number: ${request.customerAcctNumber}
         |Virtual Account : ${request.virtualAccountNumber}
         |Transaction Date: ${request.date?.replace("T", " ")}
         |Narration: ${request.narration}
