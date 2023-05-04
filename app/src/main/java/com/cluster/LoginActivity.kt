@@ -22,6 +22,7 @@ import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.getLatestVersion
 import com.cluster.core.util.*
 import com.cluster.core.util.delegates.addItemToList
+import com.cluster.core.util.delegates.deleteArrayList
 import com.cluster.core.util.delegates.jsonStore
 import com.cluster.databinding.ActivityLoginBinding
 import com.cluster.pos.InvalidRemoteConnectionInfo
@@ -94,7 +95,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 checkRequirements()
             }
             if (Platform.deviceType == 7) {
-                mainScope.launch {
+                ioScope.launch {
                     safeRunIO { posManager.loadEmv() }
                 }
             }
@@ -444,6 +445,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         }
 
         if(features.isSuccessful){
+            deleteArrayList("institution_features", jsonPrefs)
             for (i in features.data) {
                 Log.d("OkHttpClient", "This is a returned feature: ${i?.code}")
                 jsonPrefs.addItemToList("institution_features", i?.code)
