@@ -3,6 +3,7 @@ package com.cluster.config
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import androidx.compose.runtime.collectAsState
 import com.cluster.BuildConfig
 import com.cluster.LoginActivity
 import com.cluster.R
@@ -15,6 +16,7 @@ import com.cluster.core.data.api.StaticService
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.type.TransactionType
+import com.cluster.core.type.toTransactionType
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.util.delegates.RetrofitServiceDelegate
 import com.cluster.core.util.delegates.addItemToList
@@ -23,6 +25,8 @@ import com.cluster.core.util.delegates.getArrayList
 import com.cluster.core.util.localStorage
 import com.cluster.core.util.safeRunIO
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import retrofit2.Retrofit
@@ -40,52 +44,21 @@ class LocalInstitutionConfig private constructor(
     override var categories: CategoryConfig,
     override val bankAccountNumberLength: Int,
 ) : InstitutionConfig, CreditClubActivity() {
-    val staticService: StaticService by retrofitService()
     companion object {
         fun create(context: Context): LocalInstitutionConfig {
             val preferences by lazy { context.getSharedPreferences("JSON_STORAGE", 0) }
             val returnedList = getArrayList("institution_features", preferences)
-            val transactionArray = arrayListOf<String>()
-            if(returnedList == null || returnedList.isEmpty()){
-                transactionArray.add("Nothing")
-                transactionArray.add("CardTransfer")
-            }
-            else if(returnedList != null) {
-                if(returnedList.contains("PWT")) {
-                    transactionArray.add("PayWithTransfer")
-                }
-                if(returnedList.contains("CTR")){
-                    transactionArray.add("CardTransfer")
-                }
-                if (returnedList.contains("DPS")){
-                    transactionArray.add("CashIn")
-                }
-                if (returnedList.contains("TWT")){
-                    transactionArray.add("CashOut")
-                }
-                if (returnedList.contains("CWT")){
-                    transactionArray.add("POSCashOut")
-                }
-                if (returnedList.contains("ATP")){
-                    transactionArray.add("Recharge")
-                }
-                if (returnedList.contains("BPM")){
-                    transactionArray.add("BillsPayment")
-                }
-                if (returnedList.contains("IFT")){
-                    transactionArray.add("FundsTransferCommercialBank")
-                }
-                if (returnedList.contains("LFT")){
-                    transactionArray.add("LocalFundsTransfer")
-                }
-                if (returnedList.contains("COL")){
-                    transactionArray.add("CollectionPayment")
-                }
-                if (returnedList.contains("IBTW")){
-                    transactionArray.add("CrossBankTokenWithdrawal")
-                }
-                if (returnedList.contains("ACC")){
-                    transactionArray.add("Registration")
+            val reportTransactionList : MutableList<String> = ArrayList()
+            if(returnedList.isNullOrEmpty()){
+                reportTransactionList.add("Nothing")
+            } else {
+                val expectedFeatureList = arrayListOf("PWT", "CTR", "DPS", "TWT", "CWT", "ATP", "BPM", "IFT", "LFT", "COL", "IBTW", "ACC")
+                expectedFeatureList.forEach { expectedList ->
+                    if(returnedList.contains(expectedList)){
+                        expectedList.let {
+                            reportTransactionList.add(it.toTransactionType())
+                        }
+                    }
                 }
             }
             val resources = context.resources
@@ -98,8 +71,12 @@ class LocalInstitutionConfig private constructor(
                     customers = resources.getBoolean(R.bool.category_customer),
                     subscriptions = true,
                 ),
-                transactionTypes = transactionArray.map {
-                    TransactionType.valueOf(it)
+                transactionTypes = reportTransactionList.let{ reportTypeList ->
+                    reportTypeList.run {
+                        map {
+                            TransactionType.valueOf(it)
+                        }
+                    }
                 },
                 bankAccountNumberLength = 10,
                 flows = FlowConfig(),

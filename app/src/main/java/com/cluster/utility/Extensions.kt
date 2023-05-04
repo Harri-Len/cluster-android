@@ -59,6 +59,7 @@ fun Activity.logout(preferences: SharedPreferences) {
 
     finish()
     startActivity(intent)
+    android.os.Process.killProcess(android.os.Process.myPid())
 }
 
 @Composable
