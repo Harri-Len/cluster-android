@@ -51,6 +51,7 @@ abstract class CTTransactionActivity : PosActivity() {
     internal val viewModel : CardTransferViewModel by viewModels()
     abstract var transactionType: TransactionType
     private lateinit var cardData: CardData
+    private var multiplyConstant : Double = 0.00
     private val cardTransferService: CardTransferService by retrofitService()
     private val posPreferences: PosPreferences by inject()
     private val callHomeService: CallHomeService by inject()
@@ -74,14 +75,37 @@ abstract class CTTransactionActivity : PosActivity() {
 
         val withdrawalAmount = intent.getStringExtra("transferAmount")
         val transactionFee = intent.getStringExtra("transactionCharge")
+        Log.d("CardTransferBug", "The withdrawal amount from the JP compose screen is: $withdrawalAmount")
+        Log.d("CardTransferBug", "The transfer fee from the JP compose screen is: $transactionFee")
 
         val totalAmount = withdrawalAmount?.toDoubleOrNull()?.plus(transactionFee?.toDoubleOrNull()!!)
-        val originalAmount = totalAmount?.toInt().toString()
+        Log.d("CardTransferBug", "The addition of both fees is: $totalAmount")
+        Log.d("CardTransferBug", "The addition of both fees is converted to string: ${totalAmount.toString()}")
+        Log.d("CardTransferBug", "The addition of both fees multiplied by 100: ${totalAmount?.times(100.00)}")
 
-        originalAmount.apply{
-            viewModel.transferLongAmount.value = originalAmount.toLongOrNull()
-            viewModel.transferAmount.value = (originalAmount.toDoubleOrNull() ?: 0.0)
+        val checkTotalAmountForDecimal = totalAmount.toString().contains(".")
+        Log.d("CardTransferBug", "check total amount for decimal: $checkTotalAmountForDecimal")
+        if(checkTotalAmountForDecimal){
+            val valueAfterTheDecimalPoint = totalAmount.toString().substringAfter(".")
+            Log.d("CardTransferBug", "Value after the decimal point: $valueAfterTheDecimalPoint")
+            if(valueAfterTheDecimalPoint.isNotEmpty() && valueAfterTheDecimalPoint.toInt() > 0){
+                multiplyConstant = 100.0
+                viewModel.multiplicationConstant.value = multiplyConstant
+            }
+            val lengthOfValueAfterDecimalPoint = valueAfterTheDecimalPoint.length
+            Log.d("CardTransferBug", "length of the value after the decimal point: $lengthOfValueAfterDecimalPoint")
+            if(lengthOfValueAfterDecimalPoint == 1 || lengthOfValueAfterDecimalPoint == 2){
+                multiplyConstant = 100.00
+                viewModel.multiplicationConstant.value = multiplyConstant
+            }
         }
+
+        viewModel.transferLongAmount.value = totalAmount?.times(multiplyConstant)?.toLong()
+        viewModel.transferAmount.value = totalAmount ?: 0.0
+
+        Log.d("CardTransferBug", "The constant used to multiply this guy is $multiplyConstant")
+        Log.d("CardTransferBug", "The view model transfer long amount is ${viewModel.transferLongAmount.value}")
+        Log.d("CardTransferBug", "The view model transfer amount is ${viewModel.transferAmount.value}")
 
         viewModel.transferAmount.observe(this){
             viewModel.transferAmountCurrencyFormat.value = it.toCurrencyFormat()
@@ -195,10 +219,11 @@ abstract class CTTransactionActivity : PosActivity() {
 
     fun readCard() {
         stopTimer()
-        posManager.sessionData.amount = viewModel.transferLongAmount.value!! * 100
+        posManager.sessionData.amount = viewModel.transferLongAmount.value!!
+        Log.d("CardTransferBug", "The amount passed to the device sdk is ${posManager.sessionData.amount}")
 
         val cardLimit: Double = localStorage.agent?.cardLimit ?: 50000.0
-        if (cardLimit < posManager.sessionData.amount / 100) {
+        if (cardLimit < posManager.sessionData.amount / viewModel.multiplicationConstant.value!!) {
             showError("The limit for this transaction is NGN${cardLimit}")
             return
         }
@@ -302,7 +327,9 @@ abstract class CTTransactionActivity : PosActivity() {
         val first6 = pan?.substring(0,6)
         val last4 = pan?.takeLast(4)
         val finalPanString = "$first6*********$last4"
-        val transferAmounts = request.transactionAmount4?.toDouble()?.div(100)
+        val transferAmounts = request.transactionAmount4?.toDouble()?.div(viewModel.multiplicationConstant.value!!)
+        Log.d("CardTransferBug", "The amount retrieved from the SDK: $transferAmounts")
+        Log.d("CardTransferBug", "The amount retrieved from the SDK request: ${request.transactionAmount4}")
 
         val request = InitiateTransaction(
             retrievalReferenceNumber = retrievalReferenceNumber,

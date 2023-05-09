@@ -16,6 +16,7 @@ import com.cluster.core.dukpt.PinBlockHelper
 import com.cluster.core.dukpt.SharedPref
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.util.debugOnly
+import com.cluster.core.util.mask
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.pos.EmvException
 import com.cluster.pos.PosManager
@@ -77,7 +78,7 @@ class HorizonListener(
         cardData.pan = cardNo!!
         dialogProvider.confirm(
             "Confirm Card Pan",
-            cardData.pan
+            cardData.pan.mask(6,4)
         ){
             onSubmit {
                 dialogProvider.showProgressBar(R.string.processing)
