@@ -607,6 +607,7 @@ fun CardTransfer(
                 },
                 isEnabled = when {
                     showAmountPage -> (!(transferAmountIsZero || !transferAmtNotBlank) && isCTFeeCalculated)
+                    beneficiaryAccountName == "Unknown Account" -> false
                     else -> true
                 } as Boolean
             ) {
