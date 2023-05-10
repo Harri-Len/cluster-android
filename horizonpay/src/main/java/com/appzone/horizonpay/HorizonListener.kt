@@ -77,7 +77,7 @@ class HorizonListener(
         dialogProvider.hideProgressBar()
         cardData.pan = cardNo!!
         dialogProvider.confirm(
-            "Confirm Card Pan",
+            "Confirm last 4 digits of PAN",
             cardData.pan.mask(6,4)
         ){
             onSubmit {

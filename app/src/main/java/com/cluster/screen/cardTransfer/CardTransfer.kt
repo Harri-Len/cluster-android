@@ -566,7 +566,7 @@ fun CardTransfer(
                 item(key = "confirm-transfer-amount") {
                     DataItem(
                         label = "Transfer Amount",
-                        value = formattedTransferAmount
+                        value = "NGN$transferAmountString"
                     )
                 }
                 item(key= "transfer-fee"){
@@ -624,6 +624,7 @@ fun CardTransfer(
                 },
                 isEnabled = when {
                     showAmountPage -> (!((transferAmountIsZero || !transferAmtNotBlank) || !isLengthOfValueLessThanTwo || errorMessage.isNotBlank()) && isCTFeeCalculated)
+                    beneficiaryAccountName == "Unknown Account" -> false
                     else -> true
                 } as Boolean
             ) {
