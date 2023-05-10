@@ -310,6 +310,10 @@ abstract class CardTransactionActivity : PosActivity() {
             "A0000000043010" -> "MasterCard Specific"
             "A0000000045010" -> "MasterCard Specific"
             "A0000003710001" -> "InterSwitch Verve Card"
+            "A000000891010101" -> "Afrigo Debit"
+            "A000000891010102" -> "Afrigo Credit"
+            "A000000891010103" -> "Afrigo Prepaid"
+            "A000000891010104" -> "Afrigo Virtual"
             else -> "Unknown Card"
         }
 
