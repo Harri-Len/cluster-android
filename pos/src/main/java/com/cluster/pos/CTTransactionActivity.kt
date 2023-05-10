@@ -75,25 +75,16 @@ abstract class CTTransactionActivity : PosActivity() {
 
         val withdrawalAmount = intent.getStringExtra("transferAmount")
         val transactionFee = intent.getStringExtra("transactionCharge")
-        Log.d("CardTransferBug", "The withdrawal amount from the JP compose screen is: $withdrawalAmount")
-        Log.d("CardTransferBug", "The transfer fee from the JP compose screen is: $transactionFee")
-
         val totalAmount = withdrawalAmount?.toDoubleOrNull()?.plus(transactionFee?.toDoubleOrNull()!!)
-        Log.d("CardTransferBug", "The addition of both fees is: $totalAmount")
-        Log.d("CardTransferBug", "The addition of both fees is converted to string: ${totalAmount.toString()}")
-        Log.d("CardTransferBug", "The addition of both fees multiplied by 100: ${totalAmount?.times(100.00)}")
 
         val checkTotalAmountForDecimal = totalAmount.toString().contains(".")
-        Log.d("CardTransferBug", "check total amount for decimal: $checkTotalAmountForDecimal")
         if(checkTotalAmountForDecimal){
             val valueAfterTheDecimalPoint = totalAmount.toString().substringAfter(".")
-            Log.d("CardTransferBug", "Value after the decimal point: $valueAfterTheDecimalPoint")
             if(valueAfterTheDecimalPoint.isNotEmpty() && valueAfterTheDecimalPoint.toInt() > 0){
                 multiplyConstant = 100.0
                 viewModel.multiplicationConstant.value = multiplyConstant
             }
             val lengthOfValueAfterDecimalPoint = valueAfterTheDecimalPoint.length
-            Log.d("CardTransferBug", "length of the value after the decimal point: $lengthOfValueAfterDecimalPoint")
             if(lengthOfValueAfterDecimalPoint == 1 || lengthOfValueAfterDecimalPoint == 2){
                 multiplyConstant = 100.00
                 viewModel.multiplicationConstant.value = multiplyConstant
