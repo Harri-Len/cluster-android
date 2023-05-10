@@ -94,10 +94,6 @@ abstract class CTTransactionActivity : PosActivity() {
         viewModel.transferLongAmount.value = totalAmount?.times(multiplyConstant)?.toLong()
         viewModel.transferAmount.value = totalAmount ?: 0.0
 
-        Log.d("CardTransferBug", "The constant used to multiply this guy is $multiplyConstant")
-        Log.d("CardTransferBug", "The view model transfer long amount is ${viewModel.transferLongAmount.value}")
-        Log.d("CardTransferBug", "The view model transfer amount is ${viewModel.transferAmount.value}")
-
         viewModel.transferAmount.observe(this){
             viewModel.transferAmountCurrencyFormat.value = it.toCurrencyFormat()
             viewModel.transferAmountNumberFormat.value = it.format()
