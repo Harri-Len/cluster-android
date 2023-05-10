@@ -315,8 +315,6 @@ abstract class CTTransactionActivity : PosActivity() {
         val last4 = pan?.takeLast(4)
         val finalPanString = "$first6*********$last4"
         val transferAmounts = request.transactionAmount4?.toDouble()?.div(viewModel.multiplicationConstant.value!!)
-        Log.d("CardTransferBug", "The amount retrieved from the SDK: $transferAmounts")
-        Log.d("CardTransferBug", "The amount retrieved from the SDK request: ${request.transactionAmount4}")
 
         val request = InitiateTransaction(
             retrievalReferenceNumber = retrievalReferenceNumber,
