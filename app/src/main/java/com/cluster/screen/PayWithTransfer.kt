@@ -1,5 +1,6 @@
 package com.cluster.screen
 
+import android.content.SharedPreferences
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,7 +41,8 @@ import kotlinx.serialization.json.Json
 @Composable
 fun PayWithTransfer(
     navController: NavController,
-    dialogProvider : DialogProvider
+    dialogProvider : DialogProvider,
+    preferences: SharedPreferences
 ){
     var amountString by remember{ mutableStateOf("") }
     val context = LocalContext.current
@@ -119,7 +121,8 @@ fun PayWithTransfer(
             amount = amountString.toInt(),
             navController = navController,
             initiatePaymentResponse = initiatePaymentResponse!!,
-            dialogProvider = dialogProvider
+            dialogProvider = dialogProvider,
+            preferences = preferences
         )
         return
     }

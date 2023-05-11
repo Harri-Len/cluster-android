@@ -55,14 +55,16 @@ fun NavGraphBuilder.clusterNavigation(
     composable(Routes.USSDTokenWithdrawal){
         USSDTokenScreen(
             navController = navController,
-            dialogProvider = dialogProvider
+            dialogProvider = dialogProvider,
+            preferences = preferences
         )
     }
 
     composable(Routes.PayWithTransfer){
         PayWithTransfer(
             navController = navController,
-            dialogProvider = dialogProvider
+            dialogProvider = dialogProvider,
+            preferences = preferences
         )
     }
 
@@ -141,7 +143,7 @@ fun NavGraphBuilder.clusterNavigation(
     }
 
     composable(Routes.PendingTransactions) {
-        PendingTransactions(navController = navController)
+        PendingTransactions(navController = navController, preferences)
     }
 }
 

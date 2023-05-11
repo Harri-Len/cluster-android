@@ -1,5 +1,6 @@
 package com.cluster.screen.cardlesswithdrawal
 
+import android.content.SharedPreferences
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
@@ -45,7 +46,8 @@ import java.time.Instant
 @Composable
 fun USSDTokenScreen(
     navController: NavController,
-    dialogProvider: DialogProvider
+    dialogProvider: DialogProvider,
+    preferences: SharedPreferences
 ){
     val coroutineScope = rememberCoroutineScope()
     var tokenString by remember{ mutableStateOf("") }
@@ -189,7 +191,8 @@ fun USSDTokenScreen(
                 response = response,
                 transactionDate = Instant.now().toString("dd-MM-yyyy hh:mm"),
                 customerName = accountName,
-                bankName = bankName
+                bankName = bankName,
+                preferences = preferences
             )
         }
 

@@ -1,7 +1,11 @@
 package com.cluster.core.util.delegates
 
+import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.Bitmap
 import androidx.core.content.edit
+import com.cluster.core.bitmap.bitMapToString
+import com.cluster.core.bitmap.stringToBitMap
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.serialization.KSerializer
@@ -176,4 +180,14 @@ fun getArrayList(key: String?, prefs: SharedPreferences): java.util.ArrayList<St
     val json: String? = prefs.getString(key, null)
     val type: Type = object : TypeToken<java.util.ArrayList<String?>?>() {}.type
     return gson.fromJson(json, type)
+}
+
+fun SharedPreferences.storeBitMap(bitmap: Bitmap, key: String?){
+    val encodedString = bitMapToString(bitmap)
+    edit { putString(key, encodedString) }
+}
+
+fun retrieveBitMap(key: String?, pref: SharedPreferences): Bitmap {
+    val encodedString = pref.getString(key, null)
+    return encodedString.let { stringToBitMap(encodedString!!) }
 }

@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context.PRINT_SERVICE
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
@@ -112,10 +113,18 @@ class QposPrinter(
             walkPaper(node.walkPaperAfterPrint)
         }
 
+        fun printImageBitMap(nodeBitMap: ImageNodeBitMap){
+            val bitMap : Bitmap = nodeBitMap.bitMap.scale(100, 100)
+            canvas.drawBitmap(bitMap, x, y, paint)
+            y += paint.descent() - paint.ascent() + bitMap.height
+            walkPaper(nodeBitMap.walkPaperAfterPrint)
+        }
+
         for (node in printJob.nodes) when (node) {
             is TextNode -> printText(node)
             is ImageNode -> printImage(node)
             is WalkPaper -> walkPaper(node.walkPaperAfterPrint)
+            is ImageNodeBitMap -> printImageBitMap(node)
         }
 
         document.finishPage(page)

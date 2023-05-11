@@ -1,6 +1,7 @@
 package pos.providers.wizar
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.cloudpos.POSTerminal
 import com.cloudpos.printer.Format
@@ -71,6 +72,7 @@ class WizarPrinter(override val context: Context, override val dialogProvider: D
                     printer.printImage(format, node)
                 }
                 is WalkPaper -> printer.walkPaper(node.walkPaperAfterPrint)
+                is ImageNodeBitMap -> printer.printImageBitMap(format, node)
                 else -> {
                 }
             }
@@ -101,5 +103,10 @@ class WizarPrinter(override val context: Context, override val dialogProvider: D
     private fun PrinterDevice.printImage(format: Format, node: ImageNode) {
         val bitmap = BitmapFactory.decodeResource(context.resources, node.drawable)
         printBitmap(format, bitmap)
+    }
+
+    private fun PrinterDevice.printImageBitMap(format: Format, nodeBitMap: ImageNodeBitMap){
+        val bitMap : Bitmap = nodeBitMap.bitMap
+        printBitmap(format, bitMap)
     }
 }

@@ -23,6 +23,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.fragment.findNavController
+import com.bumptech.glide.Glide
 import com.cluster.R
 import com.cluster.Routes
 import com.cluster.activity.UpdateActivity
@@ -35,6 +36,7 @@ import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.ui.widget.DialogConfirmParams
 import com.cluster.core.ui.widget.DialogProvider
+import com.cluster.core.util.delegates.storeBitMap
 import com.cluster.core.util.packageInfo
 import com.cluster.core.util.safeRunIO
 import com.cluster.pos.Platform
@@ -46,8 +48,10 @@ import com.cluster.viewmodel.ProvideViewModelStoreOwner
 import com.google.accompanist.insets.ExperimentalAnimatedInsets
 import com.google.accompanist.insets.ProvideWindowInsets
 import com.google.firebase.messaging.FirebaseMessaging
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import java.io.File
 
@@ -91,6 +95,16 @@ class HomeFragment : CreditClubFragment() {
                         localStorage = localStorage,
                     )
                 }
+            }
+            coroutineScope {
+                val institutionBitMap =
+                    withContext(Dispatchers.IO) {
+                        Glide.with(requireContext()).asBitmap()
+                            .load(localStorage.institutionLogo)
+                            .submit(150, 150)
+                            .get()
+                    }
+                preferences?.storeBitMap(institutionBitMap, "INSTITUTION_LOGO_BITMAP")
             }
             appViewModel.agentLoan.value = localStorage.agentLoanEligibility
         }

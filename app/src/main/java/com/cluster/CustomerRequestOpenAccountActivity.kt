@@ -38,6 +38,7 @@ class CustomerRequestOpenAccountActivity : CreditClubActivity(R.layout.activity_
     private val printer: PosPrinter by inject { parametersOf(this, dialogProvider) }
     private val viewModel by viewModels<OpenAccountViewModel>()
     private val request by lazy { CustomerRequest().apply { uniqueReferenceID = Misc.getGUID() } }
+    private val preferences by lazy { getSharedPreferences("JSON_STORAGE", 0) }
     private val staticService: StaticService by retrofitService()
 
     override val functionId = FunctionIds.ACCOUNT_OPENING
@@ -170,6 +171,7 @@ class CustomerRequestOpenAccountActivity : CreditClubActivity(R.layout.activity_
             uniqueReferenceID = request.uniqueReferenceID!!,
             accountName = accountName,
             accountNumber = accountNumber,
+            preferences = preferences
         )
 
         printer.printAsync(receipt) { printerStatus ->
