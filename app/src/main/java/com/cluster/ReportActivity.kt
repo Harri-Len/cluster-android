@@ -34,6 +34,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private val maxSize = 20
     private var totalCount = 0
     private val posPrinter: PosPrinter by inject { parametersOf(this, dialogProvider) }
+    private val preferences by lazy { getSharedPreferences("JSON_STORAGE", 0) }
     private val transactionGroup = institutionConfig.transactionTypes
     private var selectedTransactionType = if(transactionGroup.isEmpty()) TransactionType.Nothing else transactionGroup.first()
     private var selectedTransactionStatus = TransactionStatus.Successful
@@ -333,12 +334,13 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             }
         }
         posPrinter.print(
-            cardTransferReceipt(
+            cardTransferReportReceipt(
                 context = this,
                 request = cardTransferReceipt,
                 isSuccessful = selectedTransactionStatus == TransactionStatus.Successful,
                 reason = selectedTransactionStatus.label,
-                responseCode = responseCode
+                responseCode = responseCode,
+                preferences = preferences
             )
         )
     }
@@ -375,7 +377,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 request = pwtReceiptRequest,
                 isSuccessful = selectedTransactionStatus == TransactionStatus.Successful,
                 reason = selectedTransactionStatus.label,
-                responseCode = responseCode
+                responseCode = responseCode,
+                preferences = preferences
             )
         )
     }
@@ -405,7 +408,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                         settlementDate = item.settlementDate?.toInstant(CREDIT_CLUB_DATE_PATTERN).toString().replace("T", " "),
                         isSuccessful = selectedTransactionStatus == TransactionStatus.Successful,
                         reason = selectedTransactionStatus.label,
-                        responseCode = item.responseCode
+                        responseCode = item.responseCode,
+                        preferences = preferences
                     )
                 )
             }
@@ -437,7 +441,15 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     retrievalReferenceNumber = item.uniqueReference,
                     customerName = item.customerName
                 )
-                posPrinter.print(collectionReportReceipt(this, response, collectionReportRequest))
+                posPrinter
+                    .print(
+                        collectionReportReceipt(
+                            context = this,
+                            response = response,
+                            request = collectionReportRequest,
+                            preferences = preferences
+                        )
+                    )
             }
             TransactionType.FundsTransferCommercialBank,
             TransactionType.LocalFundsTransfer,
@@ -459,6 +471,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     transactionDate = item.date?.replace("T", " ") ?: "",
                     isSuccessful = selectedTransactionStatus == TransactionStatus.Successful,
                     reason = selectedTransactionStatus.label,
+                    preferences = preferences
                 )
                 posPrinter.print(receipt)
             }
@@ -500,6 +513,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                         transactionDate = item.date?.replace("T", " ") ?: "",
                         request = payBillRequest,
                         response = response,
+                        preferences = preferences
                     )
                 )
             }
@@ -526,6 +540,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                         isSuccessful = selectedTransactionStatus == TransactionStatus.Successful,
                         reason = selectedTransactionStatus.label,
                         transactionDate = item.date?.replace("T", " ") ?: "",
+                        preferences = preferences
                     )
                 )
             }
@@ -551,6 +566,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                         isSuccessful = selectedTransactionStatus == TransactionStatus.Successful,
                         reason = selectedTransactionStatus.label,
                         transactionDate = item.date?.replace("T", " ") ?: "",
+                        preferences = preferences
                     )
                 )
             }
@@ -570,7 +586,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                         transactionDate = item.date?.replace("T"," ") ?: "",
                         isSuccessful = selectedTransactionStatus == TransactionStatus.Successful,
                         reason = selectedTransactionStatus.label,
-                        customerName = item.customerName
+                        customerName = item.customerName,
+                        preferences = preferences
                     )
                 )
             }

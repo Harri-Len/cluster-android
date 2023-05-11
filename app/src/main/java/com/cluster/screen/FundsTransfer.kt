@@ -421,6 +421,7 @@ fun FundsTransfer(
                     isSuccessful = response!!.isSuccessful,
                     reason = response.responseMessage,
                     responseCode = response.responseCode,
+                    preferences = preferences
                 )
                 transferAttemptCount++
                 if (!response.isPendingOnMiddleware()) {

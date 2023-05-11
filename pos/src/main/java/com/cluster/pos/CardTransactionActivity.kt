@@ -48,6 +48,7 @@ abstract class CardTransactionActivity : PosActivity() {
     private val posManager: PosManager by inject { parametersOf(this) }
     internal val sessionData: PosManager.SessionData get() = posManager.sessionData
     internal val viewModel: PosTransactionViewModel by viewModels()
+    private val preferences by lazy {getSharedPreferences("JSON_STORAGE", 0)}
     internal var previousMessage: ISOMsg? = null
     abstract var transactionType: TransactionType
     private lateinit var cardData: CardData
@@ -371,7 +372,7 @@ abstract class CardTransactionActivity : PosActivity() {
             }
 
             if (response == null) {
-                showTransactionStatusPage(this@CardTransactionActivity, posTransaction)
+                showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences)
 
                 // Routes currently only support either Requery or Reversal but not both
                 if (requeryConfig == null) {
@@ -382,6 +383,7 @@ abstract class CardTransactionActivity : PosActivity() {
                     this@CardTransactionActivity,
                     posTransaction = posTransaction,
                     isCustomerCopy = true,
+                    preferences = preferences
                 )
                 printer.printAsync(receipt)
 
@@ -426,15 +428,16 @@ abstract class CardTransactionActivity : PosActivity() {
                 }
             }
 
-            showTransactionStatusPage(this@CardTransactionActivity, posTransaction)
+            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences)
             val receipt = posReceipt(
                 this@CardTransactionActivity,
                 posTransaction = posTransaction,
-                isCustomerCopy = true
+                isCustomerCopy = true,
+                preferences = preferences
             )
             printer.printAsync(receipt)
         } catch (ex: Exception) {
-            showTransactionStatusPage(this@CardTransactionActivity, posTransaction)
+            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences)
             firebaseCrashlytics.recordException(ex)
             debugOnly { Log.e("CardTrans", ex.message, ex) }
             if (request.mti == "0200") {

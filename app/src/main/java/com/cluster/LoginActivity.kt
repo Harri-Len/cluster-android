@@ -98,6 +98,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 ioScope.launch {
                     safeRunIO { posManager.loadEmv() }
                 }
+
             }
         }
 
@@ -353,6 +354,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         localStorage.agentLoanEligibility = response.data?.loanEligibility
         localStorage.authorizationToken = response.data?.authorizationToken
         localStorage.institutionName = response.data?.institutionName
+        localStorage.institutionLogo = response.data?.institutionLogo
         localStorage.lastLogin = Instant.now().format(CREDIT_CLUB_REQUEST_DATE_PATTERN)
         localStorage.edit {
             putString(
