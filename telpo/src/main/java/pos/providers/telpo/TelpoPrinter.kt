@@ -1,6 +1,7 @@
 package pos.providers.telpo
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Looper
 import android.widget.Toast
@@ -77,6 +78,7 @@ class TelpoPrinter(override val context: Context, override val dialogProvider: D
                 is TextNode -> print(node)
                 is ImageNode -> print(node)
                 is WalkPaper -> print(node)
+                is ImageNodeBitMap -> print(node)
                 else -> PrinterStatus.READY
             }
 
@@ -100,6 +102,23 @@ class TelpoPrinter(override val context: Context, override val dialogProvider: D
                 PrinterStatus.IMAGE_NOT_FOUND
             }
         } catch (e: Exception) {
+            e.printStackTrace()
+            printerStatus(e)
+        }
+    }
+
+    private fun print(nodeBitMap: ImageNodeBitMap) : PrinterStatus{
+        return try {
+            reset()
+            setGray(nodeBitMap.printGray)
+            setAlgin(nodeBitMap.align.ordinal)
+
+            val bitMap : Bitmap = nodeBitMap.bitMap
+            run {
+                printLogo(bitMap, false)
+                PrinterStatus.READY
+            }
+        } catch (e: Exception){
             e.printStackTrace()
             printerStatus(e)
         }

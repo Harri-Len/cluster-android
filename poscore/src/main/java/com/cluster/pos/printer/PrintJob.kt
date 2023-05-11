@@ -1,5 +1,6 @@
 package com.cluster.pos.printer
 
+import android.graphics.Bitmap
 import android.os.Parcelable
 import androidx.annotation.DrawableRes
 import kotlinx.parcelize.Parcelize
@@ -24,6 +25,21 @@ value class PrintJobScope(private val nodes: MutableList<PrintNode> = mutableLis
     ) {
         val imageNode = ImageNode(
             drawable = drawable,
+            walkPaperAfterPrint = walkPaperAfterPrint,
+            align = align,
+            printGray = printGray,
+        )
+        nodes.add(imageNode)
+    }
+
+    fun imageBitMap(
+        bitmap : Bitmap,
+        walkPaperAfterPrint: Int = 20,
+        align: Alignment = Alignment.MIDDLE,
+        printGray: Int = 5,
+    ) {
+        val imageNode = ImageNodeBitMap(
+            bitMap = bitmap,
             walkPaperAfterPrint = walkPaperAfterPrint,
             align = align,
             printGray = printGray,

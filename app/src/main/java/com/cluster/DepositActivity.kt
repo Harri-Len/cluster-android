@@ -30,6 +30,7 @@ class DepositActivity : CustomerBaseActivity() {
     private val retrievalReferenceNumber by lazy {
         localStorage.newTransactionReference()
     }
+    private val preferences by lazy{getSharedPreferences("JSON_STORAGE", 0)}
     private val clusterObjectBox: ClusterObjectBox by inject()
 
     override fun onCustomerReady(savedInstanceState: Bundle?) {
@@ -149,7 +150,8 @@ class DepositActivity : CustomerBaseActivity() {
             transactionDate = requestTime
                 .toString(CREDIT_CLUB_REQUEST_DATE_PATTERN)
                 .replace("T", " "),
-            responseCode = response.responseCode
+            responseCode = response.responseCode,
+            preferences = preferences
         )
         renderReceiptDetails(receipt)
     }

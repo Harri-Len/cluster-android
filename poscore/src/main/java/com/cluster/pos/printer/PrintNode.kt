@@ -1,5 +1,6 @@
 package com.cluster.pos.printer
 
+import android.graphics.Bitmap
 import android.os.Parcelable
 import androidx.annotation.DrawableRes
 import kotlinx.parcelize.Parcelize
@@ -12,6 +13,14 @@ sealed interface PrintNode : Parcelable {
 @Parcelize
 data class ImageNode(
     @DrawableRes val drawable: Int,
+    override var walkPaperAfterPrint: Int = 20,
+    override val align: Alignment = Alignment.MIDDLE,
+    val printGray: Int = 5,
+) : PrintNode
+
+@Parcelize
+data class ImageNodeBitMap(
+    val bitMap: Bitmap,
     override var walkPaperAfterPrint: Int = 20,
     override val align: Alignment = Alignment.MIDDLE,
     val printGray: Int = 5,

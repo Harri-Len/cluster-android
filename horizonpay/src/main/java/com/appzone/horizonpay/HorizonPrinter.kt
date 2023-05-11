@@ -53,6 +53,7 @@ class HorizonPrinter(
                     is ImageNode -> imageNode(node)
                     is TextNode -> textNode(node)
                     is WalkPaper -> walkpaper(node.walkPaperAfterPrint)
+                    is ImageNodeBitMap -> imageNodeBitMap(node)
                     else -> PrinterStatus.READY
                 }
             }
@@ -66,7 +67,13 @@ class HorizonPrinter(
 
     private fun imageNode(node: ImageNode){
         val bitMap : Bitmap = BitmapFactory.decodeResource(context.resources, node.drawable)
-        combBitmap.addBitmap(bitMap)
+        val formattedBitMap = GenerateBitmap.formatBitmap(bitMap, node.align.asAlignEnum)
+        combBitmap.addBitmap(formattedBitMap)
+    }
+
+    private fun imageNodeBitMap(node: ImageNodeBitMap){
+        val formattedBitMap = GenerateBitmap.formatBitmap(node.bitMap, node.align.asAlignEnum)
+        combBitmap.addBitmap(formattedBitMap)
     }
 
     private fun walkpaper(distance: Int) {

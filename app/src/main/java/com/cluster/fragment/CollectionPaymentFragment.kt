@@ -1,35 +1,24 @@
 package com.cluster.fragment
 
 import android.os.Bundle
-import android.util.Log
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.Observer
-import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navGraphViewModels
 import com.cluster.R
 import com.cluster.core.data.api.CollectionsService
 import com.cluster.core.data.api.retrofitService
-import com.cluster.core.data.model.CollectionPaymentItem
 import com.cluster.core.data.request.CollectionCustomerValidationRequest
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.safeRunIO
 import com.cluster.databinding.CollectionPaymentFragmentBinding
-import com.cluster.pos.Platform
-import com.cluster.pos.printer.PosPrinter
-import com.cluster.receipt.collectionPaymentReceipt
 import com.cluster.ui.dataBinding
 import com.cluster.utility.FunctionIds
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
-import org.koin.android.ext.android.inject
-import org.koin.core.parameter.parametersOf
-import java.time.Instant
 import java.util.*
 
 class CollectionPaymentFragment : CreditClubFragment(R.layout.collection_payment_fragment) {

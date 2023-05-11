@@ -51,6 +51,7 @@ class N3Printer(override val context: Context, override val dialogProvider: Dial
             is TextNode -> printer.printText(node)
             is ImageNode -> printer.printImage(node)
             is WalkPaper -> printer.walkPaper(node.walkPaperAfterPrint)
+            is ImageNodeBitMap -> printer.printImageBitMap(node)
         }
 
         return suspendCoroutine { continuation ->
@@ -82,7 +83,10 @@ class N3Printer(override val context: Context, override val dialogProvider: Dial
     private fun Printer.printImage(node: ImageNode) {
         val bitmap = BitmapFactory.decodeResource(context.resources, node.drawable)
         appendImage(bitmap, node.align.asAlignEnum)
-//        walkPaper(node.walkPaperAfterPrint)
+    }
+
+    private fun Printer.printImageBitMap(nodeBitMap: ImageNodeBitMap){
+        appendImage(nodeBitMap.bitMap, nodeBitMap.align.asAlignEnum)
     }
 
     private inline val FontWeight.fontEntity
