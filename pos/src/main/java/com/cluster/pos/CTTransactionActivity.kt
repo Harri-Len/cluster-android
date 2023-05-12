@@ -281,8 +281,6 @@ abstract class CTTransactionActivity : PosActivity() {
         val transactionCharge = intent.getStringExtra("transactionCharge")
         val bankCode = intent.getStringExtra("bankCode")
         val agentPin = intent.getStringExtra("agentPin")
-        viewModel.stanValue.value = request.stan11
-        viewModel.rrnValue.value = request.retrievalReferenceNumber37
 
         val supportedRoute =
             posPreferences.binRoutes?.getSupportedRoute(request.pan!!, viewModel.transferAmount.value!!)
@@ -389,7 +387,7 @@ abstract class CTTransactionActivity : PosActivity() {
             return@launch
         }
         viewModel.reference.value = response.data?.reference
-        onInitiateTransaction(cardData, viewModel.stanValue.value!!, viewModel.rrnValue.value!!)
+        onInitiateTransaction(cardData, request.stan11.toString(), request.retrievalReferenceNumber37.toString())
     }
 
     fun makeRequest(request: ISOMsg) = mainScope.launch {
