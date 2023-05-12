@@ -112,7 +112,7 @@ abstract class CTTransactionActivity : PosActivity() {
     abstract fun onPosReady()
     abstract fun onSelectAccountType()
     abstract fun onReadCard(cardData: CardData)
-    abstract fun onInitiateTransaction(cardData: CardData)
+    abstract fun onInitiateTransaction(cardData: CardData, stan: String, rrn: String)
 
     private fun checkParameters() {
         val noKeysPresent = posParameter.pinKey.isEmpty()
@@ -281,6 +281,8 @@ abstract class CTTransactionActivity : PosActivity() {
         val transactionCharge = intent.getStringExtra("transactionCharge")
         val bankCode = intent.getStringExtra("bankCode")
         val agentPin = intent.getStringExtra("agentPin")
+        viewModel.stanValue.value = request.stan11
+        viewModel.rrnValue.value = request.retrievalReferenceNumber37
 
         val supportedRoute =
             posPreferences.binRoutes?.getSupportedRoute(request.pan!!, viewModel.transferAmount.value!!)
@@ -321,7 +323,7 @@ abstract class CTTransactionActivity : PosActivity() {
         val finalPanString = "$first6*********$last4"
         val transferAmounts = request.transactionAmount4?.toDouble()?.div(viewModel.multiplicationConstant.value!!)
 
-        val request = InitiateTransaction(
+        val initiateRequest = InitiateTransaction(
             retrievalReferenceNumber = retrievalReferenceNumber,
             agentPin = agentPin,
             agentPhoneNumber = localStorage.agentPhone,
@@ -368,7 +370,7 @@ abstract class CTTransactionActivity : PosActivity() {
 
         dialogProvider.showProgressBar("Initiating Transaction")
         val(response, error) = safeRunIO {
-            cardTransferService.initiateTransaction(request)
+            cardTransferService.initiateTransaction(initiateRequest)
         }
         dialogProvider.hideProgressBar()
         if(error != null){
@@ -387,7 +389,7 @@ abstract class CTTransactionActivity : PosActivity() {
             return@launch
         }
         viewModel.reference.value = response.data?.reference
-        onInitiateTransaction(cardData)
+        onInitiateTransaction(cardData, viewModel.stanValue.value!!, viewModel.rrnValue.value!!)
     }
 
     fun makeRequest(request: ISOMsg) = mainScope.launch {

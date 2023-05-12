@@ -11,6 +11,8 @@ class CardTransferViewModel : ViewModel() {
     val transferLongAmount = MutableLiveData(0L)
     val transferAmount = MutableLiveData(0.00)
     val multiplicationConstant = MutableLiveData(0.00)
+    val stanValue = MutableLiveData("")
+    val rrnValue = MutableLiveData("")
     val transferAmountCurrencyFormat = MutableLiveData("NGN0.00")
     val transferAmountNumberFormat = MutableLiveData("0.00")
     val accountType = MutableLiveData<AccountType>()
