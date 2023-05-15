@@ -1,6 +1,7 @@
 package com.cluster.screen.cardTransfer
 
 import android.content.Intent
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -106,6 +107,7 @@ fun CardTransfer(
             this != null && this == 0.0
         }
     }
+
     val transferAmount = remember(transferAmountString) {
         if (transferAmountIsValid) transferAmountString.toDouble() else 0.0
     }
@@ -518,6 +520,16 @@ fun CardTransfer(
                 if(transferAmountIsZero){
                     errorMessage = "Invalid amount entered. Amount cannot be zero"
                 }
+
+                if(transferAmtNotBlank) {
+                    if (transferAmountString.contains(".")) {
+                        if (transferAmountString.substringAfter(".").length > 2) {
+                            errorMessage =
+                                "Amount can only be in two decimal places. For example NGN123.45"
+                        }
+                    }
+                }
+
                 withdrawalFee = getCTFee?.totalFee ?: 0.0
                 if(isCTFeeCalculated){
                     item("withdrawal-charge"){
@@ -554,7 +566,7 @@ fun CardTransfer(
                 item(key = "confirm-transfer-amount") {
                     DataItem(
                         label = "Transfer Amount",
-                        value = formattedTransferAmount
+                        value = "NGN$transferAmountString"
                     )
                 }
                 item(key= "transfer-fee"){
@@ -575,6 +587,12 @@ fun CardTransfer(
                 ErrorMessage(errorMessage)
             }
         }
+
+        val isLengthOfValueLessThanTwo = remember(transferAmountString){
+            transferAmountString.contains(".") || transferAmountString.substringAfter(".").length > 2
+        }
+        Log.d("CardTransferBug", "Check the boolean expression for length of value : $isLengthOfValueLessThanTwo")
+
         if((loadingMessage.isBlank() && accountNumberIsValid)){
             AppCTButton(
                 onClick = {
@@ -601,12 +619,12 @@ fun CardTransfer(
                             }
                             context.startActivity(intent)
                             isCompleted.value = true
-                            //fragment.openPageById(R.id.card_transfer_button)
                         }
                     }
                 },
                 isEnabled = when {
-                    showAmountPage -> (!(transferAmountIsZero || !transferAmtNotBlank) && isCTFeeCalculated)
+                    showAmountPage -> (!((transferAmountIsZero || !transferAmtNotBlank) || !isLengthOfValueLessThanTwo || errorMessage.isNotBlank()) && isCTFeeCalculated)
+                    beneficiaryAccountName == "Unknown Account" -> false
                     else -> true
                 } as Boolean
             ) {

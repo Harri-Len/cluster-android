@@ -48,9 +48,11 @@ import kotlin.concurrent.schedule
 abstract class CTTransactionActivity : PosActivity() {
     private val posManager : PosManager by inject { parametersOf(this) }
     internal val sessionData : PosManager.SessionData get() = posManager.sessionData
+    private val preferences by lazy{getSharedPreferences("JSON_STORAGE", 0)}
     internal val viewModel : CardTransferViewModel by viewModels()
     abstract var transactionType: TransactionType
     private lateinit var cardData: CardData
+    private var multiplyConstant : Double = 0.00
     private val cardTransferService: CardTransferService by retrofitService()
     private val posPreferences: PosPreferences by inject()
     private val callHomeService: CallHomeService by inject()
@@ -74,14 +76,24 @@ abstract class CTTransactionActivity : PosActivity() {
 
         val withdrawalAmount = intent.getStringExtra("transferAmount")
         val transactionFee = intent.getStringExtra("transactionCharge")
-
         val totalAmount = withdrawalAmount?.toDoubleOrNull()?.plus(transactionFee?.toDoubleOrNull()!!)
-        val originalAmount = totalAmount?.toInt().toString()
 
-        originalAmount.apply{
-            viewModel.transferLongAmount.value = originalAmount.toLongOrNull()
-            viewModel.transferAmount.value = (originalAmount.toDoubleOrNull() ?: 0.0)
+        val checkTotalAmountForDecimal = totalAmount.toString().contains(".")
+        if(checkTotalAmountForDecimal){
+            val valueAfterTheDecimalPoint = totalAmount.toString().substringAfter(".")
+            if(valueAfterTheDecimalPoint.isNotEmpty() && valueAfterTheDecimalPoint.toInt() > 0){
+                multiplyConstant = 100.0
+                viewModel.multiplicationConstant.value = multiplyConstant
+            }
+            val lengthOfValueAfterDecimalPoint = valueAfterTheDecimalPoint.length
+            if(lengthOfValueAfterDecimalPoint == 1 || lengthOfValueAfterDecimalPoint == 2){
+                multiplyConstant = 100.00
+                viewModel.multiplicationConstant.value = multiplyConstant
+            }
         }
+
+        viewModel.transferLongAmount.value = totalAmount?.times(multiplyConstant)?.toLong()
+        viewModel.transferAmount.value = totalAmount ?: 0.0
 
         viewModel.transferAmount.observe(this){
             viewModel.transferAmountCurrencyFormat.value = it.toCurrencyFormat()
@@ -100,7 +112,7 @@ abstract class CTTransactionActivity : PosActivity() {
     abstract fun onPosReady()
     abstract fun onSelectAccountType()
     abstract fun onReadCard(cardData: CardData)
-    abstract fun onInitiateTransaction(cardData: CardData)
+    abstract fun onInitiateTransaction(cardData: CardData, stan: String, rrn: String)
 
     private fun checkParameters() {
         val noKeysPresent = posParameter.pinKey.isEmpty()
@@ -195,10 +207,11 @@ abstract class CTTransactionActivity : PosActivity() {
 
     fun readCard() {
         stopTimer()
-        posManager.sessionData.amount = viewModel.transferLongAmount.value!! * 100
+        posManager.sessionData.amount = viewModel.transferLongAmount.value!!
+        Log.d("CardTransferBug", "The amount passed to the device sdk is ${posManager.sessionData.amount}")
 
         val cardLimit: Double = localStorage.agent?.cardLimit ?: 50000.0
-        if (cardLimit < posManager.sessionData.amount / 100) {
+        if (cardLimit < posManager.sessionData.amount / viewModel.multiplicationConstant.value!!) {
             showError("The limit for this transaction is NGN${cardLimit}")
             return
         }
@@ -295,6 +308,10 @@ abstract class CTTransactionActivity : PosActivity() {
             "A0000000043010" -> "MasterCard Specific"
             "A0000000045010" -> "MasterCard Specific"
             "A0000003710001" -> "InterSwitch Verve Card"
+            "A000000891010101" -> "Afrigo Debit"
+            "A000000891010102" -> "Afrigo Credit"
+            "A000000891010103" -> "Afrigo Prepaid"
+            "A000000891010104" -> "Afrigo Virtual"
             else -> "Unknown Card"
         }
 
@@ -302,9 +319,9 @@ abstract class CTTransactionActivity : PosActivity() {
         val first6 = pan?.substring(0,6)
         val last4 = pan?.takeLast(4)
         val finalPanString = "$first6*********$last4"
-        val transferAmounts = request.transactionAmount4?.toDouble()?.div(100)
+        val transferAmounts = request.transactionAmount4?.toDouble()?.div(viewModel.multiplicationConstant.value!!)
 
-        val request = InitiateTransaction(
+        val initiateRequest = InitiateTransaction(
             retrievalReferenceNumber = retrievalReferenceNumber,
             agentPin = agentPin,
             agentPhoneNumber = localStorage.agentPhone,
@@ -351,7 +368,7 @@ abstract class CTTransactionActivity : PosActivity() {
 
         dialogProvider.showProgressBar("Initiating Transaction")
         val(response, error) = safeRunIO {
-            cardTransferService.initiateTransaction(request)
+            cardTransferService.initiateTransaction(initiateRequest)
         }
         dialogProvider.hideProgressBar()
         if(error != null){
@@ -370,7 +387,7 @@ abstract class CTTransactionActivity : PosActivity() {
             return@launch
         }
         viewModel.reference.value = response.data?.reference
-        onInitiateTransaction(cardData)
+        onInitiateTransaction(cardData, request.stan11.toString(), request.retrievalReferenceNumber37.toString())
     }
 
     fun makeRequest(request: ISOMsg) = mainScope.launch {
@@ -401,6 +418,10 @@ abstract class CTTransactionActivity : PosActivity() {
             "A0000000043010" -> "MasterCard Specific"
             "A0000000045010" -> "MasterCard Specific"
             "A0000003710001" -> "InterSwitch Verve Card"
+            "A000000891010101" -> "Afrigo Debit"
+            "A000000891010102" -> "Afrigo Credit"
+            "A000000891010103" -> "Afrigo Prepaid"
+            "A000000891010104" -> "Afrigo Virtual"
             else -> "Unknown Card"
         }
 
@@ -480,7 +501,7 @@ abstract class CTTransactionActivity : PosActivity() {
                         responseCode = "null"
                     )
                 }
-                showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest)
+                showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, preferences)
 
                 // Routes currently only support either Requery or Reversal but not both
                 if (requeryConfig == null) {
@@ -490,7 +511,8 @@ abstract class CTTransactionActivity : PosActivity() {
                     this@CTTransactionActivity,
                     posTransaction = posTransaction,
                     isCustomerCopy = true,
-                    cardTransferReportRequest = cardTransferRequest
+                    cardTransferReportRequest = cardTransferRequest,
+                    preferences = preferences
                 )
                 printer.printAsync(receipt)
 
@@ -551,16 +573,17 @@ abstract class CTTransactionActivity : PosActivity() {
                     posTransaction.amount = amountDouble?.toCurrencyFormat() ?: "NGN0.00"
                 }
             }
-            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest)
+            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, preferences)
             val receipt = posCTReceipt(
                 this@CTTransactionActivity,
                 posTransaction = posTransaction,
                 isCustomerCopy = true,
-                cardTransferReportRequest = cardTransferRequest
+                cardTransferReportRequest = cardTransferRequest,
+                preferences = preferences
             )
             printer.printAsync(receipt)
         } catch (ex: Exception){
-            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest)
+            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, preferences)
             firebaseCrashlytics.recordException(ex)
             debugOnly { Log.e("CardTrans", ex.message, ex) }
             if (request.mti == "0200") {

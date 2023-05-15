@@ -22,6 +22,7 @@ class LocalStorage(
     var authorizationToken: String? by valueStore(AUTH_TOKEN)
     var lastLogin : String? by valueStore(LAST_LOGIN)
     var institutionName: String? by valueStore(INSTITUTION_NAME)
+    var institutionLogo: String? by valueStore(INSTITUTION_LOGO)
 
     val authResponse: AuthResponse? by jsonStore(KEY_AUTH, AuthResponse.serializer(), defaultJson)
     var agent: AgentInfo? by jsonStore(AGENT_INFO, AgentInfo.serializer(), defaultJson)
@@ -48,6 +49,7 @@ class LocalStorage(
         const val AUTH_TOKEN = "AUTH_TOKEN"
         const val LAST_LOGIN = "LAST_LOGIN"
         const val INSTITUTION_NAME = "INSTITUTION NAME"
+        const val INSTITUTION_LOGO = "INSTITUTION LOGO"
 
         const val SuccessCount = "SUCCESS_COUNT"
         const val NoInternetCount = "NO_INTERNET_COUNT"

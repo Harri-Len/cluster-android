@@ -10,5 +10,7 @@ data class AuthResponsePayload(
     @SerialName("Token")
     val authorizationToken : String = "",
     @SerialName("InstitutionName")
-    val institutionName: String? = null
+    val institutionName: String? = null,
+    @SerialName("InstitutionLogo")
+    val institutionLogo : String? = null
 )

@@ -45,6 +45,7 @@ class WithdrawActivity : CustomerBaseActivity(flowName = "withdrawal") {
     private val viewModel: WithdrawalViewModel by viewModels()
     private val staticService: StaticService by retrofitService()
     private val transactionService: StaticService by retrofitService(TRANSACTIONS_CLIENT)
+    private val preferences by lazy{getSharedPreferences("JSON_STORAGE", 0)}
     private val clusterObjectBox: ClusterObjectBox by inject()
 
     override fun onCustomerReady(savedInstanceState: Bundle?) {
@@ -247,6 +248,7 @@ class WithdrawActivity : CustomerBaseActivity(flowName = "withdrawal") {
             Instant.now().toString("dd-MM-yyyy hh:mm"),
             isSuccessful = response.isSuccessful,
             reason = response.responseMessage,
+            preferences = preferences
         )
         renderReceiptDetails(receipt)
     }

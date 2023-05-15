@@ -38,6 +38,7 @@ class NewWalletActivity : CreditClubActivity(R.layout.activity_open_account) {
     private val viewModel by viewModels<OpenAccountViewModel>()
     private val request by lazy { CustomerRequest().apply { uniqueReferenceID = Misc.getGUID() } }
     private val staticService: StaticService by retrofitService()
+    private val preferences by lazy { getSharedPreferences("JSON_STORAGE", 0) }
 
     override val functionId = FunctionIds.NEW_WALLET
 
@@ -160,7 +161,8 @@ class NewWalletActivity : CreditClubActivity(R.layout.activity_open_account) {
             uniqueReferenceID = request.uniqueReferenceID!!,
             accountName = accountName,
             accountNumber = accountNumber,
-            responseCode = response.responseCode
+            responseCode = response.responseCode,
+            preferences = preferences
         )
 
         printer.printAsync(receipt) { printerStatus ->

@@ -3,6 +3,7 @@ package com.cluster.screen
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context.CLIPBOARD_SERVICE
+import android.content.SharedPreferences
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -58,8 +59,9 @@ private const val TIMER_PERIOD = 10000L
 fun PayWithTransferDetails(
     amount: Int?,
     navController: NavController,
-    initiatePaymentResponse : InitiatePayment,
-    dialogProvider: DialogProvider
+    initiatePaymentResponse: InitiatePayment,
+    dialogProvider: DialogProvider,
+    preferences: SharedPreferences?
 ) {
 
     val context = LocalContext.current
@@ -99,7 +101,8 @@ fun PayWithTransferDetails(
             receipt = payWithTransferReceipt(
                 context = context,
                 confirmStatusResponse = response,
-                initiatePayment = initiatePaymentResponse
+                initiatePayment = initiatePaymentResponse,
+                preferences = preferences!!
             )
         }
 
@@ -143,7 +146,8 @@ fun PayWithTransferDetails(
             receipt = payWithTransferReceipt(
                 context = context,
                 confirmStatusResponse = response,
-                initiatePayment = initiatePaymentResponse
+                initiatePayment = initiatePaymentResponse,
+                preferences = preferences!!
             )
         }
 
@@ -155,16 +159,19 @@ fun PayWithTransferDetails(
         return
     }
 
-    ioScope.launch {
-        timerTask = Timer().scheduleAtFixedRate(
-            TIMER_DELAY,
-            TIMER_PERIOD,
-        ){
-            ioScope.launch {
-                confirmStatus()
+    LaunchedEffect(key1 = 1){
+        ioScope.launch {
+            timerTask = Timer().scheduleAtFixedRate(
+                TIMER_DELAY,
+                TIMER_PERIOD,
+            ){
+                ioScope.launch {
+                    confirmStatus()
+                }
             }
         }
     }
+
 
     Column(
             modifier = Modifier
@@ -349,7 +356,8 @@ fun DefaultPreview2() {
                 virtualAccountNumber = "102345678",
                 bankName = "Cluster"
             ),
-            dialogProvider = dialogProvider!!
+            dialogProvider = dialogProvider!!,
+            preferences = null
         )
     }
 }
