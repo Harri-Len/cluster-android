@@ -1,7 +1,9 @@
 package com.cluster.core.data.api
 
 import com.cluster.core.data.model.*
+import com.cluster.core.data.request.FundsTransferRequest
 import com.cluster.core.data.response.ApiResponse
+import com.cluster.core.data.response.NameEnquiryResponse
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
@@ -17,6 +19,9 @@ interface CardTransferService {
         @Query("phoneNumber") phoneNumber : String,
         @Query("amount") amount : String
     ) : ApiResponse<GetCTFee>
+
+    @POST("api/CardTransfer/NameEnquiry")
+    suspend fun ctNameEnquiry(@Body request: CardTransferNameInquiryRequest): CardTransferNameInquiry
 
     @POST("api/CardTransfer/Initiate")
     suspend fun initiateTransaction(
