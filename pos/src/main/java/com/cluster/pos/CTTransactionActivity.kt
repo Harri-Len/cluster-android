@@ -187,7 +187,7 @@ abstract class CTTransactionActivity : PosActivity() {
         }
     }
 
-    fun roundUpToTwoDecimalPlaces(value: Double): Double {
+    private fun roundUpToTwoDecimalPlaces(value: Double): Double {
         val decimalValue = BigDecimal(value)
         val roundedValue = decimalValue.setScale(2, RoundingMode.UP)
         return roundedValue.toDouble()
