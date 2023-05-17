@@ -39,13 +39,19 @@ fun Activity.logout(preferences: SharedPreferences) {
         safeRunIO {
             CoreDatabase.getInstance(applicationContext).appFunctionUsageDao().deleteAll().run {
                 debugOnly {
-                    Log.d("OkHttpClient", "*********App Functions deleted successfully.**********")
+                    Log.d("DebugLogOut", "*********App Functions deleted successfully.**********")
                 }
             }
 
             deleteArrayList("institution_features", preferences).run {
                 debugOnly {
-                    Log.d("OkHttpClient", "************Features deleted successfully.************")
+                    Log.d("DebugLogOut", "************Features deleted successfully.************")
+                }
+            }
+
+            deleteArrayList("INSTITUTION_LOGO_BITMAP", preferences).run {
+                debugOnly {
+                    Log.d("DebugLogOut", "************Institution Logo deleted successfully.************")
                 }
             }
         }

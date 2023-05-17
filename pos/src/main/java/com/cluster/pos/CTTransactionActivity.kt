@@ -45,6 +45,7 @@ import java.net.ConnectException
 import java.time.Instant
 import java.util.*
 import kotlin.concurrent.schedule
+import kotlin.math.roundToInt
 
 @SuppressLint("Registered")
 abstract class CTTransactionActivity : PosActivity() {
@@ -79,11 +80,13 @@ abstract class CTTransactionActivity : PosActivity() {
 
         val withdrawalAmount = intent.getStringExtra("transferAmount")
         val transactionFee = intent.getStringExtra("transactionCharge")
+        val newWithdrawalAmount = withdrawalAmount?.toDouble()?.roundTo2dp()
+        val newTransactionFee = transactionFee?.toDouble()?.roundTo2dp()
 
-        totalCalculatedAmount = withdrawalAmount?.toDoubleOrNull()?.plus(transactionFee?.toDoubleOrNull()!!)
-        val totalAmount = roundUpToTwoDecimalPlaces(totalCalculatedAmount!!)
+        totalCalculatedAmount = newWithdrawalAmount?.plus(newTransactionFee!!)
+        val totalAmount = totalCalculatedAmount!!.roundTo2dp()
 
-        viewModel.transferLongAmount.value = totalAmount.times(multiplyConstant).toLong()
+        viewModel.transferLongAmount.value = roundUpToTwoDecimalPlaces(totalAmount.times(multiplyConstant)).toLong()
         viewModel.transferAmount.value = totalAmount
         viewModel.multiplicationConstant.value = multiplyConstant
 
@@ -192,6 +195,9 @@ abstract class CTTransactionActivity : PosActivity() {
         val roundedValue = decimalValue.setScale(2, RoundingMode.UP)
         return roundedValue.toDouble()
     }
+
+    fun Double.roundTo2dp() =
+        (this * 100.0).roundToInt()/100.0
 
     override fun onDestroy() {
         safeRun {

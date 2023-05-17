@@ -618,7 +618,6 @@ fun CardTransfer(
         val isLengthOfValueLessThanTwo = remember(transferAmountString){
             transferAmountString.contains(".") || transferAmountString.substringAfter(".").length > 2
         }
-        Log.d("CardTransferBug", "Check the boolean expression for length of value : $isLengthOfValueLessThanTwo")
 
         if((loadingMessage.isBlank() && accountNumberIsValid)){
             AppCTButton(

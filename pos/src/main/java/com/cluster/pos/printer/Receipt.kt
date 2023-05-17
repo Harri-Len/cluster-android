@@ -50,8 +50,13 @@ class Receipt(val context: Context, val transaction: FinancialTransaction) :
 
     override val nodes: List<PrintNode>
         get() {
-            val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
-            val nodes = arrayListOf<PrintNode>(LogoNodeBitmap(institutionLogo))
+            val imageNode = if(context.localStorage.institutionLogo != null){
+                val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+                LogoNodeBitmap(institutionLogo)
+            } else {
+                LogoNode()
+            }
+            val nodes = arrayListOf<PrintNode>(imageNode)
 
             if (isReprint) nodes.add(
                 TextNode("***REPRINT***").apply {
@@ -150,8 +155,12 @@ fun posReceipt(
     preferences: SharedPreferences
 ) = printJob {
 
-    val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
-    logoUrl(institutionLogo)
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
 
     if (isReprint) {
         text(
@@ -237,8 +246,12 @@ fun posCTReceipt(
     preferences: SharedPreferences
 ) = printJob {
 
-    val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
-    logoUrl(institutionLogo)
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
 
     if (isReprint) {
         text(
