@@ -428,7 +428,7 @@ public class GenerateBitmap {
      * @return
      */
     public static Bitmap formatBitmap(Bitmap bitmap, AlignEnum align) {
-        Bitmap bitmapTmp = Bitmap.createBitmap(PAPER_WIDTH, bitmap.getHeight(), Bitmap.Config.ARGB_8888);
+        Bitmap bitmapTmp = Bitmap.createBitmap(300, bitmap.getHeight(), Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmapTmp);
         Paint paint = new Paint();
 

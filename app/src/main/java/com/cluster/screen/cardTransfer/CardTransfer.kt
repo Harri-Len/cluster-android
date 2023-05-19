@@ -9,11 +9,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.*
+import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
+import androidx.compose.material.MaterialTheme
+import androidx.compose.material.OutlinedTextField
+import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
@@ -27,19 +37,37 @@ import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.api.CardTransferService
 import com.cluster.core.data.api.FundsTransferService
 import com.cluster.core.data.model.Bank
+import com.cluster.core.data.model.CardTransferNameInquiryRequest
+import com.cluster.core.data.model.CtNameEnquiryResponse
 import com.cluster.core.data.model.GetCTFee
 import com.cluster.core.data.model.ValidateTransactionPinRequest
 import com.cluster.core.data.prefs.LocalStorage
-import com.cluster.core.data.request.FundsTransferRequest
-import com.cluster.core.data.response.NameEnquiryResponse
 import com.cluster.core.type.TransactionType
 import com.cluster.core.ui.widget.DialogProvider
-import com.cluster.core.util.*
-import com.cluster.pos.*
+import com.cluster.core.util.debug
+import com.cluster.core.util.debugOnly
+import com.cluster.core.util.format
+import com.cluster.core.util.getMessage
+import com.cluster.core.util.isKotlinNPE
+import com.cluster.core.util.safeRunIO
+import com.cluster.core.util.toCurrencyFormat
+import com.cluster.pos.CardTransferActivity
+import com.cluster.pos.InvalidRemoteConnectionInfo
+import com.cluster.pos.PosConfig
+import com.cluster.pos.PosParameter
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.data.PosPreferences
+import com.cluster.pos.getParameter
 import com.cluster.pos.printer.PrintJob
-import com.cluster.ui.*
+import com.cluster.ui.AppCTButton
+import com.cluster.ui.CreditClubAppBar
+import com.cluster.ui.DataItem
+import com.cluster.ui.ErrorMessage
+import com.cluster.ui.GetCTBank
+import com.cluster.ui.Loading
+import com.cluster.ui.rememberBean
+import com.cluster.ui.rememberRetrofitService
+import com.cluster.ui.rememberTransactionReference
 import com.cluster.utility.FunctionIds
 import com.cluster.utility.FunctionUsageTracker
 import kotlinx.coroutines.CoroutineScope
@@ -54,8 +82,6 @@ import java.time.Instant
  * Appzone Ltd
  */
 
-private const val FUNDS_TRANSFER_AUTH_TOKEN = "95C1D8B4-7589-4F70-8F20-473E89FB5F01"
-
 @Composable
 fun CardTransfer(
     navController: NavController,
@@ -63,7 +89,6 @@ fun CardTransfer(
 ) {
     FunctionUsageTracker(FunctionIds.CARD_TRANSFER)
     val context = LocalContext.current
-    val fundsTransferService: FundsTransferService by rememberRetrofitService()
     val posApiService : PosApiService by rememberRetrofitService()
     val localStorage: LocalStorage by rememberBean()
     val institutionConfig: InstitutionConfig by rememberBean()
@@ -76,12 +101,10 @@ fun CardTransfer(
     var agentPin by remember{ mutableStateOf("") }
     var isSameBank: Boolean? by rememberSaveable { mutableStateOf(null) }
     var keyDownloaded : Boolean by remember{ mutableStateOf(false) }
-    var bank: Bank? by remember(isSameBank) { mutableStateOf(null) }
+    var bank: Bank? by remember { mutableStateOf(null) }
     var receiverAccountNumber by remember(bank) { mutableStateOf("") }
     var transferAmountString by remember(bank) { mutableStateOf("") }
-    var nameEnquiryResponse: NameEnquiryResponse? by remember(bank, receiverAccountNumber) {
-        mutableStateOf(null)
-    }
+    var nameEnquiryResponse: CtNameEnquiryResponse? by remember{ mutableStateOf(null) }
     val isVerified = nameEnquiryResponse != null
     var narration by remember { mutableStateOf("") }
     var receipt: PrintJob? by remember { mutableStateOf(null) }
@@ -230,23 +253,26 @@ fun CardTransfer(
         ) {
             validateAccount@{
                 errorMessage = ""
-                val nameEnquiryRequest = FundsTransferRequest(
-                    agentCode = localStorage.agent?.agentCode,
+                val nameEnquiryRequest = CardTransferNameInquiryRequest(
+                    externalTransactionReference = "${localStorage.deviceNumber}${localStorage.agent?.agentCode}$transactionReference",
                     agentPhoneNumber = localStorage.agentPhone,
                     institutionCode = localStorage.institutionCode,
-                    authToken = FUNDS_TRANSFER_AUTH_TOKEN,
-                    isToRelatedCommercialBank = isSameBank == true,
-                    externalTransactionReference = transactionReference,
-                    geoLocation = localStorage.lastKnownLocation,
+                    isToRelatedCommercialBank = true,
                     beneficiaryAccountNumber = receiverAccountNumber,
                     beneficiaryInstitutionCode = bank?.code,
                     retrievalReferenceNumber = transactionReference,
                     deviceNumber = localStorage.deviceNumber,
-                )
+                ).let{
+                    if(nameEnquiryResponse == null) it
+                    else it.copy(
+                        beneficiaryAccountName = nameEnquiryResponse!!.beneficiaryAccountName,
+                        beneficiaryBVN = nameEnquiryResponse!!.beneficiaryBVN
+                    )
+                }
 
                 loadingMessage = "Validating account information"
                 val (response, error) = safeRunIO {
-                    fundsTransferService.nameEnquiry(nameEnquiryRequest)
+                    cardTransferService.ctNameEnquiry(nameEnquiryRequest)
                 }
                 loadingMessage = ""
 
@@ -264,11 +290,12 @@ fun CardTransfer(
                     return@validateAccount
                 }
 
-                if (!response.status) {
-                    errorMessage = response.responseMessage ?: "Invalid account number"
+                if (!response.data?.status!!) {
+                    errorMessage = response.data?.responseMessage ?: "Invalid account number"
                     return@validateAccount
                 }
-                nameEnquiryResponse = response
+
+                nameEnquiryResponse = response.data
             }
         }
     val beneficiaryAccountName = nameEnquiryResponse?.beneficiaryAccountName ?: "Unknown Account"
@@ -591,7 +618,6 @@ fun CardTransfer(
         val isLengthOfValueLessThanTwo = remember(transferAmountString){
             transferAmountString.contains(".") || transferAmountString.substringAfter(".").length > 2
         }
-        Log.d("CardTransferBug", "Check the boolean expression for length of value : $isLengthOfValueLessThanTwo")
 
         if((loadingMessage.isBlank() && accountNumberIsValid)){
             AppCTButton(

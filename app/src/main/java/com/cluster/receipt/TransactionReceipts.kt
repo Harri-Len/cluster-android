@@ -32,8 +32,12 @@ fun depositReceipt(
     preferences: SharedPreferences
 ) = printJob {
 
-    val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
-    logoUrl(institutionLogo)
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
 
     text(
         text = context.localStorage.institutionName.toString(),
@@ -77,8 +81,12 @@ fun withdrawalReceipt(
     preferences: SharedPreferences
 ) = printJob {
 
-    val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
-    logoUrl(institutionLogo)
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
 
     text(
         text = context.localStorage.institutionName.toString(),
@@ -121,8 +129,12 @@ fun crossBankTokenReceipt(
     preferences: SharedPreferences
 ) = printJob {
 
-    val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
-    logoUrl(institutionLogo)
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
 
     text(
         text = context.localStorage.institutionName.toString(),
@@ -165,8 +177,12 @@ fun tokenWithdrawalReceipt(
     preferences: SharedPreferences
 ) = printJob {
 
-    val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
-    logoUrl(institutionLogo)
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
 
     text(
         text = context.localStorage.institutionName.toString(),
@@ -208,8 +224,12 @@ fun payWithTransferReceipt(
     preferences: SharedPreferences
 ) = printJob {
 
-    val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
-    logoUrl(institutionLogo)
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
 
     text(
         text = context.localStorage.institutionName.toString(),
@@ -255,8 +275,12 @@ fun collectionPaymentReceipt(
     preferences: SharedPreferences
 ) = printJob {
 
-    val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
-    logoUrl(institutionLogo)
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
 
     text(
         text = context.localStorage.institutionName.toString(),
@@ -303,8 +327,12 @@ fun collectionReportReceipt(
     preferences: SharedPreferences
 ) = printJob {
 
-    val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
-    logoUrl(institutionLogo)
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
 
     text(
         text = context.localStorage.institutionName.toString(),
@@ -348,8 +376,12 @@ fun billsPaymentReceipt(
     preferences: SharedPreferences
 ) = printJob {
 
-    val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
-    logoUrl(institutionLogo)
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
 
     text(
         text = context.localStorage.institutionName.toString(),
@@ -409,8 +441,12 @@ fun posCashoutReceipt(
     preferences: SharedPreferences
 ) = printJob {
 
-    val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
-    logoUrl(institutionLogo)
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
 
     text(
         text = context.localStorage.institutionName.toString(),
@@ -457,8 +493,12 @@ fun cardTransferReportReceipt(
     preferences: SharedPreferences
 ) = printJob{
 
-    val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
-    logoUrl(institutionLogo)
+    if(context.localStorage.institutionLogo != null) {
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else{
+        logo()
+    }
 
     text(
         text = context.localStorage.institutionName.toString(),
@@ -505,8 +545,12 @@ fun payWithTransferReceipt(
     preferences: SharedPreferences
 ) = printJob{
 
-    val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
-    logoUrl(institutionLogo)
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
 
     text(
         text = context.localStorage.institutionName.toString(),
@@ -555,8 +599,12 @@ fun fundsTransferReceipt(
     val beneficiary =
         "${request.beneficiaryAccountName} ${request.beneficiaryAccountNumber.mask(4, 2)}"
 
-    val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
-    logoUrl(institutionLogo)
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
 
     text(
         text = context.localStorage.institutionName.toString(),
@@ -603,8 +651,12 @@ fun newAccountReceipt(
     val title = if (isWalletAccount) "New Wallet" else "New Account"
     val agent = context.localStorage.agent
 
-    val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
-    logoUrl(institutionLogo)
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
     text(
         text = context.localStorage.institutionName.toString(),
         align = Alignment.MIDDLE,

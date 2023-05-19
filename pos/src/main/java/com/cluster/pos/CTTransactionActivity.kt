@@ -39,10 +39,13 @@ import org.jpos.iso.ISOMsg
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
 import org.koin.core.parameter.parametersOf
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.net.ConnectException
 import java.time.Instant
 import java.util.*
 import kotlin.concurrent.schedule
+import kotlin.math.roundToInt
 
 @SuppressLint("Registered")
 abstract class CTTransactionActivity : PosActivity() {
@@ -52,7 +55,8 @@ abstract class CTTransactionActivity : PosActivity() {
     internal val viewModel : CardTransferViewModel by viewModels()
     abstract var transactionType: TransactionType
     private lateinit var cardData: CardData
-    private var multiplyConstant : Double = 0.00
+    private var multiplyConstant : Double = 100.00
+    private var totalCalculatedAmount : Double? = 0.00
     private val cardTransferService: CardTransferService by retrofitService()
     private val posPreferences: PosPreferences by inject()
     private val callHomeService: CallHomeService by inject()
@@ -76,24 +80,15 @@ abstract class CTTransactionActivity : PosActivity() {
 
         val withdrawalAmount = intent.getStringExtra("transferAmount")
         val transactionFee = intent.getStringExtra("transactionCharge")
-        val totalAmount = withdrawalAmount?.toDoubleOrNull()?.plus(transactionFee?.toDoubleOrNull()!!)
+        val newWithdrawalAmount = withdrawalAmount?.toDouble()?.roundTo2dp()
+        val newTransactionFee = transactionFee?.toDouble()?.roundTo2dp()
 
-        val checkTotalAmountForDecimal = totalAmount.toString().contains(".")
-        if(checkTotalAmountForDecimal){
-            val valueAfterTheDecimalPoint = totalAmount.toString().substringAfter(".")
-            if(valueAfterTheDecimalPoint.isNotEmpty() && valueAfterTheDecimalPoint.toInt() > 0){
-                multiplyConstant = 100.0
-                viewModel.multiplicationConstant.value = multiplyConstant
-            }
-            val lengthOfValueAfterDecimalPoint = valueAfterTheDecimalPoint.length
-            if(lengthOfValueAfterDecimalPoint == 1 || lengthOfValueAfterDecimalPoint == 2){
-                multiplyConstant = 100.00
-                viewModel.multiplicationConstant.value = multiplyConstant
-            }
-        }
+        totalCalculatedAmount = newWithdrawalAmount?.plus(newTransactionFee!!)
+        val totalAmount = totalCalculatedAmount!!.roundTo2dp()
 
-        viewModel.transferLongAmount.value = totalAmount?.times(multiplyConstant)?.toLong()
-        viewModel.transferAmount.value = totalAmount ?: 0.0
+        viewModel.transferLongAmount.value = roundUpToTwoDecimalPlaces(totalAmount.times(multiplyConstant)).toLong()
+        viewModel.transferAmount.value = totalAmount
+        viewModel.multiplicationConstant.value = multiplyConstant
 
         viewModel.transferAmount.observe(this){
             viewModel.transferAmountCurrencyFormat.value = it.toCurrencyFormat()
@@ -194,6 +189,15 @@ abstract class CTTransactionActivity : PosActivity() {
             }
         }
     }
+
+    private fun roundUpToTwoDecimalPlaces(value: Double): Double {
+        val decimalValue = BigDecimal(value)
+        val roundedValue = decimalValue.setScale(2, RoundingMode.UP)
+        return roundedValue.toDouble()
+    }
+
+    fun Double.roundTo2dp() =
+        (this * 100.0).roundToInt()/100.0
 
     override fun onDestroy() {
         safeRun {
