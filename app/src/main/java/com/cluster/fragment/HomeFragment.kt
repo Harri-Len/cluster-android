@@ -13,6 +13,7 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.FileProvider
@@ -96,16 +97,21 @@ class HomeFragment : CreditClubFragment() {
                     )
                 }
             }
-            coroutineScope {
-                val institutionBitMap =
-                    withContext(Dispatchers.IO) {
-                        Glide.with(requireContext()).asBitmap()
-                            .load(localStorage.institutionLogo)
-                            .submit(150, 150)
-                            .get()
-                    }
-                preferences?.storeBitMap(institutionBitMap, "INSTITUTION_LOGO_BITMAP")
+            if (localStorage.institutionLogo != null) {
+                coroutineScope {
+                    val institutionBitMap =
+                        withContext(Dispatchers.IO) {
+                            localStorage.institutionLogo.let {
+                                Glide.with(requireContext()).asBitmap()
+                                    .load(it)
+                                    .submit(250, 250)
+                                    .get()
+                            }
+                        }
+                    preferences?.storeBitMap(institutionBitMap, "INSTITUTION_LOGO_BITMAP")
+                }
             }
+
             appViewModel.agentLoan.value = localStorage.agentLoanEligibility
         }
 

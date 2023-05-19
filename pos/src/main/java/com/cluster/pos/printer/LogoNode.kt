@@ -10,12 +10,13 @@ fun LogoNode(
     align: Alignment = Alignment.MIDDLE,
     printGray: Int = 5,
 ) = ImageNode(
-    drawable = R.drawable.c_printer_logo,
+    drawable = R.drawable.cc_printer_logo,
     walkPaperAfterPrint = walkPaperAfterPrint,
     align = align,
     printGray = printGray,
 )
 
+@Suppress("FunctionName")
 fun LogoNodeBitmap(
     bitmap: Bitmap,
     walkPaperAfterPrint : Int = 20,
@@ -33,7 +34,7 @@ fun PrintJobScope.logo(
     align: Alignment = Alignment.MIDDLE,
     printGray: Int = 5,
 ) = image(
-    drawable = R.drawable.c_printer_logo,
+    drawable = R.drawable.cc_printer_logo,
     walkPaperAfterPrint = walkPaperAfterPrint,
     align = align,
     printGray = printGray,
