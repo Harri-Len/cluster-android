@@ -104,7 +104,7 @@ class HomeFragment : CreditClubFragment() {
                             localStorage.institutionLogo.let {
                                 Glide.with(requireContext()).asBitmap()
                                     .load(it)
-                                    .submit(150, 150)
+                                    .submit(250, 250)
                                     .get()
                             }
                         }
