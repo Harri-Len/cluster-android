@@ -1,8 +1,11 @@
 package com.cluster.pos.printer
 
 import android.content.Context
+import android.content.SharedPreferences
+import android.graphics.Bitmap
 import com.cluster.core.data.api.AppConfig
 import com.cluster.core.data.model.CardTransferReportRequest
+import com.cluster.core.util.delegates.retrieveBitMap
 import com.cluster.core.util.format
 import com.cluster.core.util.localStorage
 import com.cluster.core.util.toCurrencyFormat
@@ -43,10 +46,17 @@ class Receipt(val context: Context, val transaction: FinancialTransaction) :
         if (transaction.type == "BALANCE INQUIRY") CurrencyFormatter.format(transaction.isoMsg.additionalAmount)
         else CurrencyFormatter.format(transaction.isoMsg.transactionAmount4)
     }
+    private val preferences by lazy { context.getSharedPreferences("JSON_STORAGE", 0) }
 
     override val nodes: List<PrintNode>
         get() {
-            val nodes = arrayListOf<PrintNode>(LogoNode())
+            val imageNode = if(context.localStorage.institutionLogo != null){
+                val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+                LogoNodeBitmap(institutionLogo)
+            } else {
+                LogoNode()
+            }
+            val nodes = arrayListOf<PrintNode>(imageNode)
 
             if (isReprint) nodes.add(
                 TextNode("***REPRINT***").apply {
@@ -142,8 +152,16 @@ fun posReceipt(
     posTransaction: PosTransaction,
     isCustomerCopy: Boolean = false,
     isReprint: Boolean = false,
+    preferences: SharedPreferences
 ) = printJob {
-    logo()
+
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
+
     if (isReprint) {
         text(
             text = "***REPRINT***",
@@ -224,9 +242,17 @@ fun posCTReceipt(
     posTransaction: PosTransaction,
     isCustomerCopy: Boolean = false,
     isReprint: Boolean = false,
-    cardTransferReportRequest: CardTransferReportRequest
+    cardTransferReportRequest: CardTransferReportRequest,
+    preferences: SharedPreferences
 ) = printJob {
-    logo()
+
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
+
     if (isReprint) {
         text(
             text = "***REPRINT***",

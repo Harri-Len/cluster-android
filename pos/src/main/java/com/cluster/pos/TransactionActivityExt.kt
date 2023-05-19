@@ -2,6 +2,7 @@ package com.cluster.pos
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.util.Log
 import android.view.View
@@ -161,7 +162,7 @@ internal fun CTTransactionActivity.renderTransactionFailure(
     binding.goBack.setOnClickListener(closeListener)
 }
 
-internal fun CardTransactionActivity.showTransactionStatusPage(context: Context, posTransaction: PosTransaction) {
+internal fun CardTransactionActivity.showTransactionStatusPage(context: Context, posTransaction: PosTransaction, preferences: SharedPreferences) {
     onTransactionDidFinish()
     val binding = DataBindingUtil.setContentView<PageVerifyCashoutBinding>(
         this,
@@ -200,6 +201,7 @@ internal fun CardTransactionActivity.showTransactionStatusPage(context: Context,
             context = context,
             posTransaction = posTransaction,
             isCustomerCopy = false,
+            preferences = preferences
         )
         printer.printAsync(receipt)
     }
@@ -209,6 +211,7 @@ internal fun CardTransactionActivity.showTransactionStatusPage(context: Context,
             context = context,
             posTransaction = posTransaction,
             isCustomerCopy = true,
+            preferences = preferences
         )
         printer.printAsync(receipt)
     }
@@ -217,7 +220,12 @@ internal fun CardTransactionActivity.showTransactionStatusPage(context: Context,
     binding.goBack.setOnClickListener(closeListener)
 }
 
-internal fun CTTransactionActivity.showTransactionStatusPage(context: Context, posTransaction: PosTransaction, cardTransferReportRequest: CardTransferReportRequest) {
+internal fun CTTransactionActivity.showTransactionStatusPage(
+    context: Context,
+    posTransaction: PosTransaction,
+    cardTransferReportRequest: CardTransferReportRequest,
+    preferences: SharedPreferences
+) {
     onTransactionDidFinish()
     val binding = DataBindingUtil.setContentView<PageVerifyCashoutBinding>(
         this,
@@ -256,7 +264,8 @@ internal fun CTTransactionActivity.showTransactionStatusPage(context: Context, p
             context = context,
             posTransaction = posTransaction,
             isCustomerCopy = false,
-            cardTransferReportRequest = cardTransferReportRequest
+            cardTransferReportRequest = cardTransferReportRequest,
+            preferences = preferences
         )
         printer.printAsync(receipt)
     }
@@ -266,7 +275,8 @@ internal fun CTTransactionActivity.showTransactionStatusPage(context: Context, p
             context = context,
             posTransaction = posTransaction,
             isCustomerCopy = true,
-            cardTransferReportRequest = cardTransferReportRequest
+            cardTransferReportRequest = cardTransferReportRequest,
+            preferences = preferences
         )
         printer.printAsync(receipt)
     }

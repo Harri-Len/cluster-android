@@ -135,3 +135,70 @@ data class ValidateTransactionPinRequest(
     @SerialName("TransactionType")
     val transactionType: Int?
 )
+
+@Serializable
+data class CardTransferNameInquiry(
+    @SerialName("Data")
+    val data : CtNameEnquiryResponse? = null,
+    @SerialName("Status")
+    val status: Int? = 3,
+    @SerialName("Message")
+    val message: String? = null,
+    @SerialName("Code")
+    val code: String? = "00",
+    @SerialName("IsSuccessful")
+    val isSuccessful: Boolean? = false,
+)
+
+@Serializable
+data class CardTransferNameInquiryRequest(
+    @SerialName("ExternalTransactionReference")
+    val externalTransactionReference: String? = null,
+    @SerialName("BeneficiaryAccountNumber")
+    val beneficiaryAccountNumber: String? = null,
+    @SerialName("BeneficiaryAccountName")
+    val beneficiaryAccountName: String? = null,
+    @SerialName("BeneficiaryBVN")
+    val beneficiaryBVN: String? = null,
+    @SerialName("BeneficiaryInstitutionCode")
+    val beneficiaryInstitutionCode: String? = null,
+    @SerialName("AgentPhoneNumber")
+    val agentPhoneNumber: String? = null,
+    @SerialName("AgentPin")
+    val agentPin: String? = null,
+    @SerialName("InstitutionCode")
+    val institutionCode: String? = null,
+    @SerialName("AmountInNaira")
+    val amountInNaira: Double = 0.0,
+    @SerialName("IsToRelatedCommercialBank")
+    val isToRelatedCommercialBank: Boolean = true, // for transfer to same institution this is set to true
+    @SerialName("RetrievalReferenceNumber")
+    val retrievalReferenceNumber: String?,
+    @SerialName("DeviceNumber")
+    val deviceNumber: Int = 0,
+)
+
+@Serializable
+class CtNameEnquiryResponse {
+
+    @SerialName("BeneficiaryAccountName")
+    var beneficiaryAccountName: String? = null
+
+    @SerialName("NameEnquirySessionID")
+    var nameEnquirySessionID: String? = null
+
+    @SerialName("BeneficiaryBVN")
+    var beneficiaryBVN: String? = null
+
+    @SerialName("BeneficiaryKYC")
+    var beneficiaryKYC: String? = null
+
+    @SerialName("Status")
+    var status = false
+
+    @SerialName("ResponseMessage")
+    var responseMessage: String? = null
+
+    @SerialName("ResponseCode")
+    var responseCode: String? = null
+}

@@ -4,20 +4,20 @@
 package com.cluster.receipt
 
 import android.content.Context
-import androidx.compose.ui.text.toUpperCase
+import android.content.SharedPreferences
+import android.graphics.Bitmap
 import com.cluster.BuildConfig
 import com.cluster.R
 import com.cluster.core.data.model.*
-import com.cluster.pos.printer.logo
-import com.cluster.pos.receipt.transactionStatus
-import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.request.*
 import com.cluster.core.data.response.ApiResponse
 import com.cluster.core.data.response.CollectionPaymentResponse
 import com.cluster.core.util.*
 import com.cluster.core.util.delegates.defaultJson
+import com.cluster.core.util.delegates.retrieveBitMap
 import com.cluster.pos.printer.*
 import com.cluster.pos.receipt.crossBankTransactionStatus
+import com.cluster.pos.receipt.transactionStatus
 import com.cluster.pos.receipt.withdrawalTransactionStatus
 import java.time.Instant
 
@@ -28,9 +28,17 @@ fun depositReceipt(
     transactionDate: String,
     isSuccessful: Boolean = false,
     reason: String? = null,
-    responseCode: String? = null
+    responseCode: String? = null,
+    preferences: SharedPreferences
 ) = printJob {
-    logo()
+
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
+
     text(
         text = context.localStorage.institutionName.toString(),
         align = Alignment.MIDDLE,
@@ -70,8 +78,16 @@ fun withdrawalReceipt(
     transactionDate: String,
     isSuccessful: Boolean = false,
     reason: String? = null,
+    preferences: SharedPreferences
 ) = printJob {
-    logo()
+
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
+
     text(
         text = context.localStorage.institutionName.toString(),
         align = Alignment.MIDDLE,
@@ -109,9 +125,17 @@ fun crossBankTokenReceipt(
     transactionDate: String,
     isSuccessful: Boolean = false,
     reason: String? = null,
-    customerName: String?
+    customerName: String?,
+    preferences: SharedPreferences
 ) = printJob {
-    logo()
+
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
+
     text(
         text = context.localStorage.institutionName.toString(),
         align = Alignment.MIDDLE,
@@ -149,9 +173,17 @@ fun tokenWithdrawalReceipt(
     response: SubmitTokenResponse? = null,
     transactionDate: String,
     customerName: String?,
-    bankName : String?
+    bankName : String?,
+    preferences: SharedPreferences
 ) = printJob {
-    logo()
+
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
+
     text(
         text = context.localStorage.institutionName.toString(),
         align = Alignment.MIDDLE,
@@ -188,9 +220,17 @@ fun tokenWithdrawalReceipt(
 fun payWithTransferReceipt(
     context: Context,
     confirmStatusResponse: ApiResponse<ConfirmStatusResponse>,
-    initiatePayment: InitiatePayment
+    initiatePayment: InitiatePayment,
+    preferences: SharedPreferences
 ) = printJob {
-    logo()
+
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
+
     text(
         text = context.localStorage.institutionName.toString(),
         align = Alignment.MIDDLE,
@@ -231,9 +271,17 @@ fun collectionPaymentReceipt(
     context: Context,
     request: CollectionPaymentRequest,
     transactionDate: String,
-    response: CollectionPaymentResponse?
+    response: CollectionPaymentResponse?,
+    preferences: SharedPreferences
 ) = printJob {
-    logo()
+
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
+
     text(
         text = context.localStorage.institutionName.toString(),
         align = Alignment.MIDDLE,
@@ -275,9 +323,17 @@ fun collectionPaymentReceipt(
 fun collectionReportReceipt(
     context: Context,
     response: CollectionPaymentResponse?,
-    request: CollectionReportRequest
+    request: CollectionReportRequest,
+    preferences: SharedPreferences
 ) = printJob {
-    logo()
+
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
+
     text(
         text = context.localStorage.institutionName.toString(),
         align = Alignment.MIDDLE,
@@ -317,8 +373,16 @@ fun billsPaymentReceipt(
     transactionDate: String,
     request: PayBillRequest,
     response: PayBillResponse? = null,
+    preferences: SharedPreferences
 ) = printJob {
-    logo()
+
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
+
     text(
         text = context.localStorage.institutionName.toString(),
         align = Alignment.MIDDLE,
@@ -373,10 +437,17 @@ fun posCashoutReceipt(
     settlementDate: String?,
     isSuccessful: Boolean = false,
     reason: String? = null,
-    responseCode: String? = null
+    responseCode: String? = null,
+    preferences: SharedPreferences
 ) = printJob {
 
-    logo()
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
+
     text(
         text = context.localStorage.institutionName.toString(),
         align = Alignment.MIDDLE,
@@ -413,15 +484,22 @@ fun posCashoutReceipt(
     footer(context)
 }
 
-fun cardTransferReceipt(
+fun cardTransferReportReceipt(
     context: Context,
     request: CardTransferReceipt,
     isSuccessful: Boolean = false,
     reason: String? = null,
-    responseCode: String?
+    responseCode: String?,
+    preferences: SharedPreferences
 ) = printJob{
 
-    logo()
+    if(context.localStorage.institutionLogo != null) {
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else{
+        logo()
+    }
+
     text(
         text = context.localStorage.institutionName.toString(),
         align = Alignment.MIDDLE,
@@ -463,10 +541,17 @@ fun payWithTransferReceipt(
     request: PWTReceiptRequest,
     isSuccessful: Boolean = false,
     reason: String? = null,
-    responseCode: String?
+    responseCode: String?,
+    preferences: SharedPreferences
 ) = printJob{
 
-    logo()
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
+
     text(
         text = context.localStorage.institutionName.toString(),
         align = Alignment.MIDDLE,
@@ -508,12 +593,19 @@ fun fundsTransferReceipt(
     transactionDate: String,
     isSuccessful: Boolean = false,
     reason: String? = null,
-    responseCode: String? = null
+    responseCode: String? = null,
+    preferences : SharedPreferences
 ) = printJob {
     val beneficiary =
         "${request.beneficiaryAccountName} ${request.beneficiaryAccountNumber.mask(4, 2)}"
 
-    logo()
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
+
     text(
         text = context.localStorage.institutionName.toString(),
         align = Alignment.MIDDLE,
@@ -552,13 +644,19 @@ fun newAccountReceipt(
     accountName: String? = null,
     isSuccessful: Boolean = false,
     reason: String? = null,
-    responseCode: String? = null
+    responseCode: String? = null,
+    preferences: SharedPreferences
 ) = printJob {
     val isWalletAccount = bvn.isNullOrEmpty()
     val title = if (isWalletAccount) "New Wallet" else "New Account"
     val agent = context.localStorage.agent
 
-    logo()
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
     text(
         text = context.localStorage.institutionName.toString(),
         align = Alignment.MIDDLE,

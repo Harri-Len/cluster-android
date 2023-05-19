@@ -1,5 +1,6 @@
 package com.cluster.screen
 
+import android.content.SharedPreferences
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -52,6 +53,7 @@ import java.time.Instant
 @Composable
 fun PendingTransactions(
     navController: NavController,
+    preferences: SharedPreferences
 ) {
     FunctionUsageTracker(fid = FunctionIds.PENDING_TRANSACTIONS)
     val context = LocalContext.current
@@ -134,7 +136,8 @@ fun PendingTransactions(
                         transactionDate = Instant.now().toString("dd-MM-yyyy hh:mm"),
                         isSuccessful = response.isSuccessful,
                         reason = response.responseMessage,
-                        responseCode = response.responseCode
+                        responseCode = response.responseCode,
+                        preferences = preferences
                     )
                 }
                 TransactionType.BillsPayment,
@@ -148,6 +151,7 @@ fun PendingTransactions(
                         ),
                         transactionDate = Instant.now().toString("dd-MM-yyyy hh:mm"),
                         response = response as? PayBillResponse,
+                        preferences = preferences
                     )
                 }
                 TransactionType.CrossBankTokenWithdrawal
@@ -161,7 +165,8 @@ fun PendingTransactions(
                         transactionDate = Instant.now().toString("dd-MM-yyyy hh:mm"),
                         isSuccessful = response.isSuccessful,
                         reason = response.responseMessage,
-                        customerName = ""
+                        customerName = "",
+                        preferences = preferences
                     )
                 }
                 else -> throw IllegalArgumentException(

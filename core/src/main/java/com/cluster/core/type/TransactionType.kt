@@ -60,3 +60,22 @@ enum class TransactionType(val code: Int, val label: String) {
         }
     }
 }
+
+fun String.toTransactionType() : String {
+    return when (this) {
+        "PWT" -> "PayWithTransfer"
+        "CTR" -> "CardTransfer"
+        "DPS" -> "CashIn"
+        "TWT" -> "CashOut"
+        "CWT" -> "POSCashOut"
+        "ATP" -> "Recharge"
+        "BPM" -> "BillsPayment"
+        "IFT" -> "FundsTransferCommercialBank"
+        "LFT" -> "LocalFundsTransfer"
+        "COL" -> "CollectionPayment"
+        "IBTW" -> "CrossBankTokenWithdrawal"
+        "ACC" -> "Registration"
+        else -> "Nothing"
+    }
+}
+

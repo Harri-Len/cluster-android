@@ -47,7 +47,7 @@ fun TransactionsScreen(
             }
         }
         if (returnedList != null) {
-            if(returnedList.contains("CTR")){
+            if(returnedList.contains("CTR") && Platform.isPOS){
                 item {
                     SmallMenuButton(
                         text = "Card Transfer",

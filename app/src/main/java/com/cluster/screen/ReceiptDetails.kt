@@ -9,6 +9,9 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -90,6 +93,22 @@ fun ReceiptDetails(
                     }
                     is WalkPaper -> item {
                         Spacer(modifier = Modifier.size(node.walkPaperAfterPrint.dp))
+                    }
+                    is ImageNodeBitMap -> item {
+                        val imageBitmap : ImageBitmap = node.bitMap.asImageBitmap()
+                        Image(
+                            bitmap = imageBitmap,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .height(80.dp)
+                                .padding(bottom = node.walkPaperAfterPrint.dp),
+                            alignment = when (node.align) {
+                                com.cluster.pos.printer.Alignment.LEFT -> Alignment.BottomStart
+                                com.cluster.pos.printer.Alignment.MIDDLE -> Alignment.BottomCenter
+                                com.cluster.pos.printer.Alignment.RIGHT -> Alignment.BottomEnd
+                            }
+                        )
                     }
                     else -> {
                     }
