@@ -41,6 +41,7 @@ import com.cluster.pos.printer.PrintJob
 import com.cluster.receipt.payWithTransferReceipt
 import com.cluster.ui.*
 import com.cluster.ui.theme.CreditClubTheme
+import com.cluster.utility.notification.PWTNotificationService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -152,6 +153,12 @@ fun PayWithTransferDetails(
         }
 
     if(receipt != null && confirmStatusResponse != null){
+        val service = PWTNotificationService(context)
+        if (amount != null) {
+            service.showNotification(
+                "${amount.toCurrencyFormat()} has been credited into agent account ${initiatePaymentResponse.virtualAccountNumber}"
+            )
+        }
         ReceiptDetails(
             navController = navController,
             printJob = receipt!!
