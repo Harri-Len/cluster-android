@@ -115,7 +115,6 @@ fun PayWithTransfer(
                 initiatePaymentResponse = response.data
             }
         }
-
     if(loadingMessage.isBlank() && initiatePaymentResponse != null){
         PayWithTransferDetails(
             amount = amountString.toInt(),
