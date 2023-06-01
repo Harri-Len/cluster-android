@@ -11,10 +11,14 @@ class NotificationService(
    private val notificationManager =  context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
     fun showNotification(msg : String){
+        val bigTextStyle = NotificationCompat.BigTextStyle()
+            .bigText(msg)
+
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notifications_black_24dp)
             .setContentTitle("Transaction Successful")
             .setContentText(msg)
+            .setStyle(bigTextStyle)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
 

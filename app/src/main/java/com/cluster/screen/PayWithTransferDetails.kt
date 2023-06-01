@@ -73,6 +73,7 @@ fun PayWithTransferDetails(
     val ioScope = CoroutineScope(Dispatchers.IO)
     val localStorage : LocalStorage by rememberBean()
     var timerTask : TimerTask? = null
+    var isNotificationSent : Boolean by remember { mutableStateOf(false) }
 
     val confirmStatus : suspend CoroutineScope.() -> Unit =
         confirmStatus@{
@@ -106,7 +107,15 @@ fun PayWithTransferDetails(
                 preferences = preferences!!
             )
         }
-
+    if (confirmStatusResponse != null){
+        val service = NotificationService(context)
+        if (amount != null && !isNotificationSent) {
+            service.showNotification(
+                "${amount.toCurrencyFormat()} has been credited into agent account ${initiatePaymentResponse.virtualAccountNumber}"
+            )
+            isNotificationSent = true
+        }
+    }
     val confirmStatusOnBtnPress : suspend CoroutineScope.() -> Unit =
         confirmStatusOnBtnPress@{
             dialogProvider.showProgressBar("Getting transaction status..", isCancellable = true) {
@@ -153,12 +162,6 @@ fun PayWithTransferDetails(
         }
 
     if(receipt != null && confirmStatusResponse != null){
-        val service = NotificationService(context)
-        if (amount != null) {
-            service.showNotification(
-                "${amount.toCurrencyFormat()} has been credited into agent account ${initiatePaymentResponse.virtualAccountNumber}"
-            )
-        }
         ReceiptDetails(
             navController = navController,
             printJob = receipt!!
