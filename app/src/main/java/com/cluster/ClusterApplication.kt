@@ -25,7 +25,7 @@ import com.cluster.pos.Platform
 import com.cluster.pos.PosManager
 import com.cluster.pos.extension.getPosSerialNumber
 import com.cluster.utility.extensions.registerWorkers
-import com.cluster.utility.notification.PWTNotificationService
+import com.cluster.utility.notification.NotificationService
 import com.cluster.utility.registerAppFunctions
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
@@ -149,11 +149,11 @@ class ClusterApplication : Application() {
     private fun createNotificationChannel() {
         if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O){
             val channel = NotificationChannel(
-                PWTNotificationService.PWT_CHANNEL_ID,
-                "PWT_NOTIFICATION",
+                NotificationService.CHANNEL_ID,
+                "NOTIFICATION",
                 NotificationManager.IMPORTANCE_DEFAULT
             )
-            channel.description = "Used to confirm a successful pay with transfer transaction"
+            channel.description = "Used to confirm a successful transaction"
 
             val notificationManager =  getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.createNotificationChannel(channel)
