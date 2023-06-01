@@ -19,7 +19,7 @@ class NotificationService(
             .setContentTitle("Transaction Successful")
             .setContentText(msg)
             .setStyle(bigTextStyle)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
 
         notificationManager.notify(
