@@ -100,6 +100,7 @@ fun CardTransfer(
     var loadingMessage by remember { mutableStateOf("") }
     var agentPin by remember{ mutableStateOf("") }
     var isSameBank: Boolean? by rememberSaveable { mutableStateOf(null) }
+    var isApiCallComplete by remember{ mutableStateOf(false) }
     var keyDownloaded : Boolean by remember{ mutableStateOf(false) }
     var bank: Bank? by remember { mutableStateOf(null) }
     var receiverAccountNumber by remember(bank) { mutableStateOf("") }
@@ -508,6 +509,7 @@ fun CardTransfer(
                         onValueChange = { transferAmountString = it
                             if(it.length > 2){
                                 coroutineScope.launch {
+                                    isApiCallComplete = false
                                     errorMessage = ""
                                     val(response, error) = safeRunIO {
                                         cardTransferService.getCardTransferFee(
@@ -535,6 +537,7 @@ fun CardTransfer(
                                         return@launch
                                     }
                                     getCTFee = response.data
+                                    isApiCallComplete = true
                                 }
                             } },
                         maxLines = 1,
@@ -649,7 +652,7 @@ fun CardTransfer(
                     }
                 },
                 isEnabled = when {
-                    showAmountPage -> (!((transferAmountIsZero || !transferAmtNotBlank) || !isLengthOfValueLessThanTwo || errorMessage.isNotBlank()) && isCTFeeCalculated)
+                    showAmountPage -> (!((transferAmountIsZero || !transferAmtNotBlank) || !isLengthOfValueLessThanTwo || errorMessage.isNotBlank()) && isCTFeeCalculated && isApiCallComplete)
                     beneficiaryAccountName == "Unknown Account" -> false
                     else -> true
                 } as Boolean
