@@ -54,8 +54,8 @@ import kotlin.concurrent.scheduleAtFixedRate
  * Appzone Ltd
  */
 
-private const val TIMER_DELAY = 60000L
-private const val TIMER_PERIOD = 10000L
+private const val TIMER_DELAY = 30000L
+private const val TIMER_PERIOD = 5000L
 @Composable
 fun PayWithTransferDetails(
     amount: Int?,
@@ -100,12 +100,6 @@ fun PayWithTransferDetails(
             }
 
             confirmStatusResponse = response.data!!
-            receipt = payWithTransferReceipt(
-                context = context,
-                confirmStatusResponse = response,
-                initiatePayment = initiatePaymentResponse,
-                preferences = preferences!!
-            )
         }
     if (confirmStatusResponse != null){
         val service = NotificationService(context)
