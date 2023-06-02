@@ -41,6 +41,7 @@ import com.cluster.pos.printer.PrintJob
 import com.cluster.receipt.payWithTransferReceipt
 import com.cluster.ui.*
 import com.cluster.ui.theme.CreditClubTheme
+import com.cluster.utility.notification.NotificationService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -53,8 +54,8 @@ import kotlin.concurrent.scheduleAtFixedRate
  * Appzone Ltd
  */
 
-private const val TIMER_DELAY = 60000L
-private const val TIMER_PERIOD = 10000L
+private const val TIMER_DELAY = 30000L
+private const val TIMER_PERIOD = 5000L
 @Composable
 fun PayWithTransferDetails(
     amount: Int?,
@@ -72,6 +73,7 @@ fun PayWithTransferDetails(
     val ioScope = CoroutineScope(Dispatchers.IO)
     val localStorage : LocalStorage by rememberBean()
     var timerTask : TimerTask? = null
+    var isNotificationSent : Boolean by remember { mutableStateOf(false) }
 
     val confirmStatus : suspend CoroutineScope.() -> Unit =
         confirmStatus@{
@@ -98,14 +100,16 @@ fun PayWithTransferDetails(
             }
 
             confirmStatusResponse = response.data!!
-            receipt = payWithTransferReceipt(
-                context = context,
-                confirmStatusResponse = response,
-                initiatePayment = initiatePaymentResponse,
-                preferences = preferences!!
-            )
         }
-
+    if (confirmStatusResponse != null){
+        val service = NotificationService(context)
+        if (amount != null && !isNotificationSent) {
+            service.showNotification(
+                "${amount.toCurrencyFormat()} has been credited into agent account ${initiatePaymentResponse.virtualAccountNumber}"
+            )
+            isNotificationSent = true
+        }
+    }
     val confirmStatusOnBtnPress : suspend CoroutineScope.() -> Unit =
         confirmStatusOnBtnPress@{
             dialogProvider.showProgressBar("Getting transaction status..", isCancellable = true) {
@@ -326,7 +330,7 @@ fun PayWithTransferDetails(
             }
         ) {
             Text(
-                text = stringResource(id = R.string.confirmPayment))
+                text = stringResource(id = R.string.getReceipt))
         }
         Spacer(modifier = Modifier.height(8.dp))
         AppPWTWhiteButton(
