@@ -330,7 +330,7 @@ fun PayWithTransferDetails(
             }
         ) {
             Text(
-                text = stringResource(id = R.string.confirmPayment))
+                text = stringResource(id = R.string.getReceipt))
         }
         Spacer(modifier = Modifier.height(8.dp))
         AppPWTWhiteButton(
