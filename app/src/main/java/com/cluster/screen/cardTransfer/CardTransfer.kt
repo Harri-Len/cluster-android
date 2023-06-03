@@ -331,18 +331,18 @@ fun CardTransfer(
                 dialogProvider.hideProgressBar()
                 if(error != null){
                     if (error is SerializationException || error.isKotlinNPE()) {
-                        errorMessage = "Unable to get transaction details"
+                        dialogProvider.showErrorAndWait("Unable to get transaction details")
                         return@validateAgentPin false
                     }
-                    errorMessage = error.getMessage(context)
+                    dialogProvider.showErrorAndWait(error.getMessage(context))
                     return@validateAgentPin false
                 }
                 if(response == null){
-                    errorMessage = "No response from server"
+                    dialogProvider.showErrorAndWait("No response from server")
                     return@validateAgentPin false
                 }
                 if(!response.isUssdSuccess()){
-                    errorMessage = response.message ?: "Agent transaction pin incorrect"
+                    dialogProvider.showErrorAndWait(response.message ?: "Agent transaction pin incorrect")
                     return@validateAgentPin false
                 }
                 if(response.isUssdSuccess()){
