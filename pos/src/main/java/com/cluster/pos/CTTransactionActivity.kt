@@ -479,6 +479,7 @@ abstract class CTTransactionActivity : PosActivity() {
         val transferAmount = intent.getStringExtra("transferAmount")
         val beneficiaryAccountNumber = intent.getStringExtra("beneficiaryAccountNumber")
         val beneficiaryAccountName = intent.getStringExtra("beneficiaryAccountName")
+        val beneficiaryBankName = intent.getStringExtra("beneficiaryBankName")
         val transferNarration = intent.getStringExtra("narration")
 
         val newBeneficiaryAcctNumber = "" +
@@ -505,7 +506,7 @@ abstract class CTTransactionActivity : PosActivity() {
                         responseCode = "null"
                     )
                 }
-                showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, preferences)
+                showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName!!, preferences)
 
                 // Routes currently only support either Requery or Reversal but not both
                 if (requeryConfig == null) {
@@ -515,6 +516,7 @@ abstract class CTTransactionActivity : PosActivity() {
                     this@CTTransactionActivity,
                     posTransaction = posTransaction,
                     isCustomerCopy = true,
+                    bankName = beneficiaryBankName,
                     cardTransferReportRequest = cardTransferRequest,
                     preferences = preferences
                 )
@@ -577,17 +579,18 @@ abstract class CTTransactionActivity : PosActivity() {
                     posTransaction.amount = amountDouble?.toCurrencyFormat() ?: "NGN0.00"
                 }
             }
-            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, preferences)
+            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName!!, preferences)
             val receipt = posCTReceipt(
                 this@CTTransactionActivity,
                 posTransaction = posTransaction,
                 isCustomerCopy = true,
+                bankName = beneficiaryBankName,
                 cardTransferReportRequest = cardTransferRequest,
                 preferences = preferences
             )
             printer.printAsync(receipt)
         } catch (ex: Exception){
-            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, preferences)
+            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName!!, preferences)
             firebaseCrashlytics.recordException(ex)
             debugOnly { Log.e("CardTrans", ex.message, ex) }
             if (request.mti == "0200") {
