@@ -114,6 +114,23 @@ fun ProfileScreen(
             )
         }
 
+        returnedList?.let {
+            if(returnedList.contains("PWT")){
+                item {
+                    Text(
+                        text = "Transfer A/C: ${localStorage.agentAccountNumber}, ${localStorage.agentBankName}",
+                        modifier = Modifier
+                            .padding(bottom = 5.dp)
+                            .fillMaxSize(),
+                        style = MaterialTheme.typography.body1,
+                        color = MaterialTheme.colors.primary,
+                        textAlign = TextAlign.Center,
+                        softWrap = true
+                    )
+                }
+            }
+        }
+
         if (returnedList != null) {
             if(returnedList.contains("SUB") && institutionConfig.categories.subscriptions) {
                 item {

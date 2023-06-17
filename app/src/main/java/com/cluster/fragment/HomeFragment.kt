@@ -34,9 +34,12 @@ import com.cluster.core.data.api.*
 import com.cluster.core.data.model.NotificationRequest
 import com.cluster.core.data.prefs.AppDataStorage
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.response.isSuccessful
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.ui.widget.DialogConfirmParams
 import com.cluster.core.ui.widget.DialogProvider
+import com.cluster.core.util.debug
+import com.cluster.core.util.delegates.getArrayList
 import com.cluster.core.util.delegates.storeBitMap
 import com.cluster.core.util.packageInfo
 import com.cluster.core.util.safeRunIO
@@ -54,7 +57,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
+import retrofit2.HttpException
 import java.io.File
+import java.util.concurrent.ExecutionException
 
 class HomeFragment : CreditClubFragment() {
     private val notificationViewModel: NotificationViewModel by activityViewModels()
@@ -62,6 +67,7 @@ class HomeFragment : CreditClubFragment() {
     private val notificationService: NotificationService by retrofitService()
     private val subscriptionService: SubscriptionService by retrofitService()
     private val agentLoanService: AgentLoansService by retrofitService()
+    private val payWithTransferService : PayWithTransferService by retrofitService()
     private val preferences by lazy { context?.getSharedPreferences("JSON_STORAGE", 0) }
     private val appDataStorage: AppDataStorage by inject()
     private val expectedValidityPeriod = 5
@@ -99,16 +105,45 @@ class HomeFragment : CreditClubFragment() {
             }
             if (localStorage.institutionLogo != null) {
                 coroutineScope {
-                    val institutionBitMap =
-                        withContext(Dispatchers.IO) {
-                            localStorage.institutionLogo.let {
-                                Glide.with(requireContext()).asBitmap()
-                                    .load(it)
-                                    .submit(250, 250)
-                                    .get()
+                    try {
+                        val institutionBitMap =
+                            withContext(Dispatchers.IO) {
+                                localStorage.institutionLogo.let {
+                                    Glide.with(requireContext()).asBitmap()
+                                        .load(it)
+                                        .submit(250, 250)
+                                        .get()
+                                }
+                            }
+                        preferences?.storeBitMap(institutionBitMap, "INSTITUTION_LOGO_BITMAP")
+                    } catch(e : ExecutionException){
+                        debug(e.message ?: "Glide execution exception")
+                        return@coroutineScope
+                    }
+                }
+            }
+
+            val getInstitutionFeatures = getArrayList("institution_features", preferences!!)
+            getInstitutionFeatures?.let {
+                if(getInstitutionFeatures.contains("PWT")){
+                    coroutineScope {
+                        val(response, error) = safeRunIO {
+                            localStorage.authorizationToken.let {
+                                payWithTransferService.getAccount(
+                                    authorization = "Bearer $it"
+                                )
                             }
                         }
-                    preferences?.storeBitMap(institutionBitMap, "INSTITUTION_LOGO_BITMAP")
+
+                        if(response == null || error != null){
+                            return@coroutineScope
+                        }
+
+                        if(response.isUssdSuccess()){
+                            localStorage.agentAccountNumber = response.data?.agentAccount
+                            localStorage.agentBankName = response.data?.agentBank
+                        }
+                    }
                 }
             }
 
@@ -244,7 +279,7 @@ class HomeFragment : CreditClubFragment() {
                 )
             )
         }
-
+        Log.d("PayWithTransferTestLog", "Notification response : ${response?.response}")
         if (response?.response != null) {
             notificationViewModel.notificationList.value = response.response!!
             notificationViewModel.totalNotification.value = response.total!!

@@ -55,14 +55,14 @@ fun TransactionsScreen(
                         onClick = { composeNavController.navigate(Routes.CardsTransfer)})
                 }
             }
-            if(returnedList.contains("PWT")){
-                item {
-                    SmallMenuButton(
-                        text = "Pay With Transfer",
-                        icon = painterResource(id = R.drawable.pay_with_transfer),
-                        onClick = { composeNavController.navigate(Routes.PayWithTransfer)})
-                }
-            }
+//            if(returnedList.contains("PWT")){
+//                item {
+//                    SmallMenuButton(
+//                        text = "Pay With Transfer",
+//                        icon = painterResource(id = R.drawable.pay_with_transfer),
+//                        onClick = { composeNavController.navigate(Routes.PayWithTransfer)})
+//                }
+//            }
             if (returnedList.contains("DPS")) {
                 item {
                     SmallMenuButton(
@@ -77,7 +77,6 @@ fun TransactionsScreen(
                     SmallMenuButton(
                         text = "Token Withdrawal",
                         icon = painterResource(R.drawable.token_withdrawal),
-                        //onClick = { fragment.openPageById(R.id.token_withdrawal_button) }
                         onClick = {
                             composeNavController.navigate(Routes.CardlessWithdrawal)
                         }

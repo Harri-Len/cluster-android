@@ -71,3 +71,11 @@ data class Additional (
     @SerialName("AgentCode")
     var agentCode: String? = null
 )
+
+@Serializable
+data class GetAccountResponse(
+    @SerialName("Account")
+    val agentAccount : String? = "",
+    @SerialName("Bank")
+    val agentBank : String? = ""
+)
