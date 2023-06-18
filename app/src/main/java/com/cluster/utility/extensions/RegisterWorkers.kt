@@ -39,7 +39,7 @@ inline fun <reified W : ListenableWorker> WorkManager.registerPWTPeriodicWorker(
     constraints: Constraints,
     uniqueWorkName: String = W::class.getFullName(),
 ) {
-    val periodicWorkRequest = PeriodicWorkRequestBuilder<W>(Duration.ofSeconds(10))
+    val periodicWorkRequest = PeriodicWorkRequestBuilder<W>(15, TimeUnit.MINUTES)
         .setConstraints(constraints)
         .build()
 
