@@ -13,7 +13,6 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.FileProvider
@@ -24,6 +23,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.fragment.findNavController
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import com.bumptech.glide.Glide
 import com.cluster.R
 import com.cluster.Routes
@@ -34,7 +38,6 @@ import com.cluster.core.data.api.*
 import com.cluster.core.data.model.NotificationRequest
 import com.cluster.core.data.prefs.AppDataStorage
 import com.cluster.core.data.prefs.LocalStorage
-import com.cluster.core.data.response.isSuccessful
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.ui.widget.DialogConfirmParams
 import com.cluster.core.ui.widget.DialogProvider
@@ -47,8 +50,10 @@ import com.cluster.pos.Platform
 import com.cluster.screen.home.HomeScreen
 import com.cluster.subscriptionNavigation
 import com.cluster.ui.theme.CreditClubTheme
+import com.cluster.utility.extensions.registerPWTPeriodicWorker
 import com.cluster.viewmodel.AppViewModel
 import com.cluster.viewmodel.ProvideViewModelStoreOwner
+import com.cluster.work.PWTNotificationWorker
 import com.google.accompanist.insets.ExperimentalAnimatedInsets
 import com.google.accompanist.insets.ProvideWindowInsets
 import com.google.firebase.messaging.FirebaseMessaging
@@ -57,9 +62,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
-import retrofit2.HttpException
 import java.io.File
 import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
 
 class HomeFragment : CreditClubFragment() {
     private val notificationViewModel: NotificationViewModel by activityViewModels()
@@ -78,6 +83,12 @@ class HomeFragment : CreditClubFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        val getInstitutionFeatures = getArrayList("institution_features", preferences!!)
+        getInstitutionFeatures?.let {
+            if(getInstitutionFeatures.contains("PWT")){
+                handlePWTWorker()
+            }
+        }
 
         mainScope.launch {
             coroutineScope {
@@ -123,7 +134,6 @@ class HomeFragment : CreditClubFragment() {
                 }
             }
 
-            val getInstitutionFeatures = getArrayList("institution_features", preferences!!)
             getInstitutionFeatures?.let {
                 if(getInstitutionFeatures.contains("PWT")){
                     coroutineScope {
@@ -180,6 +190,18 @@ class HomeFragment : CreditClubFragment() {
         }
 
         loadFcmToken(appViewModel.fcmToken)
+    }
+
+    private fun handlePWTWorker(){
+        val workManager = WorkManager.getInstance(requireContext())
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+
+        workManager.registerPWTPeriodicWorker<PWTNotificationWorker>(
+            constraints = constraints,
+            uniqueWorkName = "PAY_WITH_TRANSFER_NOTIFICATION"
+        )
     }
 
     @OptIn(ExperimentalAnimatedInsets::class)
@@ -279,7 +301,6 @@ class HomeFragment : CreditClubFragment() {
                 )
             )
         }
-        Log.d("PayWithTransferTestLog", "Notification response : ${response?.response}")
         if (response?.response != null) {
             notificationViewModel.notificationList.value = response.response!!
             notificationViewModel.totalNotification.value = response.total!!

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.work.*
 import com.cluster.work.MobileTrackingWorker
 import org.koin.ext.getFullName
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 
 fun Application.registerWorkers() {
@@ -24,6 +25,21 @@ inline fun <reified W : ListenableWorker> WorkManager.registerPeriodicWorker(
     uniqueWorkName: String = W::class.getFullName(),
 ) {
     val periodicWorkRequest = PeriodicWorkRequestBuilder<W>(15, TimeUnit.MINUTES)
+        .setConstraints(constraints)
+        .build()
+
+    enqueueUniquePeriodicWork(
+        uniqueWorkName,
+        ExistingPeriodicWorkPolicy.REPLACE,
+        periodicWorkRequest,
+    )
+}
+
+inline fun <reified W : ListenableWorker> WorkManager.registerPWTPeriodicWorker(
+    constraints: Constraints,
+    uniqueWorkName: String = W::class.getFullName(),
+) {
+    val periodicWorkRequest = PeriodicWorkRequestBuilder<W>(Duration.ofSeconds(10))
         .setConstraints(constraints)
         .build()
 
