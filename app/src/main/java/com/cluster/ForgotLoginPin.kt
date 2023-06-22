@@ -191,7 +191,7 @@ class ForgotLoginPinActivity : CreditClubActivity(R.layout.forgot_login_pin) {
                 "You did not enter your OTP",
                 binding.phoneNumberEt
             )
-            firebaseCrashlytics.recordException(Exception("No phone number was entered"))
+            firebaseCrashlytics.recordException(Exception("No OTP was entered"))
             return
         }
 
