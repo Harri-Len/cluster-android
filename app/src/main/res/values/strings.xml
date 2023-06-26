@@ -137,29 +137,43 @@
     </string-array>
 
     <string-array name="States">
-        <item>LG,LAGOS,Ikeja</item>
         <item>FC,FCT,Abuja</item>
-        <item>GM,GOMBE,Gombe</item>
-        <item>IM,IMO,Owerri</item>
-        <item>JG,JIGAWA,Dutse</item>
-        <item>KB,KEBBI,Birnin Kebbi</item>
-        <item>KD,KADUNA,Kaduna</item>
-        <item>KG,KOGI,Lokoja</item>
-        <item>KN,KANO,Kano</item>
-        <item>KT,KATSINA,Katsina</item>
-        <item>KW,KWARA,Ilorin</item>
-        <item>NI,NIGER,Minna</item>
-        <item>NS,NASSARAWA,Lafia</item>
-        <item>OG,OGUN,Abeokuta</item>
-        <item>ON,ONDO,Akure</item>
-        <item>OS,OSUN,Osogbo</item>
-        <item>OY,OYO,Ibadan</item>
-        <item>PL,PLATEAU,Jos</item>
-        <item>RV,RIVERS,Port Harcourt</item>
-        <item>SK,SOKOTO,Sokoto</item>
-        <item>TR,TARABA,Jalingo</item>
-        <item>YB,YOBE,Damaturu</item>
-        <item>ZM,ZAMFARA,Gusau</item>
+        <item>AB,Abia,Umuahia</item>
+        <item>AD,Adamawa,Yola</item>
+        <item>AK,Akwa Ibom,Uyo</item>
+        <item>AN,Anambra,Awka</item>
+        <item>BA,Bauchi,Bauchi</item>
+        <item>BE,Benue,Makurdi</item>
+        <item>BO,Borno,Maiduguri</item>
+        <item>BY,Bayelsa,Yenagoa</item>
+        <item>CR,Cross River,Calabar</item>
+        <item>DE,Delta,Asaba</item>
+        <item>EB,Ebonyi,Abakaliki</item>
+        <item>ED,Edo,Benin City</item>
+        <item>EK,Ekiti,Ado-Ekiti</item>
+        <item>EN,Enugu,Enugu</item>
+        <item>GM,Gombe,Gombe</item>
+        <item>IM,Imo,Owerri</item>
+        <item>JI,Jigawa,Dutse</item>
+        <item>KB,Kebbi,Birnin Kebbi</item>
+        <item>KD,Kaduna,Kaduna</item>
+        <item>KN,Kano,Kano</item>
+        <item>KT,Katsina,Katsina</item>
+        <item>KE,Kogi,Lokoja</item>
+        <item>KW,Kwara,Ilorin</item>
+        <item>LG,Lagos,Ikeja</item>
+        <item>NA,Nasarawa,Lafia</item>
+        <item>NI,Niger,Minna</item>
+        <item>OG,Ogun,Abeokuta</item>
+        <item>ON,Ondo,Akure</item>
+        <item>OS,Osun,Oshogbo</item>
+        <item>OY,Oyo,Ibadan</item>
+        <item>PL,Plateau,Jos</item>
+        <item>RI,Rivers,Port Harcourt</item>
+        <item>SK,Sokoto,Sokoto</item>
+        <item>TA,Taraba,Jalingo</item>
+        <item>YO,Yobe,Damaturu</item>
+        <item>ZA,Zamfara,Gusau</item>
     </string-array>
 
     <string-array name="lgas"></string-array>
