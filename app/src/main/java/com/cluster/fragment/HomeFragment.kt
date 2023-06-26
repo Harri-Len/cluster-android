@@ -13,7 +13,6 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.FileProvider
@@ -24,6 +23,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.fragment.findNavController
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import com.bumptech.glide.Glide
 import com.cluster.R
 import com.cluster.Routes
@@ -37,6 +41,8 @@ import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.ui.widget.DialogConfirmParams
 import com.cluster.core.ui.widget.DialogProvider
+import com.cluster.core.util.debug
+import com.cluster.core.util.delegates.getArrayList
 import com.cluster.core.util.delegates.storeBitMap
 import com.cluster.core.util.packageInfo
 import com.cluster.core.util.safeRunIO
@@ -44,8 +50,10 @@ import com.cluster.pos.Platform
 import com.cluster.screen.home.HomeScreen
 import com.cluster.subscriptionNavigation
 import com.cluster.ui.theme.CreditClubTheme
+import com.cluster.utility.extensions.registerPWTPeriodicWorker
 import com.cluster.viewmodel.AppViewModel
 import com.cluster.viewmodel.ProvideViewModelStoreOwner
+import com.cluster.work.PWTNotificationWorker
 import com.google.accompanist.insets.ExperimentalAnimatedInsets
 import com.google.accompanist.insets.ProvideWindowInsets
 import com.google.firebase.messaging.FirebaseMessaging
@@ -55,6 +63,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import java.io.File
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
 
 class HomeFragment : CreditClubFragment() {
     private val notificationViewModel: NotificationViewModel by activityViewModels()
@@ -62,6 +72,7 @@ class HomeFragment : CreditClubFragment() {
     private val notificationService: NotificationService by retrofitService()
     private val subscriptionService: SubscriptionService by retrofitService()
     private val agentLoanService: AgentLoansService by retrofitService()
+    private val payWithTransferService : PayWithTransferService by retrofitService()
     private val preferences by lazy { context?.getSharedPreferences("JSON_STORAGE", 0) }
     private val appDataStorage: AppDataStorage by inject()
     private val expectedValidityPeriod = 5
@@ -72,6 +83,12 @@ class HomeFragment : CreditClubFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        val getInstitutionFeatures = getArrayList("institution_features", preferences!!)
+        getInstitutionFeatures?.let {
+            if(getInstitutionFeatures.contains("PWT")){
+                handlePWTWorker()
+            }
+        }
 
         mainScope.launch {
             coroutineScope {
@@ -99,16 +116,44 @@ class HomeFragment : CreditClubFragment() {
             }
             if (localStorage.institutionLogo != null) {
                 coroutineScope {
-                    val institutionBitMap =
-                        withContext(Dispatchers.IO) {
-                            localStorage.institutionLogo.let {
-                                Glide.with(requireContext()).asBitmap()
-                                    .load(it)
-                                    .submit(250, 250)
-                                    .get()
+                    try {
+                        val institutionBitMap =
+                            withContext(Dispatchers.IO) {
+                                localStorage.institutionLogo.let {
+                                    Glide.with(requireContext()).asBitmap()
+                                        .load(it)
+                                        .submit(250, 250)
+                                        .get()
+                                }
+                            }
+                        preferences?.storeBitMap(institutionBitMap, "INSTITUTION_LOGO_BITMAP")
+                    } catch(e : ExecutionException){
+                        debug(e.message ?: "Glide execution exception")
+                        return@coroutineScope
+                    }
+                }
+            }
+
+            getInstitutionFeatures?.let {
+                if(getInstitutionFeatures.contains("PWT")){
+                    coroutineScope {
+                        val(response, error) = safeRunIO {
+                            localStorage.authorizationToken.let {
+                                payWithTransferService.getAccount(
+                                    authorization = "Bearer $it"
+                                )
                             }
                         }
-                    preferences?.storeBitMap(institutionBitMap, "INSTITUTION_LOGO_BITMAP")
+
+                        if(response == null || error != null){
+                            return@coroutineScope
+                        }
+
+                        if(response.isUssdSuccess()){
+                            localStorage.agentAccountNumber = response.data?.agentAccount
+                            localStorage.agentBankName = response.data?.agentBank
+                        }
+                    }
                 }
             }
 
@@ -145,6 +190,18 @@ class HomeFragment : CreditClubFragment() {
         }
 
         loadFcmToken(appViewModel.fcmToken)
+    }
+
+    private fun handlePWTWorker(){
+        val workManager = WorkManager.getInstance(requireContext())
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+
+        workManager.registerPWTPeriodicWorker<PWTNotificationWorker>(
+            constraints = constraints,
+            uniqueWorkName = "PAY_WITH_TRANSFER_NOTIFICATION"
+        )
     }
 
     @OptIn(ExperimentalAnimatedInsets::class)
@@ -244,7 +301,6 @@ class HomeFragment : CreditClubFragment() {
                 )
             )
         }
-
         if (response?.response != null) {
             notificationViewModel.notificationList.value = response.response!!
             notificationViewModel.totalNotification.value = response.total!!

@@ -28,6 +28,9 @@ data class Notification(
     @SerialName("IsRead")
     val isRead: Boolean?,
 
+    @SerialName("UseCase")
+    val useCase: String?,
+
     @SerialName("Message")
     val message: String?,
 

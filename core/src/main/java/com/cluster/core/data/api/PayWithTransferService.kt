@@ -4,6 +4,7 @@ import com.cluster.core.data.model.*
 import com.cluster.core.data.response.ApiResponse
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Query
 
@@ -26,4 +27,9 @@ interface PayWithTransferService {
         @Query("institutionCode") institutionCode: String,
         @Query("reference") reference : String,
     ) : ApiResponse<ConfirmStatusResponse>
+
+    @GET("api/PayWithTransfer/GetAccount")
+    suspend fun getAccount(
+        @Header("Authorization") authorization : String
+    ) : ApiResponse<GetAccountResponse>
 }

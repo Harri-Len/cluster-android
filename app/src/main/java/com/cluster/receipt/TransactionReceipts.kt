@@ -568,7 +568,6 @@ fun payWithTransferReceipt(
         |Agent Phone: ${request.agentPhoneNumber}
         |Agent Name: ${request.agentAccountName}
         |--------------------------------
-        |Expected Amount: NGN${request.expectedAmount}
         |Received Amount: NGN${request.amountReceived}
         |Customer Name: ${request.customerName}
         |Customer Bank: ${request.customerBankName}

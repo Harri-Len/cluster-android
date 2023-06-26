@@ -22,13 +22,6 @@
                 android:layout_weight="1"
                 android:text="@string/virtualAccount"
                 android:textSize="@dimen/small_sized_text" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/expectedAmount"
-                android:textSize="@dimen/small_sized_text" />
         </LinearLayout>
 
         <LinearLayout
@@ -45,15 +38,6 @@
                 android:text="@string/virtualAccount"
                 android:textSize="@dimen/medium_sized_text"
                 android:textStyle="bold"/>
-
-            <TextView
-                android:id="@+id/expected_amount_tv"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/expectedAmount"
-                android:textSize="@dimen/medium_sized_text" />
-
         </LinearLayout>
 
         <LinearLayout

@@ -25,7 +25,7 @@ import com.cluster.pos.Platform
 import com.cluster.pos.PosManager
 import com.cluster.pos.extension.getPosSerialNumber
 import com.cluster.utility.extensions.registerWorkers
-import com.cluster.utility.notification.NotificationService
+import com.cluster.utility.notification.PopUpNotificationService
 import com.cluster.utility.registerAppFunctions
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
@@ -149,9 +149,9 @@ class ClusterApplication : Application() {
     private fun createNotificationChannel() {
         if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O){
             val channel = NotificationChannel(
-                NotificationService.CHANNEL_ID,
+                PopUpNotificationService.CHANNEL_ID,
                 "NOTIFICATION",
-                NotificationManager.IMPORTANCE_DEFAULT
+                NotificationManager.IMPORTANCE_HIGH
             )
             channel.description = "Used to confirm a successful transaction"
 

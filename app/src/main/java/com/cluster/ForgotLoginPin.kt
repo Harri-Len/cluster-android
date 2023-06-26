@@ -188,10 +188,10 @@ class ForgotLoginPinActivity : CreditClubActivity(R.layout.forgot_login_pin) {
         val phoneNumber = binding.phoneNumberEt.text.toString().trim(' ')
         if (phoneNumber.isEmpty()) {
             dialogProvider.indicateError(
-                "You did not enter your phone number",
+                "You did not enter your OTP",
                 binding.phoneNumberEt
             )
-            firebaseCrashlytics.recordException(Exception("No phone number was entered"))
+            firebaseCrashlytics.recordException(Exception("No OTP was entered"))
             return
         }
 
@@ -236,7 +236,7 @@ class ForgotLoginPinActivity : CreditClubActivity(R.layout.forgot_login_pin) {
 
         if (requestedOTP.isEmpty()) {
             dialogProvider.indicateError(
-                "You did not enter your phone number",
+                "You did not enter your OTP",
                 binding.verifyOtp
             )
             firebaseCrashlytics.recordException(Exception("No OTP was entered"))
