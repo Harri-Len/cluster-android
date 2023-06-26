@@ -45,7 +45,7 @@ class PWTNotificationWorker(
                 Result.retry()
             } else {
                 for(notificationResponse in response.response!!){
-                    if(notificationResponse.isRead!! && notificationResponse.useCase == "PWT_Payment" && notificationResponse.type == 2){
+                    if(!notificationResponse.isRead!! && notificationResponse.useCase == "PWT_Payment"){
                         withContext(Dispatchers.Unconfined){
                             notificationResponse.message?.let { popUpService.showNotification(it) }
                         }
