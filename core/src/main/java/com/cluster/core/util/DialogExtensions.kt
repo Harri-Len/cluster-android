@@ -35,6 +35,16 @@ fun DialogProvider.showInternalError(block: DialogListenerBlock<*>?) {
     showError(message, block)
 }
 
+fun DialogProvider.showProcessCancelledError() = showProcessCancelledError(null)
+
+fun DialogProvider.showProcessCancelledError(block: DialogListenerBlock<*>?) {
+    hideProgressBar()
+    val message = context.getString(R.string.a_image_capture_process_cancelled)
+
+    block ?: return showError(message)
+    showError(message, block)
+}
+
 fun DialogProvider.showError(exception: Exception, block: DialogListenerBlock<*>?) {
     hideProgressBar()
     val message = exception.getMessage(context)
