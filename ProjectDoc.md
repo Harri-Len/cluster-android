@@ -45,4 +45,21 @@ allowing agents to perform various financial transactions and account-related ac
 3. Build and run the app on an Android device or emulator.
 
 ## Libraries/API used in the project
-- Room 
+- Room : Store large offline data
+- SharedPreferences : Store small data
+- Notification Manager : Send notification for pay with transfer transactions
+- koin : handle dependency injection
+- Broadcast Receiver : Send/ Receive broadcast when the screen is off
+- Retrofit : API calls
+- WorkManager : for executing deferrable or periodic tasks.
+- Firebase Cloud Messaging (FCM) : for sending and receiving push notifications.
+- Magnetic Stripe Reader (MSR) API: Allows interface with a magnetic stripe 
+  reader device to read data from magnetic stripe cards. These APIs vary depending 
+  on the specific reader device being used.
+- Printer APIs: Many receipt printers come with their own SDKs 
+  or APIs provided by the manufacturer. These APIs allow you to connect 
+  to the printer device and send print commands to it. 
+  Examples include Epson nexgo_smartpos_sdk, wizar_cloudpos_sdk etc.
+
+
+
