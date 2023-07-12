@@ -457,12 +457,6 @@ abstract class CTTransactionActivity : PosActivity() {
         dialogProvider.showProgressBar("Receiving...")
         callHomeService.stopCallHomeTimer()
 
-        //Save transaction in the DB before sending request online
-        withContext(Dispatchers.IO){
-            val posTransactionId = posDatabase.posTransactionDao().save(posTransaction)
-            posTransaction.apply { id = posTransactionId.toInt() }
-        }
-
         val requeryConfig = remoteConnectionInfo.requeryConfig
         val (response, error) = withContext(Dispatchers.IO) {
             if (request.mti != "0200" || requeryConfig == null || requeryConfig.maxRetries < 1) {
@@ -527,7 +521,6 @@ abstract class CTTransactionActivity : PosActivity() {
 
             if (request.retrievalReferenceNumber37 != response.retrievalReferenceNumber37) {
                 response.responseCode39 = "X6"
-                posTransaction.responseCode = "X6"
 
                 withContext(Dispatchers.IO){
                     updateTransactionStatus(
@@ -546,25 +539,16 @@ abstract class CTTransactionActivity : PosActivity() {
                 }
             }
 
+            if(!response.isSuccessful){
+                withContext(Dispatchers.IO){
+                    updateTransactionStatus(
+                        reference = viewModel.reference.value!!,
+                        responseCode = response.responseCode39!!
+                    )
+                }
+            }
+
             response.set(4, request.transactionAmount4)
-
-            val transaction = FinancialTransaction(response, cardType = cardType).apply {
-                createdAt = Instant.now()
-                cardHolder = cardData.holder
-                aid = cardData.aid
-                nodeName = remoteConnectionInfo.nodeName
-                if (remoteConnectionInfo is ConnectionInfo) {
-                    connectionInfo = remoteConnectionInfo
-                }
-            }
-
-            withContext(Dispatchers.IO) {
-                posDatabase.runInTransaction {
-                    posDatabase.financialTransactionDao().save(transaction)
-                    posTransaction.responseCode = response.responseCode39
-                    posDatabase.posTransactionDao().save(posTransaction)
-                }
-            }
 
             if (response.isSuccessful) {
                 withContext(Dispatchers.IO){
