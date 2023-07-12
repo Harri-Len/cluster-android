@@ -557,11 +557,6 @@ abstract class CTTransactionActivity : PosActivity() {
                         responseCode = response.responseCode39!!
                     )
                 }
-                if (transactionType == TransactionType.Balance) {
-                    val additionalAmount = response.additionalAmounts54?.substring(8,20)
-                    val amountDouble = additionalAmount?.toDoubleOrNull()?.div(100)
-                    posTransaction.amount = amountDouble?.toCurrencyFormat() ?: "NGN0.00"
-                }
             }
             showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName!!, preferences)
             val receipt = posCTReceipt(
