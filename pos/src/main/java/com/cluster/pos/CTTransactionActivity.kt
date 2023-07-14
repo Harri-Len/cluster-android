@@ -558,6 +558,8 @@ abstract class CTTransactionActivity : PosActivity() {
                     )
                 }
             }
+            posTransaction.responseCode = response.responseCode39
+
             showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName!!, preferences)
             val receipt = posCTReceipt(
                 this@CTTransactionActivity,
