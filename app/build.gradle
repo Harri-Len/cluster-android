@@ -24,8 +24,8 @@ android {
         ndkVersion = "21.3.6528147"
         multiDexEnabled  true
         vectorDrawables.useSupportLibrary = true
-        versionCode 51
-        versionName "1.8.7"
+        versionCode 52
+        versionName "1.8.8"
 
         javaCompileOptions {
             annotationProcessorOptions {
