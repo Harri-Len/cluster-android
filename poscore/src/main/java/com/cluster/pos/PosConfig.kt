@@ -31,9 +31,41 @@ interface RemoteConnectionInfo {
     val requeryConfig: RequeryConfig?
 }
 
+interface RemoteConnectionsInfo {
+    val id: String
+    val label: String
+    val key1: String
+    val key2: String
+    val host: String
+    val port: Int
+    val sslEnabled: Boolean
+    val pinEncryption : PinEncryptionConfig?
+
+    /**
+     * The request timeout (in seconds)
+     */
+    val timeout: Int
+
+    val nodeName: String?
+    val requeryConfig: RetryConfiguration?
+}
+
 interface RequeryConfig {
     val timeout: Int
     val maxRetries: Int
+}
+
+interface RetryConfiguration{
+    val trigger : String
+    val type : String
+    val messageTypeIndicator : String
+    val attempts : Int
+    val timeout: Int
+}
+
+interface PinEncryptionConfig{
+    val mode : String
+    val pinConfiguration : DukptConfig?
 }
 
 interface DukptConfig {

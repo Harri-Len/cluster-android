@@ -1,0 +1,134 @@
+package com.cluster.pos.model
+
+import android.os.Parcelable
+import com.cluster.pos.*
+import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+const val NEW_DEFAULT_COMPONENT_KEY_1 = "3DFB3802940E8A546B3D38610852BA7A"
+const val NEW_DEFAULT_COMPONENT_KEY_2 = "0234E39861D3405E7A6B3185BA675873"
+
+fun newNibssNodeNameSet() = setOf("EPMS", "POSVAS", "EPMS_TEST", "POSVAS_TEST")
+
+enum class BinRouteFilter(val type : String){
+    CARD_SCHEME("CardScheme"),
+    CARD_BIN("CardBin")
+}
+
+enum class CardScheme(val cardSchemeType : String) {
+    VISA("VISA"), MASTERCARD("MASTERCARD"), VERVE("VERVE"), AFRIGOPAY("AFRIGOPAY")
+}
+
+val CardSchemes = arrayListOf(CardScheme.VISA, CardScheme.MASTERCARD, CardScheme.AFRIGOPAY, CardScheme.VERVE)
+
+@Serializable
+data class BinRoutesConfig(
+    @SerialName("FilterBy")
+    var filterBy: String,
+    @SerialName("FilterValue")
+    var filterValue: String,
+    @SerialName("RoutingDetails")
+    var routes: List<RoutingDetails>
+)
+
+@Serializable
+data class RoutingDetails(
+    @SerialName("Route")
+    var routingConnectionInfo: RoutingConnectionInfo,
+    @SerialName("MinimumAmount")
+    var minimumAmount: Double,
+    @SerialName("MaximumAmount")
+    var maximumAmount: Double
+)
+
+@Serializable
+@Parcelize
+data class RoutingConnectionInfo(
+    @SerialName("Name")
+    override val nodeName: String,
+    @SerialName("IP")
+    override val host: String,
+    @SerialName("Port")
+    override val port: Int,
+    @SerialName("EnableSSL")
+    override val sslEnabled: Boolean,
+    @SerialName("PinEncryption")
+    override val pinEncryption: PinEncryptionImpl? = null,
+    @SerialName("Timeout")
+    override val timeout: Int = 90,
+    @SerialName("RequeryConfig")
+    override val requeryConfig: RetryConfigurationImpl? = RetryConfigurationImpl(
+        timeout = 90,
+        trigger = "91",
+        messageTypeIndicator = "220",
+        type = "Requery",
+        attempts = 2
+    ),
+    @SerialName("Key1")
+    override val key1: String = NEW_DEFAULT_COMPONENT_KEY_1,
+    @SerialName("Key2")
+    override val key2: String = NEW_DEFAULT_COMPONENT_KEY_2,
+) : RemoteConnectionsInfo, Parcelable {
+    override val id: String get() = nodeName
+    override val label: String get() = nodeName
+}
+
+@Serializable
+@Parcelize
+data class PinEncryptionImpl(
+    @SerialName("Mode")
+    override var mode: String,
+    @SerialName("Configuration")
+    override var pinConfiguration: PinConfiguration? = null,
+) : PinEncryptionConfig, Parcelable
+
+@Serializable
+@Parcelize
+data class PinConfiguration(
+    @SerialName("IPEK")
+    override val ipek: String,
+    @SerialName("KSN")
+    override val ksn: String
+) : DukptConfig, Parcelable
+
+@Serializable
+@Parcelize
+data class RetryConfigurationImpl(
+    @SerialName("Timeout")
+    override val timeout: Int,
+    @SerialName("Trigger")
+    override val trigger: String,
+    @SerialName("Type")
+    override val type: String,
+    @SerialName("MessageTypeIndicator")
+    override val messageTypeIndicator: String,
+    @SerialName("Attempts")
+    override val attempts: Int
+) : RetryConfiguration, Parcelable
+
+fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardBin : String, amount : Double) : RoutingConnectionInfo? {
+    for (binRouteConfig in this){
+        when(binRouteConfig.filterBy){
+            BinRouteFilter.CARD_BIN.type -> {
+                if(cardBin.startsWith(binRouteConfig.filterValue)){
+                    for(route in binRouteConfig.routes){
+                        if (amount >= route.minimumAmount && amount <= route.maximumAmount) {
+                            return route.routingConnectionInfo
+                        }
+                    }
+                }
+            }
+            BinRouteFilter.CARD_SCHEME.type -> {
+                if (CardSchemes.any { binRouteConfig.filterValue.contains(it.cardSchemeType)}){
+                    for(route in binRouteConfig.routes){
+                        if (amount >= route.minimumAmount && amount <= route.maximumAmount) {
+                            return route.routingConnectionInfo
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return null
+}
