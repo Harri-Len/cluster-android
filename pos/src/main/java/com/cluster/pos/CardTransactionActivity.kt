@@ -21,8 +21,8 @@ import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.data.create
 import com.cluster.pos.extension.*
 import com.cluster.pos.helpers.IsoSocketHelper
-import com.cluster.pos.model.ConnectionInfo
-import com.cluster.pos.model.getSupportedRoute
+import com.cluster.pos.model.RoutingConnectionInfo
+import com.cluster.pos.model.getCurrentlySupportedRoute
 import com.cluster.pos.models.FinancialTransaction
 import com.cluster.pos.models.PosNotification
 import com.cluster.pos.models.PosTransaction
@@ -101,9 +101,11 @@ abstract class CardTransactionActivity : PosActivity() {
             }
             else -> {
                 sessionData.getDukptConfig = { pan, amount ->
-                    posPreferences.binRoutes?.getSupportedRoute(pan, amount)?.dukptConfig
+                    posPreferences.binCardRoutes?.getCurrentlySupportedRoute(pan, amount)?.pinEncryption?.pinConfiguration
                 }
+                Log.d("SupportedRoute", "The route for dukpt is ${sessionData.getDukptConfig}")
                 sessionData.getPosParameter = ::getPosParameter
+                Log.d("SupportedRoute", "The route for pos parameter is ${sessionData.getPosParameter}")
                 onPosReady()
             }
         }
@@ -249,16 +251,17 @@ abstract class CardTransactionActivity : PosActivity() {
                     }
 
                     val route = getSupportedRoute(cardData.pan, viewModel.amount.value!!)
-                    if (route == InvalidRemoteConnectionInfo) {
+                    Log.d("SupportedRoute", "The route is $route")
+                    if (route == InvalidRemoteConnectionInfos) {
                         dialogProvider.hideProgressBar()
                         renderTransactionFailure("No supported route for this card/amount combination")
                         return@launch
                     }
-                    Log.d("CheckConfig", "The config ${route.dukptConfig}")
-                    Log.d("CheckConfig", "The ip ${route.host}")
-                    Log.d("CheckConfig", "The node name ${route.nodeName}")
-                    Log.d("CheckConfig", "The ssl enabled ${route.sslEnabled}")
-                    Log.d("CheckConfig", "The port ${route.port}")
+                    Log.d("SupportedRoute", "The config ${route.pinEncryption?.pinConfiguration}")
+                    Log.d("SupportedRoute", "The ip ${route.host}")
+                    Log.d("SupportedRoute", "The node name ${route.nodeName}")
+                    Log.d("SupportedRoute", "The ssl enabled ${route.sslEnabled}")
+                    Log.d("SupportedRoute", "The port ${route.port}")
 
                     onReadCard(cardData)
                 }
@@ -279,14 +282,14 @@ abstract class CardTransactionActivity : PosActivity() {
     }
 
     private fun getSupportedRoute(pan: String, amount: Double): RemoteConnectionInfo {
-        val supportedRoute = posPreferences.binRoutes?.getSupportedRoute(pan, amount)
-        return supportedRoute ?: config.remoteConnectionInfo
+        val currentRoute = posPreferences.binCardRoutes?.getCurrentlySupportedRoute(pan, amount)
+        return currentRoute ?: config.remoteConnectionInfo
     }
 
     fun makeRequest(request: ISOMsg) = mainScope.launch {
         stopTimer()
-        val supportedRoute =
-            posPreferences.binRoutes?.getSupportedRoute(request.pan!!, viewModel.amount.value!!)
+        val supportedRoute = posPreferences.binCardRoutes?.getCurrentlySupportedRoute(request.pan!!, viewModel.amount.value!!)
+        Log.d("SupportedRoute", "The supported route here is $supportedRoute")
         val remoteConnectionInfo = supportedRoute ?: config.remoteConnectionInfo
         posParameter = remoteConnectionInfo.getParameter(this@CardTransactionActivity)
 
@@ -351,15 +354,15 @@ abstract class CardTransactionActivity : PosActivity() {
             posTransaction.apply { id = posTransactionId.toInt() }
         }
 
-        val requeryConfig = remoteConnectionInfo.requeryConfig
+        val requeryConfig = remoteConnectionInfo.retryConfigurations
         val (response, error) = withContext(Dispatchers.IO) {
-            if (request.mti != "0200" || requeryConfig == null || requeryConfig.maxRetries < 1) {
+            if (request.mti != "0200" || requeryConfig.find { it?.messageTypeIndicator == null } == null) {
                 return@withContext isoSocketHelper.send(request)
             }
 
             handleRetryableRequest(
                 isoSocketHelper = isoSocketHelper,
-                requeryConfig = requeryConfig,
+                requeryConfig = requeryConfig.firstOrNull()!!,
                 request = request,
             )
         }
@@ -403,7 +406,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 cardHolder = cardData.holder
                 aid = cardData.aid
                 nodeName = remoteConnectionInfo.nodeName
-                if (remoteConnectionInfo is ConnectionInfo) {
+                if (remoteConnectionInfo is RoutingConnectionInfo) {
                     connectionInfo = remoteConnectionInfo
                 }
             }
@@ -449,13 +452,13 @@ abstract class CardTransactionActivity : PosActivity() {
     }
 
     private suspend fun handleRetryableRequest(
-        requeryConfig: RequeryConfig,
+        requeryConfig: RetryConfiguration,
         request: ISOMsg,
         isoSocketHelper: IsoSocketHelper,
     ): SafeRunResult<ISOMsg> {
         var result = SafeRunResult<ISOMsg>(null)
 
-        for (attempt in 1..(requeryConfig.maxRetries + 1)) {
+        for (attempt in 1..(requeryConfig.attempts + 1)) {
             val isRetry = attempt > 1
             if (isRetry) {
                 delay(20000)
@@ -511,7 +514,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 val posNotification = PosNotification.create(transaction)
                 posNotification.terminalId = config.terminalId
                 posNotification.nodeName = remoteConnectionInfo.nodeName
-                if (remoteConnectionInfo is ConnectionInfo) {
+                if (remoteConnectionInfo is RoutingConnectionInfo) {
                     posNotification.connectionInfo = remoteConnectionInfo
                 }
                 withContext(Dispatchers.IO) {
@@ -567,7 +570,7 @@ abstract class CardTransactionActivity : PosActivity() {
                     cardType = cardTransactionType(request).type,
                 ).apply {
                     nodeName = isoSocketHelper.remoteConnectionInfo.nodeName
-                    if (isoSocketHelper.remoteConnectionInfo is ConnectionInfo) {
+                    if (isoSocketHelper.remoteConnectionInfo is RoutingConnectionInfo) {
                         connectionInfo = isoSocketHelper.remoteConnectionInfo
                     }
                 }

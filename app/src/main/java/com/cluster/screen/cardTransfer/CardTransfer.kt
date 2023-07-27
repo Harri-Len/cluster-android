@@ -51,13 +51,9 @@ import com.cluster.core.util.getMessage
 import com.cluster.core.util.isKotlinNPE
 import com.cluster.core.util.safeRunIO
 import com.cluster.core.util.toCurrencyFormat
-import com.cluster.pos.CardTransferActivity
-import com.cluster.pos.InvalidRemoteConnectionInfo
-import com.cluster.pos.PosConfig
-import com.cluster.pos.PosParameter
+import com.cluster.pos.*
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.data.PosPreferences
-import com.cluster.pos.getParameter
 import com.cluster.pos.printer.PrintJob
 import com.cluster.ui.AppCTButton
 import com.cluster.ui.CreditClubAppBar
@@ -153,20 +149,20 @@ fun CardTransfer(
 
     val posParameterList: List<PosParameter> by lazy {
         val connectionSequence = sequence {
-            if (config.remoteConnectionInfo != InvalidRemoteConnectionInfo) {
+            if (config.remoteConnectionInfo != InvalidRemoteConnectionInfos) {
                 yield(config.remoteConnectionInfo)
             }
-            posPreferences.binRoutes?.run {
+            posPreferences.binCardRoutes?.run {
                 for (binRoutes in this) {
                     for (route in binRoutes.routes) {
-                        yield(route.connectionInfo)
+                        yield(route)
                     }
                 }
             }
         }
 
         return@lazy connectionSequence
-            .distinctBy { "${it.host}:${it.port}" }
+            .distinctBy { "${it.host}:${it.port.toInt()}" }
             .map { it.getParameter(context) }
             .toList()
     }
@@ -174,14 +170,15 @@ fun CardTransfer(
     val updateBinRoutes: suspend CoroutineScope.() -> Unit = {
         dialogProvider.showProgressBar("Downloading pos settings")
         val (response) = safeRunIO {
-            posApiService.getBinRoutes(
-                localStorage.institutionCode,
-                localStorage.agentPhone
-            )
+            localStorage.authorizationToken?.let {
+                posApiService.getCardRoutes(
+                    authorization = "Bearer $it"
+                )
+            }
         }
         dialogProvider.hideProgressBar()
         if (response?.isSuccessful() == true) {
-            posPreferences.binRoutes = response.data
+            posPreferences.binCardRoutes = response.data
         }
     }
 
@@ -224,7 +221,7 @@ fun CardTransfer(
             }
         }
 
-        if (!posPreferences.hasBinRoutes) {
+        if (!posPreferences.hasCardRoutes) {
             return dialogProvider.confirm(
                 "We couldn't download some settings",
                 "Do you want to retry?"

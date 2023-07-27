@@ -11,9 +11,9 @@ const val NEW_DEFAULT_COMPONENT_KEY_2 = "0234E39861D3405E7A6B3185BA675873"
 
 fun newNibssNodeNameSet() = setOf("EPMS", "POSVAS", "EPMS_TEST", "POSVAS_TEST")
 
-enum class BinRouteFilter(val type : String){
-    CARD_SCHEME("CardScheme"),
-    CARD_BIN("CardBin")
+enum class BinRouteFilter(val type : Int){
+    CARD_SCHEME(1),
+    CARD_BIN(0)
 }
 
 enum class CardScheme(val cardSchemeType : String) {
@@ -25,21 +25,11 @@ val CardSchemes = arrayListOf(CardScheme.VISA, CardScheme.MASTERCARD, CardScheme
 @Serializable
 data class BinRoutesConfig(
     @SerialName("FilterBy")
-    var filterBy: String,
+    var filterBy: Int,
     @SerialName("FilterValue")
     var filterValue: String,
     @SerialName("RoutingDetails")
-    var routes: List<RoutingDetails>
-)
-
-@Serializable
-data class RoutingDetails(
-    @SerialName("Route")
-    var routingConnectionInfo: RoutingConnectionInfo,
-    @SerialName("MinimumAmount")
-    var minimumAmount: Double,
-    @SerialName("MaximumAmount")
-    var maximumAmount: Double
+    var routes: List<RoutingConnectionInfo>
 )
 
 @Serializable
@@ -47,38 +37,51 @@ data class RoutingDetails(
 data class RoutingConnectionInfo(
     @SerialName("Name")
     override val nodeName: String,
+    @SerialName("Port")
+    override val port: String,
     @SerialName("IP")
     override val host: String,
-    @SerialName("Port")
-    override val port: Int,
     @SerialName("EnableSSL")
     override val sslEnabled: Boolean,
     @SerialName("PinEncryption")
     override val pinEncryption: PinEncryptionImpl? = null,
     @SerialName("Timeout")
     override val timeout: Int = 90,
-    @SerialName("RequeryConfig")
-    override val requeryConfig: RetryConfigurationImpl? = RetryConfigurationImpl(
-        timeout = 90,
-        trigger = "91",
-        messageTypeIndicator = "220",
-        type = "Requery",
-        attempts = 2
+    @SerialName("MinimumAmount")
+    var minimumAmount: Double,
+    @SerialName("MaximumAmount")
+    var maximumAmount: Double,
+    @SerialName("RetryConfigurations")
+    override val retryConfigurations: List<RetryConfigurationImpl?> = listOf(
+        RetryConfigurationImpl(
+            timeout = 90,
+            trigger = "91",
+            messageTypeIndicator = "220",
+            type = 1,
+            attempts = 2
+        )
     ),
     @SerialName("Key1")
     override val key1: String = NEW_DEFAULT_COMPONENT_KEY_1,
     @SerialName("Key2")
     override val key2: String = NEW_DEFAULT_COMPONENT_KEY_2,
-) : RemoteConnectionsInfo, Parcelable {
+) : RemoteConnectionInfo, Parcelable {
     override val id: String get() = nodeName
     override val label: String get() = nodeName
 }
+
+@Parcelize
+@Serializable
+data class NewPosTenant(
+    @SerialName("Routes")
+    val infoList: List<RoutingConnectionInfo>
+) : Parcelable
 
 @Serializable
 @Parcelize
 data class PinEncryptionImpl(
     @SerialName("Mode")
-    override var mode: String,
+    override var mode: Int,
     @SerialName("Configuration")
     override var pinConfiguration: PinConfiguration? = null,
 ) : PinEncryptionConfig, Parcelable
@@ -100,7 +103,7 @@ data class RetryConfigurationImpl(
     @SerialName("Trigger")
     override val trigger: String,
     @SerialName("Type")
-    override val type: String,
+    override val type: Int,
     @SerialName("MessageTypeIndicator")
     override val messageTypeIndicator: String,
     @SerialName("Attempts")
@@ -114,7 +117,7 @@ fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardBin : String, amount : 
                 if(cardBin.startsWith(binRouteConfig.filterValue)){
                     for(route in binRouteConfig.routes){
                         if (amount >= route.minimumAmount && amount <= route.maximumAmount) {
-                            return route.routingConnectionInfo
+                            return route
                         }
                     }
                 }
@@ -123,7 +126,7 @@ fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardBin : String, amount : 
                 if (CardSchemes.any { binRouteConfig.filterValue.contains(it.cardSchemeType)}){
                     for(route in binRouteConfig.routes){
                         if (amount >= route.minimumAmount && amount <= route.maximumAmount) {
-                            return route.routingConnectionInfo
+                            return route
                         }
                     }
                 }

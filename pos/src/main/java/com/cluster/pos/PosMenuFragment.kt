@@ -67,7 +67,7 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
             }
         }
 
-        if (!posPreferences.hasBinRoutes) {
+        if (!posPreferences.hasCardRoutes) {
             return dialogProvider.confirm(
                 "We couldn't download some settings",
                 "Do you want to retry?"
@@ -93,14 +93,15 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
     private suspend fun updateBinRoutes() {
         dialogProvider.showProgressBar("Downloading pos settings")
         val (response) = safeRunIO {
-            posApiService.getBinRoutes(
-                localStorage.institutionCode,
-                localStorage.agentPhone
-            )
+            localStorage.authorizationToken?.let {
+                posApiService.getCardRoutes(
+                    authorization = "Bearer $it"
+                )
+            }
         }
         dialogProvider.hideProgressBar()
         if (response?.isSuccessful() == true) {
-            posPreferences.binRoutes = response.data
+            posPreferences.binCardRoutes = response.data
         }
     }
 
@@ -311,20 +312,20 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
     private val posParameterList: List<PosParameter> by lazy {
         val context = requireContext()
         val connectionSequence = sequence {
-            if (config.remoteConnectionInfo != InvalidRemoteConnectionInfo) {
+            if (config.remoteConnectionInfo != InvalidRemoteConnectionInfos) {
                 yield(config.remoteConnectionInfo)
             }
-            posPreferences.binRoutes?.run {
+            posPreferences.binCardRoutes?.run {
                 for (binRoutes in this) {
                     for (route in binRoutes.routes) {
-                        yield(route.connectionInfo)
+                        yield(route)
                     }
                 }
             }
         }
 
         return@lazy connectionSequence
-            .distinctBy { "${it.host}:${it.port}" }
+            .distinctBy { "${it.host}:${it.port.toInt()}" }
             .map { it.getParameter(context) }
             .toList()
     }

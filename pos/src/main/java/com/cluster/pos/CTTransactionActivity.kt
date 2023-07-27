@@ -20,10 +20,9 @@ import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.data.create
 import com.cluster.pos.extension.*
 import com.cluster.pos.helpers.IsoSocketHelper
-import com.cluster.pos.model.ConnectionInfo
-import com.cluster.pos.model.getSupportedRoute
+import com.cluster.pos.model.RoutingConnectionInfo
+import com.cluster.pos.model.getCurrentlySupportedRoute
 import com.cluster.pos.models.CardTransferUpdateStatus
-import com.cluster.pos.models.FinancialTransaction
 import com.cluster.pos.models.PosTransaction
 import com.cluster.pos.models.Reversal
 import com.cluster.pos.printer.PrinterStatus
@@ -125,7 +124,7 @@ abstract class CTTransactionActivity : PosActivity() {
             }
             else -> {
                 sessionData.getDukptConfig = { pan, amount ->
-                    posPreferences.binRoutes?.getSupportedRoute(pan, amount)?.dukptConfig
+                    posPreferences.binCardRoutes?.getCurrentlySupportedRoute(pan, amount)?.pinEncryption?.pinConfiguration
                 }
                 sessionData.getPosParameter = ::getPosParameter
                 onPosReady()
@@ -256,7 +255,7 @@ abstract class CTTransactionActivity : PosActivity() {
                     }
 
                     val route = getSupportedRoute(cardData.pan, viewModel.transferAmount.value!!)
-                    if (route == InvalidRemoteConnectionInfo) {
+                    if (route == InvalidRemoteConnectionInfos) {
                         dialogProvider.hideProgressBar()
                         renderTransactionFailure("No supported route for this card/amount combination")
                         return@launch
@@ -287,7 +286,7 @@ abstract class CTTransactionActivity : PosActivity() {
         val agentPin = intent.getStringExtra("agentPin")
 
         val supportedRoute =
-            posPreferences.binRoutes?.getSupportedRoute(request.pan!!, viewModel.transferAmount.value!!)
+            posPreferences.binCardRoutes?.getCurrentlySupportedRoute(request.pan!!, viewModel.transferAmount.value!!)
         val remoteConnectionInfo = supportedRoute ?: config.remoteConnectionInfo
         posParameter = remoteConnectionInfo.getParameter(this@CTTransactionActivity)
 
@@ -397,7 +396,7 @@ abstract class CTTransactionActivity : PosActivity() {
     fun makeRequest(request: ISOMsg) = mainScope.launch {
         stopTimer()
         val supportedRoute =
-            posPreferences.binRoutes?.getSupportedRoute(request.pan!!, viewModel.transferAmount.value!!)
+            posPreferences.binCardRoutes?.getCurrentlySupportedRoute(request.pan!!, viewModel.transferAmount.value!!)
         val remoteConnectionInfo = supportedRoute ?: config.remoteConnectionInfo
         posParameter = remoteConnectionInfo.getParameter(this@CTTransactionActivity)
 
@@ -457,16 +456,16 @@ abstract class CTTransactionActivity : PosActivity() {
         dialogProvider.showProgressBar("Receiving...")
         callHomeService.stopCallHomeTimer()
 
-        val requeryConfig = remoteConnectionInfo.requeryConfig
+        val requeryConfig = remoteConnectionInfo.retryConfigurations
         val (response, error) = withContext(Dispatchers.IO) {
-            if (request.mti != "0200" || requeryConfig == null || requeryConfig.maxRetries < 1) {
+            if (request.mti != "0200" || requeryConfig.find { it?.messageTypeIndicator == null } == null) {
                 return@withContext isoSocketHelper.send(request)
             }
 
             handleRetryableRequest(
-                requeryConfig = requeryConfig,
+                isoSocketHelper = isoSocketHelper,
+                requeryConfig = requeryConfig.firstOrNull()!!,
                 request = request,
-                isoSocketHelper = isoSocketHelper
             )
         }
 
@@ -614,13 +613,13 @@ abstract class CTTransactionActivity : PosActivity() {
     }
 
     private suspend fun handleRetryableRequest(
-        requeryConfig: RequeryConfig,
+        requeryConfig: RetryConfiguration,
         request: ISOMsg,
         isoSocketHelper: IsoSocketHelper,
     ): SafeRunResult<ISOMsg> {
         var result = SafeRunResult<ISOMsg>(null)
 
-        for (attempt in 1..(requeryConfig.maxRetries + 1)) {
+        for (attempt in 1..(requeryConfig.attempts + 1)) {
             val isRetry = attempt > 1
             if (isRetry) {
                 delay(20000)
@@ -699,7 +698,7 @@ abstract class CTTransactionActivity : PosActivity() {
                     cardType = cardTransactionType(request).type,
                 ).apply {
                     nodeName = isoSocketHelper.remoteConnectionInfo.nodeName
-                    if (isoSocketHelper.remoteConnectionInfo is ConnectionInfo) {
+                    if (isoSocketHelper.remoteConnectionInfo is RoutingConnectionInfo) {
                         connectionInfo = isoSocketHelper.remoteConnectionInfo
                     }
                 }
@@ -752,8 +751,8 @@ abstract class CTTransactionActivity : PosActivity() {
     }
 
     private fun getSupportedRoute(pan: String, amount: Double): RemoteConnectionInfo {
-        val supportedRoute = posPreferences.binRoutes?.getSupportedRoute(pan, amount)
-        return supportedRoute ?: config.remoteConnectionInfo
+        val currentRoute = posPreferences.binCardRoutes?.getCurrentlySupportedRoute(pan, amount)
+        return currentRoute ?: config.remoteConnectionInfo
     }
 
     private fun finishWithError(message: String) {

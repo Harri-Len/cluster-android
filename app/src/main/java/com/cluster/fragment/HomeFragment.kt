@@ -47,6 +47,8 @@ import com.cluster.core.util.delegates.storeBitMap
 import com.cluster.core.util.packageInfo
 import com.cluster.core.util.safeRunIO
 import com.cluster.pos.Platform
+import com.cluster.pos.api.PosApiService
+import com.cluster.pos.data.PosPreferences
 import com.cluster.screen.home.HomeScreen
 import com.cluster.subscriptionNavigation
 import com.cluster.ui.theme.CreditClubTheme
@@ -73,6 +75,8 @@ class HomeFragment : CreditClubFragment() {
     private val subscriptionService: SubscriptionService by retrofitService()
     private val agentLoanService: AgentLoansService by retrofitService()
     private val payWithTransferService : PayWithTransferService by retrofitService()
+    private val posApiService : PosApiService by retrofitService()
+    private val posPreferences : PosPreferences by inject()
     private val preferences by lazy { context?.getSharedPreferences("JSON_STORAGE", 0) }
     private val appDataStorage: AppDataStorage by inject()
     private val expectedValidityPeriod = 5
@@ -157,6 +161,10 @@ class HomeFragment : CreditClubFragment() {
                 }
             }
 
+            coroutineScope {
+                updateCardBinRoute()
+            }
+
             appViewModel.agentLoan.value = localStorage.agentLoanEligibility
         }
 
@@ -202,6 +210,24 @@ class HomeFragment : CreditClubFragment() {
             constraints = constraints,
             uniqueWorkName = "PAY_WITH_TRANSFER_NOTIFICATION"
         )
+    }
+
+    private suspend fun updateCardBinRoute(){
+        posPreferences.clearCardRoutes()
+        val (response, error) = safeRunIO {
+            localStorage.authorizationToken?.let {
+                posApiService.getCardRoutes(
+                    authorization = "Bearer $it"
+                )
+            }
+        }
+        if (response == null || error != null) {
+            debug("Card route api is failing")
+            return
+        }
+        if (response.isUssdSuccess()) {
+            posPreferences.binCardRoutes = response.data
+        }
     }
 
     @OptIn(ExperimentalAnimatedInsets::class)

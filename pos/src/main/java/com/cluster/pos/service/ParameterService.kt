@@ -3,6 +3,7 @@ package com.cluster.pos.service
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Looper
+import android.util.Log
 import androidx.annotation.RawRes
 import androidx.core.content.edit
 import com.cluster.pos.data.PosDatabase
@@ -18,7 +19,7 @@ import com.cluster.core.util.delegates.stringStore
 import com.cluster.core.util.delegates.valueStore
 import com.cluster.pos.*
 import com.cluster.pos.extensions.hexBytes
-import com.cluster.pos.model.ConnectionInfo
+import com.cluster.pos.model.RoutingConnectionInfo
 import com.cluster.pos.util.xor
 import com.cluster.pos.utils.asDesEdeKey
 import com.cluster.pos.utils.decrypt
@@ -42,7 +43,7 @@ import kotlin.reflect.KProperty
 class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : PosParameter,
     KoinComponent {
     private val prefs: SharedPreferences = run {
-        val suffix = "${posMode.host}:${posMode.port}"
+        val suffix = "${posMode.host}:${posMode.port.toInt()}"
         val suffixHash = suffix.toByteArray().sha256String
         context.getEncryptedSharedPreferences("pos_parameters_0:$suffixHash")
     }
@@ -67,6 +68,13 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
 
     override suspend fun downloadKeys() {
         val terminalId = config.terminalId
+        Log.d("KeyDownload", "Check paramaeters key 1: ${posMode.key1}")
+        Log.d("KeyDownload", "Check paramaeters key 2: ${posMode.key2}")
+        Log.d("KeyDownload", "Check paramaeters host: ${posMode.host}")
+        Log.d("KeyDownload", "Check paramaeters port: ${posMode.port}")
+        Log.d("KeyDownload", "Check paramaeters label: ${posMode.label}")
+        Log.d("KeyDownload", "Check paramaeters node name: ${posMode.nodeName}")
+        Log.d("KeyDownload", "Check paramaeters ssl: ${posMode.sslEnabled}")
         val masterKeyBytes = downloadKey(
             terminalId = terminalId,
             processingCode = "9A0000",
@@ -91,6 +99,13 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
 
     @Throws(ParameterDownloadException::class)
     override suspend fun downloadParameters() {
+        Log.d("KeyDownload", "Check download paramaeters key 1: ${posMode.key1}")
+        Log.d("KeyDownload", "Check download paramaeters key 2: ${posMode.key2}")
+        Log.d("KeyDownload", "Check download paramaeters host: ${posMode.host}")
+        Log.d("KeyDownload", "Check download paramaeters port: ${posMode.port}")
+        Log.d("KeyDownload", "Check download paramaeters label: ${posMode.label}")
+        Log.d("KeyDownload", "Check download paramaeters node name: ${posMode.nodeName}")
+        Log.d("KeyDownload", "Check download paramaeters ssl: ${posMode.sslEnabled}")
         val dateParams = TransmissionDateParams()
 
         val isoMsg = ISOMsg().apply {
@@ -261,7 +276,7 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
             agentCode = localStorage.agent?.agentCode ?: ""
             gpsCoordinates = localStorage.lastKnownLocation
             nodeName = posMode.nodeName
-            if (posMode is ConnectionInfo) {
+            if (posMode is RoutingConnectionInfo) {
                 connectionInfo = posMode
             }
         }

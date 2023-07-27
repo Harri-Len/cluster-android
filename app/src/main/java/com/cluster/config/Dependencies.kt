@@ -14,9 +14,11 @@ import com.cluster.core.data.api.RequestFailureInterceptor
 import com.cluster.core.data.api.getRetrofitService
 import com.cluster.core.data.prefs.AppDataStorage
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.getEncryptedSharedPreferences
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.debugOnly
 import com.cluster.pos.Platform
+import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.printer.PosPrinter
 import com.cluster.receipt.PdfPrinter
 import com.cluster.ui.CreditClubDialogProvider
@@ -43,6 +45,7 @@ val dataModule = module {
     single { LocalStorage(androidContext()) }
     single { AppDataStorage.getInstance(androidContext()) }
     single { CoreDatabase.getInstance(androidContext()) }
+    single { PosPreferences(androidContext().getEncryptedSharedPreferences("pos_preferences_0")) }
 }
 
 val apiModule = module {

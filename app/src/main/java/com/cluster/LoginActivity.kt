@@ -25,16 +25,13 @@ import com.cluster.core.util.delegates.addItemToList
 import com.cluster.core.util.delegates.deleteArrayList
 import com.cluster.core.util.delegates.jsonStore
 import com.cluster.databinding.ActivityLoginBinding
-import com.cluster.pos.InvalidRemoteConnectionInfo
-import com.cluster.pos.Platform
-import com.cluster.pos.PosConfig
-import com.cluster.pos.PosManager
+import com.cluster.pos.*
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.data.PosDatabase
 import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.extension.posConfig
 import com.cluster.pos.extension.posParameter
-import com.cluster.pos.model.PosTenant
+import com.cluster.pos.model.NewPosTenant
 import com.cluster.ui.SurveyDialog
 import com.cluster.ui.dataBinding
 import kotlinx.coroutines.*
@@ -49,7 +46,7 @@ import java.util.*
 private const val PASSWORD_LENGTH = 6
 
 class LoginActivity : CreditClubActivity(R.layout.activity_login) {
-    private val posTenant: PosTenant by inject()
+    private val posTenant: NewPosTenant by inject()
     private val posPreferences: PosPreferences by inject()
     private val posManager : PosManager by inject { parametersOf(this) }
     private val jsonPrefs by lazy { getSharedPreferences("JSON_STORAGE", 0) }
@@ -182,16 +179,16 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     }
 
     private suspend fun updateBinRoutes() {
-        posPreferences.clearBinRoutes()
-        val (response) = safeRunIO {
-            posApiService.getBinRoutes(
-                localStorage.institutionCode,
-                localStorage.agentPhone
-            )
-        }
-        if (response?.isSuccessful() == true) {
-            posPreferences.binRoutes = response.data
-        }
+        //posPreferences.clearBinRoutes()
+//        val (response) = safeRunIO {
+//            posApiService.getBinRoutes(
+//                localStorage.institutionCode,
+//                localStorage.agentPhone
+//            )
+//        }
+//        if (response?.isSuccessful() == true) {
+//            //posPreferences.binRoutes = response.data
+//        }
     }
 
     private fun checkLocalSurveyQuestions() {
@@ -379,7 +376,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     }
 
     private fun checkRequirements() {
-        if (!posPreferences.hasBinRoutes) {
+        if (!posPreferences.hasCardRoutes) {
             return dialogProvider.confirm(
                 "We couldn't download some settings",
                 "Do you want to retry?"
@@ -484,12 +481,12 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         if (Platform.isPOS) {
             val configHasChanged = posConfig.terminalId != agent.terminalID
             val defaultConnectionInfo = posTenant.infoList.find { it.id == agent.posMode }
-                ?: InvalidRemoteConnectionInfo
+                ?: InvalidRemoteConnectionInfos
             posConfig.remoteConnectionInfo = defaultConnectionInfo
             debug("default connection info is $defaultConnectionInfo")
             firebaseCrashlytics.setCustomKey("default_pos_mode", agent.posMode ?: "")
             firebaseCrashlytics.setCustomKey("pos_host", defaultConnectionInfo.host)
-            firebaseCrashlytics.setCustomKey("pos_port", "${defaultConnectionInfo.port}")
+            firebaseCrashlytics.setCustomKey("pos_port", defaultConnectionInfo.port.toInt())
 
             if (configHasChanged) {
                 val notificationCount = withContext(Dispatchers.IO) {

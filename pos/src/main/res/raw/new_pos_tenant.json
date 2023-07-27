@@ -1,0 +1,17 @@
+{
+  "Routes": [
+    {
+      "Name": "POSVAS",
+      "IP": "196.6.103.18",
+      "Port": "5036",
+      "EnableSSL": true,
+      "Timeout": 60,
+      "Key1": "04AD375251E90D26234975074364F4D6",
+      "Key2": "6BA88F3B3D890DCEB31FDF5DA254733D",
+      "RetryConfigurations": [],
+      "PinEncryption": null,
+      "MinimumAmount": 0.0,
+      "MaximumAmount" : 0.0
+    }
+  ]
+}

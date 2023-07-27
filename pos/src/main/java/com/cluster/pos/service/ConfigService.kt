@@ -32,7 +32,7 @@ open class ConfigService(context: Context) : PosConfig, KoinComponent {
 
     override var remoteConnectionInfo: RemoteConnectionInfo
         get() {
-            if (terminalId.uppercase().startsWith("2APP")) return InvalidRemoteConnectionInfo
+            if (terminalId.uppercase().startsWith("2APP")) return InvalidRemoteConnectionInfos
             return get()
         }
         set(value) {

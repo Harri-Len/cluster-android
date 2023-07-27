@@ -11,7 +11,7 @@ import com.cluster.core.util.safeRunSuspend
 import com.cluster.pos.Platform
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.data.PosDatabase
-import com.cluster.pos.model.nibssNodeNameSet
+import com.cluster.pos.model.newNibssNodeNameSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -42,7 +42,7 @@ class TransactionLogWorker(context: Context, params: WorkerParameters) :
         posTransactionDao.deleteSyncedBefore(Instant.now().minus(7, ChronoUnit.DAYS))
 
         val fiveMinsAgo = Instant.now().minusSeconds(5 * 60)
-        val nibssNodeNames = nibssNodeNameSet()
+        val nibssNodeNames = newNibssNodeNameSet()
         val jobs = posTransactionDao.syncable(before = fiveMinsAgo).map { receipt ->
             if (nibssNodeNames.contains(receipt.nodeName)) {
                 receipt.nodeName = null
