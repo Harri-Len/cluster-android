@@ -20,6 +20,7 @@ import com.cluster.pos.card.*
 import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.data.create
 import com.cluster.pos.extension.*
+import com.cluster.pos.helpers.CardPaymentAIDConverter
 import com.cluster.pos.helpers.IsoSocketHelper
 import com.cluster.pos.model.RoutingConnectionInfo
 import com.cluster.pos.model.getCurrentlySupportedRoute
@@ -299,27 +300,7 @@ abstract class CardTransactionActivity : PosActivity() {
             terminalId41 = config.terminalId
         }
 
-        val cardType = when (cardData.aid) {
-            "A0000000032020" -> "VISA"
-            "A0000000031010", "A0000000032010" -> "VISA Debit"
-            "A0000004540010" -> "Etranzact Genesis Card"
-            "A0000004540011" -> "Etranzact Genesis Card"
-            "A0000000042203" -> "MasterCard US"
-            "A0000000041010" -> "MasterCard"
-            "A0000000044010" -> "MasterCard"
-            "A0000000041030" -> "MasterCard"
-            "A0000000046000" -> "MasterCard Specific"
-            "A0000000043060" -> "MasterCard Specific"
-            "A0000000042010" -> "MasterCard Specific"
-            "A0000000043010" -> "MasterCard Specific"
-            "A0000000045010" -> "MasterCard Specific"
-            "A0000003710001" -> "InterSwitch Verve Card"
-            "A000000891010101" -> "Afrigo Debit"
-            "A000000891010102" -> "Afrigo Credit"
-            "A000000891010103" -> "Afrigo Prepaid"
-            "A000000891010104" -> "Afrigo Virtual"
-            else -> "Unknown Card"
-        }
+        val cardType = CardPaymentAIDConverter[cardData.aid] ?: "Unknown Card"
 
         val isoSocketHelper = IsoSocketHelper(
             config = config,

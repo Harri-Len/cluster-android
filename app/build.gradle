@@ -193,6 +193,7 @@ dependencies {
     polarisImplementation(project(":nexgo"))
     polarisImplementation(project(":telpo"))
     polarisImplementation(project(":horizonpay"))
+    polarisImplementation(project(":dspread"))
     accessImplementation(project(":telpo"))
     gtbankImplementation(project(":dspread"))
     purpleImplementation(project(":telpo"))
