@@ -110,7 +110,7 @@ data class RetryConfigurationImpl(
     override val attempts: Int
 ) : RetryConfiguration, Parcelable
 
-fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardBin : String, amount : Double) : RoutingConnectionInfo? {
+fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardBin : String, amount : Double, cardType: String = "VERVE") : RoutingConnectionInfo? {
     for (binRouteConfig in this){
         when(binRouteConfig.filterBy){
             BinRouteFilter.CARD_BIN.type -> {
@@ -123,7 +123,7 @@ fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardBin : String, amount : 
                 }
             }
             BinRouteFilter.CARD_SCHEME.type -> {
-                if (CardSchemes.any { binRouteConfig.filterValue.contains(it.cardSchemeType)}){
+                if (CardSchemes.find { it.cardSchemeType == cardType }?.cardSchemeType.toString().let { binRouteConfig.filterValue.contains(it) }){
                     for(route in binRouteConfig.routes){
                         if (amount >= route.minimumAmount && amount <= route.maximumAmount) {
                             return route
