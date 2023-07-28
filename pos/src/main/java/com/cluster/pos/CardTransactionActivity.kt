@@ -102,8 +102,8 @@ abstract class CardTransactionActivity : PosActivity() {
                 return
             }
             else -> {
-                sessionData.getDukptConfig = { pan, amount, cardType ->
-                    posPreferences.binCardRoutes?.getCurrentlySupportedRoute(pan, amount, cardType)?.pinEncryption?.pinConfiguration
+                sessionData.getDukptConfig = { pan, amount ->
+                    posPreferences.binCardRoutes?.getCurrentlySupportedRoute(pan, amount)?.pinEncryption?.pinConfiguration
                 }
                 Log.d("SupportedRoute", "The route for dukpt is ${sessionData.getDukptConfig}")
                 sessionData.getPosParameter = ::getPosParameter
@@ -252,7 +252,7 @@ abstract class CardTransactionActivity : PosActivity() {
                         }
                     }
                     val actualCardType = CardTypeAIDConverter[cardData.aid] ?: "Unknown Card"
-                    val route = getSupportedRoute(cardData.pan, viewModel.amount.value!!, actualCardType)
+                    val route = getSupportedRoute(cardData.pan, viewModel.amount.value!!)
                     Log.d("SupportedRoute", "The route is $route")
                     if (route == InvalidRemoteConnectionInfos) {
                         dialogProvider.hideProgressBar()
@@ -279,12 +279,12 @@ abstract class CardTransactionActivity : PosActivity() {
         }
     }
 
-    private fun getPosParameter(pan: String, amount: Double, cardType : String): PosParameter {
-        return getSupportedRoute(pan, amount, cardType).getParameter(this)
+    private fun getPosParameter(pan: String, amount: Double): PosParameter {
+        return getSupportedRoute(pan, amount).getParameter(this)
     }
 
-    private fun getSupportedRoute(pan: String, amount: Double, cardType : String): RemoteConnectionInfo {
-        val currentRoute = posPreferences.binCardRoutes?.getCurrentlySupportedRoute(pan, amount, cardType)
+    private fun getSupportedRoute(pan: String, amount: Double): RemoteConnectionInfo {
+        val currentRoute = posPreferences.binCardRoutes?.getCurrentlySupportedRoute(pan, amount)
         return currentRoute ?: config.remoteConnectionInfo
     }
 
@@ -292,7 +292,7 @@ abstract class CardTransactionActivity : PosActivity() {
         stopTimer()
 
         val actualCardType = CardTypeAIDConverter[cardData.aid] ?: "Unknown Card"
-        val supportedRoute = posPreferences.binCardRoutes?.getCurrentlySupportedRoute(request.pan!!, viewModel.amount.value!!, actualCardType)
+        val supportedRoute = posPreferences.binCardRoutes?.getCurrentlySupportedRoute(request.pan!!, viewModel.amount.value!!)
         Log.d("SupportedRoute", "The supported route for make request is $supportedRoute")
         val remoteConnectionInfo = supportedRoute ?: config.remoteConnectionInfo
         posParameter = remoteConnectionInfo.getParameter(this@CardTransactionActivity)

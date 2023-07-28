@@ -5,7 +5,7 @@ import com.cluster.pos.card.CardReader
 import com.cluster.pos.card.TransactionType
 import org.koin.core.module.Module
 
-typealias PanAmountFunction<R> = (pan: String, amount: Double, cardType : String) -> R
+typealias PanAmountFunction<R> = (pan: String, amount: Double) -> R
 
 interface PosManager {
     val cardReader: CardReader
