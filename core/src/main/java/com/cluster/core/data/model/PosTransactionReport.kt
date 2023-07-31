@@ -98,6 +98,9 @@ class PWTTransactionReportResponse{
     @SerialName("totalCount")
     var totalCount = 0
 
+    @SerialName("totalAmount")
+    var totalAmount = 0.0
+
     @Serializable
     class PayWithTransferReport{
         @SerialName("VirtualAccount")
