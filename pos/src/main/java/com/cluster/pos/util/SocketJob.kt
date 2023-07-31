@@ -133,7 +133,6 @@ private fun getSocket(
     Log.d("SocketConnection", "Check socket connection host: ${remoteConnectionInfo.host}")
     Log.d("SocketConnection", "Check socket connection port: ${remoteConnectionInfo.port.toInt()}")
     Log.d("SocketConnection", "Check socket connection remote : $remoteConnectionInfo")
-    Log.d("SocketConnection", "Check socket connection remote : $remoteConnectionInfo")
 
     if (!remoteConnectionInfo.sslEnabled) {
         return Socket(remoteConnectionInfo.host, remoteConnectionInfo.port.toInt()).apply {

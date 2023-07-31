@@ -5,14 +5,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.view.WindowManager
-import android.window.SplashScreen
 import androidx.activity.viewModels
-import androidx.annotation.RequiresApi
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.util.*
 import com.cluster.pos.api.PosApiService
@@ -21,7 +18,6 @@ import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.data.create
 import com.cluster.pos.extension.*
 import com.cluster.pos.helpers.CardPaymentAIDConverter
-import com.cluster.pos.helpers.CardTypeAIDConverter
 import com.cluster.pos.helpers.IsoSocketHelper
 import com.cluster.pos.model.RoutingConnectionInfo
 import com.cluster.pos.model.getCurrentlySupportedRoute
@@ -105,9 +101,9 @@ abstract class CardTransactionActivity : PosActivity() {
                 sessionData.getDukptConfig = { pan, amount ->
                     posPreferences.binCardRoutes?.getCurrentlySupportedRoute(pan, amount)?.pinEncryption?.pinConfiguration
                 }
-                Log.d("SupportedRoute", "The route for dukpt is ${sessionData.getDukptConfig}")
+                Log.d("SocketConnection", "The route for dukpt is ${sessionData.getDukptConfig}")
                 sessionData.getPosParameter = ::getPosParameter
-                Log.d("SupportedRoute", "The route for pos parameter is ${sessionData.getPosParameter}")
+                Log.d("SocketConnection", "The route for pos parameter is ${sessionData.getPosParameter}")
                 onPosReady()
             }
         }
@@ -251,19 +247,19 @@ abstract class CardTransactionActivity : PosActivity() {
                             return@launch
                         }
                     }
-                    val actualCardType = CardTypeAIDConverter[cardData.aid] ?: "Unknown Card"
                     val route = getSupportedRoute(cardData.pan, viewModel.amount.value!!)
-                    Log.d("SupportedRoute", "The route is $route")
+                    Log.d("SupportedRoute", "The supported route based on card pan and amount is $route")
                     if (route == InvalidRemoteConnectionInfos) {
                         dialogProvider.hideProgressBar()
                         renderTransactionFailure("No supported route for this card/amount combination")
                         return@launch
                     }
-                    Log.d("SupportedRoute", "The config ${route.pinEncryption?.pinConfiguration}")
-                    Log.d("SupportedRoute", "The ip ${route.host}")
-                    Log.d("SupportedRoute", "The node name ${route.nodeName}")
-                    Log.d("SupportedRoute", "The ssl enabled ${route.sslEnabled}")
-                    Log.d("SupportedRoute", "The port ${route.port}")
+
+                    Log.d("SocketConnection", "The config ${route.pinEncryption?.pinConfiguration}")
+                    Log.d("SocketConnection", "The ip ${route.host}")
+                    Log.d("SocketConnection", "The node name ${route.nodeName}")
+                    Log.d("SocketConnection", "The ssl enabled ${route.sslEnabled}")
+                    Log.d("SocketConnection", "The port ${route.port}")
 
                     onReadCard(cardData)
                 }
@@ -291,9 +287,9 @@ abstract class CardTransactionActivity : PosActivity() {
     fun makeRequest(request: ISOMsg) = mainScope.launch {
         stopTimer()
 
-        val actualCardType = CardTypeAIDConverter[cardData.aid] ?: "Unknown Card"
         val supportedRoute = posPreferences.binCardRoutes?.getCurrentlySupportedRoute(request.pan!!, viewModel.amount.value!!)
-        Log.d("SupportedRoute", "The supported route for make request is $supportedRoute")
+        Log.d("SocketConnection", "The remote connection from the config class ${config.remoteConnectionInfo}")
+        Log.d("SocketConnection", "The supported route to make request is $supportedRoute")
         val remoteConnectionInfo = supportedRoute ?: config.remoteConnectionInfo
         posParameter = remoteConnectionInfo.getParameter(this@CardTransactionActivity)
 
@@ -340,7 +336,9 @@ abstract class CardTransactionActivity : PosActivity() {
 
         val requeryConfig = remoteConnectionInfo.retryConfigurations
         val (response, error) = withContext(Dispatchers.IO) {
-            if (request.mti != "0200" || requeryConfig.find { it?.messageTypeIndicator == null } == null) {
+            Log.d("SocketConnection", "The transaction request mti is ${request.mti}")
+            if (request.mti != "0200" || requeryConfig.isEmpty()) {
+                Log.d("SocketConnection", "Checking to see if it entered here")
                 return@withContext isoSocketHelper.send(request)
             }
 
@@ -440,10 +438,13 @@ abstract class CardTransactionActivity : PosActivity() {
         request: ISOMsg,
         isoSocketHelper: IsoSocketHelper,
     ): SafeRunResult<ISOMsg> {
+        Log.d("SocketConnection", "this is where the request is sent from")
         var result = SafeRunResult<ISOMsg>(null)
 
         for (attempt in 1..(requeryConfig.attempts + 1)) {
+            Log.d("SocketConnection", "Number of Attempts : $attempt")
             val isRetry = attempt > 1
+            Log.d("SocketConnection", "is this a retry $isRetry")
             if (isRetry) {
                 delay(20000)
                 request.mti =
@@ -452,6 +453,8 @@ abstract class CardTransactionActivity : PosActivity() {
             }
 
             val newResult = isoSocketHelper.send(request, isRetry)
+
+            Log.d("SocketConnection", "the new result is $newResult")
 
             // Criteria for adopting new result
             if (
@@ -462,8 +465,12 @@ abstract class CardTransactionActivity : PosActivity() {
                 result = newResult
             }
 
+            Log.d("SocketConnection", "adopt new result here $result")
+
             // Continue on error
             val responseMsg = result.data ?: continue
+
+            Log.d("SocketConnection", "checking the response message $responseMsg")
 
             // Continue on rrn mismatch
             if (request.retrievalReferenceNumber37 != responseMsg.retrievalReferenceNumber37) {

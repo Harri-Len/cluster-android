@@ -17,7 +17,11 @@ enum class BinRouteFilter(val type : Int){
 }
 
 enum class CardScheme(val cardSchemeType : String) {
-    VISA("VISA"), MASTERCARD("MASTERCARD"), VERVE("VERVE"), AFRIGOPAY("AFRIGOPAY")
+    VISA("VISA"),
+    MASTERCARD("MASTERCARD"),
+    VERVE("VERVE"),
+    AFRIGOPAY("AFRIGOPAY"),
+    NONE("NONE")
 }
 
 val CardSchemes = arrayListOf(CardScheme.VISA, CardScheme.MASTERCARD, CardScheme.AFRIGOPAY, CardScheme.VERVE)
@@ -110,11 +114,11 @@ data class RetryConfigurationImpl(
     override val attempts: Int
 ) : RetryConfiguration, Parcelable
 
-fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardBin : String, amount : Double) : RoutingConnectionInfo? {
+fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardPan : String, amount : Double) : RoutingConnectionInfo? {
     for (binRouteConfig in this){
         when(binRouteConfig.filterBy){
             BinRouteFilter.CARD_BIN.type -> {
-                if(cardBin.startsWith(binRouteConfig.filterValue)){
+                if(cardPan.startsWith(binRouteConfig.filterValue)){
                     for(route in binRouteConfig.routes){
                         if (amount >= route.minimumAmount && amount <= route.maximumAmount) {
                             return route
@@ -123,7 +127,7 @@ fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardBin : String, amount : 
                 }
             }
             BinRouteFilter.CARD_SCHEME.type -> {
-                if (CardSchemes.any { binRouteConfig.filterValue.contains(it.cardSchemeType)}){
+                if (getCardSchemeFromCardPan(cardPan).let { binRouteConfig.filterValue.contains(it.cardSchemeType)}){
                     for(route in binRouteConfig.routes){
                         if (amount >= route.minimumAmount && amount <= route.maximumAmount) {
                             return route
@@ -134,4 +138,20 @@ fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardBin : String, amount : 
         }
     }
     return null
+}
+
+fun getCardSchemeFromCardPan(cardPan : String) : CardScheme {
+    if(cardPan.isNotEmpty()){
+        if(cardPan.startsWith("5") && cardPan.length == 16){
+            return CardScheme.MASTERCARD
+        }
+        if(cardPan.startsWith("4") && cardPan.length == 16){
+            return CardScheme.VISA
+        }
+        if(cardPan.startsWith("5") && cardPan.length > 16){
+            return CardScheme.VERVE
+        }
+    }
+    return CardScheme.NONE
+
 }
