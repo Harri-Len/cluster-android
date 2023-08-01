@@ -529,7 +529,7 @@ fun FundsTransfer(
                         if (returnedList != null) {
                             if(returnedList.contains("LFT")) {
                                 SmallMenuButton(
-                                    text = stringResource(R.string.funds_transfer_same_bank),
+                                    text = localStorage.institutionName ?: stringResource(R.string.funds_transfer_same_bank),
                                     icon = R.drawable.funds_transfer_same_bank,
                                     onClick = { isSameBank = true
                                         coroutineScope.launch {
@@ -762,7 +762,7 @@ fun FundsTransfer(
                 item(key = "confirm-bank") {
                     DataItem(
                         label = "Beneficiary Bank",
-                        value = if (isSameBank == true) stringResource(R.string.funds_transfer_same_bank) else bank!!.shortName
+                        value = if (isSameBank == true) localStorage.institutionName ?: stringResource(R.string.funds_transfer_same_bank) else bank!!.shortName
                             ?: ""
                     )
                 }
