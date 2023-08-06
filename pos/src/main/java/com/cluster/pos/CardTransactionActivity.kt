@@ -362,7 +362,7 @@ abstract class CardTransactionActivity : PosActivity() {
 
                 // Routes currently only support either Requery or Reversal but not both
                 if (requeryConfig == null) {
-                    attemptReversal(isoSocketHelper, request)
+                    //attemptReversal(isoSocketHelper, request)
                 }
 
                 val receipt = posReceipt(
@@ -427,7 +427,7 @@ abstract class CardTransactionActivity : PosActivity() {
             firebaseCrashlytics.recordException(ex)
             debugOnly { Log.e("CardTrans", ex.message, ex) }
             if (request.mti == "0200") {
-                attemptReversal(isoSocketHelper, request)
+                //attemptReversal(isoSocketHelper, request)
             }
         } finally {
             dialogProvider.hideProgressBar()
@@ -441,17 +441,89 @@ abstract class CardTransactionActivity : PosActivity() {
     ): SafeRunResult<ISOMsg> {
         Log.d("SocketConnection", "this is where the request is sent from")
         var result = SafeRunResult<ISOMsg>(null)
+        var newResult: SafeRunResult<ISOMsg>
+        var isRetry = false
+        var isReversal = false
+        var timeout = 0
         for (retryConfigs in retryConfiguration){
             for (attempts in 1 .. (retryConfigs!!.attempts + 1)){
                 when(retryConfigs.type){
                     RetryConfigs.REVERSAL.type -> {
-
+                        if(retryConfigs.trigger.contains(",")){
+                            val splitTrigger = retryConfigs.trigger.split(",")
+                            for(trigger in splitTrigger){
+                                if (trigger.contains(result.data?.responseCode39.orEmpty())){
+                                    isReversal = true
+                                    request.mti = "0${retryConfigs.messageTypeIndicator}"
+                                }
+                            }
+                        } else {
+                            if(retryConfigs.trigger == result.data?.responseCode39) {
+                                isReversal = true
+                                request.mti = "0${retryConfigs.messageTypeIndicator}"
+                            }
+                        }
+                        if(isReversal) {
+                            delay(5000)
+                            attemptReversal(
+                                isoSocketHelper = isoSocketHelper,
+                                request = request,
+                                mti = request.mti
+                            )
+                        }
                     }
+                    RetryConfigs.REQUERY.type -> {
+                        if(retryConfigs.trigger.contains(",")){
+                            val splitTrigger = retryConfigs.trigger.split(",")
+                            for(trigger in splitTrigger){
+                                if (trigger.contains(result.data?.responseCode39.orEmpty())){
+                                    isRetry = true
+                                    request.mti = "0${retryConfigs.messageTypeIndicator}"
+                                }
+                            }
+                        } else {
+                            if(retryConfigs.trigger == result.data?.responseCode39) {
+                                isRetry = true
+                                request.mti = "0${retryConfigs.messageTypeIndicator}"
+                            }
+                        }
+                        timeout = retryConfigs.timeout
+                        if(isRetry){
+                            delay(20000)
+                            runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempts") }
+                        }
+                    }
+                }
+                newResult = isoSocketHelper.send(request, isRetry, timeout)
+
+                // Criteria for adopting new result
+                if (
+                    result.data == null
+                    || result.data!!.responseCode39 != "00" // previous response code failed
+                    || request.retrievalReferenceNumber37 != result.data!!.retrievalReferenceNumber37 // previous response rrn mismatch
+                ) {
+                    result = newResult
+                }
+
+                // Continue on error
+                val responseMsg = result.data ?: continue
+
+                // Continue on rrn mismatch
+                if (request.retrievalReferenceNumber37 != responseMsg.retrievalReferenceNumber37) {
+                    continue
+                }
+
+                // Continue on "Issuer or switch" response
+                if (responseMsg.responseCode39 == "91") {
+                    continue
+                }
+
+                // Exit loop on success
+                if (result.error == null) {
+                    break
                 }
             }
         }
-
-
 
         return result
     }
@@ -489,8 +561,8 @@ abstract class CardTransactionActivity : PosActivity() {
         }
     }
 
-    private suspend fun attemptReversal(isoSocketHelper: IsoSocketHelper, request: ISOMsg) {
-        if (request.mti != "0200") {
+    private suspend fun attemptReversal(isoSocketHelper: IsoSocketHelper, request: ISOMsg, mti : String) {
+        if (transactionType != TransactionType.Purchase) {
             return
         }
 
@@ -517,7 +589,7 @@ abstract class CardTransactionActivity : PosActivity() {
 
                 delay(1000)
 
-                reversal.mti = "0421"
+                reversal.mti = mti
             }
 
             if (!success) {

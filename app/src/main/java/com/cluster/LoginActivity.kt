@@ -87,10 +87,10 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
             )
         }
         if (Platform.isPOS) {
-            mainScope.launch {
-                updateBinRoutes()
-                checkRequirements()
-            }
+//            mainScope.launch {
+//                updateBinRoutes()
+//                checkRequirements()
+//            }
             if (Platform.deviceType == 7) {
                 ioScope.launch {
                     safeRunIO { posManager.loadEmv() }

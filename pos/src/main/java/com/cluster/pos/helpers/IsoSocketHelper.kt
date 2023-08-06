@@ -36,11 +36,11 @@ class IsoSocketHelper(
     private var firebaseAnalytics = FirebaseAnalytics.getInstance(get<Context>().applicationContext)
         private set
 
-    fun send(request: ISOMsg, isRetry: Boolean = false): SafeRunResult<ISOMsg> {
+    fun send(request: ISOMsg, isRetry: Boolean = false, timeout : Int = 90): SafeRunResult<ISOMsg> {
 
         var derivedTimeout = remoteConnectionInfo.timeout
         if (isRetry) {
-            derivedTimeout = remoteConnectionInfo.retryConfigurations.firstOrNull()?.timeout ?: derivedTimeout
+            derivedTimeout = timeout
         }
 
         if (request.packager == null) {
