@@ -153,6 +153,11 @@ class HomeFragment : CreditClubFragment() {
                             return@coroutineScope
                         }
 
+                        if(!response.isUssdSuccess()){
+                            localStorage.agentAccountNumber = null
+                            localStorage.agentBankName = null
+                        }
+
                         if(response.isUssdSuccess()){
                             localStorage.agentAccountNumber = response.data?.agentAccount
                             localStorage.agentBankName = response.data?.agentBank
