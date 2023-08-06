@@ -19,6 +19,7 @@ import com.cluster.pos.data.create
 import com.cluster.pos.extension.*
 import com.cluster.pos.helpers.CardPaymentAIDConverter
 import com.cluster.pos.helpers.IsoSocketHelper
+import com.cluster.pos.model.RetryConfigs
 import com.cluster.pos.model.RoutingConnectionInfo
 import com.cluster.pos.model.getCurrentlySupportedRoute
 import com.cluster.pos.models.FinancialTransaction
@@ -342,9 +343,9 @@ abstract class CardTransactionActivity : PosActivity() {
                 return@withContext isoSocketHelper.send(request)
             }
 
-            handleRetryableRequest(
+            handleRetryRequest(
                 isoSocketHelper = isoSocketHelper,
-                requeryConfig = requeryConfig.firstOrNull()!!,
+                retryConfiguration = requeryConfig,
                 request = request,
             )
         }
@@ -433,60 +434,24 @@ abstract class CardTransactionActivity : PosActivity() {
         }
     }
 
-    private suspend fun handleRetryableRequest(
-        requeryConfig: RetryConfiguration,
+    private suspend fun handleRetryRequest(
+        retryConfiguration: List<RetryConfiguration?>,
         request: ISOMsg,
         isoSocketHelper: IsoSocketHelper,
     ): SafeRunResult<ISOMsg> {
         Log.d("SocketConnection", "this is where the request is sent from")
         var result = SafeRunResult<ISOMsg>(null)
+        for (retryConfigs in retryConfiguration){
+            for (attempts in 1 .. (retryConfigs!!.attempts + 1)){
+                when(retryConfigs.type){
+                    RetryConfigs.REVERSAL.type -> {
 
-        for (attempt in 1..(requeryConfig.attempts + 1)) {
-            Log.d("SocketConnection", "Number of Attempts : $attempt")
-            val isRetry = attempt > 1
-            Log.d("SocketConnection", "is this a retry $isRetry")
-            if (isRetry) {
-                delay(20000)
-                request.mti =
-                    if (attempt > 2 && result.error !is ConnectException) "0221" else "0220"
-                runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
-            }
-
-            val newResult = isoSocketHelper.send(request, isRetry)
-
-            Log.d("SocketConnection", "the new result is $newResult")
-
-            // Criteria for adopting new result
-            if (
-                result.data == null
-                || result.data!!.responseCode39 != "00" // previous response code failed
-                || request.retrievalReferenceNumber37 != result.data!!.retrievalReferenceNumber37 // previous response rrn mismatch
-            ) {
-                result = newResult
-            }
-
-            Log.d("SocketConnection", "adopt new result here $result")
-
-            // Continue on error
-            val responseMsg = result.data ?: continue
-
-            Log.d("SocketConnection", "checking the response message $responseMsg")
-
-            // Continue on rrn mismatch
-            if (request.retrievalReferenceNumber37 != responseMsg.retrievalReferenceNumber37) {
-                continue
-            }
-
-            // Continue on "Issuer or switch" response
-            if (responseMsg.responseCode39 == "91") {
-                continue
-            }
-
-            // Exit loop on success
-            if (result.error == null) {
-                break
+                    }
+                }
             }
         }
+
+
 
         return result
     }

@@ -16,6 +16,11 @@ enum class BinRouteFilter(val type : Int){
     CARD_BIN(0)
 }
 
+enum class RetryConfigs(val type : Int){
+    REVERSAL(0),
+    REQUERY(1)
+}
+
 enum class CardScheme(val cardSchemeType : String) {
     VISA("VISA"),
     MASTERCARD("MASTERCARD"),
