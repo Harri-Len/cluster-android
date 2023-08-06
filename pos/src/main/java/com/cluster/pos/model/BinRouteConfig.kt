@@ -12,8 +12,8 @@ const val NEW_DEFAULT_COMPONENT_KEY_2 = "0234E39861D3405E7A6B3185BA675873"
 fun newNibssNodeNameSet() = setOf("EPMS", "POSVAS", "EPMS_TEST", "POSVAS_TEST")
 
 enum class BinRouteFilter(val type : Int){
-    CARD_SCHEME(1),
-    CARD_BIN(0)
+    CARD_BIN(0),
+    REGEX(1),
 }
 
 enum class RetryConfigs(val type : Int){
@@ -122,8 +122,8 @@ data class RetryConfigurationImpl(
 fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardPan : String, amount : Double) : RoutingConnectionInfo? {
     for (binRouteConfig in this){
         when(binRouteConfig.filterBy){
-            BinRouteFilter.CARD_BIN.type -> {
-                if(cardPan.startsWith(binRouteConfig.filterValue)){
+            BinRouteFilter.REGEX.type -> {
+                if(getCardSchemeFromRegex(cardPan = cardPan, regularExpression = binRouteConfig.filterValue)){
                     for(route in binRouteConfig.routes){
                         if (amount >= route.minimumAmount && amount <= route.maximumAmount) {
                             return route
@@ -131,8 +131,8 @@ fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardPan : String, amount : 
                     }
                 }
             }
-            BinRouteFilter.CARD_SCHEME.type -> {
-                if (getCardSchemeFromCardPan(cardPan).let { binRouteConfig.filterValue.contains(it.cardSchemeType)}){
+            BinRouteFilter.CARD_BIN.type -> {
+                if(cardPan.startsWith(binRouteConfig.filterValue)){
                     for(route in binRouteConfig.routes){
                         if (amount >= route.minimumAmount && amount <= route.maximumAmount) {
                             return route
@@ -145,18 +145,6 @@ fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardPan : String, amount : 
     return null
 }
 
-fun getCardSchemeFromCardPan(cardPan : String) : CardScheme {
-    if(cardPan.isNotEmpty()){
-        if(cardPan.startsWith("5") && cardPan.length == 16){
-            return CardScheme.MASTERCARD
-        }
-        if(cardPan.startsWith("4") && cardPan.length == 16){
-            return CardScheme.VISA
-        }
-        if(cardPan.startsWith("5") && cardPan.length > 16){
-            return CardScheme.VERVE
-        }
-    }
-    return CardScheme.NONE
-
+fun getCardSchemeFromRegex(cardPan : String, regularExpression : String) : Boolean {
+    return Regex(regularExpression).matches(cardPan)
 }
