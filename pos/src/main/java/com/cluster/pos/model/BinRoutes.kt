@@ -1,4 +1,4 @@
-//package com.cluster.pos.model
+package com.cluster.pos.model
 //
 //import android.os.Parcelable
 //import com.cluster.pos.DukptConfig
