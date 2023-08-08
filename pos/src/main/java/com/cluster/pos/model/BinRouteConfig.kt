@@ -120,29 +120,33 @@ data class RetryConfigurationImpl(
 ) : RetryConfiguration, Parcelable
 
 fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardPan : String, amount : Double) : RoutingConnectionInfo? {
-    for (binRouteConfig in this){
-        when(binRouteConfig.filterBy){
-            BinRouteFilter.REGEX.type -> {
-                if(getCardSchemeFromRegex(cardPan = cardPan, regularExpression = binRouteConfig.filterValue)){
-                    for(route in binRouteConfig.routes){
-                        if (amount >= route.minimumAmount && amount <= route.maximumAmount) {
-                            return route
-                        }
-                    }
+    var connectionInfo : RoutingConnectionInfo? = null
+
+    // Iterate through filters that filter by regular expressions
+    for (binRouteConfig in this.filter { it.filterBy == BinRouteFilter.REGEX.type }) {
+        if (getCardSchemeFromRegex(cardPan, binRouteConfig.filterValue)) {
+            for (route in binRouteConfig.routes) {
+                if (amount in route.minimumAmount .. route.maximumAmount) {
+                    connectionInfo = route
                 }
             }
-            BinRouteFilter.CARD_BIN.type -> {
-                if(cardPan.startsWith(binRouteConfig.filterValue)){
-                    for(route in binRouteConfig.routes){
-                        if (amount >= route.minimumAmount && amount <= route.maximumAmount) {
-                            return route
-                        }
+        }
+    }
+
+    // If no connection info found, try matching card bin routes
+    if (connectionInfo == null) {
+        for (cardBinRouteConfig in this.filter { it.filterBy == BinRouteFilter.CARD_BIN.type }) {
+            if (cardPan.startsWith(cardBinRouteConfig.filterValue)) {
+                for (route in cardBinRouteConfig.routes) {
+                    if (amount in route.minimumAmount .. route.maximumAmount) {
+                        connectionInfo = route
                     }
                 }
             }
         }
     }
-    return null
+
+    return connectionInfo
 }
 
 fun getCardSchemeFromRegex(cardPan : String, regularExpression : String) : Boolean {

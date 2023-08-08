@@ -329,6 +329,7 @@ abstract class CardTransactionActivity : PosActivity() {
 
         dialogProvider.showProgressBar("Receiving...")
         callHomeService.stopCallHomeTimer()
+
         // Log transaction before making request
         withContext(Dispatchers.IO) {
             val posTransactionId = posDatabase.posTransactionDao().save(posTransaction)
@@ -338,8 +339,7 @@ abstract class CardTransactionActivity : PosActivity() {
         val requeryConfig = remoteConnectionInfo.retryConfigurations
         val (response, error) = withContext(Dispatchers.IO) {
             Log.d("SocketConnection", "The transaction request mti is ${request.mti}")
-            if (request.mti != "0200" || requeryConfig.isEmpty()) {
-                Log.d("SocketConnection", "Checking to see if it entered here")
+            if (request.mti != "0200" || requeryConfig.firstOrNull()?.attempts!! < 1) {
                 return@withContext isoSocketHelper.send(request)
             }
 
@@ -348,6 +348,10 @@ abstract class CardTransactionActivity : PosActivity() {
                 retryConfiguration = requeryConfig,
                 request = request,
             )
+        }
+
+        withContext(Dispatchers.IO){
+            handleReversalRequest(requeryConfig, request, isoSocketHelper, responseCode = response?.responseCode39)
         }
 
         try {
@@ -360,10 +364,8 @@ abstract class CardTransactionActivity : PosActivity() {
             if (response == null) {
                 showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences)
 
-                // Routes currently only support either Requery or Reversal but not both
-                if (requeryConfig == null) {
-                    //attemptReversal(isoSocketHelper, request)
-                }
+                // Routes now supports both requery and reversal
+                handleReversalRequest(requeryConfig, request, isoSocketHelper, responseCode = null)
 
                 val receipt = posReceipt(
                     this@CardTransactionActivity,
@@ -372,7 +374,6 @@ abstract class CardTransactionActivity : PosActivity() {
                     preferences = preferences
                 )
                 printer.printAsync(receipt)
-
                 return@launch
             }
 
@@ -427,10 +428,30 @@ abstract class CardTransactionActivity : PosActivity() {
             firebaseCrashlytics.recordException(ex)
             debugOnly { Log.e("CardTrans", ex.message, ex) }
             if (request.mti == "0200") {
-                //attemptReversal(isoSocketHelper, request)
+                handleReversalRequest(requeryConfig, request, isoSocketHelper, null)
             }
         } finally {
             dialogProvider.hideProgressBar()
+        }
+    }
+
+    private suspend fun handleReversalRequest(
+        retryConfiguration: List<RetryConfiguration?>,
+        request: ISOMsg,
+        isoSocketHelper: IsoSocketHelper,
+        responseCode: String?
+    ){
+        Log.d("SocketConnection", "The reversal request entered here")
+        var isReversal: Boolean
+        for (reversalConfigs in retryConfiguration.filter { it?.type == 0 }){
+            if(reversalConfigs != null){
+                isReversal = splitTrigger(reversalConfigs.trigger, responseCode.orEmpty())
+                if(isReversal){
+                    attemptReversal(isoSocketHelper, request, reversalConfigs.messageTypeIndicator)
+                } else{
+                    break
+                }
+            }
         }
     }
 
@@ -442,57 +463,16 @@ abstract class CardTransactionActivity : PosActivity() {
         Log.d("SocketConnection", "this is where the request is sent from")
         var result = SafeRunResult<ISOMsg>(null)
         var newResult: SafeRunResult<ISOMsg>
-        var isRetry = false
-        var isReversal = false
+        var isRetry: Boolean
         var timeout = 0
         for (retryConfigs in retryConfiguration){
-            for (attempts in 1 .. (retryConfigs!!.attempts + 1)){
-                when(retryConfigs.type){
-                    RetryConfigs.REVERSAL.type -> {
-                        if(retryConfigs.trigger.contains(",")){
-                            val splitTrigger = retryConfigs.trigger.split(",")
-                            for(trigger in splitTrigger){
-                                if (trigger.contains(result.data?.responseCode39.orEmpty())){
-                                    isReversal = true
-                                    request.mti = "0${retryConfigs.messageTypeIndicator}"
-                                }
-                            }
-                        } else {
-                            if(retryConfigs.trigger == result.data?.responseCode39) {
-                                isReversal = true
-                                request.mti = "0${retryConfigs.messageTypeIndicator}"
-                            }
-                        }
-                        if(isReversal) {
-                            delay(5000)
-                            attemptReversal(
-                                isoSocketHelper = isoSocketHelper,
-                                request = request,
-                                mti = request.mti
-                            )
-                        }
-                    }
-                    RetryConfigs.REQUERY.type -> {
-                        if(retryConfigs.trigger.contains(",")){
-                            val splitTrigger = retryConfigs.trigger.split(",")
-                            for(trigger in splitTrigger){
-                                if (trigger.contains(result.data?.responseCode39.orEmpty())){
-                                    isRetry = true
-                                    request.mti = "0${retryConfigs.messageTypeIndicator}"
-                                }
-                            }
-                        } else {
-                            if(retryConfigs.trigger == result.data?.responseCode39) {
-                                isRetry = true
-                                request.mti = "0${retryConfigs.messageTypeIndicator}"
-                            }
-                        }
-                        timeout = retryConfigs.timeout
-                        if(isRetry){
-                            delay(20000)
-                            runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempts") }
-                        }
-                    }
+            for(attempt in 1 .. (retryConfigs!!.attempts + 1)){
+                isRetry = splitTrigger(retryConfigs.trigger, result.data?.responseCode39.orEmpty())
+                if(isRetry){
+                    delay(20000)
+                    request.mti = if (attempt > 2 && result.error !is ConnectException) "0221" else "0${retryConfigs.messageTypeIndicator}"
+                    timeout = retryConfigs.timeout
+                    runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
                 }
                 newResult = isoSocketHelper.send(request, isRetry, timeout)
 
@@ -526,6 +506,23 @@ abstract class CardTransactionActivity : PosActivity() {
         }
 
         return result
+    }
+
+    private fun splitTrigger(trigger : String, responseCode : String) : Boolean{
+        if(trigger.contains(",")){
+            val splitTrigger = trigger.split(",")
+            for(triggers in splitTrigger){
+                if (trigger.contains(responseCode)){
+                   return true
+                }
+            }
+        } else {
+            if(trigger == responseCode) {
+                return true
+            }
+        }
+
+        return false
     }
 
     private suspend fun handleSettlement(
