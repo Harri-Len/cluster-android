@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Divider
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
@@ -43,10 +41,8 @@ import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.*
 import com.cluster.ui.theme.CreditClubTheme
 import com.google.accompanist.insets.ProvideWindowInsets
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
-import java.time.Instant
 import java.util.*
 
 class NotificationFragment : CreditClubFragment(R.layout.notification_fragment) {
@@ -223,7 +219,8 @@ private fun NotificationItemPreview() {
                 isActive = true,
                 isRead = true,
                 reference = "jfjfjg",
-                type = 1
+                type = 1,
+                useCase = "PWT_Payment"
             )
             NotificationItem(notification = notification, onClick = {})
         }

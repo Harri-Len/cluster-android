@@ -17,5 +17,5 @@ interface NotificationService {
     ): NotificationReadResponse?
 
     @POST("api/Notification/GetNotifications")
-    suspend fun getNotifications(@Body request: NotificationRequest): NotificationResponse?
+    suspend fun getNotifications(@Body request: NotificationRequest?): NotificationResponse?
 }

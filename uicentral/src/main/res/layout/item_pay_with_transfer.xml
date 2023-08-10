@@ -27,7 +27,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/expectedAmount"
+                android:text="@string/receivedAmount"
                 android:textSize="@dimen/small_sized_text" />
         </LinearLayout>
 
@@ -47,13 +47,12 @@
                 android:textStyle="bold"/>
 
             <TextView
-                android:id="@+id/expected_amount_tv"
+                android:id="@+id/received_amount_tv"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="@string/expectedAmount"
+                android:text="@string/receivedAmount"
                 android:textSize="@dimen/medium_sized_text" />
-
         </LinearLayout>
 
         <LinearLayout
@@ -68,12 +67,6 @@
                 android:text="@string/customerName"
                 android:textSize="@dimen/small_sized_text" />
 
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/receivedAmount"
-                android:textSize="@dimen/small_sized_text" />
 
         </LinearLayout>
 
@@ -91,14 +84,6 @@
                 android:text="@string/customerName"
                 android:textSize="@dimen/medium_sized_text"
                 android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/received_amount_tv"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/receivedAmount"
-                android:textSize="@dimen/medium_sized_text" />
 
         </LinearLayout>
 

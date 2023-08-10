@@ -224,6 +224,7 @@ internal fun CTTransactionActivity.showTransactionStatusPage(
     context: Context,
     posTransaction: PosTransaction,
     cardTransferReportRequest: CardTransferReportRequest,
+    bankName : String,
     preferences: SharedPreferences
 ) {
     onTransactionDidFinish()
@@ -264,6 +265,7 @@ internal fun CTTransactionActivity.showTransactionStatusPage(
             context = context,
             posTransaction = posTransaction,
             isCustomerCopy = false,
+            bankName = bankName,
             cardTransferReportRequest = cardTransferReportRequest,
             preferences = preferences
         )
@@ -275,6 +277,7 @@ internal fun CTTransactionActivity.showTransactionStatusPage(
             context = context,
             posTransaction = posTransaction,
             isCustomerCopy = true,
+            bankName = bankName,
             cardTransferReportRequest = cardTransferReportRequest,
             preferences = preferences
         )

@@ -13,6 +13,7 @@ import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.debugOnly
 import com.cluster.core.util.safeRunIO
 import com.cluster.core.util.showInternalError
+import com.cluster.core.util.showProcessCancelledError
 import com.esafirm.imagepicker.features.ImagePickerConfig
 import com.esafirm.imagepicker.features.ImagePickerMode
 import com.esafirm.imagepicker.features.ReturnMode
@@ -32,7 +33,7 @@ class DocumentUploadFragment : CreditClubFragment(R.layout.fragment_document_upl
     private val launcher = registerImagePicker {
         try {
             val tmpImage =
-                it.firstOrNull() ?: return@registerImagePicker dialogProvider.showInternalError()
+                it.firstOrNull() ?: return@registerImagePicker dialogProvider.showProcessCancelledError()
             val image = CreditClubImage(requireContext(), tmpImage)
 
             dialogProvider.showProgressBar("Processing image")

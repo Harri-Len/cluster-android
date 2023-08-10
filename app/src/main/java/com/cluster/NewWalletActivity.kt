@@ -165,8 +165,17 @@ class NewWalletActivity : CreditClubActivity(R.layout.activity_open_account) {
             preferences = preferences
         )
 
-        printer.printAsync(receipt) { printerStatus ->
-            if (printerStatus != PrinterStatus.READY) dialogProvider.showError(printerStatus.message)
+        if(Platform.deviceType == 7){
+            val printerStatus = printer.check()
+            if(printerStatus != PrinterStatus.READY){
+                dialogProvider.showError(printerStatus.message)
+                return
+            }
+            printer.printAsync(printJob = receipt)
+        } else {
+            printer.printAsync(receipt) { printerStatus ->
+                if (printerStatus != PrinterStatus.READY) dialogProvider.showError(printerStatus.message)
+            }
         }
     }
 

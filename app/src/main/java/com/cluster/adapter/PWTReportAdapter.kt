@@ -24,7 +24,6 @@ class PWTReportAdapter(override var values: List<PWTTransactionReportResponse.Pa
 
         with(holder.binding){
             receivedAmountTv.text = transaction.amountReceived?.toCurrencyFormat()
-            expectedAmountTv.text = transaction.expectedAmount?.toCurrencyFormat()
             customerNameTv.text = transaction.customerName
             virtualAccountTv.text = transaction.virtualAccountNumber
             dateTv.text = transaction.date?.replace("T", " ")
