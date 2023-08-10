@@ -363,7 +363,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences)
 
                 // Routes now supports both requery and reversal
-                handleReversalRequest(requeryConfig, request, isoSocketHelper, responseCode = null)
+                //handleReversalRequest(requeryConfig, request, isoSocketHelper, responseCode = null)
 
                 val receipt = posReceipt(
                     this@CardTransactionActivity,

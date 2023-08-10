@@ -1,6 +1,6 @@
 package com.cluster.pos.helpers
 
-val CardPaymentAIDConverter = hashMapOf<String, String>(
+val CardPaymentAIDConverter = hashMapOf(
     "A0000000032020" to "VISA",
     "A0000000032010" to "VISA Debit",
     "A0000004540010" to "Etranzact Genesis Card",
