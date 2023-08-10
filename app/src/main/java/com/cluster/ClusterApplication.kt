@@ -2,6 +2,8 @@ package com.cluster
 
 import android.annotation.SuppressLint
 import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
@@ -23,6 +25,7 @@ import com.cluster.pos.Platform
 import com.cluster.pos.PosManager
 import com.cluster.pos.extension.getPosSerialNumber
 import com.cluster.utility.extensions.registerWorkers
+import com.cluster.utility.notification.PopUpNotificationService
 import com.cluster.utility.registerAppFunctions
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
@@ -83,6 +86,7 @@ class ClusterApplication : Application() {
 
         encryptAgentInfo()
         observeNetworkState()
+        createNotificationChannel()
         registerAppFunctions()
         Platform.test(this)
 
@@ -141,5 +145,18 @@ class ClusterApplication : Application() {
                 appDataStorage.networkCarrier = manager.networkOperatorName
             }
         })
+    }
+    private fun createNotificationChannel() {
+        if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O){
+            val channel = NotificationChannel(
+                PopUpNotificationService.CHANNEL_ID,
+                "NOTIFICATION",
+                NotificationManager.IMPORTANCE_HIGH
+            )
+            channel.description = "Used to confirm a successful transaction"
+
+            val notificationManager =  getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            notificationManager.createNotificationChannel(channel)
+        }
     }
 }

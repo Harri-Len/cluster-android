@@ -6,7 +6,15 @@ import android.content.Context.CLIPBOARD_SERVICE
 import android.content.SharedPreferences
 import android.widget.Toast
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Card
@@ -15,7 +23,13 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FileCopy
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,13 +53,19 @@ import com.cluster.core.util.safeRunIO
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.pos.printer.PrintJob
 import com.cluster.receipt.payWithTransferReceipt
-import com.cluster.ui.*
+import com.cluster.ui.AppPWTButton
+import com.cluster.ui.AppPWTWhiteButton
+import com.cluster.ui.CreditClubAppBar
+import com.cluster.ui.rememberBean
+import com.cluster.ui.rememberRetrofitService
 import com.cluster.ui.theme.CreditClubTheme
+import com.cluster.utility.notification.PopUpNotificationService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import java.util.*
+import java.util.Timer
+import java.util.TimerTask
 import kotlin.concurrent.scheduleAtFixedRate
 
 /**
@@ -53,8 +73,8 @@ import kotlin.concurrent.scheduleAtFixedRate
  * Appzone Ltd
  */
 
-private const val TIMER_DELAY = 60000L
-private const val TIMER_PERIOD = 10000L
+private const val TIMER_DELAY = 30000L
+private const val TIMER_PERIOD = 5000L
 @Composable
 fun PayWithTransferDetails(
     amount: Int?,
@@ -72,6 +92,7 @@ fun PayWithTransferDetails(
     val ioScope = CoroutineScope(Dispatchers.IO)
     val localStorage : LocalStorage by rememberBean()
     var timerTask : TimerTask? = null
+    var isNotificationSent : Boolean by remember { mutableStateOf(false) }
 
     val confirmStatus : suspend CoroutineScope.() -> Unit =
         confirmStatus@{
@@ -98,14 +119,16 @@ fun PayWithTransferDetails(
             }
 
             confirmStatusResponse = response.data!!
-            receipt = payWithTransferReceipt(
-                context = context,
-                confirmStatusResponse = response,
-                initiatePayment = initiatePaymentResponse,
-                preferences = preferences!!
-            )
         }
-
+    if (confirmStatusResponse != null){
+        val service = PopUpNotificationService(context)
+        if (amount != null && !isNotificationSent) {
+            service.showNotification(
+                "${amount.toCurrencyFormat()} has been credited into agent account ${initiatePaymentResponse.virtualAccountNumber}"
+            )
+            isNotificationSent = true
+        }
+    }
     val confirmStatusOnBtnPress : suspend CoroutineScope.() -> Unit =
         confirmStatusOnBtnPress@{
             dialogProvider.showProgressBar("Getting transaction status..", isCancellable = true) {
@@ -326,7 +349,7 @@ fun PayWithTransferDetails(
             }
         ) {
             Text(
-                text = stringResource(id = R.string.confirmPayment))
+                text = stringResource(id = R.string.getReceipt))
         }
         Spacer(modifier = Modifier.height(8.dp))
         AppPWTWhiteButton(

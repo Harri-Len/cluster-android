@@ -242,6 +242,7 @@ fun posCTReceipt(
     posTransaction: PosTransaction,
     isCustomerCopy: Boolean = false,
     isReprint: Boolean = false,
+    bankName: String,
     cardTransferReportRequest: CardTransferReportRequest,
     preferences: SharedPreferences
 ) = printJob {
@@ -293,8 +294,9 @@ fun posCTReceipt(
             |Verification Mode: PIN
             |
             |Beneficiary Name: ${cardTransferReportRequest.beneficiaryName}
-            |Narration: ${cardTransferReportRequest.narration}
-            |Beneficiary Account Number: ${cardTransferReportRequest.beneficiaryAccountNumber}""".trimMargin()
+            |Bank: $bankName
+            |Beneficiary Account Number: ${cardTransferReportRequest.beneficiaryAccountNumber}
+            |Narration: ${cardTransferReportRequest.narration}""".trimMargin()
     )
 
     text(

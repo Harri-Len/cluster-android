@@ -184,7 +184,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 response ?: return dialogProvider.showInternalError()
 
                 binding.content.totalCountContentTv.text = response.totalCount.toString()
-                binding.content.totalVolumeContentTv.text = "--"
+                binding.content.totalVolumeContentTv.text = response.totalAmount.toCurrencyFormat()
                 pwtReportAdapter.setData(response.payWithTransferReport?.toList())
             }
 
