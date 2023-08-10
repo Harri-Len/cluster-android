@@ -16,21 +16,6 @@ enum class BinRouteFilter(val type : Int){
     REGEX(1),
 }
 
-enum class RetryConfigs(val type : Int){
-    REVERSAL(0),
-    REQUERY(1)
-}
-
-enum class CardScheme(val cardSchemeType : String) {
-    VISA("VISA"),
-    MASTERCARD("MASTERCARD"),
-    VERVE("VERVE"),
-    AFRIGOPAY("AFRIGOPAY"),
-    NONE("NONE")
-}
-
-val CardSchemes = arrayListOf(CardScheme.VISA, CardScheme.MASTERCARD, CardScheme.AFRIGOPAY, CardScheme.VERVE)
-
 @Serializable
 data class BinRoutesConfig(
     @SerialName("FilterBy")
@@ -48,7 +33,7 @@ data class RoutingConnectionInfo(
     override val nodeName: String,
     @SerialName("Port")
     override val port: String,
-    @SerialName("IP")
+    @SerialName("IPAddress")
     override val host: String,
     @SerialName("EnableSSL")
     override val sslEnabled: Boolean,
@@ -123,9 +108,9 @@ fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardPan : String, amount : 
     var connectionInfo : RoutingConnectionInfo? = null
 
     // Iterate through filters that filter by regular expressions
-    for (binRouteConfig in this.filter { it.filterBy == BinRouteFilter.REGEX.type }) {
-        if (getCardSchemeFromRegex(cardPan, binRouteConfig.filterValue)) {
-            for (route in binRouteConfig.routes) {
+    for (regexBinRouteConfig in this.filter { it.filterBy == BinRouteFilter.REGEX.type }) {
+        if (getCardSchemeFromRegex(cardPan, regexBinRouteConfig.filterValue)) {
+            for (route in regexBinRouteConfig.routes) {
                 if (amount in route.minimumAmount .. route.maximumAmount) {
                     connectionInfo = route
                 }
@@ -133,7 +118,7 @@ fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardPan : String, amount : 
         }
     }
 
-    // If no connection info found, try matching card bin routes
+    // If no connection info found for regex, try matching card bin routes
     if (connectionInfo == null) {
         for (cardBinRouteConfig in this.filter { it.filterBy == BinRouteFilter.CARD_BIN.type }) {
             if (cardPan.startsWith(cardBinRouteConfig.filterValue)) {

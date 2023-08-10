@@ -87,10 +87,10 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
             )
         }
         if (Platform.isPOS) {
-//            mainScope.launch {
-//                updateBinRoutes()
-//                checkRequirements()
-//            }
+            mainScope.launch {
+                updateBinRoutes()
+                checkRequirements()
+            }
             if (Platform.deviceType == 7) {
                 ioScope.launch {
                     safeRunIO { posManager.loadEmv() }
@@ -180,16 +180,36 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     }
 
     private suspend fun updateBinRoutes() {
-        //posPreferences.clearBinRoutes()
-//        val (response) = safeRunIO {
-//            posApiService.getBinRoutes(
-//                localStorage.institutionCode,
-//                localStorage.agentPhone
-//            )
-//        }
-//        if (response?.isSuccessful() == true) {
-//            //posPreferences.binRoutes = response.data
-//        }
+        try {
+            localStorage.authorizationToken?.let {
+                posPreferences.clearCardRoutes()
+                val (response, error) = safeRunIO {
+                    posApiService.getCardRoutes(
+                        authorization = "Bearer $it"
+                    )
+                }
+
+                if (response == null || error != null) {
+                    return
+                }
+
+                if (response.isSuccessful()) {
+                    posPreferences.binCardRoutes = response.data
+                }
+
+                firebaseAnalytics.logEvent("BinRouteDownload", Bundle().apply {
+                    putString("agent_code", localStorage.agent?.agentCode)
+                    putString("download_response", response.toString())
+                    putString("phone_number", localStorage.agentPhone)
+                })
+            }
+        } catch (e : Exception){
+            firebaseAnalytics.logEvent("BinRouteDownloadException", Bundle().apply {
+                putString("agent_code", localStorage.agent?.agentCode)
+                putString("download_exception", e.message)
+            })
+        }
+
     }
 
     private fun checkLocalSurveyQuestions() {

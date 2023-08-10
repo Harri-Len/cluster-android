@@ -10,6 +10,7 @@ import androidx.navigation.fragment.findNavController
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.widget.TextFieldParams
+import com.cluster.core.util.debug
 import com.cluster.core.util.delegates.getArrayList
 import com.cluster.core.util.format
 import com.cluster.core.util.safeRunIO
@@ -92,7 +93,7 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
 
     private suspend fun updateBinRoutes() {
         dialogProvider.showProgressBar("Downloading pos settings")
-        val (response) = safeRunIO {
+        val (response, error) = safeRunIO {
             localStorage.authorizationToken?.let {
                 posApiService.getCardRoutes(
                     authorization = "Bearer $it"
@@ -100,9 +101,18 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
             }
         }
         dialogProvider.hideProgressBar()
-        if (response?.isSuccessful() == true) {
+        if (response == null || error != null) {
+            return
+        }
+        if (response.isUssdSuccess()) {
             posPreferences.binCardRoutes = response.data
         }
+
+        firebaseAnalytics.logEvent("BinRouteDownload", Bundle().apply {
+            putString("agent_code", localStorage.agent?.agentCode)
+            putString("download_response", response.toString())
+            putString("phone_number", localStorage.agentPhone)
+        })
     }
 
     private fun bindView() {

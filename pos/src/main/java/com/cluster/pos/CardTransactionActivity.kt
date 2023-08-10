@@ -19,7 +19,6 @@ import com.cluster.pos.data.create
 import com.cluster.pos.extension.*
 import com.cluster.pos.helpers.CardPaymentAIDConverter
 import com.cluster.pos.helpers.IsoSocketHelper
-import com.cluster.pos.model.RetryConfigs
 import com.cluster.pos.model.RoutingConnectionInfo
 import com.cluster.pos.model.getCurrentlySupportedRoute
 import com.cluster.pos.models.FinancialTransaction
@@ -338,8 +337,7 @@ abstract class CardTransactionActivity : PosActivity() {
 
         val requeryConfig = remoteConnectionInfo.retryConfigurations
         val (response, error) = withContext(Dispatchers.IO) {
-            Log.d("SocketConnection", "The transaction request mti is ${request.mti}")
-            if (request.mti != "0200" || requeryConfig.firstOrNull()?.attempts!! < 1) {
+            if (request.mti != "0200" || requeryConfig.isEmpty() || requeryConfig.firstOrNull()?.attempts!! < 1) {
                 return@withContext isoSocketHelper.send(request)
             }
 
@@ -509,20 +507,7 @@ abstract class CardTransactionActivity : PosActivity() {
     }
 
     private fun splitTrigger(trigger : String, responseCode : String) : Boolean{
-        if(trigger.contains(",")){
-            val splitTrigger = trigger.split(",")
-            for(triggers in splitTrigger){
-                if (trigger.contains(responseCode)){
-                   return true
-                }
-            }
-        } else {
-            if(trigger == responseCode) {
-                return true
-            }
-        }
-
-        return false
+        return trigger.split(",").any { it == responseCode }
     }
 
     private suspend fun handleSettlement(

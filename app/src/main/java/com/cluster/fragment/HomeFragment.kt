@@ -226,13 +226,20 @@ class HomeFragment : CreditClubFragment() {
                 )
             }
         }
+
         if (response == null || error != null) {
-            debug("Card route api is failing")
             return
         }
-        if (response.isUssdSuccess()) {
+        if (response.isSuccessful()) {
             posPreferences.binCardRoutes = response.data
         }
+
+        firebaseAnalytics.logEvent("BinRouteDownload", Bundle().apply {
+            putString("agent_code", localStorage.agent?.agentCode)
+            putString("download_response", response.toString())
+            putString("phone_number", localStorage.agentPhone)
+        })
+
     }
 
     @OptIn(ExperimentalAnimatedInsets::class)

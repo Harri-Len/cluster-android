@@ -7,13 +7,6 @@ import com.cluster.pos.model.BinRoutesConfig
 import kotlinx.serialization.builtins.ListSerializer
 
 class PosPreferences(private val prefs: SharedPreferences) : SharedPreferences by prefs {
-//    var binRoutes: List<BinRoutes>? by prefs.jsonStore(
-//        "BIN_ROUTES",
-//        ListSerializer(BinRoutes.serializer())
-//    )
-//    val hasBinRoutes get() = prefs.contains("BIN_ROUTES")
-//    fun clearBinRoutes() = prefs.edit().remove("BIN_ROUTES").apply()
-
     var binCardRoutes: List<BinRoutesConfig>? by prefs.jsonStore(
         "BIN_ROUTES_CONFIG",
         ListSerializer(BinRoutesConfig.serializer())

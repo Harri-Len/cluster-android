@@ -2,7 +2,7 @@
   "Routes": [
     {
       "Name": "POSVAS",
-      "IP": "196.6.103.18",
+      "IPAddress": "196.6.103.18",
       "Port": "5036",
       "EnableSSL": true,
       "Timeout": 60,
