@@ -529,13 +529,13 @@ fun FundsTransfer(
                         if (returnedList != null) {
                             if(returnedList.contains("LFT")) {
                                 SmallMenuButton(
-                                    text = localStorage.institutionName ?: stringResource(R.string.funds_transfer_same_bank),
+                                    text = stringResource(R.string.funds_transfer_same_bank),
                                     icon = R.drawable.funds_transfer_same_bank,
                                     onClick = { isSameBank = true
                                         coroutineScope.launch {
                                             getTransactionLimit()
                                         }},
-                                    draw = true,
+                                    draw = true
                                 )
 
                             }
