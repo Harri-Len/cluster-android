@@ -179,3 +179,7 @@
 -keepclassmembers,allowshrinking,allowobfuscation interface * {
     @retrofit2.http.* <methods>;
 }
+
+-keep class **.R$* {
+    public static final int *;
+}
