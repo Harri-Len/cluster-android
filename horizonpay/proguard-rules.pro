@@ -22,3 +22,6 @@
 
 -keep class !com.appzone.horizonpay.** {*;}
 -keepclassmembers class !com.appzone.horizonpay.printer.**,com.appzone.horizonpay.** {*;}
+-keep class **.R$* {
+    public static final int *;
+}
