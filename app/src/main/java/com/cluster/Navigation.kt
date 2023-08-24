@@ -17,6 +17,7 @@ import com.cluster.screen.*
 import com.cluster.screen.cardTransfer.CardTransfer
 import com.cluster.screen.cardlesswithdrawal.CardlessWithdrawal
 import com.cluster.screen.cardlesswithdrawal.USSDTokenScreen
+import com.cluster.screen.home.SecurityScreen
 import com.cluster.screen.loan.AgentLoanHistoryScreen
 import com.cluster.screen.loan.AgentLoanRequestScreen
 import com.cluster.screen.loan.OverdraftQualifyScreen
@@ -72,6 +73,12 @@ fun NavGraphBuilder.clusterNavigation(
         CardTransfer(
             navController = navController,
             dialogProvider = dialogProvider
+        )
+    }
+
+    composable(Routes.Security){
+        SecurityScreen(
+            navController = navController
         )
     }
     

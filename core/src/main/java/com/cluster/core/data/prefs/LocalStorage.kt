@@ -3,7 +3,9 @@ package com.cluster.core.data.prefs
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import com.cluster.core.data.model.*
+import com.cluster.core.data.model.AgentInfo
+import com.cluster.core.data.model.AgentLoanEligibility
+import com.cluster.core.data.model.AuthResponse
 import com.cluster.core.util.delegates.*
 
 /**
@@ -25,7 +27,7 @@ class LocalStorage(
     var institutionLogo: String? by valueStore(INSTITUTION_LOGO)
     var agentAccountNumber: String? by valueStore(AGENT_ACCOUNT_NUMBER)
     var agentBankName: String? by valueStore(AGENT_BANK_NAME)
-
+    var fTTransactionSettings : String? by valueStore(FT_TRANSACTION_SETTING)
     val authResponse: AuthResponse? by jsonStore(KEY_AUTH, AuthResponse.serializer(), defaultJson)
     var agent: AgentInfo? by jsonStore(AGENT_INFO, AgentInfo.serializer(), defaultJson)
     var transactionSequenceNumber: Long by longStore("transaction_sequence_number", 1)
@@ -54,7 +56,7 @@ class LocalStorage(
         const val INSTITUTION_LOGO = "INSTITUTION LOGO"
         const val AGENT_ACCOUNT_NUMBER = "AGENT ACCOUNT NUMBER"
         const val AGENT_BANK_NAME = "AGENT BANK NAME"
-
+        const val FT_TRANSACTION_SETTING = "FT_TRANSACTION_SETTING"
         const val SuccessCount = "SUCCESS_COUNT"
         const val NoInternetCount = "NO_INTERNET_COUNT"
         const val NoResponseCount = "NO_RESPONSE_COUNT"

@@ -1,7 +1,6 @@
 package com.cluster.screen
 
 import android.content.SharedPreferences
-import android.util.Log
 import androidx.annotation.DrawableRes
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.foundation.*
@@ -25,7 +24,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.cluster.R
+import com.cluster.authentication.getOTP
 import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.ClusterObjectBox
 import com.cluster.core.data.TRANSACTIONS_CLIENT
@@ -296,6 +295,10 @@ fun FundsTransfer(
         }
     val beneficiaryAccountName = nameEnquiryResponse?.beneficiaryAccountName ?: "Unknown Account"
 
+    var isOtpDialogOpen by remember {mutableStateOf(false)}
+    var isOTPValid by remember { mutableStateOf(false) }
+    var otpString by remember{mutableStateOf("")}
+
     val transferFunds: suspend CoroutineScope.() -> Unit =
         remember(
             isSameBank,
@@ -313,33 +316,36 @@ fun FundsTransfer(
                     val pin = dialogProvider.getPin("Agent PIN") ?: return@makeTransfer
                     if (pin.isEmpty()) return@makeTransfer dialogProvider.showError("Please enter your PIN")
                     if (pin.length != 4) return@makeTransfer dialogProvider.showError("PIN must be four digits")
+
+                    isOtpDialogOpen = true
                     agentPin = pin
                 }
                 val agent = localStorage.agent
-                val fundsTransferRequest = FundsTransferRequest(
-                    agentCode = agent!!.agentCode,
-                    agentPhoneNumber = localStorage.agentPhone,
-                    institutionCode = localStorage.institutionCode,
-                    agentPin = agentPin,
-                    authToken = FUNDS_TRANSFER_AUTH_TOKEN,
-                    beneficiaryAccountNumber = receiverAccountNumber,
-                    amountInNaira = amount,
-                    isToRelatedCommercialBank = isSameBank ?: false,
-                    externalTransactionReference = transactionReference,
-                    geoLocation = localStorage.lastKnownLocation,
-                    narration = narration.trim { it <= ' ' },
-                    beneficiaryInstitutionCode = bank?.code,
-                    retrievalReferenceNumber = transactionReference,
-                    deviceNumber = localStorage.deviceNumber,
-                ).let {
-                    if (nameEnquiryResponse == null) it
-                    else it.copy(
-                        beneficiaryAccountName = nameEnquiryResponse!!.beneficiaryAccountName,
-                        beneficiaryBVN = nameEnquiryResponse!!.beneficiaryBVN,
-                        beneficiaryKYC = nameEnquiryResponse!!.beneficiaryKYC,
-                        nameEnquirySessionID = nameEnquiryResponse!!.nameEnquirySessionID,
-                    )
-                }
+                if (isOTPValid) {
+                    val fundsTransferRequest = FundsTransferRequest(
+                        agentCode = agent!!.agentCode,
+                        agentPhoneNumber = localStorage.agentPhone,
+                        institutionCode = localStorage.institutionCode,
+                        agentPin = agentPin,
+                        authToken = FUNDS_TRANSFER_AUTH_TOKEN,
+                        beneficiaryAccountNumber = receiverAccountNumber,
+                        amountInNaira = amount,
+                        isToRelatedCommercialBank = isSameBank ?: false,
+                        externalTransactionReference = transactionReference,
+                        geoLocation = localStorage.lastKnownLocation,
+                        narration = narration.trim { it <= ' ' },
+                        beneficiaryInstitutionCode = bank?.code,
+                        retrievalReferenceNumber = transactionReference,
+                        deviceNumber = localStorage.deviceNumber,
+                    ).let {
+                        if (nameEnquiryResponse == null) it
+                        else it.copy(
+                            beneficiaryAccountName = nameEnquiryResponse!!.beneficiaryAccountName,
+                            beneficiaryBVN = nameEnquiryResponse!!.beneficiaryBVN,
+                            beneficiaryKYC = nameEnquiryResponse!!.beneficiaryKYC,
+                            nameEnquirySessionID = nameEnquiryResponse!!.nameEnquirySessionID,
+                        )
+                    }
 
                 loadingMessage = if (transferAttemptCount > 0) {
                     "Verifying Transaction Status\n Retrying(count = $transferAttemptCount)"
@@ -428,8 +434,11 @@ fun FundsTransfer(
                     loadingMessage = ""
                 }
             }
+                else{
+                    dialogProvider.showErrorAndWait("")
+                }
+           }
         }
-
     LaunchedEffect(receiverAccountNumber) {
         if (accountNumberIsValid && loadingMessage.isBlank() && nameEnquiryResponse == null) {
             validateAccount()
@@ -802,6 +811,17 @@ fun FundsTransfer(
                     }
                 )
             }
+        }
+        if(isOtpDialogOpen){
+            getOTP(
+                onDismiss = { isOtpDialogOpen = false },
+                confirmToken = {isOtpDialogOpen = false},
+                resendToken = {isOtpDialogOpen = false},
+                value = otpString,
+                onValueChange = {
+                    otpString = it
+                }
+            )
         }
     }
 }
