@@ -15,7 +15,6 @@ import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.*
 import com.cluster.core.data.model.LoginRequest
 import com.cluster.core.data.model.SurveyQuestion
-import com.cluster.core.data.prefs.getEncryptedSharedPreferences
 import com.cluster.core.data.request.SubmitSurveyRequest
 import com.cluster.core.data.response.isSuccessful
 import com.cluster.core.ui.CreditClubActivity
@@ -57,6 +56,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     private val ioScope = CoroutineScope(Dispatchers.IO)
     private val binding: ActivityLoginBinding by dataBinding()
     private val posApiService: PosApiService by retrofitService()
+    private val authenticationService : AuthenticationService by retrofitService()
     private val staticService: StaticService by retrofitService()
     private val authService: AuthService by retrofitService()
     private val versionService: VersionService by retrofitService()
@@ -88,6 +88,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 localStorage = localStorage,
                 deviceType = Platform.deviceType,
             )
+            getAgentSettings()
         }
         if (Platform.isPOS) {
             mainScope.launch {
@@ -192,6 +193,22 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         }
         if (response?.isSuccessful() == true) {
             posPreferences.binRoutes = response.data
+        }
+    }
+
+    private suspend fun getAgentSettings(){
+        val response = safeRunIO {
+            authenticationService.getAgentSettings(
+                agentCode = localStorage.agent?.agentCode!!,
+                authorization = "Bearer ${localStorage.authorizationToken}"
+            )
+        }
+        val res  = safeRunIO {
+        }
+        if (response.isSuccess) {
+//            agentSettingsPref.agentSettings = response.data?.data
+            Log.d("Agent Settings", "${response.data?.data}")
+            Log.d("token", "${localStorage.authorizationToken}")
         }
     }
 

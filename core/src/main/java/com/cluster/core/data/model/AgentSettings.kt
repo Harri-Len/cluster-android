@@ -20,3 +20,17 @@ data class AgentSettings(
     @SerialName("Code")
     val code : String? = ""
 )
+
+@Serializable
+data class AgentSettingsRequests(
+    @SerialName("Type")
+    val type : String,
+    @SerialName("Value")
+    val value : String
+)
+
+@Serializable
+data class TwoFASettings(
+    @SerialName("TwoFactorEnabled")
+    val twoFactorEnabled : Boolean
+)

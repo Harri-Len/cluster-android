@@ -20,14 +20,17 @@ fun Toggle(
     onShowDialog : () -> Unit,
     isOTPValid : Boolean
 ) {
-
+    var currentCheckedValue by remember{mutableStateOf(false)}
     val localStorage: LocalStorage by rememberBean()
     var isChecked by remember{mutableStateOf(localStorage.fTTransactionSettings.toBoolean())}
-    if(isOTPValid) {
-        localStorage.fTTransactionSettings = isChecked.toString()
-    }
-    else{
-        isChecked = localStorage.fTTransactionSettings.toBoolean()
+
+    LaunchedEffect(isOTPValid){
+        if(isOTPValid) {
+            localStorage.fTTransactionSettings = currentCheckedValue.toString()
+        }
+        else{
+            isChecked = localStorage.fTTransactionSettings.toBoolean()
+        }
     }
     Row(
         modifier = Modifier
@@ -59,7 +62,7 @@ fun Toggle(
         Switch(
             checked = isChecked,
             onCheckedChange = {
-                isChecked = it
+                currentCheckedValue = it
                 onShowDialog()
             }
         )

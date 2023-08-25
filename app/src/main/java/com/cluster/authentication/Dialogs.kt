@@ -20,6 +20,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.cluster.R
@@ -55,10 +56,10 @@ fun getOTP(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
-                .width(400.dp)
+                .width(320.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(colorResource(id = R.color.design_default_color_background))
-                .padding(30.dp)
+                .padding(10.dp)
         ){
             Text(
                 modifier = Modifier
@@ -83,7 +84,7 @@ fun getOTP(
                         onValueChange(it)
                     }
                 },
-                textStyle =  LocalTextStyle.current.copy(textAlign = TextAlign.Center),
+                textStyle =  LocalTextStyle.current.copy(textAlign = TextAlign.Center, fontSize = 20.sp),
                 visualTransformation = PasswordVisualTransformation(),
                 shape = RoundedCornerShape(5.dp),
                 singleLine = true,
@@ -122,10 +123,10 @@ fun Disable2FA(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
-                .width(400.dp)
+                .width(320.dp)
                 .clip(RoundedCornerShape(5.dp))
                 .background(colorResource(id = R.color.design_default_color_background))
-                .padding(20.dp)
+                .padding(10.dp)
         ){
             Row(horizontalArrangement = Arrangement.Center,
                 modifier = Modifier
@@ -143,24 +144,24 @@ fun Disable2FA(
             Text(
                 text = """
                 Are you sure you want to disable 2FA ?
-                Funds can be transferred out of your account 
-                without second level authentication if you 
-                do this.
+                Funds can be transferred out of your 
+                account without second level 
+                authentication if you do this.
                       """.trimIndent(),
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Start,
                 style = MaterialTheme.typography.body1,
                 modifier = Modifier
                     .padding(10.dp)
             )
 
-            Row(modifier= Modifier.fillMaxWidth().padding(10.dp)
-                .align(Alignment.CenterHorizontally)){
+            Row(modifier= Modifier.fillMaxWidth().align(Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.Center){
                 Text("By clicking Proceed, i agree to the",
-                        textAlign = TextAlign.Center,
+                        textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.body2
                 )
                 Text(" Terms and condition",
-                    textAlign = TextAlign.Center,
+                    textAlign = TextAlign.Start,
                     color = Color.Blue,
                     style = MaterialTheme.typography.body2,
                     textDecoration = TextDecoration.Underline,
@@ -203,7 +204,7 @@ fun Enable2FA(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier
-                    .width(400.dp)
+                    .width(350.dp)
                     .clip(RoundedCornerShape(5.dp))
                     .background(colorResource(id = R.color.design_default_color_background))
                     .padding(20.dp)
@@ -227,22 +228,23 @@ fun Enable2FA(
                 Funds transfer would require 2FA if you
                 do this.
                       """.trimIndent(),
-                    textAlign = TextAlign.Center,
+                    textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.body2,
                     modifier = Modifier
                         .padding(10.dp)
                 )
 
-                Row(modifier= Modifier.fillMaxWidth().padding(10.dp)
-                    .align(Alignment.CenterHorizontally)){
-                    Text("By clicking Proceed, i agree to the",
-                        textAlign = TextAlign.Center,
+                Row(modifier= Modifier.fillMaxWidth().align(Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.Center
+                ){
+                    Text("By clicking Proceed, you agree to the",
                         style = MaterialTheme.typography.body2,
+                        textAlign = TextAlign.Start
                     )
                     Text(" Terms and condition",
-                        textAlign = TextAlign.Center,
                         color = Color.Blue,
                         style = MaterialTheme.typography.body2,
+                        textAlign = TextAlign.Start,
                         textDecoration = TextDecoration.Underline,
                         modifier = Modifier
                             .clickable {showTermsAndConditions()}

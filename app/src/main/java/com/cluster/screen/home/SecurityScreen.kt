@@ -21,21 +21,31 @@ import com.cluster.authentication.Enable2FA
 import com.cluster.authentication.getOTP
 import com.cluster.components.HomeAppBar
 import com.cluster.components.NavigationRow
+import com.cluster.core.data.api.AuthenticationService
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.ui.Toggle
 import com.cluster.ui.rememberBean
+import com.cluster.ui.rememberRetrofitService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 
 @Composable
 fun SecurityScreen(
     navController: NavController,
 ){
+    val authenticationService : AuthenticationService by rememberRetrofitService()
     var isDialogOpen by remember { mutableStateOf(false) }
     val localStorage: LocalStorage by rememberBean()
     val isChecked = localStorage.fTTransactionSettings!!.toBoolean()
     var isOtpDialogOpen by remember { mutableStateOf(false) }
     var isOTPValid by remember { mutableStateOf(false) }
     var otpString by remember{mutableStateOf("")}
+    val coroutineScope = rememberCoroutineScope()
+
+    val confirmToken : suspend CoroutineScope.() -> Unit = {
+
+    }
 
     Column() {
         HomeAppBar(mainNavController = navController, title = "") {
@@ -116,8 +126,16 @@ fun SecurityScreen(
             getOTP(
                 onDismiss = { isOtpDialogOpen = false
                             isOTPValid = false},
-                confirmToken = { isOtpDialogOpen = false
-                               isOTPValid = false},
+                confirmToken = {
+                    isOTPValid = true
+                    navController.navigate(Routes.Security){
+                    popUpTo(Routes.Security){
+                        inclusive = true
+                    }}
+                    isOtpDialogOpen = false
+                    coroutineScope.launch {
+                      confirmToken()
+                    } },
                 resendToken = { isOtpDialogOpen = false },
                 value = otpString,
                 onValueChange = {
