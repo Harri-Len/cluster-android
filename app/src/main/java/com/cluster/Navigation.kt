@@ -78,7 +78,8 @@ fun NavGraphBuilder.clusterNavigation(
 
     composable(Routes.Security){
         SecurityScreen(
-            navController = navController
+            navController = navController,
+            dialogProvider = dialogProvider
         )
     }
     

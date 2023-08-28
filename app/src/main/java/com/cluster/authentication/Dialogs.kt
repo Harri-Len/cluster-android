@@ -204,7 +204,7 @@ fun Enable2FA(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier
-                    .width(350.dp)
+                    .width(320.dp)
                     .clip(RoundedCornerShape(5.dp))
                     .background(colorResource(id = R.color.design_default_color_background))
                     .padding(20.dp)
@@ -250,6 +250,68 @@ fun Enable2FA(
                             .clickable {showTermsAndConditions()}
                     )
                 }
+                Row(modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ){
+                    Button(
+                        modifier = Modifier.background(Color.Transparent)
+                            .padding(10.dp),
+                        onClick = {dismiss()}
+                    ){
+                        Text("CANCEL")
+                    }
+                    Button(
+                        modifier = Modifier.background(Color.Transparent)
+                            .padding(10.dp),
+                        onClick = {confirm()}
+                    ){
+                        Text("PROCEED")
+                    }
+                }
+            }
+        })
+}
+
+
+@Composable
+fun ShowTermsAndCondition(
+    confirm : () -> Unit,
+    dismiss : () -> Unit,
+    onDismiss: () -> Unit,
+){
+    customDialog(onDismiss = { onDismiss() },
+        content ={
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .width(300.dp)
+                    .height(200.dp)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(colorResource(id = R.color.design_default_color_background))
+                    .padding(20.dp)
+            ){
+                Row(horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colorResource(id = R.color.colorPrimary))){
+                    Text("Terms and Conditions",
+                        modifier = Modifier
+                            .padding(10.dp),
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.h6
+                    )
+                }
+                Text(
+                    text = """
+                        Terms and Condition
+                      """.trimIndent(),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.body2,
+                    modifier = Modifier
+                        .padding(10.dp)
+                )
                 Row(modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ){

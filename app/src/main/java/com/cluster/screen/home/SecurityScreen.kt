@@ -16,34 +16,111 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.cluster.R
 import com.cluster.Routes
-import com.cluster.authentication.Disable2FA
-import com.cluster.authentication.Enable2FA
-import com.cluster.authentication.getOTP
+import com.cluster.authentication.*
 import com.cluster.components.HomeAppBar
 import com.cluster.components.NavigationRow
 import com.cluster.core.data.api.AuthenticationService
+import com.cluster.core.data.model.AgentSettingsRequests
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.ui.Toggle
 import com.cluster.ui.rememberBean
 import com.cluster.ui.rememberRetrofitService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-
 @Composable
 fun SecurityScreen(
     navController: NavController,
+    dialogProvider: DialogProvider
 ){
     val authenticationService : AuthenticationService by rememberRetrofitService()
     var isDialogOpen by remember { mutableStateOf(false) }
     val localStorage: LocalStorage by rememberBean()
     val isChecked = localStorage.fTTransactionSettings!!.toBoolean()
-    var isOtpDialogOpen by remember { mutableStateOf(false) }
+    var isTACDialogOpen by remember { mutableStateOf(false) }
+    var isOtpDialogOpen by remember {mutableStateOf(false)}
     var isOTPValid by remember { mutableStateOf(false) }
     var otpString by remember{mutableStateOf("")}
+    var otpToken by remember{mutableStateOf("")}
+    var validateToggleToken by remember{ mutableStateOf("") }
     val coroutineScope = rememberCoroutineScope()
+    val authRepo = AuthenticationServiceRepository(authenticationService)
 
-    val confirmToken : suspend CoroutineScope.() -> Unit = {
+    val confirmPin : suspend CoroutineScope.() -> Unit = confirmPin@{
+
+        val agentPin = dialogProvider.getAgentPin("Enter Pin") ?: ""
+        if (agentPin.isBlank()) {
+            dialogProvider.showErrorAndWait("Pin cannot be empty")
+            return@confirmPin
+        }
+        if (agentPin.length != 4) {
+            dialogProvider.showErrorAndWait("Agent pin must be 4 digits")
+            return@confirmPin
+        }
+
+        dialogProvider.showProgressBar("Validating Agent Pin")
+        val response = authRepo.authenticate(
+            authorization = "Bearer ${localStorage.authorizationToken}",
+            operationCode = "2FA",
+            agentSettings = AgentSettingsRequests(type = "TransactionPin", value = agentPin)
+        )
+
+        dialogProvider.hideProgressBar()
+
+        if (response.isSuccessful == true) {
+            if (response.data?.next == "OTP") {
+                otpToken = response.data?.token.toString()
+                isOtpDialogOpen = true
+            }
+            return@confirmPin
+        }
+        if (response.isSuccessful != true){
+            dialogProvider.showErrorAndWait(response.message ?: "Agent transaction pin incorrect")
+            return@confirmPin
+        }
+    }
+
+    val confirmOTP  : suspend CoroutineScope.() -> Unit = confirmOTP@{
+        dialogProvider.showProgressBar("Validating OTP")
+        val response = authRepo.authenticate(
+            authorization = "Bearer $otpToken",
+            operationCode = "FT",
+            agentSettings = AgentSettingsRequests(type = "OTP", value = otpString))
+        dialogProvider.hideProgressBar()
+
+        if (response.isSuccessful == true) {
+            validateToggleToken = response.data?.token.toString()
+
+            dialogProvider.showProgressBar("Updating 2FA Settings")
+            val res = authRepo.updateTwoFA(
+                status = !isChecked,
+                featureCode = "FT",
+                operationCode = "FT",
+                authorization = "Bearer $validateToggleToken"
+            )
+            dialogProvider.hideProgressBar()
+
+            if(res.isSuccessful == true){
+                isOTPValid = true
+                val result = authRepo.getAgentSettings(
+                agentCode = localStorage.agent?.agentCode!!,
+                authorization = "Bearer ${localStorage.authorizationToken}"
+            )
+            if (result.isSuccessful == true) {
+                localStorage.agentFTSettings = result.data?.find { it["Code"] == "FT" }
+            }
+            navController.navigate(Routes.Security){
+                popUpTo(Routes.Security){
+                    inclusive = true
+                }}
+                return@confirmOTP
+            }
+            }
+        if (response.isSuccessful != true){
+            dialogProvider.showErrorAndWait(response.message ?: "OTP incorrect, please wait for 30secs and retry")
+            return@confirmOTP
+        }
 
     }
 
@@ -100,12 +177,14 @@ fun SecurityScreen(
              Disable2FA(
                 confirm = {
                     isDialogOpen = false
-                    isOtpDialogOpen = true
+                    coroutineScope.launch {
+                        confirmPin()
+                    }
                 },
                 dismiss = {
                     isDialogOpen  = false
                 },
-                showTermsAndConditions = {},
+                showTermsAndConditions = {isTACDialogOpen = true},
                 onDismiss = {isDialogOpen = false}
             )
         }
@@ -113,30 +192,30 @@ fun SecurityScreen(
             Enable2FA(
             confirm = {
                 isDialogOpen = false
-                isOtpDialogOpen = true
+                coroutineScope.launch {
+                    confirmPin()
+                }
             },
             dismiss = {
                 isDialogOpen  = false
             },
-                showTermsAndConditions = {},
+                showTermsAndConditions = {isTACDialogOpen = true},
                 onDismiss = {isDialogOpen = false}
+            )
+        }
+        if(isTACDialogOpen){
+            ShowTermsAndCondition(
+                onDismiss = {isTACDialogOpen = false},
+                confirm = {isDialogOpen = true},
+                dismiss = {isTACDialogOpen = false}
             )
         }
         if(isOtpDialogOpen){
             getOTP(
-                onDismiss = { isOtpDialogOpen = false
-                            isOTPValid = false},
-                confirmToken = {
-                    isOTPValid = true
-                    navController.navigate(Routes.Security){
-                    popUpTo(Routes.Security){
-                        inclusive = true
-                    }}
-                    isOtpDialogOpen = false
-                    coroutineScope.launch {
-                      confirmToken()
-                    } },
-                resendToken = { isOtpDialogOpen = false },
+                onDismiss = { isOtpDialogOpen = false },
+                confirmToken = {isOtpDialogOpen = false
+                    coroutineScope.launch{ confirmOTP()}},
+                resendToken = {isOtpDialogOpen = false},
                 value = otpString,
                 onValueChange = {
                     otpString = it

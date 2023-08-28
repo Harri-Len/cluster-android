@@ -16,7 +16,7 @@ data class AuthResponse(
 @Serializable
 data class AuthenticateResponse(
     @SerialName("Next")
-    val next : String,
-    @SerialName("Toke")
+    var next : String,
+    @SerialName("Token")
     val token : String
 )

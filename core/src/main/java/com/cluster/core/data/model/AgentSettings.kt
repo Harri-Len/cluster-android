@@ -5,10 +5,10 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class AgentSettings(
-    @SerialName("SettingId")
+    @SerialName("SettingID")
     val settingId: Int,
 
-    @SerialName("AgentId")
+    @SerialName("AgentID")
     val agentId: Int? = null,
 
     @SerialName("Name")
@@ -19,7 +19,18 @@ data class AgentSettings(
 
     @SerialName("Code")
     val code : String? = ""
-)
+) {
+    operator fun get(s: String): Any {
+        return when (s) {
+            "SettingID" -> settingId
+            "AgentID" -> agentId ?: -1
+            "Name" -> name ?: ""
+            "Value" -> value ?: ""
+            "Code" -> code ?: ""
+            else -> throw IllegalArgumentException("Property not found: $s")
+        }
+    }
+}
 
 @Serializable
 data class AgentSettingsRequests(

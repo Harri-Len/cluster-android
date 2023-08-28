@@ -11,6 +11,7 @@ import androidx.core.content.edit
 import androidx.databinding.library.BuildConfig
 import coil.Coil
 import coil.request.ImageRequest
+import com.cluster.authentication.AuthenticationServiceRepository
 import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.*
 import com.cluster.core.data.model.LoginRequest
@@ -56,10 +57,11 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     private val ioScope = CoroutineScope(Dispatchers.IO)
     private val binding: ActivityLoginBinding by dataBinding()
     private val posApiService: PosApiService by retrofitService()
-    private val authenticationService : AuthenticationService by retrofitService()
     private val staticService: StaticService by retrofitService()
     private val authService: AuthService by retrofitService()
     private val versionService: VersionService by retrofitService()
+    private val authenticationService : AuthenticationService by retrofitService()
+    private val authRepo = AuthenticationServiceRepository(authenticationService)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,7 +90,8 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 localStorage = localStorage,
                 deviceType = Platform.deviceType,
             )
-            getAgentSettings()
+            localStorage.agentFTSettings ?: getAgentSettings()
+
         }
         if (Platform.isPOS) {
             mainScope.launch {
@@ -197,18 +200,12 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     }
 
     private suspend fun getAgentSettings(){
-        val response = safeRunIO {
-            authenticationService.getAgentSettings(
-                agentCode = localStorage.agent?.agentCode!!,
-                authorization = "Bearer ${localStorage.authorizationToken}"
-            )
-        }
-        val res  = safeRunIO {
-        }
-        if (response.isSuccess) {
-//            agentSettingsPref.agentSettings = response.data?.data
-            Log.d("Agent Settings", "${response.data?.data}")
-            Log.d("token", "${localStorage.authorizationToken}")
+        val response = authRepo.getAgentSettings(
+            agentCode = localStorage.agent?.agentCode!!,
+            authorization = "Bearer ${localStorage.authorizationToken}"
+        )
+        if (response.isSuccessful == true) {
+           localStorage.agentFTSettings = response.data?.find { it["Code"] == "FT" }
         }
     }
 

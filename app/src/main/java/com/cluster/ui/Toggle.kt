@@ -69,10 +69,3 @@ fun Toggle(
     }
 }
 
-//@Preview
-//@Composable
-//fun ToggleExamplePreview() {
-//    Toggle(
-//        "Disbale 2FA"
-//    )
-//}
