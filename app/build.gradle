@@ -65,7 +65,7 @@ android {
 
     buildTypes {
         release {
-            shrinkResources false
+            shrinkResources true
             minifyEnabled true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             buildConfigField("String", "API_HOST", "\"https://www.cluster.africa\"")
@@ -192,7 +192,6 @@ dependencies {
     creditclubImplementation(project(":telpo"))
     polarisImplementation(project(":nexgo"))
     polarisImplementation(project(":telpo"))
-    polarisImplementation(project(":horizonpay"))
     accessImplementation(project(":telpo"))
     gtbankImplementation(project(":dspread"))
     purpleImplementation(project(":telpo"))
@@ -200,18 +199,11 @@ dependencies {
     purpleImplementation(project(":dspread"))
     purpleImplementation(project(":horizonpay"))
     groomingImplementation(project(":telpo"))
-    groomingImplementation(project(":nexgo"))
     heritageImplementation(project(":wizar"))
     heritageImplementation(project(":telpo"))
     haloImplementation(project(":dspread"))
     haloImplementation(project(":nexgo"))
-    standardmfbImplementation(project(":nexgo"))
     standardmfbImplementation(project(":telpo"))
-    standardmfbImplementation(project(":horizonpay"))
-    standardmfbImplementation(project(":dspread"))
-    mfbgenericImplementation(project(":telpo"))
-    mfbgenericImplementation(project(":nexgo"))
-    mfbgenericImplementation(project(":dspread"))
     mfbgenericImplementation(project(":horizonpay"))
 
     implementation("androidx.activity:activity-ktx:${Versions.activityKtx}")

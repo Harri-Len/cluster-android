@@ -27,7 +27,7 @@ import com.cluster.pos.card.CardTransactionStatus
 import com.cluster.pos.extensions.hexBytes
 import com.cluster.pos.utils.asDesEdeKey
 import com.cluster.pos.utils.encrypt
-import com.horizonpay.R
+import com.appzone.horizonpay.R
 import com.horizonpay.smartpossdk.aidl.IAidlDevice
 import com.horizonpay.smartpossdk.aidl.emv.*
 import com.horizonpay.smartpossdk.aidl.pinpad.AidlPinPadInputListener
