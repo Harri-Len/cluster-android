@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.cluster.R
-import com.cluster.authentication.getOTP
 import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.ClusterObjectBox
 import com.cluster.core.data.TRANSACTIONS_CLIENT
@@ -295,10 +294,6 @@ fun FundsTransfer(
         }
     val beneficiaryAccountName = nameEnquiryResponse?.beneficiaryAccountName ?: "Unknown Account"
 
-    var isOtpDialogOpen by remember {mutableStateOf(false)}
-    var isOTPValid by remember { mutableStateOf(false) }
-    var otpString by remember{mutableStateOf("")}
-
     val transferFunds: suspend CoroutineScope.() -> Unit =
         remember(
             isSameBank,
@@ -317,11 +312,9 @@ fun FundsTransfer(
                     if (pin.isEmpty()) return@makeTransfer dialogProvider.showError("Please enter your PIN")
                     if (pin.length != 4) return@makeTransfer dialogProvider.showError("PIN must be four digits")
 
-                    isOtpDialogOpen = true
                     agentPin = pin
                 }
                 val agent = localStorage.agent
-                if (isOTPValid) {
                     val fundsTransferRequest = FundsTransferRequest(
                         agentCode = agent!!.agentCode,
                         agentPhoneNumber = localStorage.agentPhone,
@@ -433,7 +426,6 @@ fun FundsTransfer(
                 if (!response.isPendingOnMiddleware()) {
                     loadingMessage = ""
                 }
-            }
                 else{
                     dialogProvider.showErrorAndWait("")
                 }
@@ -811,17 +803,6 @@ fun FundsTransfer(
                     }
                 )
             }
-        }
-        if(isOtpDialogOpen){
-            getOTP(
-                onDismiss = { isOtpDialogOpen = false },
-                confirmToken = {isOtpDialogOpen = false},
-                resendToken = {isOtpDialogOpen = false},
-                value = otpString,
-                onValueChange = {
-                    otpString = it
-                }
-            )
         }
     }
 }
