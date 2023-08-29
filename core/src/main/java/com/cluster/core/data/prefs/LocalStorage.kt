@@ -54,12 +54,19 @@ class LocalStorage(
         const val INSTITUTION_LOGO = "INSTITUTION LOGO"
         const val AGENT_ACCOUNT_NUMBER = "AGENT ACCOUNT NUMBER"
         const val AGENT_BANK_NAME = "AGENT BANK NAME"
+        const val JSON_STORAGE = "JSON_STORAGE"
 
         const val SuccessCount = "SUCCESS_COUNT"
         const val NoInternetCount = "NO_INTERNET_COUNT"
         const val NoResponseCount = "NO_RESPONSE_COUNT"
         const val ErrorResponseCount = "ERROR_RESPONSE_COUNT"
         const val RequestCount = "REQUEST_COUNT"
+
+        //Feature codes for cluster transactions
+        const val INSTITUTION_FEATURES = "institution_features"
+        const val CHARGE_BACK = "CHB"
+        const val CARD_WITHDRAWAL = "CWT"
+        const val BALANCE_INQUIRY = "CBL"
     }
 }
 
