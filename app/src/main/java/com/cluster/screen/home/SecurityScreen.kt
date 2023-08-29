@@ -44,7 +44,7 @@ fun SecurityScreen(
     var isOTPValid by remember { mutableStateOf(false) }
     var otpString by remember{mutableStateOf("")}
     var otpToken by remember{mutableStateOf("")}
-    var correlationId by remember{mutableStateOf(UUID.randomUUID().toString())}
+    val correlationId by remember{mutableStateOf(UUID.randomUUID().toString())}
     var validateToggleToken by remember{ mutableStateOf("") }
     val coroutineScope = rememberCoroutineScope()
     val authRepo = AuthenticationServiceRepository(authenticationService)
@@ -89,7 +89,7 @@ fun SecurityScreen(
     val confirmOTP  : suspend CoroutineScope.() -> Unit = confirmOTP@{
         dialogProvider.showProgressBar("Validating OTP")
         val response = authRepo.authenticate(
-            authorization = "Bearer ${localStorage.authorizationToken}",
+            authorization = "Bearer $otpToken",
             operationCode = "FT",
             correlationId = correlationId,
             agentSettings = AgentSettingsRequests(type = "OTP", value = otpString))
@@ -103,7 +103,7 @@ fun SecurityScreen(
                 status = !isChecked,
                 featureCode = "FT",
                 operationCode = "FT",
-                authorization = "Bearer ${localStorage.authorizationToken}",
+                authorization = "Bearer $validateToggleToken",
                 correlationId = correlationId
             )
             dialogProvider.hideProgressBar()
@@ -235,7 +235,8 @@ fun SecurityScreen(
         if(isTACDialogOpen){
             ShowTermsAndCondition(
                 onDismiss = {isTACDialogOpen = false},
-                confirm = {isDialogOpen = true},
+                confirm = {isDialogOpen = true
+                            isTACDialogOpen = false},
                 dismiss = {isTACDialogOpen = false}
             )
         }

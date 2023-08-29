@@ -31,12 +31,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.cluster.R
+import com.cluster.authentication.AuthenticationServiceRepository
+import com.cluster.authentication.getOTP
 import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.ClusterObjectBox
 import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.AuthService
+import com.cluster.core.data.api.AuthenticationService
 import com.cluster.core.data.api.FundsTransferService
 import com.cluster.core.data.api.StaticService
+import com.cluster.core.data.model.AgentSettingsRequests
 import com.cluster.core.data.model.Bank
 import com.cluster.core.data.model.PendingTransaction
 import com.cluster.core.data.prefs.LocalStorage
@@ -81,6 +85,14 @@ fun FundsTransfer(
     val fundsTransferTransactionService: FundsTransferService by rememberRetrofitService(
         TRANSACTIONS_CLIENT
     )
+    val authenticationService : AuthenticationService by rememberRetrofitService()
+    var otpString by remember{mutableStateOf("")}
+    var otpToken by remember{mutableStateOf("")}
+    var fundsTransferToken by remember{mutableStateOf("")}
+    val correlationId by remember{mutableStateOf(UUID.randomUUID().toString())}
+    var isOtpDialogOpen by remember {mutableStateOf(false)}
+    val authRepo = AuthenticationServiceRepository(authenticationService)
+
     val scrollState = rememberScrollState()
     val localStorage: LocalStorage by rememberBean()
     val institutionConfig: InstitutionConfig by rememberBean()
@@ -307,20 +319,14 @@ fun FundsTransfer(
             makeTransfer@{
                 val isFirstAttempt = transferAttemptCount == 0
                 errorMessage = ""
-                if (agentPin.isBlank()) {
-                    val pin = dialogProvider.getPin("Agent PIN") ?: return@makeTransfer
-                    if (pin.isEmpty()) return@makeTransfer dialogProvider.showError("Please enter your PIN")
-                    if (pin.length != 4) return@makeTransfer dialogProvider.showError("PIN must be four digits")
 
-                    agentPin = pin
-                }
                 val agent = localStorage.agent
                     val fundsTransferRequest = FundsTransferRequest(
                         agentCode = agent!!.agentCode,
                         agentPhoneNumber = localStorage.agentPhone,
                         institutionCode = localStorage.institutionCode,
                         agentPin = agentPin,
-                        authToken = FUNDS_TRANSFER_AUTH_TOKEN,
+                        authToken = fundsTransferToken,
                         beneficiaryAccountNumber = receiverAccountNumber,
                         amountInNaira = amount,
                         isToRelatedCommercialBank = isSameBank ?: false,
@@ -431,6 +437,89 @@ fun FundsTransfer(
                 }
            }
         }
+
+    val validatePin: suspend CoroutineScope.() -> Unit = validatePin@{
+        if (authRepo.getAuthFeatureSettings(localStorage, "FT")[0] == "TransactionPin") {
+            if (agentPin.isBlank()) {
+                val pin = dialogProvider.getPin("Agent PIN") ?: return@validatePin
+                if (pin.isEmpty()) return@validatePin dialogProvider.showError("Please enter your PIN")
+                if (pin.length != 4) return@validatePin dialogProvider.showError("PIN must be four digits")
+
+                agentPin = pin
+            }
+            dialogProvider.showProgressBar("Validating Agent Pin")
+            val response = authRepo.authenticate(
+                authorization = "Bearer ${localStorage.authorizationToken}",
+                operationCode = "FT",
+                agentSettings = AgentSettingsRequests(type = "TransactionPin", value = agentPin),
+                correlationId = correlationId
+            )
+
+            dialogProvider.hideProgressBar()
+
+            if (response.isSuccessful == true) {
+                if (response.data?.next == "OTP" && authRepo.getAuthFeatureSettings(localStorage, "FT")[1] == "OTP") {
+                    otpToken = response.data?.token.toString()
+                    isOtpDialogOpen = true
+                }
+                if (response.data?.next == "Null") {
+                    transferFunds()
+                }
+                return@validatePin
+            }
+            if (response.isSuccessful != true) {
+                dialogProvider.showErrorAndWait(
+                    response.message ?: "Agent transaction pin incorrect"
+                )
+                return@validatePin
+            }
+        }
+    }
+
+    val confirmOTP  : suspend CoroutineScope.() -> Unit = confirmOTP@{
+        if (authRepo.getAuthFeatureSettings(localStorage, "FT")[1] == "OTP") {
+            dialogProvider.showProgressBar("Validating OTP")
+            val response = authRepo.authenticate(
+                authorization = "Bearer $otpToken",
+                operationCode = "FT",
+                correlationId = correlationId,
+                agentSettings = AgentSettingsRequests(type = "OTP", value = otpString)
+            )
+            dialogProvider.hideProgressBar()
+
+            if (response.isSuccessful == true) {
+                fundsTransferToken = response.data?.token.toString()
+                transferFunds()
+            }
+            if (response.isSuccessful != true) {
+                dialogProvider.showErrorAndWait(
+                    response.message ?: "OTP incorrect, please wait for 30secs and retry"
+                )
+                return@confirmOTP
+            }
+        }
+    }
+    val resendOTP  : suspend CoroutineScope.() -> Unit = resendOTP@{
+        isOtpDialogOpen = false
+        dialogProvider.showProgressBar("Resending..")
+        val response = authRepo.authenticate(
+            authorization = "Bearer ${localStorage.authorizationToken}",
+            operationCode = "2FA",
+            agentSettings = AgentSettingsRequests(type = "TransactionPin", value = agentPin),
+            correlationId = correlationId
+        )
+
+        dialogProvider.hideProgressBar()
+
+        if (response.isSuccessful == true) {
+            if (response.data?.next == "OTP") {
+                otpToken = response.data?.token.toString()
+                isOtpDialogOpen = true
+            }
+            return@resendOTP
+        }
+    }
+
     LaunchedEffect(receiverAccountNumber) {
         if (accountNumberIsValid && loadingMessage.isBlank() && nameEnquiryResponse == null) {
             validateAccount()
@@ -788,7 +877,7 @@ fun FundsTransfer(
                     activeJob = coroutineScope.launch {
                         when {
                             !showConfirmation -> showConfirmation = true
-                            isVerified -> transferFunds()
+                            isVerified -> validatePin()
                             else -> validateAccount()
                         }
                     }
@@ -800,6 +889,19 @@ fun FundsTransfer(
                         showConfirmation -> stringResource(R.string.confirm)
                         isVerified -> stringResource(R.string.make_transfer)
                         else -> stringResource(R.string.validate_account)
+                    }
+                )
+            }
+            if(isOtpDialogOpen){
+                getOTP(
+                    onDismiss = { isOtpDialogOpen = false },
+                    confirmToken = {isOtpDialogOpen = false
+                        coroutineScope.launch{ confirmOTP()}},
+                    resendToken = {isOtpDialogOpen = false
+                        coroutineScope.launch{resendOTP()}},
+                    value = otpString,
+                    onValueChange = {
+                        otpString = it
                     }
                 )
             }
