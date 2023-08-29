@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -94,7 +95,7 @@ fun getOTP(
                     .padding(20.dp),
                 isError = value.isBlank()
             )
-            AppButton(modifier = Modifier.graphicsLayer(shape = RoundedCornerShape(15.dp)),
+            AppButton(modifier = Modifier.graphicsLayer(shape = RoundedCornerShape(25.dp)),
                 onClick = { confirmToken()
             }) {
                 Text("Confirm Token")
@@ -126,7 +127,6 @@ fun Disable2FA(
                 .width(320.dp)
                 .clip(RoundedCornerShape(5.dp))
                 .background(colorResource(id = R.color.design_default_color_background))
-                .padding(10.dp)
         ){
             Row(horizontalArrangement = Arrangement.Center,
                 modifier = Modifier
@@ -148,22 +148,25 @@ fun Disable2FA(
                 account without second level 
                 authentication if you do this.
                       """.trimIndent(),
-                textAlign = TextAlign.Start,
+                textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.body1,
                 modifier = Modifier
-                    .padding(10.dp)
+                    .padding(vertical=20.dp, horizontal = 10.dp)
             )
 
             Row(modifier= Modifier.fillMaxWidth().align(Alignment.CenterHorizontally),
                 horizontalArrangement = Arrangement.Center){
-                Text("By clicking Proceed, i agree to the",
+                Text("By clicking Proceed, you agree to the",
                         textAlign = TextAlign.Start,
-                    style = MaterialTheme.typography.body2
+                    style = TextStyle(
+                        fontSize = 15.sp,
+                        color = Color.Gray)
                 )
                 Text(" Terms and condition",
                     textAlign = TextAlign.Start,
                     color = Color.Blue,
-                    style = MaterialTheme.typography.body2,
+                    style = TextStyle(
+                        fontSize = 15.sp),
                     textDecoration = TextDecoration.Underline,
                     modifier = Modifier
                         .clickable {showTermsAndConditions()}
@@ -173,14 +176,16 @@ fun Disable2FA(
                 horizontalArrangement = Arrangement.SpaceBetween
                 ){
                 Button(
-                    modifier = Modifier.background(Color.Transparent)
+                    modifier = Modifier.background(Color.White)
                         .padding(10.dp),
+                    colors = ButtonDefaults.buttonColors(
+                            contentColor = Color.Gray),
                     onClick = {dismiss()}
                 ){
                     Text("CANCEL")
                 }
                 Button(
-                    modifier = Modifier.background(Color.Transparent)
+                    modifier = Modifier
                         .padding(10.dp),
                     onClick = {confirm()}
                 ){
@@ -207,7 +212,6 @@ fun Enable2FA(
                     .width(320.dp)
                     .clip(RoundedCornerShape(5.dp))
                     .background(colorResource(id = R.color.design_default_color_background))
-                    .padding(20.dp)
             ){
                 Row(horizontalArrangement = Arrangement.Center,
                     modifier = Modifier
@@ -228,23 +232,25 @@ fun Enable2FA(
                 Funds transfer would require 2FA if you
                 do this.
                       """.trimIndent(),
-                    textAlign = TextAlign.Start,
+                    textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.body2,
                     modifier = Modifier
-                        .padding(10.dp)
+                        .padding(vertical=20.dp, horizontal = 10.dp)
                 )
 
                 Row(modifier= Modifier.fillMaxWidth().align(Alignment.CenterHorizontally),
-                    horizontalArrangement = Arrangement.Center
-                ){
+                    horizontalArrangement = Arrangement.Center){
                     Text("By clicking Proceed, you agree to the",
-                        style = MaterialTheme.typography.body2,
-                        textAlign = TextAlign.Start
+                        textAlign = TextAlign.Start,
+                        style = TextStyle(
+                            fontSize = 15.sp,
+                            color = Color.Gray)
                     )
                     Text(" Terms and condition",
-                        color = Color.Blue,
-                        style = MaterialTheme.typography.body2,
                         textAlign = TextAlign.Start,
+                        color = Color.Blue,
+                        style = TextStyle(
+                            fontSize = 15.sp),
                         textDecoration = TextDecoration.Underline,
                         modifier = Modifier
                             .clickable {showTermsAndConditions()}
@@ -254,14 +260,17 @@ fun Enable2FA(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ){
                     Button(
-                        modifier = Modifier.background(Color.Transparent)
+                        modifier = Modifier.background(Color.White)
                             .padding(10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            contentColor = Color.Gray
+                        ),
                         onClick = {dismiss()}
                     ){
                         Text("CANCEL")
                     }
                     Button(
-                        modifier = Modifier.background(Color.Transparent)
+                        modifier = Modifier
                             .padding(10.dp),
                         onClick = {confirm()}
                     ){
@@ -285,11 +294,9 @@ fun ShowTermsAndCondition(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier
-                    .width(300.dp)
-                    .height(200.dp)
+                    .width(320.dp)
                     .clip(RoundedCornerShape(5.dp))
                     .background(colorResource(id = R.color.design_default_color_background))
-                    .padding(20.dp)
             ){
                 Row(horizontalArrangement = Arrangement.Center,
                     modifier = Modifier
@@ -310,20 +317,23 @@ fun ShowTermsAndCondition(
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.body2,
                     modifier = Modifier
-                        .padding(10.dp)
+                        .padding(30.dp)
                 )
                 Row(modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ){
                     Button(
-                        modifier = Modifier.background(Color.Transparent)
+                        modifier = Modifier.background(Color.White)
                             .padding(10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            contentColor = Color.Gray
+                        ),
                         onClick = {dismiss()}
                     ){
                         Text("CANCEL")
                     }
                     Button(
-                        modifier = Modifier.background(Color.Transparent)
+                        modifier = Modifier
                             .padding(10.dp),
                         onClick = {confirm()}
                     ){

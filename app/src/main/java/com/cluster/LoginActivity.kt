@@ -61,7 +61,8 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     private val authService: AuthService by retrofitService()
     private val versionService: VersionService by retrofitService()
     private val authenticationService : AuthenticationService by retrofitService()
-    private val authRepo = AuthenticationServiceRepository(authenticationService)
+    private var authRepo : AuthenticationServiceRepository? = null
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -81,6 +82,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         binding.emailSignInButton.setOnClickListener {
             mainScope.launch { attemptLogin() }
         }
+        authRepo = AuthenticationServiceRepository(authenticationService)
 
         mainScope.launch {
             getLatestVersion(
@@ -200,11 +202,11 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     }
 
     private suspend fun getAgentSettings(){
-        val response = authRepo.getAgentSettings(
+        val response = authRepo?.getAgentSettings(
             agentCode = localStorage.agent?.agentCode!!,
             authorization = "Bearer ${localStorage.authorizationToken}"
         )
-        if (response.isSuccessful == true) {
+        if (response?.isSuccessful == true) {
            localStorage.agentFTSettings = response.data?.find { it["Code"] == "FT" }
         }
     }
@@ -562,6 +564,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     override fun onDestroy() {
         super.onDestroy()
         ioScope.cancel()
+        authRepo = null
     }
 }
 

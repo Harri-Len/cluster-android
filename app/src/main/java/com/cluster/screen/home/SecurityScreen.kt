@@ -17,17 +17,18 @@ import androidx.navigation.NavController
 import com.cluster.R
 import com.cluster.Routes
 import com.cluster.authentication.*
-import com.cluster.components.HomeAppBar
 import com.cluster.components.NavigationRow
 import com.cluster.core.data.api.AuthenticationService
 import com.cluster.core.data.model.AgentSettingsRequests
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.widget.DialogProvider
+import com.cluster.ui.CreditClubAppBar
 import com.cluster.ui.Toggle
 import com.cluster.ui.rememberBean
 import com.cluster.ui.rememberRetrofitService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.util.*
 
 @Composable
 fun SecurityScreen(
@@ -43,9 +44,11 @@ fun SecurityScreen(
     var isOTPValid by remember { mutableStateOf(false) }
     var otpString by remember{mutableStateOf("")}
     var otpToken by remember{mutableStateOf("")}
+    var correlationId by remember{mutableStateOf(UUID.randomUUID().toString())}
     var validateToggleToken by remember{ mutableStateOf("") }
     val coroutineScope = rememberCoroutineScope()
     val authRepo = AuthenticationServiceRepository(authenticationService)
+    var pin by remember{mutableStateOf("")}
 
     val confirmPin : suspend CoroutineScope.() -> Unit = confirmPin@{
 
@@ -58,12 +61,14 @@ fun SecurityScreen(
             dialogProvider.showErrorAndWait("Agent pin must be 4 digits")
             return@confirmPin
         }
+        pin = agentPin
 
         dialogProvider.showProgressBar("Validating Agent Pin")
         val response = authRepo.authenticate(
             authorization = "Bearer ${localStorage.authorizationToken}",
             operationCode = "2FA",
-            agentSettings = AgentSettingsRequests(type = "TransactionPin", value = agentPin)
+            agentSettings = AgentSettingsRequests(type = "TransactionPin", value = agentPin),
+            correlationId = correlationId
         )
 
         dialogProvider.hideProgressBar()
@@ -84,8 +89,9 @@ fun SecurityScreen(
     val confirmOTP  : suspend CoroutineScope.() -> Unit = confirmOTP@{
         dialogProvider.showProgressBar("Validating OTP")
         val response = authRepo.authenticate(
-            authorization = "Bearer $otpToken",
+            authorization = "Bearer ${localStorage.authorizationToken}",
             operationCode = "FT",
+            correlationId = correlationId,
             agentSettings = AgentSettingsRequests(type = "OTP", value = otpString))
         dialogProvider.hideProgressBar()
 
@@ -97,7 +103,8 @@ fun SecurityScreen(
                 status = !isChecked,
                 featureCode = "FT",
                 operationCode = "FT",
-                authorization = "Bearer $validateToggleToken"
+                authorization = "Bearer ${localStorage.authorizationToken}",
+                correlationId = correlationId
             )
             dialogProvider.hideProgressBar()
 
@@ -105,17 +112,19 @@ fun SecurityScreen(
                 isOTPValid = true
                 val result = authRepo.getAgentSettings(
                 agentCode = localStorage.agent?.agentCode!!,
-                authorization = "Bearer ${localStorage.authorizationToken}"
-            )
+                authorization = "Bearer ${localStorage.authorizationToken}")
+
             if (result.isSuccessful == true) {
                 localStorage.agentFTSettings = result.data?.find { it["Code"] == "FT" }
             }
+                dialogProvider.showSuccess("Settings Updated successfully")
+                isOTPValid = true
             navController.navigate(Routes.Security){
                 popUpTo(Routes.Security){
                     inclusive = true
                 }}
                 return@confirmOTP
-            }
+        }
             }
         if (response.isSuccessful != true){
             dialogProvider.showErrorAndWait(response.message ?: "OTP incorrect, please wait for 30secs and retry")
@@ -123,9 +132,29 @@ fun SecurityScreen(
         }
 
     }
+    val resendOTP  : suspend CoroutineScope.() -> Unit = resendOTP@{
+        isOtpDialogOpen = false
+        dialogProvider.showProgressBar("Resending..")
+        val response = authRepo.authenticate(
+            authorization = "Bearer ${localStorage.authorizationToken}",
+            operationCode = "2FA",
+            agentSettings = AgentSettingsRequests(type = "TransactionPin", value = pin),
+            correlationId = correlationId
+        )
+
+        dialogProvider.hideProgressBar()
+
+        if (response.isSuccessful == true) {
+            if (response.data?.next == "OTP") {
+                otpToken = response.data?.token.toString()
+                isOtpDialogOpen = true
+            }
+            return@resendOTP
+        }
+    }
 
     Column() {
-        HomeAppBar(mainNavController = navController, title = "") {
+        CreditClubAppBar(title = "", onBackPressed = {   navController.popBackStack()}) {
         }
         LazyColumn(
             modifier = Modifier.weight(1f)
@@ -215,7 +244,8 @@ fun SecurityScreen(
                 onDismiss = { isOtpDialogOpen = false },
                 confirmToken = {isOtpDialogOpen = false
                     coroutineScope.launch{ confirmOTP()}},
-                resendToken = {isOtpDialogOpen = false},
+                resendToken = {isOtpDialogOpen = false
+                       coroutineScope.launch{resendOTP()}},
                 value = otpString,
                 onValueChange = {
                     otpString = it

@@ -46,7 +46,7 @@ fun Toggle(
                 contentDescription = null,
                colorFilter = ColorFilter.tint(MaterialTheme.colors.onSurface.copy(0.6f)),
                 modifier = Modifier
-                    .padding(16.dp)
+                    .padding(start=16.dp, end=5.dp, top=16.dp, bottom=16.dp)
                     .size(24.dp),
             )
 

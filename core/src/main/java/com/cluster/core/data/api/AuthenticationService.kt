@@ -1,8 +1,8 @@
 package com.cluster.core.data.api
 
 import com.cluster.core.data.model.*
+import com.cluster.core.data.response.AuthenticationResponse
 import com.cluster.core.data.response.DataResponse
-import com.cluster.core.data.response.Response
 import retrofit2.http.*
 
 interface AuthenticationService {
@@ -13,7 +13,7 @@ interface AuthenticationService {
         @Header("Authorization") authorization : String,
         @Header("OperationCode") operationCode : String?=null,
         @Header("CorrelationID") correlationID : String? = null
-    ) : Response<List<AgentSettings>>
+    ) : AuthenticationResponse<List<AgentSettings>>
 
     @PUT("Auth/Settings/2FA")
     suspend fun updateAgentSettings(

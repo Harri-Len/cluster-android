@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class Response<T>(
+data class AuthenticationResponse<T>(
     @SerialName("IsSuccessful")
     val isSuccessful: Boolean?,
 
