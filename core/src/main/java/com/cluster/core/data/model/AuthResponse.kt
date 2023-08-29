@@ -12,3 +12,11 @@ data class AuthResponse(
     @SerialName("activationCode")
     val activationCode: String? = null,
 )
+
+@Serializable
+data class AuthenticateResponse(
+    @SerialName("Next")
+    var next : String,
+    @SerialName("Token")
+    val token : String
+)

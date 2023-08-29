@@ -63,6 +63,8 @@ fun ProfileScreen(
     val subscriptionService: SubscriptionService by rememberRetrofitService()
     val agentLoanService: AgentLoansService by rememberRetrofitService()
 
+    localStorage.fTTransactionSettings = localStorage.fTTransactionSettings ?: "false"
+
     val returnedList = getArrayList("institution_features", preferences)
 
     LaunchedEffect(key1 = 1) {
@@ -232,25 +234,25 @@ fun ProfileScreen(
             )
         }
 
-        item {
-            NavigationRow(
-                title = stringResource(R.string.change_transaction_pin),
-                imageVector = Icons.Outlined.Lock,
-                onClick = {
-                    composeNavController.navigate(Routes.PinChange)
-                }
-            )
-        }
-
-        item {
-            NavigationRow(
-                title = stringResource(R.string.change_password),
-                imageVector = Icons.Outlined.Lock,
-                onClick = {
-                    composeNavController.navigate(Routes.ChangePassword)
-                }
-            )
-        }
+//        item {
+//            NavigationRow(
+//                title = stringResource(R.string.change_transaction_pin),
+//                imageVector = Icons.Outlined.Lock,
+//                onClick = {
+//                    composeNavController.navigate(Routes.PinChange)
+//                }
+//            )
+//        }
+//
+//        item {
+//            NavigationRow(
+//                title = stringResource(R.string.change_password),
+//                imageVector = Icons.Outlined.Lock,
+//                onClick = {
+//                    composeNavController.navigate(Routes.ChangePassword)
+//                }
+//            )
+//        }
 
         item {
             NavigationRow(
@@ -261,6 +263,17 @@ fun ProfileScreen(
                 }
             )
         }
+
+        item {
+            NavigationRow(
+                title = stringResource(R.string.security),
+                imageVector = Icons.Outlined.Lock,
+                onClick = {
+                    composeNavController.navigate(Routes.Security)
+                }
+            )
+        }
+
 
         if (Platform.isPOS && Platform.deviceType != 2) {
             item {

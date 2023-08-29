@@ -11,11 +11,11 @@ import androidx.core.content.edit
 import androidx.databinding.library.BuildConfig
 import coil.Coil
 import coil.request.ImageRequest
+import com.cluster.authentication.AuthenticationServiceRepository
 import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.*
 import com.cluster.core.data.model.LoginRequest
 import com.cluster.core.data.model.SurveyQuestion
-import com.cluster.core.data.prefs.getEncryptedSharedPreferences
 import com.cluster.core.data.request.SubmitSurveyRequest
 import com.cluster.core.data.response.isSuccessful
 import com.cluster.core.ui.CreditClubActivity
@@ -60,6 +60,9 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     private val staticService: StaticService by retrofitService()
     private val authService: AuthService by retrofitService()
     private val versionService: VersionService by retrofitService()
+    private val authenticationService : AuthenticationService by retrofitService()
+    private var authRepo : AuthenticationServiceRepository? = null
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,6 +82,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         binding.emailSignInButton.setOnClickListener {
             mainScope.launch { attemptLogin() }
         }
+        authRepo = AuthenticationServiceRepository(authenticationService)
 
         mainScope.launch {
             getLatestVersion(
@@ -88,6 +92,8 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 localStorage = localStorage,
                 deviceType = Platform.deviceType,
             )
+            localStorage.agentFTSettings ?: getAgentSettings()
+
         }
         if (Platform.isPOS) {
             mainScope.launch {
@@ -192,6 +198,16 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         }
         if (response?.isSuccessful() == true) {
             posPreferences.binRoutes = response.data
+        }
+    }
+
+    private suspend fun getAgentSettings(){
+        val response = authRepo?.getAgentSettings(
+            agentCode = localStorage.agent?.agentCode!!,
+            authorization = "Bearer ${localStorage.authorizationToken}"
+        )
+        if (response?.isSuccessful == true) {
+           localStorage.agentFTSettings = response.data?.find { it["Code"] == "FT" }
         }
     }
 
@@ -548,6 +564,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     override fun onDestroy() {
         super.onDestroy()
         ioScope.cancel()
+        authRepo = null
     }
 }
 

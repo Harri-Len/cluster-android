@@ -3,7 +3,10 @@ package com.cluster.core.data.prefs
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import com.cluster.core.data.model.*
+import com.cluster.core.data.model.AgentInfo
+import com.cluster.core.data.model.AgentLoanEligibility
+import com.cluster.core.data.model.AgentSettings
+import com.cluster.core.data.model.AuthResponse
 import com.cluster.core.util.delegates.*
 
 /**
@@ -25,9 +28,10 @@ class LocalStorage(
     var institutionLogo: String? by valueStore(INSTITUTION_LOGO)
     var agentAccountNumber: String? by valueStore(AGENT_ACCOUNT_NUMBER)
     var agentBankName: String? by valueStore(AGENT_BANK_NAME)
-
+    var fTTransactionSettings : String? by valueStore(FT_TRANSACTION_SETTING)
     val authResponse: AuthResponse? by jsonStore(KEY_AUTH, AuthResponse.serializer(), defaultJson)
     var agent: AgentInfo? by jsonStore(AGENT_INFO, AgentInfo.serializer(), defaultJson)
+    var agentFTSettings : AgentSettings? by jsonStore(AGENT_FT_SETTINGS, AgentSettings.serializer(), defaultJson)
     var transactionSequenceNumber: Long by longStore("transaction_sequence_number", 1)
     var deviceNumber: Int by intStore("device_number", 0)
     var agentLoanEligibility: AgentLoanEligibility? by jsonStore(
@@ -44,6 +48,7 @@ class LocalStorage(
         const val INSTITUTION_CODE = "INSTITUTION_CODE"
         const val AGENT_PHONE = "AGENT_PHONE"
         const val AGENT_INFO = "AGENT_INFO"
+        const val AGENT_FT_SETTINGS = "AGENT_FT_SETTINGS"
         const val SESSION_ID = "SESSION_ID"
         const val FEATURE_CODE = "FEATURE_CODE"
         const val USSD_CHANNEL = "USSD"
@@ -54,7 +59,7 @@ class LocalStorage(
         const val INSTITUTION_LOGO = "INSTITUTION LOGO"
         const val AGENT_ACCOUNT_NUMBER = "AGENT ACCOUNT NUMBER"
         const val AGENT_BANK_NAME = "AGENT BANK NAME"
-
+        const val FT_TRANSACTION_SETTING = "FT_TRANSACTION_SETTING"
         const val SuccessCount = "SUCCESS_COUNT"
         const val NoInternetCount = "NO_INTERNET_COUNT"
         const val NoResponseCount = "NO_RESPONSE_COUNT"
