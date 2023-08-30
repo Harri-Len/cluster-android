@@ -12,7 +12,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -25,7 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.cluster.R
-import com.cluster.ui.AppButton
+import com.cluster.ui.DialogButton
 
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -85,7 +84,7 @@ fun getOTP(
                         onValueChange(it)
                     }
                 },
-                textStyle =  LocalTextStyle.current.copy(textAlign = TextAlign.Center, fontSize = 20.sp),
+                textStyle =  LocalTextStyle.current.copy(textAlign = TextAlign.Center, fontSize = 30.sp),
                 visualTransformation = PasswordVisualTransformation(),
                 shape = RoundedCornerShape(5.dp),
                 singleLine = true,
@@ -95,7 +94,7 @@ fun getOTP(
                     .padding(20.dp),
                 isError = value.isBlank()
             )
-            AppButton(modifier = Modifier.graphicsLayer(shape = RoundedCornerShape(25.dp)),
+            DialogButton(modifier = Modifier,
                 onClick = { confirmToken()
             }) {
                 Text("Confirm Token")
@@ -124,7 +123,7 @@ fun Disable2FA(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
-                .width(320.dp)
+                .width(330.dp)
                 .clip(RoundedCornerShape(5.dp))
                 .background(colorResource(id = R.color.design_default_color_background))
         ){
@@ -151,7 +150,7 @@ fun Disable2FA(
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.body1,
                 modifier = Modifier
-                    .padding(vertical=20.dp, horizontal = 10.dp)
+                    .padding(vertical=25.dp, horizontal = 10.dp)
             )
 
             Row(modifier= Modifier.fillMaxWidth().align(Alignment.CenterHorizontally),
@@ -159,27 +158,27 @@ fun Disable2FA(
                 Text("By clicking Proceed, you agree to the",
                         textAlign = TextAlign.Start,
                     style = TextStyle(
-                        fontSize = 15.sp,
+                        fontSize = 12.sp,
                         color = Color.Gray)
                 )
-                Text(" Terms and condition",
+                Text(" terms and condition",
                     textAlign = TextAlign.Start,
                     color = Color.Blue,
                     style = TextStyle(
-                        fontSize = 15.sp),
+                        fontSize = 12.sp),
                     textDecoration = TextDecoration.Underline,
                     modifier = Modifier
                         .clickable {showTermsAndConditions()}
                 )
             }
-            Row(modifier = Modifier.fillMaxWidth(),
+            Row(modifier = Modifier.fillMaxWidth().padding(10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
                 ){
                 Button(
-                    modifier = Modifier.background(Color.White)
+                    modifier = Modifier
                         .padding(10.dp),
                     colors = ButtonDefaults.buttonColors(
-                            contentColor = Color.Gray),
+                            contentColor = Color.Gray, backgroundColor = Color.Transparent),
                     onClick = {dismiss()}
                 ){
                     Text("CANCEL")
@@ -209,7 +208,7 @@ fun Enable2FA(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier
-                    .width(320.dp)
+                    .width(330.dp)
                     .clip(RoundedCornerShape(5.dp))
                     .background(colorResource(id = R.color.design_default_color_background))
             ){
@@ -243,27 +242,27 @@ fun Enable2FA(
                     Text("By clicking Proceed, you agree to the",
                         textAlign = TextAlign.Start,
                         style = TextStyle(
-                            fontSize = 15.sp,
+                            fontSize = 12.sp,
                             color = Color.Gray)
                     )
-                    Text(" Terms and condition",
+                    Text(" terms and condition",
                         textAlign = TextAlign.Start,
                         color = Color.Blue,
                         style = TextStyle(
-                            fontSize = 15.sp),
+                            fontSize = 12.sp),
                         textDecoration = TextDecoration.Underline,
                         modifier = Modifier
                             .clickable {showTermsAndConditions()}
                     )
                 }
-                Row(modifier = Modifier.fillMaxWidth(),
+                Row(modifier = Modifier.fillMaxWidth().padding(10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ){
                     Button(
-                        modifier = Modifier.background(Color.White)
+                        modifier = Modifier
                             .padding(10.dp),
                         colors = ButtonDefaults.buttonColors(
-                            contentColor = Color.Gray
+                            contentColor = Color.Gray, backgroundColor = Color.Transparent
                         ),
                         onClick = {dismiss()}
                     ){
@@ -294,7 +293,7 @@ fun ShowTermsAndCondition(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier
-                    .width(320.dp)
+                    .width(330.dp)
                     .clip(RoundedCornerShape(5.dp))
                     .background(colorResource(id = R.color.design_default_color_background))
             ){
@@ -304,7 +303,7 @@ fun ShowTermsAndCondition(
                         .background(colorResource(id = R.color.colorPrimary))){
                     Text("Terms and Conditions",
                         modifier = Modifier
-                            .padding(10.dp),
+                            .padding(20.dp),
                         color = Color.White,
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.h6
@@ -319,14 +318,14 @@ fun ShowTermsAndCondition(
                     modifier = Modifier
                         .padding(30.dp)
                 )
-                Row(modifier = Modifier.fillMaxWidth(),
+                Row(modifier = Modifier.fillMaxWidth().padding(10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ){
                     Button(
-                        modifier = Modifier.background(Color.White)
+                        modifier = Modifier
                             .padding(10.dp),
                         colors = ButtonDefaults.buttonColors(
-                            contentColor = Color.Gray
+                            contentColor = Color.Gray, backgroundColor = Color.Transparent
                         ),
                         onClick = {dismiss()}
                     ){
