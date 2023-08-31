@@ -54,6 +54,7 @@ class LocalStorage(
         const val INSTITUTION_LOGO = "INSTITUTION LOGO"
         const val AGENT_ACCOUNT_NUMBER = "AGENT ACCOUNT NUMBER"
         const val AGENT_BANK_NAME = "AGENT BANK NAME"
+        const val JSON_STORAGE = "JSON_STORAGE"
 
         const val SuccessCount = "SUCCESS_COUNT"
         const val NoInternetCount = "NO_INTERNET_COUNT"
@@ -84,6 +85,7 @@ class LocalStorage(
         const val REPORT_CODE = "RPT"
         const val CUSTOMER_BALANCE_INQUIRY = "CBE"
         const val NOTHING = "Nothing"
+        const val INSTITUTION_FEATURES = "institution_features"
     }
 }
 

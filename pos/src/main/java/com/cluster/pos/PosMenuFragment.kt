@@ -2,12 +2,16 @@ package com.cluster.pos
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import androidx.navigation.fragment.findNavController
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_BALANCE_INQUIRY
 import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_WITHDRAWAL
 import com.cluster.core.data.prefs.LocalStorage.Companion.CHARGE_BACK
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
+import com.cluster.core.data.prefs.LocalStorage.Companion.JSON_STORAGE
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.widget.TextFieldParams
 import com.cluster.core.util.delegates.getArrayList
@@ -18,26 +22,43 @@ import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.databinding.PosMenuFragmentBinding
 import com.cluster.pos.util.MenuPage
 import com.cluster.pos.util.MenuPages
-import com.cluster.ui.dataBinding
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import java.time.Instant
 
 
+
 class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
-    private val binding: PosMenuFragmentBinding by dataBinding()
+    private var _binding : PosMenuFragmentBinding? = null
+    private val binding get() = _binding!!
     private val posPreferences: PosPreferences by inject()
     private val defaultParameterStore: PosParameter by inject()
     private val posApiService: PosApiService by retrofitService()
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View? {
+        if(_binding == null){
+            _binding = PosMenuFragmentBinding.inflate(inflater, container, false)
+        }
+
+        return binding.root
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val creditClubActivity = requireActivity() as CreditClubActivity
         creditClubActivity.setSupportActionBar(binding.toolbar)
         creditClubActivity.supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        val preferences by lazy{ context!!.getSharedPreferences("JSON_STORAGE", 0) }
-        val returnedList = getArrayList("institution_features", preferences)
+
+        val preferences by lazy{ context!!.getSharedPreferences(JSON_STORAGE, 0) }
+        val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
+
         binding.cont.visibility = View.INVISIBLE
+
         if (localStorage.agent == null) {
             findNavController().popBackStack()
         }
@@ -326,5 +347,11 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
             .distinctBy { "${it.host}:${it.port}" }
             .map { it.getParameter(context) }
             .toList()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+        mainScope.cancel()
     }
 }
