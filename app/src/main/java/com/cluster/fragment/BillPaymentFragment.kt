@@ -1,6 +1,7 @@
 package com.cluster.fragment
 
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
@@ -64,7 +65,7 @@ class BillPaymentFragment : CreditClubFragment(R.layout.bill_payment_fragment) {
         binding.toolbar.title = if (isAirtime) "Airtime Purchase" else "Bill Payment"
 
         binding.completePaymentButton.setOnClickListener {
-            mainScope.launch {
+            lifecycleScope.launch {
                 if (viewModel.shouldValidate.value == true) {
                     validateCustomerInformation()
                 } else {
@@ -86,7 +87,7 @@ class BillPaymentFragment : CreditClubFragment(R.layout.bill_payment_fragment) {
             }
 
             category.onChange { newCategory ->
-                mainScope.launch {
+                lifecycleScope.launch {
                     biller.postValue(null)
                     billerName.postValue("")
                     item.postValue(null)
@@ -126,7 +127,7 @@ class BillPaymentFragment : CreditClubFragment(R.layout.bill_payment_fragment) {
                 if (customerValidatedOrSkipped == true) {
                     // Verify a biller has been selected
                     if (biller.value != null) {
-                        mainScope.launch {
+                        lifecycleScope.launch {
                             loadPaymentItems()
                         }
                     }
@@ -144,20 +145,20 @@ class BillPaymentFragment : CreditClubFragment(R.layout.bill_payment_fragment) {
             viewModel.hideCategoryField.postValue(true)
             viewModel.category.postValue(airtimeCategory)
         } else {
-            mainScope.launch { loadCategories() }
+            lifecycleScope.launch { loadCategories() }
         }
         binding.fieldOneInput.setEndIconOnClickListener {
-            mainScope.launch { validateCustomerInformation() }
+            lifecycleScope.launch { validateCustomerInformation() }
         }
 
         binding.categoryInputLayout.setStartIconOnClickListener {
-            mainScope.launch { loadCategories() }
+            lifecycleScope.launch { loadCategories() }
         }
         binding.billerInputLayout.setStartIconOnClickListener {
-            mainScope.launch { loadBillers() }
+            lifecycleScope.launch { loadBillers() }
         }
         binding.paymentItemInputLayout.setStartIconOnClickListener {
-            mainScope.launch { loadPaymentItems() }
+            lifecycleScope.launch { loadPaymentItems() }
         }
     }
 
@@ -427,5 +428,10 @@ class BillPaymentFragment : CreditClubFragment(R.layout.bill_payment_fragment) {
         viewLifecycleOwner.lifecycleScope.launchWhenStarted {
             emit(value)
         }
+    }
+
+    override fun onDestroyView() {
+        binding.unbind()
+        super.onDestroyView()
     }
 }

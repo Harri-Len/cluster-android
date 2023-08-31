@@ -45,7 +45,7 @@ open class CreditClubFragment : Fragment {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         functionId?.also { id ->
-            viewLifecycleOwner.lifecycleScope.launch {
+            lifecycleScope.launch {
                 logFunctionUsage(id)
             }
         }
@@ -55,6 +55,7 @@ open class CreditClubFragment : Fragment {
         mainScope.cancel()
         ioScope.cancel()
         dialogProvider.cancelDialogProvider()
+        lifecycleScope.cancel()
         super.onDestroy()
     }
 
