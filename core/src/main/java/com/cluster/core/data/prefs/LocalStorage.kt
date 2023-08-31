@@ -60,6 +60,30 @@ class LocalStorage(
         const val NoResponseCount = "NO_RESPONSE_COUNT"
         const val ErrorResponseCount = "ERROR_RESPONSE_COUNT"
         const val RequestCount = "REQUEST_COUNT"
+
+        //CODES FOR RESPECTIVE TRANSACTION TYPES
+        const val CHARGE_BACK = "CHB"
+        const val CARD_WITHDRAWAL = "CWT"
+        const val PAY_WITH_TRANSFER = "PWT"
+        const val CARD_TRANSFER = "CTR"
+        const val DEPOSIT = "DPS"
+        const val TOKEN_WITHDRAWAL = "TWT"
+        const val AIRTIME_TOPUP = "ATP"
+        const val BILLS_PAYMENT = "BPM"
+        const val FUNDS_TRANSFER_COMMERCIAL_BANK = "IFT"
+        const val LOCAL_FUNDS_TRANSFER = "LFT"
+        const val COLLECTION = "COL"
+        const val CROSS_BANK_TOKEN_WITHDRAWAL = "IBTW"
+        const val REGISTRATION = "ACC"
+        const val CARD_BALANCE_INQUIRY = "CBL"
+        const val AGENT_LOAN = "AGL"
+        const val AGENT_SUBSCRIPTION = "SUB"
+        const val AGENT_BALANCE_INQUIRY = "BEQ"
+        const val AGENT_MINI_STATMENT = "MST"
+        const val CHECK_HLA_TAGGING = "HLT"
+        const val REPORT_CODE = "RPT"
+        const val CUSTOMER_BALANCE_INQUIRY = "CBE"
+        const val NOTHING = "Nothing"
     }
 }
 

@@ -1,13 +1,13 @@
 package com.cluster.pos
 
-import android.content.Context.MODE_PRIVATE
 import android.content.Intent
-import android.content.SharedPreferences
 import android.os.Bundle
-import android.util.Log
 import android.view.View
 import androidx.navigation.fragment.findNavController
 import com.cluster.core.data.api.retrofitService
+import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_BALANCE_INQUIRY
+import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_WITHDRAWAL
+import com.cluster.core.data.prefs.LocalStorage.Companion.CHARGE_BACK
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.widget.TextFieldParams
 import com.cluster.core.util.delegates.getArrayList
@@ -42,16 +42,15 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
             findNavController().popBackStack()
         }
         checkRequirements()
-        Log.d("OkHttpClient", "I want to check the returned list : $returnedList")
         binding.run {
             if (returnedList != null) {
-                if (returnedList.contains("CHB")) {
+                if (returnedList.contains(CHARGE_BACK)) {
                     chargebackButton.cardMenu.visibility = View.VISIBLE
                 }
-                if (returnedList.contains("CWT")) {
+                if (returnedList.contains(CARD_WITHDRAWAL)) {
                     purchaseButton.cardMenu.visibility = View.VISIBLE
                 }
-                if (returnedList.contains("CBL")) {
+                if (returnedList.contains(CARD_BALANCE_INQUIRY)) {
                     balanceButton.cardMenu.visibility = View.VISIBLE
                 }
             }

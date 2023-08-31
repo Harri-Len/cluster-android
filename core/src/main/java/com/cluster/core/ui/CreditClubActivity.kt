@@ -4,10 +4,12 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Bundle
+import android.util.Log
 import android.view.WindowManager
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
+import androidx.lifecycle.lifecycleScope
 import com.cluster.core.AppFunctions
 import com.cluster.core.R
 import com.cluster.core.config.InstitutionConfig
@@ -31,6 +33,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.core.parameter.parametersOf
+import kotlin.properties.Delegates
 
 abstract class CreditClubActivity : AppCompatActivity {
 
@@ -46,9 +49,7 @@ abstract class CreditClubActivity : AppCompatActivity {
 
     val mainScope = MainScope()
 
-    private val fusedLocationClient: FusedLocationProviderClient by lazy {
-        LocationServices.getFusedLocationProviderClient(this)
-    }
+    private var fusedLocationClient: FusedLocationProviderClient? = null
 
     protected lateinit var firebaseAnalytics: FirebaseAnalytics
         private set
@@ -64,10 +65,13 @@ abstract class CreditClubActivity : AppCompatActivity {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         firebaseAnalytics = FirebaseAnalytics.getInstance(this)
+        fusedLocationClient = lazy {
+            LocationServices.getFusedLocationProviderClient(this.applicationContext)
+        }.value
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         val functionId = functionId
         if (functionId != null && AppFunctions[functionId] != null) {
-            mainScope.launch {
+            lifecycleScope.launch {
                 logFunctionUsage(functionId)
             }
         }
@@ -82,10 +86,7 @@ abstract class CreditClubActivity : AppCompatActivity {
             firebaseCrashlytics.setUserId(localStorage.agent?.agentCode ?: "guest")
         }
         firebaseAnalytics.setUserProperty("agent_institution", localStorage.institutionCode)
-        firebaseCrashlytics.setCustomKey(
-            "agent_institution",
-            localStorage.institutionCode ?: "none"
-        )
+        firebaseCrashlytics.setCustomKey("agent_institution", localStorage.institutionCode ?: "none")
 
         if (ActivityCompat.checkSelfPermission(
                 this,
@@ -108,7 +109,7 @@ abstract class CreditClubActivity : AppCompatActivity {
         val apiAvailability = GoogleApiAvailability.getInstance()
         val resultCode = apiAvailability.isGooglePlayServicesAvailable(this)
         if (resultCode == ConnectionResult.SUCCESS) {
-            fusedLocationClient.lastLocation.addOnSuccessListener { location: Location? ->
+            fusedLocationClient?.lastLocation?.addOnSuccessListener { location: Location? ->
                 if (location != null) {
                     localStorage.lastKnownLocation = "${location.latitude};${location.longitude}"
                 }
@@ -117,8 +118,10 @@ abstract class CreditClubActivity : AppCompatActivity {
     }
 
     override fun onDestroy() {
-        super.onDestroy()
         mainScope.cancel()
+        dialogProvider.cancelDialogProvider()
+        fusedLocationClient = null
+        super.onDestroy()
     }
 
     fun showNetworkError() = showNetworkError(null)

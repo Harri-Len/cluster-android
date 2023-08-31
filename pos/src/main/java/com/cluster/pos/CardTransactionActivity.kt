@@ -199,6 +199,7 @@ abstract class CardTransactionActivity : PosActivity() {
             unregisterReceiver(screenStateReceiver)
             posManager.cardReader.endWatch()
             posManager.cleanUpEmv()
+            viewModel.clearAmount()
         }
         super.onDestroy()
     }

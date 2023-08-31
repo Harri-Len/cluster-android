@@ -15,6 +15,7 @@ import com.cluster.components.BottomNavScreens
 import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.api.AgentLoansService
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_LOAN
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.delegates.getArrayList
 import com.cluster.core.util.safeRunIO
@@ -43,7 +44,7 @@ fun NavGraphBuilder.homeRoutes(
             viewModelStoreOwner = fragment.requireActivity(),
         ) {
             LaunchedEffect(key1 = 1){
-                if(returnedList != null && returnedList.contains("AGL")){
+                if(returnedList != null && returnedList.contains(AGENT_LOAN)){
                     coroutineScope {
                         appViewModel.getActiveOverdrafts(
                                 viewModel = appViewModel,
@@ -58,14 +59,14 @@ fun NavGraphBuilder.homeRoutes(
             Column(modifier = Modifier.fillMaxSize()) {
                 BalanceCard()
                 if(returnedList != null) {
-                    if (returnedList.contains("AGL") && returnedODValues != null) {
+                    if (returnedList.contains(AGENT_LOAN) && returnedODValues != null) {
                         AgentOverDraftDashboard(
                             onShowHistory = {
                                 composeNavController.navigate(Routes.AgentLoanHistory)
                             }
                         )
                     }
-                    else if(returnedList.contains("AGL") && returnedODValues == null) {
+                    else if(returnedList.contains(AGENT_LOAN) && returnedODValues == null) {
                         LoanOfferSection(
                             onRequestOverdraft = {
                                 composeNavController.navigate(Routes.AgentLoanRequest)
@@ -79,7 +80,6 @@ fun NavGraphBuilder.homeRoutes(
                         )
                     }
                 }
-
 
                 HomeCategoryButtons(
                     homeNavController = homeNavController,
