@@ -1,6 +1,18 @@
 package com.cluster.core.type
 
 import androidx.annotation.IntDef
+import com.cluster.core.data.prefs.LocalStorage.Companion.AIRTIME_TOPUP
+import com.cluster.core.data.prefs.LocalStorage.Companion.BILLS_PAYMENT
+import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_TRANSFER
+import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_WITHDRAWAL
+import com.cluster.core.data.prefs.LocalStorage.Companion.COLLECTION
+import com.cluster.core.data.prefs.LocalStorage.Companion.CROSS_BANK_TOKEN_WITHDRAWAL
+import com.cluster.core.data.prefs.LocalStorage.Companion.DEPOSIT
+import com.cluster.core.data.prefs.LocalStorage.Companion.FUNDS_TRANSFER_COMMERCIAL_BANK
+import com.cluster.core.data.prefs.LocalStorage.Companion.LOCAL_FUNDS_TRANSFER
+import com.cluster.core.data.prefs.LocalStorage.Companion.PAY_WITH_TRANSFER
+import com.cluster.core.data.prefs.LocalStorage.Companion.REGISTRATION
+import com.cluster.core.data.prefs.LocalStorage.Companion.TOKEN_WITHDRAWAL
 import com.cluster.core.serializer.TransactionTypeSerializer
 import kotlinx.serialization.Serializable
 
@@ -63,18 +75,18 @@ enum class TransactionType(val code: Int, val label: String) {
 
 fun String.toTransactionType() : String {
     return when (this) {
-        "PWT" -> "PayWithTransfer"
-        "CTR" -> "CardTransfer"
-        "DPS" -> "CashIn"
-        "TWT" -> "CashOut"
-        "CWT" -> "POSCashOut"
-        "ATP" -> "Recharge"
-        "BPM" -> "BillsPayment"
-        "IFT" -> "FundsTransferCommercialBank"
-        "LFT" -> "LocalFundsTransfer"
-        "COL" -> "CollectionPayment"
-        "IBTW" -> "CrossBankTokenWithdrawal"
-        "ACC" -> "Registration"
+        PAY_WITH_TRANSFER -> "PayWithTransfer"
+        CARD_TRANSFER -> "CardTransfer"
+        DEPOSIT -> "CashIn"
+        TOKEN_WITHDRAWAL -> "CashOut"
+        CARD_WITHDRAWAL -> "POSCashOut"
+        AIRTIME_TOPUP -> "Recharge"
+        BILLS_PAYMENT -> "BillsPayment"
+        FUNDS_TRANSFER_COMMERCIAL_BANK -> "FundsTransferCommercialBank"
+        LOCAL_FUNDS_TRANSFER -> "LocalFundsTransfer"
+        COLLECTION -> "CollectionPayment"
+        CROSS_BANK_TOKEN_WITHDRAWAL -> "CrossBankTokenWithdrawal"
+        REGISTRATION -> "Registration"
         else -> "Nothing"
     }
 }

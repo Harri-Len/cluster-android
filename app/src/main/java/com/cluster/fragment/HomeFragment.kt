@@ -18,7 +18,10 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -38,6 +41,7 @@ import com.cluster.core.data.api.*
 import com.cluster.core.data.model.NotificationRequest
 import com.cluster.core.data.prefs.AppDataStorage
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.PAY_WITH_TRANSFER
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.ui.widget.DialogConfirmParams
 import com.cluster.core.ui.widget.DialogProvider
@@ -85,12 +89,14 @@ class HomeFragment : CreditClubFragment() {
         super.onViewCreated(view, savedInstanceState)
         val getInstitutionFeatures = getArrayList("institution_features", preferences!!)
         getInstitutionFeatures?.let {
-            if(getInstitutionFeatures.contains("PWT")){
-                handlePWTWorker()
+            if(getInstitutionFeatures.contains(PAY_WITH_TRANSFER)){
+                viewLifecycleOwner.lifecycleScope.launchWhenStarted {
+                    handlePWTWorker()
+                }
             }
         }
 
-        mainScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             coroutineScope {
                 getNotifications(
                     notificationService = notificationService,
@@ -135,7 +141,7 @@ class HomeFragment : CreditClubFragment() {
             }
 
             getInstitutionFeatures?.let {
-                if(getInstitutionFeatures.contains("PWT")){
+                if(getInstitutionFeatures.contains(PAY_WITH_TRANSFER)){
                     coroutineScope {
                         val(response, error) = safeRunIO {
                             localStorage.authorizationToken.let {
@@ -165,7 +171,7 @@ class HomeFragment : CreditClubFragment() {
             appViewModel.agentLoan.value = localStorage.agentLoanEligibility
         }
 
-        mainScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             getValidityPeriod(appViewModel, localStorage, subscriptionService)
             validityPeriod = appViewModel.validityPeriodCheck.value
             daysToExpiry = appViewModel.daysToExpiry.value
@@ -209,7 +215,6 @@ class HomeFragment : CreditClubFragment() {
         )
     }
 
-    @OptIn(ExperimentalAnimatedInsets::class)
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
