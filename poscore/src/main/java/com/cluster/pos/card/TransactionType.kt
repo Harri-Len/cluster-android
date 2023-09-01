@@ -28,5 +28,9 @@ val cardPaymentAIDConverter = hashMapOf(
     "A0000000042010" to "MasterCard Specific",
     "A0000000043010" to "MasterCard Specific",
     "A0000000045010" to "MasterCard Specific",
-    "A0000003710001" to "InterSwitch Verve Card"
+    "A0000003710001" to "InterSwitch Verve Card",
+    "A000000891010101" to "Afrigo Debit",
+    "A000000891010102" to "Afrigo Credit",
+    "A000000891010103" to "Afrigo Prepaid",
+    "A000000891010104" to "Afrigo Virtual"
 )
