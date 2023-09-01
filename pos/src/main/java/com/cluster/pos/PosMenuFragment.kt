@@ -94,7 +94,7 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
             ) {
                 onSubmit {
                     if (it) {
-                        mainScope.launch {
+                        lifecycleScope.launch {
                             updateBinRoutes()
                             checkRequirements()
                         }

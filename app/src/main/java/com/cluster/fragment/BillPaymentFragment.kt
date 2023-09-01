@@ -432,6 +432,7 @@ class BillPaymentFragment : CreditClubFragment(R.layout.bill_payment_fragment) {
 
     override fun onDestroyView() {
         binding.unbind()
+        mainScope.cancel()
         super.onDestroyView()
     }
 }

@@ -51,12 +51,12 @@ open class CreditClubFragment : Fragment {
         }
     }
 
-    override fun onDestroy() {
+    override fun onDestroyView() {
         mainScope.cancel()
         ioScope.cancel()
         dialogProvider.cancelDialogProvider()
         lifecycleScope.cancel()
-        super.onDestroy()
+        super.onDestroyView()
     }
 
     fun startActivity(classToStart: Class<*>) {
