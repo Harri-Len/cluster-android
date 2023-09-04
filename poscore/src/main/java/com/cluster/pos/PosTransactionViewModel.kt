@@ -1,5 +1,6 @@
 package com.cluster.pos
 
+import android.content.Context
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import com.cluster.pos.card.AccountType
@@ -30,5 +31,9 @@ class PosTransactionViewModel : ViewModel() {
 
     fun clearAmount() {
         amountString.value = "0"
+        longAmount.value = 0L
+        amount.value = 0.00
+        amountCurrencyFormat.value = "NGN0.00"
+        amountNumberFormat.value = "0.00"
     }
 }

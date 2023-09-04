@@ -15,6 +15,19 @@ import com.cluster.core.config.TokenWithdrawalConfig
 import com.cluster.core.data.api.StaticService
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.AIRTIME_TOPUP
+import com.cluster.core.data.prefs.LocalStorage.Companion.BILLS_PAYMENT
+import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_TRANSFER
+import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_WITHDRAWAL
+import com.cluster.core.data.prefs.LocalStorage.Companion.COLLECTION
+import com.cluster.core.data.prefs.LocalStorage.Companion.CROSS_BANK_TOKEN_WITHDRAWAL
+import com.cluster.core.data.prefs.LocalStorage.Companion.DEPOSIT
+import com.cluster.core.data.prefs.LocalStorage.Companion.FUNDS_TRANSFER_COMMERCIAL_BANK
+import com.cluster.core.data.prefs.LocalStorage.Companion.LOCAL_FUNDS_TRANSFER
+import com.cluster.core.data.prefs.LocalStorage.Companion.NOTHING
+import com.cluster.core.data.prefs.LocalStorage.Companion.PAY_WITH_TRANSFER
+import com.cluster.core.data.prefs.LocalStorage.Companion.REGISTRATION
+import com.cluster.core.data.prefs.LocalStorage.Companion.TOKEN_WITHDRAWAL
 import com.cluster.core.type.TransactionType
 import com.cluster.core.type.toTransactionType
 import com.cluster.core.ui.CreditClubActivity
@@ -50,12 +63,25 @@ class LocalInstitutionConfig private constructor(
             val returnedList = getArrayList("institution_features", preferences)
             val reportTransactionList : MutableList<String> = ArrayList()
             if(returnedList.isNullOrEmpty()){
-                reportTransactionList.add("Nothing")
+                reportTransactionList.add(NOTHING)
             } else {
-                val expectedFeatureList = arrayListOf("PWT", "CTR", "DPS", "TWT", "CWT", "ATP", "BPM", "IFT", "LFT", "COL", "IBTW", "ACC")
-                expectedFeatureList.forEach { expectedList ->
-                    if(returnedList.contains(expectedList)){
-                        expectedList.let {
+                val currentFeatureList = arrayListOf (
+                    PAY_WITH_TRANSFER,
+                    CARD_TRANSFER,
+                    DEPOSIT,
+                    TOKEN_WITHDRAWAL,
+                    CARD_WITHDRAWAL,
+                    AIRTIME_TOPUP,
+                    BILLS_PAYMENT,
+                    FUNDS_TRANSFER_COMMERCIAL_BANK,
+                    LOCAL_FUNDS_TRANSFER,
+                    COLLECTION,
+                    CROSS_BANK_TOKEN_WITHDRAWAL,
+                    REGISTRATION
+                )
+                currentFeatureList.forEach { currentList ->
+                    if(returnedList.contains(currentList)){
+                        currentList.let {
                             reportTransactionList.add(it.toTransactionType())
                         }
                     }
@@ -158,28 +184,6 @@ class LocalInstitutionConfig private constructor(
             }
 
             return config
-        }
-
-        private suspend fun getInstitutionFeatures(
-            localStorage: LocalStorage,
-            staticService: StaticService,
-            preferences : SharedPreferences
-        ) {
-            val (features) = safeRunIO {
-                staticService.getInstitutionFeatures(
-                    localStorage.institutionCode!!,
-                    localStorage.agent!!.agentCategory
-                )
-            }
-
-            if (features != null) {
-                if(features.isSuccessful){
-                    for (i in features.data) {
-                        Log.d("OkHttpClient", "This is a returned feature for reporting: ${i?.code}")
-                        preferences.addItemToList("institution_features", i?.code)
-                    }
-                }
-            }
         }
     }
 

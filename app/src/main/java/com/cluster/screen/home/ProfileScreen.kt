@@ -36,6 +36,13 @@ import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.api.AgentLoansService
 import com.cluster.core.data.api.SubscriptionService
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_BALANCE_INQUIRY
+import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_LOAN
+import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_MINI_STATMENT
+import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_SUBSCRIPTION
+import com.cluster.core.data.prefs.LocalStorage.Companion.CHECK_HLA_TAGGING
+import com.cluster.core.data.prefs.LocalStorage.Companion.PAY_WITH_TRANSFER
+import com.cluster.core.data.prefs.LocalStorage.Companion.REPORT_CODE
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.debugOnly
 import com.cluster.core.util.delegates.getArrayList
@@ -66,7 +73,7 @@ fun ProfileScreen(
     val returnedList = getArrayList("institution_features", preferences)
 
     LaunchedEffect(key1 = 1) {
-        if(returnedList != null && returnedList.contains("AGL")){
+        if(returnedList != null && returnedList.contains(AGENT_LOAN)){
             coroutineScope {
                 viewModel.getActiveOverdrafts(
                     viewModel = viewModel,
@@ -115,7 +122,7 @@ fun ProfileScreen(
         }
 
         returnedList?.let {
-            if(returnedList.contains("PWT")){
+            if(returnedList.contains(PAY_WITH_TRANSFER)){
                 item {
                     Text(
                         text = "Transfer A/C: ${localStorage.agentAccountNumber}, ${localStorage.agentBankName}",
@@ -132,7 +139,7 @@ fun ProfileScreen(
         }
 
         if (returnedList != null) {
-            if(returnedList.contains("SUB") && institutionConfig.categories.subscriptions) {
+            if(returnedList.contains(AGENT_SUBSCRIPTION) && institutionConfig.categories.subscriptions) {
                 item {
                     ActiveSubscription(
                         openSubscription = { composeNavController.navigate(Routes.Subscription) },
@@ -144,7 +151,7 @@ fun ProfileScreen(
         if(returnedList != null) {
             item {
                 Row(Modifier.padding(vertical = 10.dp)) {
-                    if(returnedList.contains("BEQ")) {
+                    if(returnedList.contains(AGENT_BALANCE_INQUIRY)) {
                         ChipButton(
                             label = stringResource(R.string.check_balance),
                             icon = painterResource(R.drawable.income),
@@ -152,7 +159,7 @@ fun ProfileScreen(
                         )
                     }
 
-                    if(returnedList.contains("MST")) {
+                    if(returnedList.contains(AGENT_MINI_STATMENT)) {
                         ChipButton(
                             label = stringResource(R.string.title_activity_basic_mini_statement),
                             icon = painterResource(R.drawable.deposit),
@@ -164,7 +171,7 @@ fun ProfileScreen(
         }
 
         if (returnedList != null) {
-            if(returnedList.contains("HLT")) {
+            if(returnedList.contains(CHECK_HLA_TAGGING)) {
                 item {
                     NavigationRow(
                         title = stringResource(R.string.online_functions),
@@ -178,7 +185,7 @@ fun ProfileScreen(
         }
 
         if(returnedList != null) {
-            if (returnedList.contains("RPT")) {
+            if (returnedList.contains(REPORT_CODE)) {
                 item {
                     NavigationRow(
                         title = stringResource(R.string.reports),

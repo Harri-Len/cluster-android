@@ -30,6 +30,8 @@ import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.api.AgentLoansService
 import com.cluster.core.data.api.SubscriptionService
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.CUSTOMER_BALANCE_INQUIRY
+import com.cluster.core.data.prefs.LocalStorage.Companion.REGISTRATION
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.delegates.getArrayList
 import com.cluster.ui.rememberBean
@@ -74,7 +76,7 @@ fun HomeScreen(
         buildList {
             add(BottomNavScreens.Home)
             if (returnedList != null) {
-                if(returnedList.contains("ACC") || returnedList.contains("CBE"))
+                if(returnedList.contains(REGISTRATION) || returnedList.contains(CUSTOMER_BALANCE_INQUIRY))
                 add(BottomNavScreens.Customer)
             }
             add(BottomNavScreens.Transactions)

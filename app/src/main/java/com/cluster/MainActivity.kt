@@ -17,14 +17,6 @@ class MainActivity : CreditClubActivity(R.layout.activity_main) {
         }
     }
 
-    fun onBackPressed(v: View?) {
-        onBackPressed()
-    }
-
-    fun goBack(v: View?) {
-        onBackPressed()
-    }
-
     override fun onBackPressed() {
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment)
         val fragment = navHostFragment?.childFragmentManager?.fragments?.get(0)
