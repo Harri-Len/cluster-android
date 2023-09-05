@@ -67,11 +67,13 @@ android {
         release {
             shrinkResources true
             minifyEnabled true
+            debuggable true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             buildConfigField("String", "API_HOST", "\"https://www.cluster.africa\"")
             buildConfigField("String", "NOTIFICATION_TOKEN", "\"C175CFBE-E036-487B-9CC5-D8DFD2199989\"")
             buildConfigField("String", "TRUESTORE_PASS", "\"P@55w0rd123\"")
             manifestPlaceholders = [usesCleartextTraffic: "false"]
+            signingConfig signingConfigs.debug
         }
 
         staging {
@@ -205,6 +207,7 @@ dependencies {
     haloImplementation(project(":nexgo"))
     standardmfbImplementation(project(":telpo"))
     mfbgenericImplementation(project(":horizonpay"))
+    mfbgenericImplementation(project(":nexgo"))
 
     implementation("androidx.activity:activity-ktx:${Versions.activityKtx}")
     implementation("androidx.legacy:legacy-support-v4:1.0.0")
