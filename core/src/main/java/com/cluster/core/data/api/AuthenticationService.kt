@@ -1,8 +1,7 @@
 package com.cluster.core.data.api
 
 import com.cluster.core.data.model.*
-import com.cluster.core.data.response.AuthenticationResponse
-import com.cluster.core.data.response.DataResponse
+import com.cluster.core.data.response.ApiResponse
 import retrofit2.http.*
 
 interface AuthenticationService {
@@ -13,7 +12,7 @@ interface AuthenticationService {
         @Header("Authorization") authorization : String,
         @Header("OperationCode") operationCode : String?=null,
         @Header("CorrelationID") correlationID : String? = null
-    ) : AuthenticationResponse<List<AgentSettings>>
+    ) : ApiResponse<List<AgentSettings>>
 
     @PUT("Auth/Settings/2FA")
     suspend fun updateAgentSettings(
@@ -22,7 +21,7 @@ interface AuthenticationService {
         @Header("OperationCode") operationCode : String?=null,
         @Header("Authorization") authorization : String,
         @Header("CorrelationID") correlationID : String? = null
-    ) : DataResponse<TwoFASettings>
+    ) : ApiResponse<TwoFASettings>?
 
     @POST("Auth/Authenticate")
     suspend fun authenticate(
@@ -30,6 +29,6 @@ interface AuthenticationService {
         @Header("CorrelationID") correlationID : String? = null,
         @Header("OperationCode") operationCode : String,
         @Body request : AgentSettingsRequests
-    ) : DataResponse<AuthenticateResponse>
+    ) : ApiResponse<AuthenticateResponse>?
 
 }

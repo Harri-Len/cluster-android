@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -22,6 +23,7 @@ import com.cluster.core.data.api.AuthenticationService
 import com.cluster.core.data.model.AgentSettingsRequests
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.widget.DialogProvider
+import com.cluster.core.util.getMessage
 import com.cluster.ui.CreditClubAppBar
 import com.cluster.ui.Toggle
 import com.cluster.ui.rememberBean
@@ -37,6 +39,7 @@ fun SecurityScreen(
 ){
     val authenticationService : AuthenticationService by rememberRetrofitService()
     var isDialogOpen by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val localStorage: LocalStorage by rememberBean()
     val isChecked = localStorage.fTTransactionSettings!!.toBoolean()
     var isTACDialogOpen by remember { mutableStateOf(false) }
@@ -64,23 +67,32 @@ fun SecurityScreen(
         pin = agentPin
 
         dialogProvider.showProgressBar("Validating Agent Pin")
-        val response = authRepo.authenticate(
+        val (response,error) = authRepo.authenticate(
             authorization = "Bearer ${localStorage.authorizationToken}",
-            operationCode = "2FA",
+            operationCode = "FT2FA",
             agentSettings = AgentSettingsRequests(type = "TransactionPin", value = agentPin),
             correlationId = correlationId
         )
 
         dialogProvider.hideProgressBar()
 
-        if (response.isSuccessful == true) {
+        if(response == null){
+            dialogProvider.showErrorAndWait("Could not send request")
+            return@confirmPin
+        }
+        if (error != null){
+            dialogProvider.showError(error.getMessage(context))
+            return@confirmPin
+        }
+
+        if (response.isSuccessful()) {
             if (response.data?.next == "OTP") {
                 otpToken = response.data?.token.toString()
                 isOtpDialogOpen = true
             }
             return@confirmPin
         }
-        if (response.isSuccessful != true){
+        if (!response.isSuccessful()){
             dialogProvider.showErrorAndWait(response.message ?: "Agent transaction pin incorrect")
             return@confirmPin
         }
@@ -88,33 +100,58 @@ fun SecurityScreen(
 
     val confirmOTP  : suspend CoroutineScope.() -> Unit = confirmOTP@{
         dialogProvider.showProgressBar("Validating OTP")
-        val response = authRepo.authenticate(
+        val (response,error) = authRepo.authenticate(
             authorization = "Bearer $otpToken",
-            operationCode = "FT",
+            operationCode = "FT2FA",
             correlationId = correlationId,
             agentSettings = AgentSettingsRequests(type = "OTP", value = otpString))
         dialogProvider.hideProgressBar()
 
-        if (response.isSuccessful == true) {
+        if(response == null){
+            dialogProvider.showErrorAndWait("Could not send request")
+            return@confirmOTP
+        }
+        if (error != null){
+            dialogProvider.showError(error.getMessage(context))
+            return@confirmOTP
+        }
+        if (response.isSuccessful()) {
             validateToggleToken = response.data?.token.toString()
 
             dialogProvider.showProgressBar("Updating 2FA Settings")
-            val res = authRepo.updateTwoFA(
+            val (res,err) = authRepo.updateTwoFA(
                 status = !isChecked,
-                featureCode = "FT",
-                operationCode = "FT",
+                featureCode = "FT2FA",
+                operationCode = "FT2FA",
                 authorization = "Bearer $validateToggleToken",
                 correlationId = correlationId
             )
             dialogProvider.hideProgressBar()
+            if(res == null){
+                dialogProvider.showErrorAndWait("Could not send request")
+                return@confirmOTP
+            }
+            if (err != null){
+                dialogProvider.showError(err.getMessage(context))
+                return@confirmOTP
+            }
 
-            if(res.isSuccessful == true){
+            if(res.isSuccessful()){
                 isOTPValid = true
-                val result = authRepo.getAgentSettings(
+                val (result,updateErr) = authRepo.getAgentSettings(
                 agentCode = localStorage.agent?.agentCode!!,
                 authorization = "Bearer ${localStorage.authorizationToken}")
 
-            if (result.isSuccessful == true) {
+                if(result == null){
+                    dialogProvider.showErrorAndWait("Could not update settings")
+                    return@confirmOTP
+                }
+                if (updateErr != null){
+                    dialogProvider.showError(updateErr.getMessage(context))
+                    return@confirmOTP
+                }
+
+            if (result.isSuccessful()) {
                 localStorage.agentFTSettings = result.data?.find { it["Code"] == "FT" }
             }
                 dialogProvider.showSuccess("Settings Updated successfully")
@@ -123,10 +160,10 @@ fun SecurityScreen(
                 popUpTo(Routes.Security){
                     inclusive = true
                 }}
-                return@confirmOTP
-        }
-            }
-        if (response.isSuccessful != true){
+                return@confirmOTP } }
+
+
+        if (!response.isSuccessful()){
             dialogProvider.showErrorAndWait(response.message ?: "OTP incorrect, please wait for 30secs and retry")
             return@confirmOTP
         }
@@ -135,22 +172,31 @@ fun SecurityScreen(
     val resendOTP  : suspend CoroutineScope.() -> Unit = resendOTP@{
         isOtpDialogOpen = false
         dialogProvider.showProgressBar("Resending..")
-        val response = authRepo.authenticate(
+        val (response,error) = authRepo.authenticate(
             authorization = "Bearer ${localStorage.authorizationToken}",
-            operationCode = "2FA",
+            operationCode = "FT2FA",
             agentSettings = AgentSettingsRequests(type = "TransactionPin", value = pin),
             correlationId = correlationId
         )
-
         dialogProvider.hideProgressBar()
 
-        if (response.isSuccessful == true) {
+        if(response == null){
+            dialogProvider.showErrorAndWait("Could not send request")
+            return@resendOTP
+        }
+        if (error != null){
+            dialogProvider.showError(error.getMessage(context))
+            return@resendOTP
+        }
+
+        if (response.isSuccessful()) {
             if (response.data?.next == "OTP") {
                 otpToken = response.data?.token.toString()
                 isOtpDialogOpen = true
             }
             return@resendOTP
         }
+
     }
 
     Column() {
