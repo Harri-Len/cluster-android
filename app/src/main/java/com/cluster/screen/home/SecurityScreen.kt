@@ -294,6 +294,7 @@ fun SecurityScreen(
                 resendToken = {isOtpDialogOpen = false
                        coroutineScope.launch{resendOTP()}},
                 value = otpString,
+                location = "email address",
                 onValueChange = {
                     otpString = it
                 }

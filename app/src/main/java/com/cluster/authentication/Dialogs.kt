@@ -47,6 +47,7 @@ fun getOTP(
     confirmToken : () -> Unit,
     resendToken : () -> Unit,
     value : String,
+    location : String,
     onValueChange : (value : String) -> Unit
 ){
     customDialog(
@@ -72,7 +73,7 @@ fun getOTP(
                 modifier = Modifier
                     .padding(10.dp)
                     .align(Alignment.CenterHorizontally),
-                text="Please input token sent to phone number",
+                text="Please input token sent to your $location",
                 style = MaterialTheme.typography.body1
             )
             OutlinedTextField(

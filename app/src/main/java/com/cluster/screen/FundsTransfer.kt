@@ -927,6 +927,7 @@ fun FundsTransfer(
                     resendToken = {isOtpDialogOpen = false
                         coroutineScope.launch{resendOTP()}},
                     value = otpString,
+                    location = "phone number",
                     onValueChange = {
                         otpString = it
                     }
