@@ -40,6 +40,7 @@ import com.cluster.ui.dataBinding
 import kotlinx.coroutines.*
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.JsonNull.serializer
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
 import org.koin.core.parameter.parametersOf
@@ -202,11 +203,19 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     }
 
     private suspend fun getAgentSettings(){
-        val response = authRepo?.getAgentSettings(
+        val (response,error) = authRepo!!.getAgentSettings(
             agentCode = localStorage.agent?.agentCode!!,
             authorization = "Bearer ${localStorage.authorizationToken}"
         )
-        if (response?.isSuccessful == true) {
+
+        if(response == null){
+            return dialogProvider.showErrorAndWait("Could not send request")
+        }
+        if (error != null){
+            return dialogProvider.showError(error.getMessage(this))
+        }
+
+        if (response.isSuccessful) {
            localStorage.agentFTSettings = response.data?.find { it["Code"] == "FT" }
         }
     }

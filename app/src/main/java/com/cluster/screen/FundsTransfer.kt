@@ -64,6 +64,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonNull.serializer
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
@@ -448,16 +449,25 @@ fun FundsTransfer(
                 agentPin = pin
             }
             dialogProvider.showProgressBar("Validating Agent Pin")
-            val response = authRepo.authenticate(
+            val (response,error) = authRepo.authenticate(
                 authorization = "Bearer ${localStorage.authorizationToken}",
-                operationCode = "FT",
+                operationCode = "FT2FA",
                 agentSettings = AgentSettingsRequests(type = "TransactionPin", value = agentPin),
                 correlationId = correlationId
             )
 
             dialogProvider.hideProgressBar()
 
-            if (response.isSuccessful == true) {
+            if(response == null){
+                dialogProvider.showErrorAndWait("Could not send request")
+                return@validatePin
+            }
+            if (error != null){
+                dialogProvider.showError(error.getMessage(context))
+                return@validatePin
+            }
+
+            if (response.isSuccessful() == true) {
                 if (response.data?.next == "OTP" && authRepo.getAuthFeatureSettings(localStorage, "FT")[1] == "OTP") {
                     otpToken = response.data?.token.toString()
                     isOtpDialogOpen = true
@@ -465,9 +475,8 @@ fun FundsTransfer(
                 if (response.data?.next == "Null") {
                     transferFunds()
                 }
-                return@validatePin
             }
-            if (response.isSuccessful != true) {
+            if (response.isSuccessful() != true) {
                 dialogProvider.showErrorAndWait(
                     response.message ?: "Agent transaction pin incorrect"
                 )
@@ -479,19 +488,29 @@ fun FundsTransfer(
     val confirmOTP  : suspend CoroutineScope.() -> Unit = confirmOTP@{
         if (authRepo.getAuthFeatureSettings(localStorage, "FT")[1] == "OTP") {
             dialogProvider.showProgressBar("Validating OTP")
-            val response = authRepo.authenticate(
+            val (response, error) = authRepo.authenticate(
                 authorization = "Bearer $otpToken",
-                operationCode = "FT",
+                operationCode = "FT2FA",
                 correlationId = correlationId,
                 agentSettings = AgentSettingsRequests(type = "OTP", value = otpString)
             )
             dialogProvider.hideProgressBar()
 
-            if (response.isSuccessful == true) {
+
+            if(response == null){
+                dialogProvider.showErrorAndWait("An error occurred while sending request")
+                return@confirmOTP
+            }
+            if (error != null){
+                dialogProvider.showError(error.getMessage(context))
+                return@confirmOTP
+            }
+
+            if (response.isSuccessful() == true) {
                 fundsTransferToken = response.data?.token.toString()
                 transferFunds()
             }
-            if (response.isSuccessful != true) {
+            if (response.isSuccessful() != true) {
                 dialogProvider.showErrorAndWait(
                     response.message ?: "OTP incorrect, please wait for 30secs and retry"
                 )
@@ -502,7 +521,7 @@ fun FundsTransfer(
     val resendOTP  : suspend CoroutineScope.() -> Unit = resendOTP@{
         isOtpDialogOpen = false
         dialogProvider.showProgressBar("Resending..")
-        val response = authRepo.authenticate(
+        val (response,error) = authRepo.authenticate(
             authorization = "Bearer ${localStorage.authorizationToken}",
             operationCode = "2FA",
             agentSettings = AgentSettingsRequests(type = "TransactionPin", value = agentPin),
@@ -511,7 +530,15 @@ fun FundsTransfer(
 
         dialogProvider.hideProgressBar()
 
-        if (response.isSuccessful == true) {
+        if(response == null){
+            dialogProvider.showErrorAndWait("Could not send request")
+            return@resendOTP
+        }
+        if (error != null){
+            dialogProvider.showError(error.getMessage(context))
+            return@resendOTP
+        }
+        if (response.isSuccessful() == true) {
             if (response.data?.next == "OTP") {
                 otpToken = response.data?.token.toString()
                 isOtpDialogOpen = true
@@ -900,6 +927,7 @@ fun FundsTransfer(
                     resendToken = {isOtpDialogOpen = false
                         coroutineScope.launch{resendOTP()}},
                     value = otpString,
+                    location = "phone number",
                     onValueChange = {
                         otpString = it
                     }
