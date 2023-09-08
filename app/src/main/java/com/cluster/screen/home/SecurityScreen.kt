@@ -69,7 +69,7 @@ fun SecurityScreen(
         dialogProvider.showProgressBar("Validating Agent Pin")
         val (response,error) = authRepo.authenticate(
             authorization = "Bearer ${localStorage.authorizationToken}",
-            operationCode = "FT2FA",
+            operationCode = "2FA",
             agentSettings = AgentSettingsRequests(type = "TransactionPin", value = agentPin),
             correlationId = correlationId
         )
@@ -102,7 +102,7 @@ fun SecurityScreen(
         dialogProvider.showProgressBar("Validating OTP")
         val (response,error) = authRepo.authenticate(
             authorization = "Bearer $otpToken",
-            operationCode = "FT2FA",
+            operationCode = "2FA",
             correlationId = correlationId,
             agentSettings = AgentSettingsRequests(type = "OTP", value = otpString))
         dialogProvider.hideProgressBar()
@@ -121,8 +121,8 @@ fun SecurityScreen(
             dialogProvider.showProgressBar("Updating 2FA Settings")
             val (res,err) = authRepo.updateTwoFA(
                 status = !isChecked,
-                featureCode = "FT2FA",
-                operationCode = "FT2FA",
+                featureCode = listOf("LFT", "IFT"),
+                operationCode = "2FA",
                 authorization = "Bearer $validateToggleToken",
                 correlationId = correlationId
             )
@@ -152,7 +152,8 @@ fun SecurityScreen(
                 }
 
             if (result.isSuccessful()) {
-                localStorage.agentFTSettings = result.data?.find { it["Code"] == "FT" }
+                localStorage.agentLFTSettings = result.data?.find { it["Code"] == "LFT"}
+                localStorage.agentIFTSettings = result.data?.find { it["Code"] == "IFT"}
             }
                 dialogProvider.showSuccess("Settings Updated successfully")
                 isOTPValid = true
@@ -174,7 +175,7 @@ fun SecurityScreen(
         dialogProvider.showProgressBar("Resending..")
         val (response,error) = authRepo.authenticate(
             authorization = "Bearer ${localStorage.authorizationToken}",
-            operationCode = "FT2FA",
+            operationCode = "2FA",
             agentSettings = AgentSettingsRequests(type = "TransactionPin", value = pin),
             correlationId = correlationId
         )
