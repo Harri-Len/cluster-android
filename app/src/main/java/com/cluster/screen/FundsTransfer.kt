@@ -64,7 +64,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.JsonNull.serializer
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
@@ -473,16 +472,16 @@ fun FundsTransfer(
                 return@validatePin
             }
 
-            if (response.isSuccessful()) {
+            if (response.isUssdSuccess()) {
                 if (response.data?.next == "OTP" && authRepo.getAuthLFTFeatureSettings(localStorage, "LFT")[1] == "OTP") {
                     otpToken = response.data?.token.toString()
                     isOtpDialogOpen = true
                 }
-                if (response.data?.next == "Null") {
+                if (response.data?.next == null) {
                     transferFunds()
                 }
             }
-            if (response.isSuccessful()) {
+            if (!response.isUssdSuccess()) {
                 dialogProvider.showErrorAndWait(
                     response.message ?: "Agent transaction pin incorrect"
                 )
@@ -512,11 +511,11 @@ fun FundsTransfer(
                 return@confirmOTP
             }
 
-            if (response.isSuccessful()) {
+            if (response.isUssdSuccess()) {
                 fundsTransferToken = response.data?.token.toString()
                 transferFunds()
             }
-            if (response.isSuccessful()) {
+            if (!response.isUssdSuccess()) {
                 dialogProvider.showErrorAndWait(
                     response.message ?: "OTP incorrect, please wait for 30secs and retry"
                 )
@@ -544,7 +543,7 @@ fun FundsTransfer(
             dialogProvider.showError(error.getMessage(context))
             return@resendOTP
         }
-        if (response.isSuccessful()) {
+        if (response.isUssdSuccess()) {
             if (response.data?.next == "OTP") {
                 otpToken = response.data?.token.toString()
                 isOtpDialogOpen = true
@@ -929,7 +928,8 @@ fun FundsTransfer(
                 getOTP(
                     onDismiss = { isOtpDialogOpen = false },
                     confirmToken = {isOtpDialogOpen = false
-                        coroutineScope.launch{ confirmOTP()}},
+                        coroutineScope.launch{ confirmOTP()
+                        otpString = ""}},
                     resendToken = {isOtpDialogOpen = false
                         coroutineScope.launch{resendOTP()}},
                     value = otpString,

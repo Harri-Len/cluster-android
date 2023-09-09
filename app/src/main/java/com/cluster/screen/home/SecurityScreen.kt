@@ -85,14 +85,14 @@ fun SecurityScreen(
             return@confirmPin
         }
 
-        if (response.isSuccessful()) {
+        if (response.isUssdSuccess()) {
             if (response.data?.next == "OTP") {
                 otpToken = response.data?.token.toString()
                 isOtpDialogOpen = true
             }
             return@confirmPin
         }
-        if (!response.isSuccessful()){
+        if (!response.isUssdSuccess()){
             dialogProvider.showErrorAndWait(response.message ?: "Agent transaction pin incorrect")
             return@confirmPin
         }
@@ -115,7 +115,7 @@ fun SecurityScreen(
             dialogProvider.showError(error.getMessage(context))
             return@confirmOTP
         }
-        if (response.isSuccessful()) {
+        if (response.isUssdSuccess()) {
             validateToggleToken = response.data?.token.toString()
 
             dialogProvider.showProgressBar("Updating 2FA Settings")
@@ -136,7 +136,7 @@ fun SecurityScreen(
                 return@confirmOTP
             }
 
-            if(res.isSuccessful()){
+            if(res.isUssdSuccess()){
                 isOTPValid = true
                 val (result,updateErr) = authRepo.getAgentSettings(
                 agentCode = localStorage.agent?.agentCode!!,
@@ -151,7 +151,7 @@ fun SecurityScreen(
                     return@confirmOTP
                 }
 
-            if (result.isSuccessful()) {
+            if (result.isUssdSuccess()) {
                 localStorage.agentLFTSettings = result.data?.find { it["Code"] == "LFT"}
                 localStorage.agentIFTSettings = result.data?.find { it["Code"] == "IFT"}
             }
@@ -164,7 +164,7 @@ fun SecurityScreen(
                 return@confirmOTP } }
 
 
-        if (!response.isSuccessful()){
+        if (!response.isUssdSuccess()){
             dialogProvider.showErrorAndWait(response.message ?: "OTP incorrect, please wait for 30secs and retry")
             return@confirmOTP
         }
@@ -190,7 +190,7 @@ fun SecurityScreen(
             return@resendOTP
         }
 
-        if (response.isSuccessful()) {
+        if (response.isUssdSuccess()) {
             if (response.data?.next == "OTP") {
                 otpToken = response.data?.token.toString()
                 isOtpDialogOpen = true
@@ -291,9 +291,11 @@ fun SecurityScreen(
             getOTP(
                 onDismiss = { isOtpDialogOpen = false },
                 confirmToken = {isOtpDialogOpen = false
-                    coroutineScope.launch{ confirmOTP()}},
+                    coroutineScope.launch{ confirmOTP()
+                    otpString = ""} },
                 resendToken = {isOtpDialogOpen = false
-                       coroutineScope.launch{resendOTP()}},
+                       coroutineScope.launch{resendOTP()
+                           }},
                 value = otpString,
                 location = "email address",
                 onValueChange = {

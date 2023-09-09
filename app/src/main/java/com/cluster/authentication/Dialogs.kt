@@ -80,7 +80,7 @@ fun getOTP(
 //                label = { Text(text = "Token") },
                 value = value,
                 onValueChange = {
-                    val maxLength = 6
+                    val maxLength = 5
                     if(it.length <= maxLength) {
                         onValueChange(it)
                     }
