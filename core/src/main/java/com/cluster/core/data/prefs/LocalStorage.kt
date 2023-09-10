@@ -8,6 +8,7 @@ import com.cluster.core.data.model.AgentLoanEligibility
 import com.cluster.core.data.model.AgentSettings
 import com.cluster.core.data.model.AuthResponse
 import com.cluster.core.util.delegates.*
+import kotlinx.serialization.json.JsonNull.serializer
 
 /**
  * Created by Emmanuel Nosakhare <enosakhare@appzonegroup.com> on 8/5/2019.
@@ -31,7 +32,8 @@ class LocalStorage(
     var fTTransactionSettings : String? by valueStore(FT_TRANSACTION_SETTING)
     val authResponse: AuthResponse? by jsonStore(KEY_AUTH, AuthResponse.serializer(), defaultJson)
     var agent: AgentInfo? by jsonStore(AGENT_INFO, AgentInfo.serializer(), defaultJson)
-    var agentFTSettings : AgentSettings? by jsonStore(AGENT_FT_SETTINGS, AgentSettings.serializer(), defaultJson)
+    var agentLFTSettings : AgentSettings? by jsonStore(AGENT_LFT_SETTINGS, AgentSettings.serializer(), defaultJson)
+    var agentIFTSettings : AgentSettings? by jsonStore(AGENT_IFT_SETTINGS, AgentSettings.serializer(), defaultJson)
     var transactionSequenceNumber: Long by longStore("transaction_sequence_number", 1)
     var deviceNumber: Int by intStore("device_number", 0)
     var agentLoanEligibility: AgentLoanEligibility? by jsonStore(
@@ -48,7 +50,8 @@ class LocalStorage(
         const val INSTITUTION_CODE = "INSTITUTION_CODE"
         const val AGENT_PHONE = "AGENT_PHONE"
         const val AGENT_INFO = "AGENT_INFO"
-        const val AGENT_FT_SETTINGS = "AGENT_FT_SETTINGS"
+        const val AGENT_LFT_SETTINGS = "AGENT_LFT_SETTINGS"
+        const val AGENT_IFT_SETTINGS = "AGENT_IFT_SETTINGS"
         const val SESSION_ID = "SESSION_ID"
         const val FEATURE_CODE = "FEATURE_CODE"
         const val USSD_CHANNEL = "USSD"

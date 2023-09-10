@@ -93,7 +93,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 localStorage = localStorage,
                 deviceType = Platform.deviceType,
             )
-            localStorage.agentFTSettings ?: getAgentSettings()
+            localStorage.agentLFTSettings ?: getAgentSettings()
 
         }
         if (Platform.isPOS) {
@@ -216,7 +216,8 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         }
 
         if (response.isSuccessful) {
-           localStorage.agentFTSettings = response.data?.find { it["Code"] == "FT" }
+           localStorage.agentLFTSettings = response.data?.find { it["Code"] == "LFT"}
+            localStorage.agentIFTSettings = response.data?.find { it["Code"] == "IFT"}
         }
     }
 

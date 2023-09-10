@@ -35,7 +35,7 @@ class AuthenticationServiceRepository(private val authService : AuthenticationSe
         return Pair(result,error)
     }
 
-    suspend fun updateTwoFA(status : Boolean, featureCode : String,authorization : String,operationCode : String, correlationId : String) : Pair<ApiResponse<TwoFASettings>?, Exception?> {
+    suspend fun updateTwoFA(status : Boolean, featureCode : List<String>,authorization : String,operationCode : String, correlationId : String) : Pair<ApiResponse<TwoFASettings>?, Exception?> {
         val (result,error) = safeRunIO {
                authService.updateAgentSettings(
                 status,
@@ -48,10 +48,18 @@ class AuthenticationServiceRepository(private val authService : AuthenticationSe
         return Pair(result,error)
     }
 
-    fun getAuthFeatureSettings(localStorage: LocalStorage, operationCode : String) : List<String>{
+    fun getAuthLFTFeatureSettings(localStorage: LocalStorage, operationCode : String) : List<String>{
         var settings : List<String> = emptyList()
-        if(operationCode == "FT" && localStorage.agentFTSettings?.name == "Authentication") {
-            settings = localStorage.agentFTSettings?.value.toString().split(",")
+        if(operationCode == "LFT" && localStorage.agentLFTSettings?.name == "Authentication") {
+            settings = localStorage.agentLFTSettings?.value.toString().split(",")
+        }
+        return settings
+    }
+
+    fun getAuthIFTFeatureSettings(localStorage: LocalStorage, operationCode : String) : List<String>{
+        var settings : List<String> = emptyList()
+        if(operationCode == "IFT" && localStorage.agentIFTSettings?.name == "Authentication") {
+            settings = localStorage.agentIFTSettings?.value.toString().split(",")
         }
         return settings
     }

@@ -17,7 +17,7 @@ interface AuthenticationService {
     @PUT("Auth/Settings/2FA")
     suspend fun updateAgentSettings(
         @Query("status") status : Boolean,
-        @Query("featureCode") featureCode : String,
+        @Query("featureCode") featureCode : List<String>,
         @Header("OperationCode") operationCode : String?=null,
         @Header("Authorization") authorization : String,
         @Header("CorrelationID") correlationID : String? = null
