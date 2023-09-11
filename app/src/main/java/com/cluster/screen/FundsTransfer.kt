@@ -438,13 +438,21 @@ fun FundsTransfer(
            }
         }
     var operationCode by remember{mutableStateOf("")}
-    if (isSameBank == true){
-        operationCode = "LFT"
+    operationCode = if (isSameBank == true){
+        "LFT"
     }
     else{
-        operationCode = "IFT"
+        "IFT"
     }
+
+    val authLFTSettings = authRepo.getAuthLFTFeatureSettings(localStorage, "lFT")
+    val authIFTSettings = authRepo.getAuthIFTFeatureSettings(localStorage, "IFT")
+
     val validatePin: suspend CoroutineScope.() -> Unit = validatePin@{
+
+        if (authLFTSettings.isEmpty())  return@validatePin dialogProvider.showError("Go to your profile to update your FT settings")
+        if (authIFTSettings.isEmpty())  return@validatePin dialogProvider.showError("Go to your profile to update your FT settings")
+
         if (authRepo.getAuthLFTFeatureSettings(localStorage, "lFT")[0] == "TransactionPin") {
             if (agentPin.isBlank()) {
                 val pin = dialogProvider.getPin("Agent PIN") ?: return@validatePin
@@ -463,12 +471,13 @@ fun FundsTransfer(
 
             dialogProvider.hideProgressBar()
 
-            if(response == null){
-                dialogProvider.showErrorAndWait("Could not send request")
-                return@validatePin
-            }
             if (error != null){
                 dialogProvider.showError(error.getMessage(context))
+                return@validatePin
+            }
+
+            if(response == null){
+                dialogProvider.showErrorAndWait("Could not send request")
                 return@validatePin
             }
 
@@ -500,14 +509,12 @@ fun FundsTransfer(
                 agentSettings = AgentSettingsRequests(type = "OTP", value = otpString)
             )
             dialogProvider.hideProgressBar()
-
-
-            if(response == null){
-                dialogProvider.showErrorAndWait("An error occurred while sending request")
-                return@confirmOTP
-            }
             if (error != null){
                 dialogProvider.showError(error.getMessage(context))
+                return@confirmOTP
+            }
+            if(response == null){
+                dialogProvider.showErrorAndWait("An error occurred while sending request")
                 return@confirmOTP
             }
 
@@ -535,12 +542,12 @@ fun FundsTransfer(
 
         dialogProvider.hideProgressBar()
 
-        if(response == null){
-            dialogProvider.showErrorAndWait("Could not send request")
-            return@resendOTP
-        }
         if (error != null){
             dialogProvider.showError(error.getMessage(context))
+            return@resendOTP
+        }
+        if(response == null){
+            dialogProvider.showErrorAndWait("Could not send request")
             return@resendOTP
         }
         if (response.isUssdSuccess()) {
