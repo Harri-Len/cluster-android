@@ -40,7 +40,6 @@ import com.cluster.ui.dataBinding
 import kotlinx.coroutines.*
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.json.JsonNull.serializer
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
 import org.koin.core.parameter.parametersOf
@@ -80,6 +79,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
             binding.welcomeMessageTv.text = "Welcome back, $agentName"
         }
 
+
         binding.emailSignInButton.setOnClickListener {
             mainScope.launch { attemptLogin() }
         }
@@ -93,6 +93,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 localStorage = localStorage,
                 deviceType = Platform.deviceType,
             )
+
             localStorage.agentLFTSettings ?: getAgentSettings()
 
         }
@@ -209,13 +210,13 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         )
 
         if(response == null){
-            return dialogProvider.showErrorAndWait("Could not send request")
+            return dialogProvider.showErrorAndWait("Could not get auth settings. Please contact your admin")
         }
         if (error != null){
             return dialogProvider.showError(error.getMessage(this))
         }
 
-        if (response.isSuccessful) {
+        if (response.isUssdSuccess()) {
            localStorage.agentLFTSettings = response.data?.find { it["Code"] == "LFT"}
             localStorage.agentIFTSettings = response.data?.find { it["Code"] == "IFT"}
         }

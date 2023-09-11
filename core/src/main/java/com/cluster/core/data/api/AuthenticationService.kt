@@ -14,10 +14,10 @@ interface AuthenticationService {
         @Header("CorrelationID") correlationID : String? = null
     ) : ApiResponse<List<AgentSettings>>
 
-    @PUT("Auth/Settings/2FA")
+    @PUT("Auth/Settings/2FA/{status}")
     suspend fun updateAgentSettings(
-        @Query("status") status : Boolean,
-        @Query("featureCode") featureCode : List<String>,
+        @Path("status") status : Boolean,
+        @Body featureCode : List<String>,
         @Header("OperationCode") operationCode : String?=null,
         @Header("Authorization") authorization : String,
         @Header("CorrelationID") correlationID : String? = null

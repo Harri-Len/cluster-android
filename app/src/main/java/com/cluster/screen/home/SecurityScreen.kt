@@ -76,12 +76,13 @@ fun SecurityScreen(
 
         dialogProvider.hideProgressBar()
 
-        if(response == null){
-            dialogProvider.showErrorAndWait("Could not send request")
-            return@confirmPin
-        }
         if (error != null){
             dialogProvider.showError(error.getMessage(context))
+            return@confirmPin
+        }
+
+        if(response == null){
+            dialogProvider.showErrorAndWait("Could not send request")
             return@confirmPin
         }
 
@@ -106,13 +107,13 @@ fun SecurityScreen(
             correlationId = correlationId,
             agentSettings = AgentSettingsRequests(type = "OTP", value = otpString))
         dialogProvider.hideProgressBar()
+        if (error != null){
+            dialogProvider.showError(error.getMessage(context))
+            return@confirmOTP
+        }
 
         if(response == null){
             dialogProvider.showErrorAndWait("Could not send request")
-            return@confirmOTP
-        }
-        if (error != null){
-            dialogProvider.showError(error.getMessage(context))
             return@confirmOTP
         }
         if (response.isUssdSuccess()) {
@@ -127,12 +128,12 @@ fun SecurityScreen(
                 correlationId = correlationId
             )
             dialogProvider.hideProgressBar()
-            if(res == null){
-                dialogProvider.showErrorAndWait("Could not send request")
-                return@confirmOTP
-            }
             if (err != null){
                 dialogProvider.showError(err.getMessage(context))
+                return@confirmOTP
+            }
+            if(res == null){
+                dialogProvider.showErrorAndWait("Could not send update 2FA settings. Please contact your admin")
                 return@confirmOTP
             }
 
@@ -142,12 +143,12 @@ fun SecurityScreen(
                 agentCode = localStorage.agent?.agentCode!!,
                 authorization = "Bearer ${localStorage.authorizationToken}")
 
-                if(result == null){
-                    dialogProvider.showErrorAndWait("Could not update settings")
-                    return@confirmOTP
-                }
                 if (updateErr != null){
                     dialogProvider.showError(updateErr.getMessage(context))
+                    return@confirmOTP
+                }
+                if(result == null){
+                    dialogProvider.showErrorAndWait("Could not update settings")
                     return@confirmOTP
                 }
 
