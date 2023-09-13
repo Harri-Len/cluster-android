@@ -446,13 +446,13 @@ fun FundsTransfer(
     }
 
     val validatePin: suspend CoroutineScope.() -> Unit = validatePin@{
-            if (agentPin.isBlank()) {
-                val pin = dialogProvider.getPin("Agent PIN") ?: return@validatePin
-                if (pin.isEmpty()) return@validatePin dialogProvider.showError("Please enter your PIN")
-                if (pin.length != 4) return@validatePin dialogProvider.showError("PIN must be four digits")
 
-                agentPin = pin
-            }
+            val pin = dialogProvider.getPin("Agent PIN") ?: ""
+            if (pin.isEmpty()) return@validatePin dialogProvider.showError("Please enter your PIN")
+            if (pin.length != 4) return@validatePin dialogProvider.showError("PIN must be four digits")
+
+            agentPin = pin
+
             dialogProvider.showProgressBar("Validating Agent Pin")
             val (response,error) = authRepo.authenticate(
                 authorization = "Bearer ${localStorage.authorizationToken}",
@@ -460,7 +460,6 @@ fun FundsTransfer(
                 agentSettings = AgentSettingsRequests(type = "TransactionPin", value = agentPin),
                 correlationId = correlationId
             )
-             agentPin = ""
             dialogProvider.hideProgressBar()
 
             if (error != null){
