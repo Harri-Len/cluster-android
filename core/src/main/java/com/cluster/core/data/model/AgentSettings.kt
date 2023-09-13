@@ -35,9 +35,9 @@ data class AgentSettings(
 @Serializable
 data class AgentSettingsRequests(
     @SerialName("Type")
-    val type : String,
+    val type : String?,
     @SerialName("Value")
-    val value : String
+    val value : String?
 )
 
 @Serializable

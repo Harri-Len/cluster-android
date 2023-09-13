@@ -139,30 +139,17 @@ fun SecurityScreen(
 
             if(res.isUssdSuccess()){
                 isOTPValid = true
-                val (result,updateErr) = authRepo.getAgentSettings(
-                agentCode = localStorage.agent?.agentCode!!,
-                authorization = "Bearer ${localStorage.authorizationToken}")
-
-                if (updateErr != null){
-                    dialogProvider.showError(updateErr.getMessage(context))
-                    return@confirmOTP
-                }
-                if(result == null){
-                    dialogProvider.showErrorAndWait("Could not update settings")
-                    return@confirmOTP
-                }
-
-            if (result.isUssdSuccess()) {
-                localStorage.agentLFTSettings = result.data?.find { it["Code"] == "LFT"}
-                localStorage.agentIFTSettings = result.data?.find { it["Code"] == "IFT"}
-            }
-                dialogProvider.showSuccess("Settings Updated successfully")
-                isOTPValid = true
             navController.navigate(Routes.Security){
                 popUpTo(Routes.Security){
                     inclusive = true
                 }}
-                return@confirmOTP } }
+                dialogProvider.showSuccess("2FA settings updated successfully")
+                return@confirmOTP }
+            if (!res.isUssdSuccess()){
+                dialogProvider.showError("Could not update settings. Please contact your admin")
+                return@confirmOTP
+            }
+        }
 
 
         if (!response.isUssdSuccess()){
@@ -282,10 +269,23 @@ fun SecurityScreen(
         }
         if(isTACDialogOpen){
             ShowTermsAndCondition(
-                onDismiss = {isTACDialogOpen = false},
+                onDismiss = {isTACDialogOpen = false
+                    isDialogOpen = false
+                    navController.navigate(Routes.Security){
+                        popUpTo(Routes.Security){
+                            inclusive = true
+                        }}},
                 confirm = {isDialogOpen = true
                             isTACDialogOpen = false},
-                dismiss = {isTACDialogOpen = false}
+                dismiss = {
+                    isTACDialogOpen = false
+                    isDialogOpen = false
+                    navController.navigate(Routes.Security) {
+                        popUpTo(Routes.Security) {
+                            inclusive = true
+                        }
+                    }
+                }
             )
         }
         if(isOtpDialogOpen){

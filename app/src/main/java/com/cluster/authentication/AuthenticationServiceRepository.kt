@@ -5,7 +5,6 @@ import com.cluster.core.data.model.AgentSettings
 import com.cluster.core.data.model.AgentSettingsRequests
 import com.cluster.core.data.model.AuthenticateResponse
 import com.cluster.core.data.model.TwoFASettings
-import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.response.ApiResponse
 import com.cluster.core.util.safeRunIO
 
@@ -46,22 +45,6 @@ class AuthenticationServiceRepository(private val authService : AuthenticationSe
             )
         }
         return Pair(result,error)
-    }
-
-    fun getAuthLFTFeatureSettings(localStorage: LocalStorage, operationCode : String) : List<String>{
-        var settings : List<String> = emptyList()
-        if(operationCode == "LFT" && localStorage.agentLFTSettings?.name == "Authentication") {
-            settings = localStorage.agentLFTSettings?.value.toString().split(",")
-        }
-        return settings
-    }
-
-    fun getAuthIFTFeatureSettings(localStorage: LocalStorage, operationCode : String) : List<String>{
-        var settings : List<String> = emptyList()
-        if(operationCode == "IFT" && localStorage.agentIFTSettings?.name == "Authentication") {
-            settings = localStorage.agentIFTSettings?.value.toString().split(",")
-        }
-        return settings
     }
 
 }

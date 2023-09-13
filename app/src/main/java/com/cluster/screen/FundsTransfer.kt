@@ -445,15 +445,7 @@ fun FundsTransfer(
         "IFT"
     }
 
-    val authLFTSettings = authRepo.getAuthLFTFeatureSettings(localStorage, "lFT")
-    val authIFTSettings = authRepo.getAuthIFTFeatureSettings(localStorage, "IFT")
-
     val validatePin: suspend CoroutineScope.() -> Unit = validatePin@{
-
-        if (authLFTSettings.isEmpty())  return@validatePin dialogProvider.showError("Go to your profile to update your FT settings")
-        if (authIFTSettings.isEmpty())  return@validatePin dialogProvider.showError("Go to your profile to update your FT settings")
-
-        if (authRepo.getAuthLFTFeatureSettings(localStorage, "lFT")[0] == "TransactionPin") {
             if (agentPin.isBlank()) {
                 val pin = dialogProvider.getPin("Agent PIN") ?: return@validatePin
                 if (pin.isEmpty()) return@validatePin dialogProvider.showError("Please enter your PIN")
@@ -468,7 +460,7 @@ fun FundsTransfer(
                 agentSettings = AgentSettingsRequests(type = "TransactionPin", value = agentPin),
                 correlationId = correlationId
             )
-
+             agentPin = ""
             dialogProvider.hideProgressBar()
 
             if (error != null){
@@ -482,7 +474,8 @@ fun FundsTransfer(
             }
 
             if (response.isUssdSuccess()) {
-                if (response.data?.next == "OTP" && authRepo.getAuthLFTFeatureSettings(localStorage, "LFT")[1] == "OTP") {
+                if (response.data?.next == "OTP" )
+                {
                     otpToken = response.data?.token.toString()
                     isOtpDialogOpen = true
                 }
@@ -497,10 +490,8 @@ fun FundsTransfer(
                 return@validatePin
             }
         }
-    }
 
     val confirmOTP  : suspend CoroutineScope.() -> Unit = confirmOTP@{
-        if (authRepo.getAuthLFTFeatureSettings(localStorage, "LFT")[1] == "OTP") {
             dialogProvider.showProgressBar("Validating OTP")
             val (response, error) = authRepo.authenticate(
                 authorization = "Bearer $otpToken",
@@ -529,7 +520,7 @@ fun FundsTransfer(
                 return@confirmOTP
             }
         }
-    }
+
     val resendOTP  : suspend CoroutineScope.() -> Unit = resendOTP@{
         isOtpDialogOpen = false
         dialogProvider.showProgressBar("Resending..")
