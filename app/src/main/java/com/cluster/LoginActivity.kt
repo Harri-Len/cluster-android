@@ -70,6 +70,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
             window.statusBarColor = getColor(R.color.colorLoginBg)
             window.navigationBarColor = getColor(R.color.colorLoginBg)
         }
+
         binding.versionTv.text = "Version ${packageInfo?.versionName}"
         debugOnly {
             binding.loginPhoneNumber.setText(localStorage.agentPhone)
@@ -94,7 +95,6 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 deviceType = Platform.deviceType,
             )
 
-            localStorage.agentLFTSettings ?: getAgentSettings()
 
         }
         if (Platform.isPOS) {
@@ -200,25 +200,6 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         }
         if (response?.isSuccessful() == true) {
             posPreferences.binRoutes = response.data
-        }
-    }
-
-    private suspend fun getAgentSettings(){
-        val (response,error) = authRepo!!.getAgentSettings(
-            agentCode = localStorage.agent?.agentCode!!,
-            authorization = "Bearer ${localStorage.authorizationToken}"
-        )
-
-        if(response == null){
-            return dialogProvider.showErrorAndWait("Could not get auth settings. Please contact your admin")
-        }
-        if (error != null){
-            return dialogProvider.showError(error.getMessage(this))
-        }
-
-        if (response.isUssdSuccess()) {
-           localStorage.agentLFTSettings = response.data?.find { it["Code"] == "LFT"}
-            localStorage.agentIFTSettings = response.data?.find { it["Code"] == "IFT"}
         }
     }
 
