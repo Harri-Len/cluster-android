@@ -28,7 +28,7 @@ interface AuthenticationService {
         @Header("Authorization") authorization : String,
         @Header("CorrelationID") correlationID : String? = null,
         @Header("OperationCode") operationCode : String,
-        @Body request : AgentSettingsRequests
+        @Body request : AgentSettingsRequests,
     ) : ApiResponse<AuthenticateResponse>?
 
 }

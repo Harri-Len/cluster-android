@@ -7,31 +7,18 @@ import androidx.compose.material.Switch
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.unit.dp
-import com.cluster.core.data.prefs.LocalStorage
 
 @Composable
 fun Toggle(
     text : String,
     onShowDialog : () -> Unit,
-    isOTPValid : Boolean
+    status : Boolean
 ) {
-    var currentCheckedValue by remember{mutableStateOf(false)}
-    val localStorage: LocalStorage by rememberBean()
-    var isChecked by remember{mutableStateOf(localStorage.fTTransactionSettings.toBoolean())}
-
-    LaunchedEffect(isOTPValid){
-        if(isOTPValid) {
-            localStorage.fTTransactionSettings = currentCheckedValue.toString()
-        }
-        else{
-            isChecked = localStorage.fTTransactionSettings.toBoolean()
-        }
-    }
     Row(
         modifier = Modifier
             .fillMaxWidth(),
@@ -60,9 +47,8 @@ fun Toggle(
         }
 
         Switch(
-            checked = isChecked,
+            checked = status,
             onCheckedChange = {
-                currentCheckedValue = it
                 onShowDialog()
             }
         )

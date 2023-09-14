@@ -33,11 +33,19 @@ data class AgentSettings(
 }
 
 @Serializable
+data class AdditionalInformation (
+    @SerialName("Payload")
+    val payload : String? = null
+)
+
+@Serializable
 data class AgentSettingsRequests(
     @SerialName("Type")
     val type : String?,
     @SerialName("Value")
-    val value : String?
+    val value : String?,
+    @SerialName("AdditionalInformation")
+    val additionalInformation : AdditionalInformation? = null
 )
 
 @Serializable
@@ -45,3 +53,4 @@ data class TwoFASettings(
     @SerialName("TwoFactorEnabled")
     val twoFactorEnabled : Boolean
 )
+

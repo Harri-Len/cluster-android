@@ -63,8 +63,6 @@ fun ProfileScreen(
     val subscriptionService: SubscriptionService by rememberRetrofitService()
     val agentLoanService: AgentLoansService by rememberRetrofitService()
 
-    localStorage.fTTransactionSettings = localStorage.fTTransactionSettings ?: "false"
-
     val returnedList = getArrayList("institution_features", preferences)
 
     LaunchedEffect(key1 = 1) {
@@ -315,7 +313,9 @@ fun ProfileScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { (context as Activity).logout(preferences) },
+                    .clickable { (context as Activity).logout(preferences)
+                        localStorage.fTTransactionSettings =  null
+                               },
             ) {
                 Text(
                     stringResource(R.string.logout),

@@ -11,7 +11,6 @@ import androidx.core.content.edit
 import androidx.databinding.library.BuildConfig
 import coil.Coil
 import coil.request.ImageRequest
-import com.cluster.authentication.AuthenticationServiceRepository
 import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.*
 import com.cluster.core.data.model.LoginRequest
@@ -61,7 +60,6 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     private val authService: AuthService by retrofitService()
     private val versionService: VersionService by retrofitService()
     private val authenticationService : AuthenticationService by retrofitService()
-    private var authRepo : AuthenticationServiceRepository? = null
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -84,7 +82,8 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         binding.emailSignInButton.setOnClickListener {
             mainScope.launch { attemptLogin() }
         }
-        authRepo = AuthenticationServiceRepository(authenticationService)
+
+
 
         mainScope.launch {
             getLatestVersion(
@@ -557,7 +556,6 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     override fun onDestroy() {
         super.onDestroy()
         ioScope.cancel()
-        authRepo = null
     }
 }
 

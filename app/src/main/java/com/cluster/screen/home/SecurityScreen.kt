@@ -14,12 +14,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.cluster.R
 import com.cluster.Routes
 import com.cluster.authentication.*
 import com.cluster.components.NavigationRow
 import com.cluster.core.data.api.AuthenticationService
+import com.cluster.core.data.model.AdditionalInformation
 import com.cluster.core.data.model.AgentSettingsRequests
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.widget.DialogProvider
@@ -28,8 +30,11 @@ import com.cluster.ui.CreditClubAppBar
 import com.cluster.ui.Toggle
 import com.cluster.ui.rememberBean
 import com.cluster.ui.rememberRetrofitService
+import com.cluster.viewmodel.AppViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.util.*
 
 @Composable
@@ -41,10 +46,8 @@ fun SecurityScreen(
     var isDialogOpen by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val localStorage: LocalStorage by rememberBean()
-    val isChecked = localStorage.fTTransactionSettings!!.toBoolean()
     var isTACDialogOpen by remember { mutableStateOf(false) }
     var isOtpDialogOpen by remember {mutableStateOf(false)}
-    var isOTPValid by remember { mutableStateOf(false) }
     var otpString by remember{mutableStateOf("")}
     var otpToken by remember{mutableStateOf("")}
     val correlationId by remember{mutableStateOf(UUID.randomUUID().toString())}
@@ -52,6 +55,8 @@ fun SecurityScreen(
     val coroutineScope = rememberCoroutineScope()
     val authRepo = AuthenticationServiceRepository(authenticationService)
     var pin by remember{mutableStateOf("")}
+    val appViewModel: AppViewModel = viewModel()
+    val isChecked = localStorage.fTTransactionSettings.toBoolean()
 
     val confirmPin : suspend CoroutineScope.() -> Unit = confirmPin@{
 
@@ -70,7 +75,10 @@ fun SecurityScreen(
         val (response,error) = authRepo.authenticate(
             authorization = "Bearer ${localStorage.authorizationToken}",
             operationCode = "2FA",
-            agentSettings = AgentSettingsRequests(type = "TransactionPin", value = agentPin),
+            agentSettings = AgentSettingsRequests(type = "TransactionPin", value = agentPin,
+                AdditionalInformation(
+                    payload = Json.encodeToString(listOf("LFT", "IFT"))
+                )),
             correlationId = correlationId
         )
 
@@ -105,7 +113,8 @@ fun SecurityScreen(
             authorization = "Bearer $otpToken",
             operationCode = "2FA",
             correlationId = correlationId,
-            agentSettings = AgentSettingsRequests(type = "OTP", value = otpString))
+            agentSettings = AgentSettingsRequests(type = "OTP", value = otpString)
+        )
         dialogProvider.hideProgressBar()
         if (error != null){
             dialogProvider.showError(error.getMessage(context))
@@ -138,13 +147,16 @@ fun SecurityScreen(
             }
 
             if(res.isUssdSuccess()){
-                isOTPValid = true
+                appViewModel.getFTTwoFAStatus(
+                    localStorage,authRepo, dialogProvider
+                )
+
             navController.navigate(Routes.Security){
                 popUpTo(Routes.Security){
                     inclusive = true
                 }}
-                dialogProvider.showSuccess("2FA settings updated successfully")
                 return@confirmOTP }
+
             if (!res.isUssdSuccess()){
                 dialogProvider.showError("Could not update settings. Please contact your admin")
                 return@confirmOTP
@@ -185,6 +197,12 @@ fun SecurityScreen(
             }
             return@resendOTP
         }
+        if (!response.isUssdSuccess()) {
+            dialogProvider.showErrorAndWait(
+                response.message ?: "Unable to Send request"
+            )
+            return@resendOTP
+        }
 
     }
 
@@ -212,7 +230,7 @@ fun SecurityScreen(
                     onShowDialog = {
                         isDialogOpen = true
                     },
-                    isOTPValid = isOTPValid
+                    status = isChecked
                 )
             }
 
@@ -290,7 +308,8 @@ fun SecurityScreen(
         }
         if(isOtpDialogOpen){
             getOTP(
-                onDismiss = { isOtpDialogOpen = false },
+                onDismiss = { isOtpDialogOpen = false
+                    dialogProvider.showError("OTP should not be empty")},
                 confirmToken = {isOtpDialogOpen = false
                     coroutineScope.launch{ confirmOTP()
                     otpString = ""} },
@@ -301,7 +320,8 @@ fun SecurityScreen(
                 location = "email address",
                 onValueChange = {
                     otpString = it
-                }
+                },
+                dialogProvider = dialogProvider
             )
         }
     }
