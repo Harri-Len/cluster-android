@@ -183,6 +183,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         }
         localStorage.agentAccountNumber = null
         localStorage.agentBankName = null
+        localStorage.fTTransactionSettings = null
         localStorage.edit { remove("ACTIVATED") }
 
         val intent = Intent(this, AgentActivationActivity::class.java)
