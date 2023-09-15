@@ -3,10 +3,12 @@ package com.cluster.viewmodel
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import com.cluster.authentication.AuthenticationServiceRepository
 import com.cluster.core.data.api.AgentLoansService
 import com.cluster.core.data.api.SubscriptionService
 import com.cluster.core.data.model.*
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.safeRunIO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -98,7 +100,31 @@ class AppViewModel : ViewModel() {
         }
     }
 
+    suspend fun getFTTwoFAStatus(
+        localStorage: LocalStorage,
+        authRepo : AuthenticationServiceRepository,
+        dialogProvider: DialogProvider
+    ) : Boolean {
+        val (response, error) =  authRepo.getAgentSettings(
+            agentCode = localStorage.agent?.agentCode!!,
+            authorization =  "Bearer ${localStorage.authorizationToken}",
+        )
 
+        if (error != null){
+            dialogProvider.showError("Could not retrieve agent settings")
+        }
+        if (response?.isUssdSuccess() == true){
+            val value = response.data?.find { it["Code"] == "LFT"}?.value.toString().split(",")
+            if (value.isNotEmpty() && value.size == 2){
+                localStorage.fTTransactionSettings =  "true"
+            }
+            if (value.isNotEmpty() && value.size == 1){
+                localStorage.fTTransactionSettings =  "false"
+            }
+
+        }
+        return localStorage.fTTransactionSettings.toBoolean()
+    }
     // Agent loan
     val agentLoan = MutableStateFlow<AgentLoanEligibility?>(null)
     val agentLoanHistory = MutableStateFlow<List<AgentLoanRecord>>(emptyList())
