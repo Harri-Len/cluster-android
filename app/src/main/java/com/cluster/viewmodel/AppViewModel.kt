@@ -104,7 +104,7 @@ class AppViewModel : ViewModel() {
         localStorage: LocalStorage,
         authRepo : AuthenticationServiceRepository,
         dialogProvider: DialogProvider
-    ){
+    ) : Boolean {
         val (response, error) =  authRepo.getAgentSettings(
             agentCode = localStorage.agent?.agentCode!!,
             authorization =  "Bearer ${localStorage.authorizationToken}",
@@ -112,7 +112,6 @@ class AppViewModel : ViewModel() {
 
         if (error != null){
             dialogProvider.showError("Could not retrieve agent settings")
-            return
         }
         if (response?.isUssdSuccess() == true){
             val value = response.data?.find { it["Code"] == "LFT"}?.value.toString().split(",")
@@ -124,6 +123,7 @@ class AppViewModel : ViewModel() {
             }
 
         }
+        return localStorage.fTTransactionSettings.toBoolean()
     }
     // Agent loan
     val agentLoan = MutableStateFlow<AgentLoanEligibility?>(null)

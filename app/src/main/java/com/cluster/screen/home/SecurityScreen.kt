@@ -147,11 +147,10 @@ fun SecurityScreen(
             }
 
             if(res.isUssdSuccess()){
-                appViewModel.getFTTwoFAStatus(
+              val status = appViewModel.getFTTwoFAStatus(
                     localStorage,authRepo, dialogProvider
                 )
-                isChecked  = localStorage.fTTransactionSettings.toBoolean()
-
+                isChecked  = status
             navController.navigate(Routes.Security){
                 popUpTo(Routes.Security){
                     inclusive = true
