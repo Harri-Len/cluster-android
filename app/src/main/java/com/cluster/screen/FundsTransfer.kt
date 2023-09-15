@@ -425,6 +425,13 @@ fun FundsTransfer(
     }
 
     val validatePin: suspend CoroutineScope.() -> Unit = validatePin@{
+
+        val pin = dialogProvider.getPin("Agent PIN") ?: ""
+        if (pin.isEmpty()) return@validatePin dialogProvider.showError("Please enter your PIN")
+        if (pin.length != 4) return@validatePin dialogProvider.showError("PIN must be four digits")
+
+        agentPin = pin
+
         val agent = localStorage.agent
         fundsTransferRequest = FundsTransferRequest(
             agentCode = agent!!.agentCode,
@@ -450,12 +457,6 @@ fun FundsTransfer(
                 nameEnquirySessionID = nameEnquiryResponse!!.nameEnquirySessionID,
             )
         }
-
-            val pin = dialogProvider.getPin("Agent PIN") ?: ""
-            if (pin.isEmpty()) return@validatePin dialogProvider.showError("Please enter your PIN")
-            if (pin.length != 4) return@validatePin dialogProvider.showError("PIN must be four digits")
-
-            agentPin = pin
 
             dialogProvider.showProgressBar("Validating Agent Pin")
             val (response,error) = authRepo.authenticate(

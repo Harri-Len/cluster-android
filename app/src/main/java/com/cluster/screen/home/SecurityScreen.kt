@@ -56,7 +56,7 @@ fun SecurityScreen(
     val authRepo = AuthenticationServiceRepository(authenticationService)
     var pin by remember{mutableStateOf("")}
     val appViewModel: AppViewModel = viewModel()
-    val isChecked = localStorage.fTTransactionSettings.toBoolean()
+    var isChecked  by remember{mutableStateOf(localStorage.fTTransactionSettings.toBoolean())}
 
     val confirmPin : suspend CoroutineScope.() -> Unit = confirmPin@{
 
@@ -150,6 +150,7 @@ fun SecurityScreen(
                 appViewModel.getFTTwoFAStatus(
                     localStorage,authRepo, dialogProvider
                 )
+                isChecked  = localStorage.fTTransactionSettings.toBoolean()
 
             navController.navigate(Routes.Security){
                 popUpTo(Routes.Security){
@@ -162,7 +163,6 @@ fun SecurityScreen(
                 return@confirmOTP
             }
         }
-
 
         if (!response.isUssdSuccess()){
             dialogProvider.showErrorAndWait(response.message ?: "OTP incorrect, please wait for 30secs and retry")

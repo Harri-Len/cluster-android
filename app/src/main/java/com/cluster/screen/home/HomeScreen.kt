@@ -127,9 +127,11 @@ fun HomeScreen(
     }
 
     LaunchedEffect(Unit){
-        viewModel.getFTTwoFAStatus(
-            localStorage,authRepo, dialogProvider
-        )
+        if (localStorage.fTTransactionSettings == null){
+            viewModel.getFTTwoFAStatus(
+                localStorage,authRepo, dialogProvider
+            )
+        }
     }
 
     Scaffold(

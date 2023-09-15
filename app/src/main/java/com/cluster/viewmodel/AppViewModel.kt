@@ -112,9 +112,10 @@ class AppViewModel : ViewModel() {
 
         if (error != null){
             dialogProvider.showError("Could not retrieve agent settings")
+            return
         }
         if (response?.isUssdSuccess() == true){
-            val value = response.data?.find { it["Code"] == "2FA"}?.value.toString().split(",")
+            val value = response.data?.find { it["Code"] == "LFT"}?.value.toString().split(",")
             if (value.isNotEmpty() && value.size == 2){
                 localStorage.fTTransactionSettings =  "true"
             }

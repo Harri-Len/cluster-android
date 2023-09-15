@@ -19,6 +19,7 @@ fun Toggle(
     onShowDialog : () -> Unit,
     status : Boolean
 ) {
+
     Row(
         modifier = Modifier
             .fillMaxWidth(),
