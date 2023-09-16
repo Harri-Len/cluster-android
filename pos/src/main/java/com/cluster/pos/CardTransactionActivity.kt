@@ -239,9 +239,10 @@ abstract class CardTransactionActivity : PosActivity() {
                     }
 
                     val route = getSupportedRoute(cardData.pan, viewModel.amount.value!!)
+
                     if (route == InvalidRemoteConnectionInfo) {
                         dialogProvider.hideProgressBar()
-                        renderTransactionFailure("No supported route for this card/amount combination")
+                        renderTransactionFailure("No supported route for th is card/amount combination")
                         return@launch
                     }
 
