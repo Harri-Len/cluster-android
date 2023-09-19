@@ -15,12 +15,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.cluster.R
 import com.cluster.Routes
+import com.cluster.authentication.AuthViewModel
 import com.cluster.authentication.AuthenticationServiceRepository
 import com.cluster.components.BottomNavScreens
 import com.cluster.components.HomeAppBar
@@ -53,6 +55,7 @@ fun HomeScreen(
     val returnedODValues = viewModel.agentLoanOverdraft.collectAsState()
     val frequentlyUsedView = returnedODValues.value
     val scrollState = rememberScrollState()
+    val authViewModel : AuthViewModel = viewModel()
     val composableRouteFunctionIds = remember {
         mapOf(
             R.id.agent_change_pin_button to Routes.PinChange,
@@ -128,7 +131,7 @@ fun HomeScreen(
 
     LaunchedEffect(Unit){
         if (localStorage.fTTransactionSettings == null){
-            viewModel.getFTTwoFAStatus(
+            authViewModel.getFTTwoFAStatus(
                 localStorage,authRepo, dialogProvider
             )
         }

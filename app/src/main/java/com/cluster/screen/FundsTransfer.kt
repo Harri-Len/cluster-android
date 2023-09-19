@@ -29,8 +29,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.cluster.R
+import com.cluster.authentication.AuthViewModel
 import com.cluster.authentication.AuthenticationServiceRepository
 import com.cluster.authentication.getOTP
 import com.cluster.core.config.InstitutionConfig
@@ -40,8 +42,6 @@ import com.cluster.core.data.api.AuthService
 import com.cluster.core.data.api.AuthenticationService
 import com.cluster.core.data.api.FundsTransferService
 import com.cluster.core.data.api.StaticService
-import com.cluster.core.data.model.AdditionalInformation
-import com.cluster.core.data.model.AgentSettingsRequests
 import com.cluster.core.data.model.Bank
 import com.cluster.core.data.model.PendingTransaction
 import com.cluster.core.data.prefs.LocalStorage
@@ -88,12 +88,14 @@ fun FundsTransfer(
     val fundsTransferTransactionService: FundsTransferService by rememberRetrofitService(
         TRANSACTIONS_CLIENT
     )
+    val authViewModel : AuthViewModel = viewModel()
     val authenticationService : AuthenticationService by rememberRetrofitService()
     var otpString by remember{mutableStateOf("")}
     var otpToken by remember{mutableStateOf("")}
     var fundsTransferToken by remember{mutableStateOf("")}
     val correlationId by remember{mutableStateOf(UUID.randomUUID().toString())}
-    var isOtpDialogOpen by remember {mutableStateOf(false)}
+    var isOtpDialogOpen = authViewModel.isOtpDialogOpen.value
+    var pin by remember{mutableStateOf("")}
     val authRepo = AuthenticationServiceRepository(authenticationService)
 
     val scrollState = rememberScrollState()
@@ -424,145 +426,94 @@ fun FundsTransfer(
         "IFT"
     }
 
+    val agent = localStorage.agent
+    fundsTransferRequest = FundsTransferRequest(
+        agentCode = agent!!.agentCode,
+        agentPhoneNumber = localStorage.agentPhone,
+        institutionCode = localStorage.institutionCode,
+        agentPin = pin,
+        authToken = fundsTransferToken,
+        beneficiaryAccountNumber = receiverAccountNumber,
+        amountInNaira = amount,
+        isToRelatedCommercialBank = isSameBank ?: false,
+        externalTransactionReference = transactionReference,
+        geoLocation = localStorage.lastKnownLocation,
+        narration = narration.trim { it <= ' ' },
+        beneficiaryInstitutionCode = bank?.code,
+        retrievalReferenceNumber = transactionReference,
+        deviceNumber = localStorage.deviceNumber,
+    ).let {
+        if (nameEnquiryResponse == null) it
+        else it.copy(
+            beneficiaryAccountName = nameEnquiryResponse!!.beneficiaryAccountName,
+            beneficiaryBVN = nameEnquiryResponse!!.beneficiaryBVN,
+            beneficiaryKYC = nameEnquiryResponse!!.beneficiaryKYC,
+            nameEnquirySessionID = nameEnquiryResponse!!.nameEnquirySessionID,
+        )
+    }
     val validatePin: suspend CoroutineScope.() -> Unit = validatePin@{
-
-        val pin = dialogProvider.getPin("Agent PIN") ?: ""
-        if (pin.isEmpty()) return@validatePin dialogProvider.showError("Please enter your PIN")
-        if (pin.length != 4) return@validatePin dialogProvider.showError("PIN must be four digits")
-
-        agentPin = pin
-
-        val agent = localStorage.agent
-        fundsTransferRequest = FundsTransferRequest(
-            agentCode = agent!!.agentCode,
-            agentPhoneNumber = localStorage.agentPhone,
-            institutionCode = localStorage.institutionCode,
-            agentPin = agentPin,
-            authToken = fundsTransferToken,
-            beneficiaryAccountNumber = receiverAccountNumber,
-            amountInNaira = amount,
-            isToRelatedCommercialBank = isSameBank ?: false,
-            externalTransactionReference = transactionReference,
-            geoLocation = localStorage.lastKnownLocation,
-            narration = narration.trim { it <= ' ' },
-            beneficiaryInstitutionCode = bank?.code,
-            retrievalReferenceNumber = transactionReference,
-            deviceNumber = localStorage.deviceNumber,
-        ).let {
-            if (nameEnquiryResponse == null) it
-            else it.copy(
-                beneficiaryAccountName = nameEnquiryResponse!!.beneficiaryAccountName,
-                beneficiaryBVN = nameEnquiryResponse!!.beneficiaryBVN,
-                beneficiaryKYC = nameEnquiryResponse!!.beneficiaryKYC,
-                nameEnquirySessionID = nameEnquiryResponse!!.nameEnquirySessionID,
-            )
+        val agentpin = dialogProvider.getAgentPin("Enter Pin") ?: ""
+        if (agentpin.isBlank()) {
+            dialogProvider.showErrorAndWait("Pin cannot be empty")
+            return@validatePin
         }
-
-            dialogProvider.showProgressBar("Validating Agent Pin")
-            val (response,error) = authRepo.authenticate(
-                authorization = "Bearer ${localStorage.authorizationToken}",
-                operationCode = operationCode,
-                agentSettings = AgentSettingsRequests(type = "TransactionPin", value = agentPin,
-                    AdditionalInformation(
-                        payload = Json.encodeToString(fundsTransferRequest)
-                    )),
-                correlationId = correlationId
-            )
-
-            dialogProvider.hideProgressBar()
-
-            if (error != null){
-                dialogProvider.showError(error.getMessage(context))
-                return@validatePin
-            }
-
-            if(response == null){
-                dialogProvider.showErrorAndWait("Could not send request")
-                return@validatePin
-            }
-
-            if (response.isUssdSuccess()) {
-                if (response.data?.next == "OTP" )
-                {
-                    otpToken = response.data?.token.toString()
-                    isOtpDialogOpen = true
-                }
-                if (response.data?.next == null) {
+        if (agentpin.length != 4) {
+            dialogProvider.showErrorAndWait("Agent pin must be 4 digits")
+            return@validatePin
+        }
+        pin = agentpin
+       val response =  authViewModel.validateAgentPin(
+            localStorage = localStorage,
+            dialogProvider = dialogProvider,
+            authRepo = authRepo,
+            payload = Json.encodeToString(fundsTransferRequest),
+            onSuccess  = {
+                coroutineScope.launch {
                     transferFunds()
                 }
-            }
-            if (!response.isUssdSuccess()) {
-                dialogProvider.showErrorAndWait(
-                    response.message ?: "Agent transaction pin incorrect"
-                )
-                return@validatePin
-            }
+            },
+            operationCode =  operationCode,
+            correlationId = correlationId,
+           pin = agentpin
+        )
+        otpToken = response.first
+        fundsTransferToken = response.second
+
+        fundsTransferRequest.agentPin = agentpin
+        fundsTransferRequest.authToken = fundsTransferToken
+
         }
 
     val confirmOTP  : suspend CoroutineScope.() -> Unit = confirmOTP@{
 
-            dialogProvider.showProgressBar("Validating OTP")
-            val (response, error) = authRepo.authenticate(
-                authorization = "Bearer $otpToken",
-                operationCode = operationCode,
-                correlationId = correlationId,
-                agentSettings = AgentSettingsRequests(type = "OTP", value = otpString)
-            )
-            dialogProvider.hideProgressBar()
-            if (error != null){
-                dialogProvider.showError(error.getMessage(context))
-                return@confirmOTP
-            }
-            if(response == null){
-                dialogProvider.showErrorAndWait("An error occurred while sending request")
-                return@confirmOTP
-            }
+       val response =  authViewModel.performValidateOTP(
+            dialogProvider = dialogProvider,
+            authRepo = authRepo,
+            onSuccess  = {
+                coroutineScope.launch {
+                    transferFunds()
+                } },
+            correlationId = correlationId,
+            otpString = otpString,
+           otpToken = otpToken,
+            operationCode = operationCode
+        )
+        fundsTransferRequest.authToken = response
 
-            if (response.isUssdSuccess()) {
-                fundsTransferToken = response.data?.token.toString()
-                transferFunds()
-            }
-            if (!response.isUssdSuccess()) {
-                dialogProvider.showErrorAndWait(
-                    response.message ?: "OTP incorrect, please wait for 30secs and retry"
-                )
-                return@confirmOTP
-            }
         }
 
     val resendOTP  : suspend CoroutineScope.() -> Unit = resendOTP@{
-        isOtpDialogOpen = false
-        dialogProvider.showProgressBar("Resending..")
-        val (response,error) = authRepo.authenticate(
-            authorization = "Bearer ${localStorage.authorizationToken}",
-            operationCode = operationCode,
-            agentSettings = AgentSettingsRequests(type = "TransactionPin", value = agentPin),
-            correlationId = correlationId
+        val response = authViewModel.performResendOTP(
+            localStorage = localStorage,
+            dialogProvider = dialogProvider,
+            authRepo = authRepo,
+            payload = Json.encodeToString(fundsTransferRequest),
+            correlationId = correlationId,
+            pin = pin,
+            operationCode = operationCode
         )
+        otpToken = response
 
-        dialogProvider.hideProgressBar()
-
-        if (error != null){
-            dialogProvider.showError(error.getMessage(context))
-            return@resendOTP
-        }
-        if(response == null){
-            dialogProvider.showErrorAndWait("Could not send request")
-            return@resendOTP
-        }
-        if (response.isUssdSuccess()) {
-            if (response.data?.next == "OTP") {
-                otpToken = response.data?.token.toString()
-                isOtpDialogOpen = true
-            }
-            return@resendOTP
-        }
-        if (!response.isUssdSuccess()) {
-            dialogProvider.showErrorAndWait(
-                response.message ?: "Unable to Send request"
-            )
-            return@resendOTP
-        }
     }
 
     LaunchedEffect(receiverAccountNumber) {
@@ -939,12 +890,12 @@ fun FundsTransfer(
             }
             if(isOtpDialogOpen){
                 getOTP(
-                    onDismiss = { isOtpDialogOpen = false
+                    onDismiss = { authViewModel.isOtpDialogOpen.value = false
                                 dialogProvider.showError("OTP should not be empty")},
-                    confirmToken = {isOtpDialogOpen = false
+                    confirmToken = {
                         coroutineScope.launch{ confirmOTP()
                         otpString = ""}},
-                    resendToken = {isOtpDialogOpen = false
+                    resendToken = {
                         coroutineScope.launch{resendOTP()}},
                     value = otpString,
                     location = "phone number",

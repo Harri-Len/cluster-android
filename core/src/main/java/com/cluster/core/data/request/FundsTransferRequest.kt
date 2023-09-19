@@ -29,7 +29,7 @@ data class FundsTransferRequest(
     val beneficiaryInstitutionCode: String? = null,
 
     @SerialName("AuthToken")
-    val authToken: String? = null,
+    var authToken: String? = null,
 
     @SerialName("AgentPhoneNumber")
     val agentPhoneNumber: String? = null,
@@ -38,7 +38,7 @@ data class FundsTransferRequest(
     val agentCode: String? = null,
 
     @SerialName("AgentPin")
-    val agentPin: String? = null,
+    var agentPin: String? = null,
 
     @SerialName("InstitutionCode")
     val institutionCode: String? = null,
