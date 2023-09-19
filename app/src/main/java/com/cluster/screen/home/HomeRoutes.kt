@@ -15,6 +15,7 @@ import com.cluster.components.BottomNavScreens
 import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.api.AgentLoansService
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_BALANCE_INQUIRY
 import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_LOAN
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.delegates.getArrayList
@@ -57,8 +58,10 @@ fun NavGraphBuilder.homeRoutes(
             }
 
             Column(modifier = Modifier.fillMaxSize()) {
-                BalanceCard()
                 if(returnedList != null) {
+                    if(returnedList.contains(AGENT_BALANCE_INQUIRY)) {
+                        BalanceCard()
+                    }
                     if (returnedList.contains(AGENT_LOAN) && returnedODValues != null) {
                         AgentOverDraftDashboard(
                             onShowHistory = {
