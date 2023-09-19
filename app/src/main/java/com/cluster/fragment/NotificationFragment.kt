@@ -235,7 +235,7 @@ private fun NotificationItem(notification: Notification, onClick: () -> Unit) {
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        text = formattedDate!!,
+                        text = formattedDate.orEmpty(),
                         maxLines = 1,
                         style = MaterialTheme.typography.caption,
                         color = colorResource(R.color.ef_grey),
