@@ -193,16 +193,6 @@ abstract class CardTransactionActivity : PosActivity() {
         sessionTimer = null
     }
 
-    override fun onDestroy() {
-        safeRun {
-            stopTimer()
-            unregisterReceiver(screenStateReceiver)
-            posManager.cardReader.endWatch()
-            posManager.cleanUpEmv()
-        }
-        super.onDestroy()
-    }
-
     fun readCard() {
         stopTimer()
         posManager.sessionData.amount = viewModel.longAmount.value!!
@@ -251,7 +241,7 @@ abstract class CardTransactionActivity : PosActivity() {
                     Log.d("SupportedRoute", "The supported route based on card pan and amount is $route")
                     if (route == InvalidRemoteConnectionInfos) {
                         dialogProvider.hideProgressBar()
-                        renderTransactionFailure("No supported route for this card/amount combination")
+                        renderTransactionFailure("No supported route for th is card/amount combination")
                         return@launch
                     }
 
@@ -260,7 +250,6 @@ abstract class CardTransactionActivity : PosActivity() {
                     Log.d("SocketConnection", "The node name ${route.nodeName}")
                     Log.d("SocketConnection", "The ssl enabled ${route.sslEnabled}")
                     Log.d("SocketConnection", "The port ${route.port}")
-
                     onReadCard(cardData)
                 }
                 CardTransactionStatus.UserCancel -> renderTransactionFailure("Transaction Cancelled")
@@ -341,7 +330,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 return@withContext isoSocketHelper.send(request)
             }
 
-            handleRetryRequest(
+            handleRetryableRequest(
                 isoSocketHelper = isoSocketHelper,
                 retryConfiguration = requeryConfig,
                 request = request,
@@ -453,7 +442,7 @@ abstract class CardTransactionActivity : PosActivity() {
         }
     }
 
-    private suspend fun handleRetryRequest(
+    private suspend fun handleRetryableRequest(
         retryConfiguration: List<RetryConfiguration?>,
         request: ISOMsg,
         isoSocketHelper: IsoSocketHelper,
@@ -465,7 +454,7 @@ abstract class CardTransactionActivity : PosActivity() {
         var timeout = 0
         for (retryConfigs in retryConfiguration){
             for(attempt in 1 .. (retryConfigs!!.attempts + 1)){
-                isRetry = splitTrigger(retryConfigs.trigger, result.data?.responseCode39.orEmpty())
+                isRetry = splitTrigger(retryConfigs.trigger, result.data?.responseCode39.orEmpty()) == true
                 if(isRetry){
                     delay(20000)
                     request.mti = if (attempt > 2 && result.error !is ConnectException) "0221" else "0${retryConfigs.messageTypeIndicator}"
@@ -633,5 +622,16 @@ abstract class CardTransactionActivity : PosActivity() {
                 finish()
             }
         }
+    }
+
+    override fun onDestroy() {
+        safeRun {
+            stopTimer()
+            unregisterReceiver(screenStateReceiver)
+            posManager.cardReader.endWatch()
+            posManager.cleanUpEmv()
+            viewModel.clearAmount()
+        }
+        super.onDestroy()
     }
 }

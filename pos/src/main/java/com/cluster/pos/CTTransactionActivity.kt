@@ -197,7 +197,7 @@ abstract class CTTransactionActivity : PosActivity() {
         return roundedValue.toDouble()
     }
 
-    fun Double.roundTo2dp() =
+    private fun Double.roundTo2dp() =
         (this * 100.0).roundToInt()/100.0
 
     override fun onDestroy() {
@@ -320,7 +320,7 @@ abstract class CTTransactionActivity : PosActivity() {
             feeSuspenseAccount = localStorage.agentPhone,
             additionalInformation = Json.encodeToString(serializer, additional),
             terminalID = agent?.terminalID,
-            fundsTransferDetails = FundsTransferDetails(
+            fundsTransferDetails = FundsTransferDetails (
                 beneficiaryAccountNumber = beneficiaryAccountNumber,
                 beneficiaryAccountName = beneficiaryAccountName,
                 nameEnquirySessionID = null,
@@ -330,7 +330,7 @@ abstract class CTTransactionActivity : PosActivity() {
                 isToRelatedCommercialBank = true,
                 transferAmount = transferAmount
             ),
-            cardWithdrawalDetails = CardWithdrawalDetails(
+            cardWithdrawalDetails = CardWithdrawalDetails (
                 withdrawalAmount = transferAmounts.toString(),
                 bankName = getString(R.string.pos_acquirer),
                 maskedPan = finalPanString,

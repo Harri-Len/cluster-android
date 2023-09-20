@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.CoreDatabase
 import com.cluster.core.data.api.AppConfig
@@ -49,16 +50,18 @@ open class CreditClubFragment : Fragment {
         super.onCreate(savedInstanceState)
         firebaseAnalytics = FirebaseAnalytics.getInstance(requireContext())
         functionId?.also { id ->
-            mainScope.launch {
+            lifecycleScope.launch {
                 logFunctionUsage(id)
             }
         }
     }
 
-    override fun onDestroy() {
+    override fun onDestroyView() {
         mainScope.cancel()
         ioScope.cancel()
-        super.onDestroy()
+        dialogProvider.cancelDialogProvider()
+        lifecycleScope.cancel()
+        super.onDestroyView()
     }
 
     fun startActivity(classToStart: Class<*>) {

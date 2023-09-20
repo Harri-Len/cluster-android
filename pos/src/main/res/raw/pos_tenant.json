@@ -3,7 +3,7 @@
     {
       "Name": "POSVAS",
       "IPAddress": "196.6.103.18",
-      "Port": 5036,
+      "Port": 4036,
       "EnableSSL": true,
       "Timeout": 60,
       "Key1": "04AD375251E90D26234975074364F4D6",

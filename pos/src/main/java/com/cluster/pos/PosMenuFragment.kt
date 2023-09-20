@@ -1,13 +1,18 @@
 package com.cluster.pos
 
-import android.content.Context.MODE_PRIVATE
 import android.content.Intent
-import android.content.SharedPreferences
 import android.os.Bundle
-import android.util.Log
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.cluster.core.data.api.retrofitService
+import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_BALANCE_INQUIRY
+import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_WITHDRAWAL
+import com.cluster.core.data.prefs.LocalStorage.Companion.CHARGE_BACK
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
+import com.cluster.core.data.prefs.LocalStorage.Companion.JSON_STORAGE
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.widget.TextFieldParams
 import com.cluster.core.util.debug
@@ -19,40 +24,55 @@ import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.databinding.PosMenuFragmentBinding
 import com.cluster.pos.util.MenuPage
 import com.cluster.pos.util.MenuPages
-import com.cluster.ui.dataBinding
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import java.time.Instant
 
-
 class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
-    private val binding: PosMenuFragmentBinding by dataBinding()
+    private var _binding : PosMenuFragmentBinding? = null
+    private val binding get() = _binding!!
     private val posPreferences: PosPreferences by inject()
     private val defaultParameterStore: PosParameter by inject()
     private val posApiService: PosApiService by retrofitService()
 
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View? {
+        if(_binding == null){
+            _binding = PosMenuFragmentBinding.inflate(inflater, container, false)
+        }
+
+        return binding.root
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
         val creditClubActivity = requireActivity() as CreditClubActivity
         creditClubActivity.setSupportActionBar(binding.toolbar)
         creditClubActivity.supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        val preferences by lazy{ context!!.getSharedPreferences("JSON_STORAGE", 0) }
-        val returnedList = getArrayList("institution_features", preferences)
+
+        val preferences by lazy{ context!!.getSharedPreferences(JSON_STORAGE, 0) }
+        val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
+
         binding.cont.visibility = View.INVISIBLE
+
         if (localStorage.agent == null) {
             findNavController().popBackStack()
         }
         checkRequirements()
-        Log.d("OkHttpClient", "I want to check the returned list : $returnedList")
         binding.run {
             if (returnedList != null) {
-                if (returnedList.contains("CHB")) {
+                if (returnedList.contains(CHARGE_BACK)) {
                     chargebackButton.cardMenu.visibility = View.VISIBLE
                 }
-                if (returnedList.contains("CWT")) {
+                if (returnedList.contains(CARD_WITHDRAWAL)) {
                     purchaseButton.cardMenu.visibility = View.VISIBLE
                 }
-                if (returnedList.contains("CBL")) {
+                if (returnedList.contains(CARD_BALANCE_INQUIRY)) {
                     balanceButton.cardMenu.visibility = View.VISIBLE
                 }
             }
@@ -75,7 +95,7 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
             ) {
                 onSubmit {
                     if (it) {
-                        mainScope.launch {
+                        lifecycleScope.launch {
                             updateBinRoutes()
                             checkRequirements()
                         }
@@ -84,7 +104,7 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
             }
         }
 
-        mainScope.launch {
+        lifecycleScope.launch {
             binding.cont.visibility = View.VISIBLE
             checkKeysAndParameters()
             bindView()
@@ -120,7 +140,7 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
             startActivity(CardWithdrawalActivity::class.java)
         }
         binding.adminButton.button.setOnClickListener {
-            mainScope.launch {
+            lifecycleScope.launch {
                 val params = TextFieldParams(hint = "Administrator password", type = "textPassword")
                 val password = dialogProvider.getInput(params) ?: return@launch
                 val passed = password == config.adminPin
@@ -137,9 +157,8 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
             }
         }
         binding.reprintButton.button.setOnClickListener {
-            mainScope.launch {
+            lifecycleScope.launch {
                 supervisorAction {
-                    //                    Modules[Modules.REPRINT_LAST].click(this)
                     startActivity(ReprintMenuActivity::class.java)
                 }
             }
@@ -187,13 +206,13 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
             findNavController().navigate(R.id.action_to_chargeback)
         }
         binding.keyDownloadButton.button.setOnClickListener {
-            mainScope.launch { downloadKeys() }
+            lifecycleScope.launch { downloadKeys() }
         }
         binding.parameterDownloadButton.button.setOnClickListener {
-            mainScope.launch { downloadParameters() }
+            lifecycleScope.launch { downloadParameters() }
         }
         binding.capkDownloadButton.button.setOnClickListener {
-            mainScope.launch {
+            lifecycleScope.launch {
                 dialogProvider.showProgressBar("Downloading CAPK")
                 val (_, error) = safeRunIO {
                     defaultParameterStore.downloadCapk()
@@ -204,7 +223,7 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
             }
         }
         binding.emvAidDownloadButton.button.setOnClickListener {
-            mainScope.launch {
+            lifecycleScope.launch {
                 dialogProvider.showProgressBar("Downloading EMV AID")
                 val (_, error) = safeRunIO {
                     defaultParameterStore.downloadAid()
@@ -338,5 +357,12 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
             .distinctBy { "${it.host}:${it.port.toInt()}" }
             .map { it.getParameter(context) }
             .toList()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+        dialogProvider.cancelDialogProvider()
+        mainScope.cancel()
     }
 }

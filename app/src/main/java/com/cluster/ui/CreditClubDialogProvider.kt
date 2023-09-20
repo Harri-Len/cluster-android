@@ -61,6 +61,14 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
         }
     }
 
+    override fun cancelDialogProvider() {
+        if(activity.isDestroyed){
+            progressDialog.dismiss()
+            currentProgressDialog = null
+            return
+        }
+    }
+
     override fun showError(error: Throwable, block: DialogListenerBlock<*>?) {
         val message = error.getMessage(context)
 

@@ -22,6 +22,7 @@ import com.cluster.pos.utils.encrypt
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.nexgo.R
 import com.nexgo.databinding.NexgoN3PinInputDialogBinding
+import com.nexgo.oaf.apiv3.APIProxy
 import com.nexgo.oaf.apiv3.DeviceEngine
 import com.nexgo.oaf.apiv3.SdkResult
 import com.nexgo.oaf.apiv3.device.pinpad.*
@@ -109,11 +110,15 @@ class N3EmvListener(
             val masterKey = posParameter.masterKey.hexBytes
             pinPad.writeMKey(0, masterKey, masterKey.size)
             val tempPinKey = posParameter.pinKey.hexBytes
-            val pinKey = ByteArray(24)
-            System.arraycopy(tempPinKey, 0, pinKey, 0, 16)
-            System.arraycopy(tempPinKey, 0, pinKey, 16, 8)
+            if(APIProxy.getDeviceEngine(activity).deviceInfo.model.equals("N86", ignoreCase = true)){
+                pinPad.writeWKey(0, WorkKeyTypeEnum.PINKEY,tempPinKey, tempPinKey.size)
+            } else {
+                val pinKey = ByteArray(24)
+                System.arraycopy(tempPinKey, 0, pinKey, 0, 16)
+                System.arraycopy(tempPinKey, 0, pinKey, 16, 8)
 
-            pinPad.writeWKey(0, WorkKeyTypeEnum.PINKEY, pinKey, pinKey.size)
+                pinPad.writeWKey(0, WorkKeyTypeEnum.PINKEY, pinKey, pinKey.size)
+            }
         }
         activity.runOnUiThread {
             var pwdText = ""
@@ -222,10 +227,8 @@ class N3EmvListener(
                     pan = cardDataInfo.cardNo
                     track2 = cardDataInfo.tk2
                     src = cardDataInfo.serviceCode
-//                    track1 = cardDataInfo.tk1
                     status = CardTransactionStatus.Success
                     transactionAmount = emvHandler2.getValue(0x9F02)
-//                    pan = emvHandler2.getValue(0x5A, hex = false, fPadded = true)
                     exp = emvHandler2.getValue(0x5F24)
                     holder = emvHandler2.getValue(0x5F20, true)
                     cardSequenceNumber = emvHandler2.getValue(0x5f34)
