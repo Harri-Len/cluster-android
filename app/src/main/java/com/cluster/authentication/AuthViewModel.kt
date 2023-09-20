@@ -8,7 +8,7 @@ import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.widget.DialogProvider
 
 
-class AuthViewModel : ViewModel() {
+class AuthViewModel() : ViewModel() {
     val isOtpDialogOpen = mutableStateOf(false)
     private val otpToken = mutableStateOf("")
     private val finalCallToken = mutableStateOf("")
@@ -16,8 +16,8 @@ class AuthViewModel : ViewModel() {
 
     suspend fun getFTTwoFAStatus(
         localStorage: LocalStorage,
-        authRepo : AuthenticationServiceRepository,
-        dialogProvider: DialogProvider
+        authRepo: AuthenticationServiceRepository,
+        dialogProvider: DialogProvider,
     ) : Boolean {
         val (response, error) =  authRepo.getAgentSettings(
             agentCode = localStorage.agent?.agentCode!!,
@@ -42,11 +42,11 @@ class AuthViewModel : ViewModel() {
 
     suspend fun performValidateOTP(
         dialogProvider: DialogProvider,
-        authRepo : AuthenticationServiceRepository,
         operationCode: String,
         correlationId: String,
         otpToken : String,
         otpString: String,
+        authRepo: AuthenticationServiceRepository,
         onSuccess: () -> Unit
     ) : String {
         isOtpDialogOpen.value = false
@@ -81,9 +81,9 @@ class AuthViewModel : ViewModel() {
     suspend fun performResendOTP(
         localStorage: LocalStorage,
         dialogProvider: DialogProvider,
-        authRepo : AuthenticationServiceRepository,
         operationCode: String,
         pin: String,
+        authRepo: AuthenticationServiceRepository,
         payload : String,
         correlationId: String
     ) : String {
@@ -132,11 +132,11 @@ class AuthViewModel : ViewModel() {
     suspend fun validateAgentPin(
         localStorage: LocalStorage,
         dialogProvider: DialogProvider,
-        authRepo : AuthenticationServiceRepository,
         payload : String,
         operationCode : String,
         onSuccess: () -> Unit,
         pin : String,
+        authRepo: AuthenticationServiceRepository,
         correlationId: String
     ) : Pair<String, String> {
 
@@ -183,3 +183,4 @@ class AuthViewModel : ViewModel() {
 
 
 }
+

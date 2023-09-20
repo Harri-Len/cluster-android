@@ -115,7 +115,6 @@ fun FundsTransfer(
     }
     val isVerified = nameEnquiryResponse != null
     var narration by remember { mutableStateOf("") }
-    var agentPin by remember { mutableStateOf("") }
     var receipt: PrintJob? by remember { mutableStateOf(null) }
     val transactionReference = rememberTransactionReference()
     val accountNumberIsValid = remember(receiverAccountNumber) {
@@ -426,42 +425,45 @@ fun FundsTransfer(
         "IFT"
     }
 
-    val agent = localStorage.agent
-    fundsTransferRequest = FundsTransferRequest(
-        agentCode = agent!!.agentCode,
-        agentPhoneNumber = localStorage.agentPhone,
-        institutionCode = localStorage.institutionCode,
-        agentPin = pin,
-        authToken = fundsTransferToken,
-        beneficiaryAccountNumber = receiverAccountNumber,
-        amountInNaira = amount,
-        isToRelatedCommercialBank = isSameBank ?: false,
-        externalTransactionReference = transactionReference,
-        geoLocation = localStorage.lastKnownLocation,
-        narration = narration.trim { it <= ' ' },
-        beneficiaryInstitutionCode = bank?.code,
-        retrievalReferenceNumber = transactionReference,
-        deviceNumber = localStorage.deviceNumber,
-    ).let {
-        if (nameEnquiryResponse == null) it
-        else it.copy(
-            beneficiaryAccountName = nameEnquiryResponse!!.beneficiaryAccountName,
-            beneficiaryBVN = nameEnquiryResponse!!.beneficiaryBVN,
-            beneficiaryKYC = nameEnquiryResponse!!.beneficiaryKYC,
-            nameEnquirySessionID = nameEnquiryResponse!!.nameEnquirySessionID,
-        )
-    }
     val validatePin: suspend CoroutineScope.() -> Unit = validatePin@{
-        val agentpin = dialogProvider.getAgentPin("Enter Pin") ?: ""
-        if (agentpin.isBlank()) {
+
+        val agent = localStorage.agent
+        fundsTransferRequest = FundsTransferRequest(
+            agentCode = agent!!.agentCode,
+            agentPhoneNumber = localStorage.agentPhone,
+            institutionCode = localStorage.institutionCode,
+            agentPin = pin,
+            authToken = fundsTransferToken,
+            beneficiaryAccountNumber = receiverAccountNumber,
+            amountInNaira = amount,
+            beneficiaryBankName = if (isSameBank == true) localStorage.institutionName else bank!!.shortName,
+            isToRelatedCommercialBank = isSameBank ?: false,
+            externalTransactionReference = transactionReference,
+            geoLocation = localStorage.lastKnownLocation,
+            narration = narration.trim { it <= ' ' },
+            beneficiaryInstitutionCode = bank?.code,
+            retrievalReferenceNumber = transactionReference,
+            deviceNumber = localStorage.deviceNumber,
+        ).let {
+            if (nameEnquiryResponse == null) it
+            else it.copy(
+                beneficiaryAccountName = nameEnquiryResponse!!.beneficiaryAccountName,
+                beneficiaryBVN = nameEnquiryResponse!!.beneficiaryBVN,
+                beneficiaryKYC = nameEnquiryResponse!!.beneficiaryKYC,
+                nameEnquirySessionID = nameEnquiryResponse!!.nameEnquirySessionID,
+            )
+        }
+
+        val agentPin = dialogProvider.getAgentPin("Enter Pin") ?: ""
+        if (agentPin.isBlank()) {
             dialogProvider.showErrorAndWait("Pin cannot be empty")
             return@validatePin
         }
-        if (agentpin.length != 4) {
+        if (agentPin.length != 4) {
             dialogProvider.showErrorAndWait("Agent pin must be 4 digits")
             return@validatePin
         }
-        pin = agentpin
+        pin = agentPin
        val response =  authViewModel.validateAgentPin(
             localStorage = localStorage,
             dialogProvider = dialogProvider,
@@ -474,13 +476,13 @@ fun FundsTransfer(
             },
             operationCode =  operationCode,
             correlationId = correlationId,
-           pin = agentpin
+           pin = agentPin
         )
         otpToken = response.first
         fundsTransferToken = response.second
 
-        fundsTransferRequest.agentPin = agentpin
-        fundsTransferRequest.authToken = fundsTransferToken
+        fundsTransferRequest!!.agentPin = agentPin
+        fundsTransferRequest!!.authToken = fundsTransferToken
 
         }
 
@@ -498,7 +500,7 @@ fun FundsTransfer(
            otpToken = otpToken,
             operationCode = operationCode
         )
-        fundsTransferRequest.authToken = response
+        fundsTransferRequest?.authToken = response
 
         }
 

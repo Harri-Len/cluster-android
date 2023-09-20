@@ -55,7 +55,6 @@ fun HomeScreen(
     val returnedODValues = viewModel.agentLoanOverdraft.collectAsState()
     val frequentlyUsedView = returnedODValues.value
     val scrollState = rememberScrollState()
-    val authViewModel : AuthViewModel = viewModel()
     val composableRouteFunctionIds = remember {
         mapOf(
             R.id.agent_change_pin_button to Routes.PinChange,
@@ -75,6 +74,7 @@ fun HomeScreen(
     val institutionConfig: InstitutionConfig by rememberBean()
     val authenticationService : AuthenticationService by rememberRetrofitService()
     val authRepo = AuthenticationServiceRepository(authenticationService)
+    val authViewModel : AuthViewModel = viewModel()
     val dialogProvider by rememberDialogProvider()
     val homeNavController = rememberNavController()
     val scaffoldState = rememberScaffoldState()
@@ -132,7 +132,7 @@ fun HomeScreen(
     LaunchedEffect(Unit){
         if (localStorage.fTTransactionSettings == null){
             authViewModel.getFTTwoFAStatus(
-                localStorage,authRepo, dialogProvider
+                localStorage, authRepo, dialogProvider
             )
         }
     }
