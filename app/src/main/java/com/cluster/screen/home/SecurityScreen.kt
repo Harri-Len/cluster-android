@@ -21,8 +21,6 @@ import com.cluster.Routes
 import com.cluster.authentication.*
 import com.cluster.components.NavigationRow
 import com.cluster.core.data.api.AuthenticationService
-import com.cluster.core.data.model.AdditionalInformation
-import com.cluster.core.data.model.AgentSettingsRequests
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.getMessage
@@ -30,7 +28,6 @@ import com.cluster.ui.CreditClubAppBar
 import com.cluster.ui.Toggle
 import com.cluster.ui.rememberBean
 import com.cluster.ui.rememberRetrofitService
-import com.cluster.viewmodel.AppViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
@@ -47,19 +44,19 @@ fun SecurityScreen(
     val context = LocalContext.current
     val localStorage: LocalStorage by rememberBean()
     var isTACDialogOpen by remember { mutableStateOf(false) }
-    var isOtpDialogOpen by remember {mutableStateOf(false)}
     var otpString by remember{mutableStateOf("")}
-    var otpToken by remember{mutableStateOf("")}
     val correlationId by remember{mutableStateOf(UUID.randomUUID().toString())}
-    var validateToggleToken by remember{ mutableStateOf("") }
     val coroutineScope = rememberCoroutineScope()
     val authRepo = AuthenticationServiceRepository(authenticationService)
-    var pin by remember{mutableStateOf("")}
-    val appViewModel: AppViewModel = viewModel()
     var isChecked  by remember{mutableStateOf(localStorage.fTTransactionSettings.toBoolean())}
+    val authViewModel : AuthViewModel = viewModel()
+    var isOtpDialogOpen = authViewModel.isOtpDialogOpen.value
+    var otpToken by remember{mutableStateOf("")}
+    var pin by remember{mutableStateOf("")}
+    var validateToggleToken by remember{mutableStateOf("")}
+
 
     val confirmPin : suspend CoroutineScope.() -> Unit = confirmPin@{
-
         val agentPin = dialogProvider.getAgentPin("Enter Pin") ?: ""
         if (agentPin.isBlank()) {
             dialogProvider.showErrorAndWait("Pin cannot be empty")
@@ -70,139 +67,83 @@ fun SecurityScreen(
             return@confirmPin
         }
         pin = agentPin
-
-        dialogProvider.showProgressBar("Validating Agent Pin")
-        val (response,error) = authRepo.authenticate(
-            authorization = "Bearer ${localStorage.authorizationToken}",
-            operationCode = "2FA",
-            agentSettings = AgentSettingsRequests(type = "TransactionPin", value = agentPin,
-                AdditionalInformation(
-                    payload = Json.encodeToString(listOf("LFT", "IFT"))
-                )),
-            correlationId = correlationId
+       val response = authViewModel.validateAgentPin(
+            localStorage = localStorage,
+            dialogProvider = dialogProvider,
+            authRepo = authRepo,
+            payload = Json.encodeToString(listOf("LFT", "IFT")),
+            onSuccess  = {},
+            correlationId = correlationId,
+           operationCode = "2FA",
+           pin = agentPin
         )
 
-        dialogProvider.hideProgressBar()
-
-        if (error != null){
-            dialogProvider.showError(error.getMessage(context))
-            return@confirmPin
-        }
-
-        if(response == null){
-            dialogProvider.showErrorAndWait("Could not send request")
-            return@confirmPin
-        }
-
-        if (response.isUssdSuccess()) {
-            if (response.data?.next == "OTP") {
-                otpToken = response.data?.token.toString()
-                isOtpDialogOpen = true
-            }
-            return@confirmPin
-        }
-        if (!response.isUssdSuccess()){
-            dialogProvider.showErrorAndWait(response.message ?: "Agent transaction pin incorrect")
-            return@confirmPin
-        }
+        validateToggleToken = response.second
+        otpToken = response.first
     }
 
-    val confirmOTP  : suspend CoroutineScope.() -> Unit = confirmOTP@{
-        dialogProvider.showProgressBar("Validating OTP")
-        val (response,error) = authRepo.authenticate(
-            authorization = "Bearer $otpToken",
+    val updateSettings : suspend CoroutineScope.() -> Unit = updateSettings@{
+        dialogProvider.showProgressBar("Updating 2FA Settings")
+        val (res,err) = authRepo.updateTwoFA(
+            status = !isChecked,
+            featureCode = listOf("LFT", "IFT"),
             operationCode = "2FA",
-            correlationId = correlationId,
-            agentSettings = AgentSettingsRequests(type = "OTP", value = otpString)
+            authorization = "Bearer $validateToggleToken",
+            correlationId = correlationId
         )
         dialogProvider.hideProgressBar()
-        if (error != null){
-            dialogProvider.showError(error.getMessage(context))
-            return@confirmOTP
+        if (err != null){
+            dialogProvider.showError(err.getMessage(context))
+            return@updateSettings
         }
-
-        if(response == null){
-            dialogProvider.showErrorAndWait("Could not send request")
-            return@confirmOTP
+        if(res == null){
+            dialogProvider.showErrorAndWait("Could not send update 2FA settings. Please contact your admin")
+            return@updateSettings
         }
-        if (response.isUssdSuccess()) {
-            validateToggleToken = response.data?.token.toString()
-
-            dialogProvider.showProgressBar("Updating 2FA Settings")
-            val (res,err) = authRepo.updateTwoFA(
-                status = !isChecked,
-                featureCode = listOf("LFT", "IFT"),
-                operationCode = "2FA",
-                authorization = "Bearer $validateToggleToken",
-                correlationId = correlationId
+        if(res.isUssdSuccess()){
+            val status = authViewModel.getFTTwoFAStatus(
+                localStorage,authRepo, dialogProvider
             )
-            dialogProvider.hideProgressBar()
-            if (err != null){
-                dialogProvider.showError(err.getMessage(context))
-                return@confirmOTP
-            }
-            if(res == null){
-                dialogProvider.showErrorAndWait("Could not send update 2FA settings. Please contact your admin")
-                return@confirmOTP
-            }
-
-            if(res.isUssdSuccess()){
-              val status = appViewModel.getFTTwoFAStatus(
-                    localStorage,authRepo, dialogProvider
-                )
-                isChecked  = status
+            isChecked  = status
             navController.navigate(Routes.Security){
                 popUpTo(Routes.Security){
                     inclusive = true
                 }}
-                return@confirmOTP }
+            return@updateSettings }
 
-            if (!res.isUssdSuccess()){
-                dialogProvider.showError("Could not update settings. Please contact your admin")
-                return@confirmOTP
-            }
+        if (!res.isUssdSuccess()){
+            dialogProvider.showError("Could not update settings. Please contact your admin")
+            return@updateSettings
         }
+    }
 
-        if (!response.isUssdSuccess()){
-            dialogProvider.showErrorAndWait(response.message ?: "OTP incorrect, please wait for 30secs and retry")
-            return@confirmOTP
-        }
+    val confirmOTP  : suspend CoroutineScope.() -> Unit = confirmOTP@{
+        val response = authViewModel.performValidateOTP(
+            dialogProvider = dialogProvider,
+            authRepo = authRepo,
+            onSuccess  = {
+                coroutineScope.launch {
+                    updateSettings()
+                } },
+            correlationId = correlationId,
+            otpString = otpString,
+            operationCode = "2FA",
+            otpToken = otpToken
+        )
+        validateToggleToken = response
 
     }
     val resendOTP  : suspend CoroutineScope.() -> Unit = resendOTP@{
-        isOtpDialogOpen = false
-        dialogProvider.showProgressBar("Resending..")
-        val (response,error) = authRepo.authenticate(
-            authorization = "Bearer ${localStorage.authorizationToken}",
-            operationCode = "2FA",
-            agentSettings = AgentSettingsRequests(type = "TransactionPin", value = pin),
-            correlationId = correlationId
+       val response =  authViewModel.performResendOTP(
+            localStorage = localStorage,
+            dialogProvider = dialogProvider,
+            authRepo = authRepo,
+            payload = Json.encodeToString(listOf("LFT", "IFT")),
+            correlationId = correlationId,
+            pin = pin,
+            operationCode = "2FA"
         )
-        dialogProvider.hideProgressBar()
-
-        if(response == null){
-            dialogProvider.showErrorAndWait("Could not send request")
-            return@resendOTP
-        }
-        if (error != null){
-            dialogProvider.showError(error.getMessage(context))
-            return@resendOTP
-        }
-
-        if (response.isUssdSuccess()) {
-            if (response.data?.next == "OTP") {
-                otpToken = response.data?.token.toString()
-                isOtpDialogOpen = true
-            }
-            return@resendOTP
-        }
-        if (!response.isUssdSuccess()) {
-            dialogProvider.showErrorAndWait(
-                response.message ?: "Unable to Send request"
-            )
-            return@resendOTP
-        }
-
+        otpToken = response
     }
 
     Column() {
@@ -307,12 +248,12 @@ fun SecurityScreen(
         }
         if(isOtpDialogOpen){
             getOTP(
-                onDismiss = { isOtpDialogOpen = false
+                onDismiss = { authViewModel.isOtpDialogOpen.value = false
                     dialogProvider.showError("OTP should not be empty")},
-                confirmToken = {isOtpDialogOpen = false
+                confirmToken = {
                     coroutineScope.launch{ confirmOTP()
                     otpString = ""} },
-                resendToken = {isOtpDialogOpen = false
+                resendToken = {
                        coroutineScope.launch{resendOTP()
                            }},
                 value = otpString,

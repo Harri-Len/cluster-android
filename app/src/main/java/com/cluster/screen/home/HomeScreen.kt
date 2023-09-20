@@ -15,12 +15,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.cluster.R
 import com.cluster.Routes
+import com.cluster.authentication.AuthViewModel
 import com.cluster.authentication.AuthenticationServiceRepository
 import com.cluster.components.BottomNavScreens
 import com.cluster.components.HomeAppBar
@@ -72,6 +74,7 @@ fun HomeScreen(
     val institutionConfig: InstitutionConfig by rememberBean()
     val authenticationService : AuthenticationService by rememberRetrofitService()
     val authRepo = AuthenticationServiceRepository(authenticationService)
+    val authViewModel : AuthViewModel = viewModel()
     val dialogProvider by rememberDialogProvider()
     val homeNavController = rememberNavController()
     val scaffoldState = rememberScaffoldState()
@@ -128,8 +131,8 @@ fun HomeScreen(
 
     LaunchedEffect(Unit){
         if (localStorage.fTTransactionSettings == null){
-            viewModel.getFTTwoFAStatus(
-                localStorage,authRepo, dialogProvider
+            authViewModel.getFTTwoFAStatus(
+                localStorage, authRepo, dialogProvider
             )
         }
     }
