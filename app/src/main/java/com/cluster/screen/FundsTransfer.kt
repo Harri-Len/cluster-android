@@ -425,8 +425,9 @@ fun FundsTransfer(
         "IFT"
     }
 
-    val validatePin: suspend CoroutineScope.() -> Unit = validatePin@{
+    val bankName = stringResource(R.string.funds_transfer_same_bank)
 
+    val validatePin: suspend CoroutineScope.() -> Unit = validatePin@{
         val agent = localStorage.agent
         fundsTransferRequest = FundsTransferRequest(
             agentCode = agent!!.agentCode,
@@ -436,7 +437,7 @@ fun FundsTransfer(
             authToken = fundsTransferToken,
             beneficiaryAccountNumber = receiverAccountNumber,
             amountInNaira = amount,
-            beneficiaryBankName = if (isSameBank == true) localStorage.institutionName else bank!!.shortName,
+            beneficiaryBankName = if (isSameBank == true) localStorage.institutionName ?: bankName else bank!!.shortName,
             isToRelatedCommercialBank = isSameBank ?: false,
             externalTransactionReference = transactionReference,
             geoLocation = localStorage.lastKnownLocation,
@@ -505,6 +506,7 @@ fun FundsTransfer(
         }
 
     val resendOTP  : suspend CoroutineScope.() -> Unit = resendOTP@{
+        fundsTransferRequest?.beneficiaryBankName = if (isSameBank == true) localStorage.institutionName ?: bankName else bank!!.shortName
         val response = authViewModel.performResendOTP(
             localStorage = localStorage,
             dialogProvider = dialogProvider,
