@@ -184,7 +184,7 @@ fun FundsTransfer(
         clusterObjectBox.boxStore.boxFor()
     }
 
-   var fundsTransferRequest : FundsTransferRequest? = null
+   var fundsTransferRequest : FundsTransferRequest? by remember{mutableStateOf(null)}
 
     val getTransactionLimit: suspend CoroutineScope.() -> Unit =
         remember{
