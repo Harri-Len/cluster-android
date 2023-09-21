@@ -213,7 +213,6 @@ abstract class CTTransactionActivity : PosActivity() {
     fun readCard() {
         stopTimer()
         posManager.sessionData.amount = viewModel.transferLongAmount.value!!
-        Log.d("CardTransferBug", "The amount passed to the device sdk is ${posManager.sessionData.amount}")
 
         val cardLimit: Double = localStorage.agent?.cardLimit ?: 50000.0
         if (cardLimit < posManager.sessionData.amount / viewModel.multiplicationConstant.value!!) {
@@ -422,7 +421,7 @@ abstract class CTTransactionActivity : PosActivity() {
                 return@withContext isoSocketHelper.send(request)
             }
 
-            handleRetryRequest(
+            handleRequeryRequest(
                 isoSocketHelper = isoSocketHelper,
                 retryConfiguration = requeryConfig,
                 request = request,
@@ -577,7 +576,6 @@ abstract class CTTransactionActivity : PosActivity() {
         isoSocketHelper: IsoSocketHelper,
         responseCode: String?
     ){
-        Log.d("SocketConnection", "The reversal request entered here")
         var isReversal: Boolean
         for (reversalConfigs in retryConfiguration.filter { it?.type == 0 }){
             if(reversalConfigs != null){
@@ -591,26 +589,25 @@ abstract class CTTransactionActivity : PosActivity() {
         }
     }
 
-    private suspend fun handleRetryRequest(
+    private suspend fun handleRequeryRequest(
         retryConfiguration: List<RetryConfiguration?>,
         request: ISOMsg,
         isoSocketHelper: IsoSocketHelper,
     ): SafeRunResult<ISOMsg> {
         var result = SafeRunResult<ISOMsg>(null)
-        var newResult: SafeRunResult<ISOMsg>
         var isRetry: Boolean
         var timeout = 0
-
-        for (retryConfigs in retryConfiguration){
-            for(attempt in 1 .. (retryConfigs!!.attempts + 1)){
-                isRetry = splitTrigger(retryConfigs.trigger, result.data?.responseCode39.orEmpty())
+        for (requeryConfig in retryConfiguration.filter { it?.type == 1 }){
+            for(attempt in 1 .. (requeryConfig!!.attempts + 1)){
+                isRetry = splitTrigger(requeryConfig.trigger, result.data?.responseCode39.orEmpty()) && attempt > 1 == true
                 if(isRetry){
                     delay(20000)
-                    request.mti = if (attempt > 2 && result.error !is ConnectException) "0221" else "0${retryConfigs.messageTypeIndicator}"
-                    timeout = retryConfigs.timeout
+                    val mti = requeryConfig.messageTypeIndicator.padStart(4, '0')
+                    request.mti = if (attempt > 2 && result.error !is ConnectException) mti.plus(1) else mti
+                    timeout = requeryConfig.timeout
                     runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
                 }
-                newResult = isoSocketHelper.send(request, isRetry, timeout)
+                val newResult = isoSocketHelper.send(request, isRetry, timeout)
 
                 // Criteria for adopting new result
                 if (

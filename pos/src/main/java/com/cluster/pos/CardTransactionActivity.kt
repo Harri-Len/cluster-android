@@ -62,6 +62,7 @@ abstract class CardTransactionActivity : PosActivity() {
 
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
 
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -101,9 +102,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 sessionData.getDukptConfig = { pan, amount ->
                     posPreferences.binCardRoutes?.getCurrentlySupportedRoute(pan, amount)?.pinEncryption?.pinConfiguration
                 }
-                Log.d("SocketConnection", "The route for dukpt is ${sessionData.getDukptConfig}")
                 sessionData.getPosParameter = ::getPosParameter
-                Log.d("SocketConnection", "The route for pos parameter is ${sessionData.getPosParameter}")
                 onPosReady()
             }
         }
@@ -238,18 +237,12 @@ abstract class CardTransactionActivity : PosActivity() {
                         }
                     }
                     val route = getSupportedRoute(cardData.pan, viewModel.amount.value!!)
-                    Log.d("SupportedRoute", "The supported route based on card pan and amount is $route")
                     if (route == InvalidRemoteConnectionInfos) {
                         dialogProvider.hideProgressBar()
                         renderTransactionFailure("No supported route for th is card/amount combination")
                         return@launch
                     }
 
-                    Log.d("SocketConnection", "The config ${route.pinEncryption?.pinConfiguration}")
-                    Log.d("SocketConnection", "The ip ${route.host}")
-                    Log.d("SocketConnection", "The node name ${route.nodeName}")
-                    Log.d("SocketConnection", "The ssl enabled ${route.sslEnabled}")
-                    Log.d("SocketConnection", "The port ${route.port}")
                     onReadCard(cardData)
                 }
                 CardTransactionStatus.UserCancel -> renderTransactionFailure("Transaction Cancelled")
@@ -277,8 +270,6 @@ abstract class CardTransactionActivity : PosActivity() {
         stopTimer()
 
         val supportedRoute = posPreferences.binCardRoutes?.getCurrentlySupportedRoute(request.pan!!, viewModel.amount.value!!)
-        Log.d("SocketConnection", "The remote connection from the config class ${config.remoteConnectionInfo}")
-        Log.d("SocketConnection", "The supported route to make request is $supportedRoute")
         val remoteConnectionInfo = supportedRoute ?: config.remoteConnectionInfo
         posParameter = remoteConnectionInfo.getParameter(this@CardTransactionActivity)
 
@@ -330,7 +321,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 return@withContext isoSocketHelper.send(request)
             }
 
-            handleRetryableRequest(
+            handleRequeryRequest(
                 isoSocketHelper = isoSocketHelper,
                 retryConfiguration = requeryConfig,
                 request = request,
@@ -338,7 +329,14 @@ abstract class CardTransactionActivity : PosActivity() {
         }
 
         withContext(Dispatchers.IO){
-            handleReversalRequest(requeryConfig, request, isoSocketHelper, responseCode = response?.responseCode39)
+            if(!response!!.isSuccessful) {
+                handleReversalRequest(
+                    requeryConfig,
+                    request,
+                    isoSocketHelper,
+                    responseCode = response.responseCode39
+                )
+            }
         }
 
         try {
@@ -350,9 +348,6 @@ abstract class CardTransactionActivity : PosActivity() {
 
             if (response == null) {
                 showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences)
-
-                // Routes now supports both requery and reversal
-                //handleReversalRequest(requeryConfig, request, isoSocketHelper, responseCode = null)
 
                 val receipt = posReceipt(
                     this@CardTransactionActivity,
@@ -428,40 +423,38 @@ abstract class CardTransactionActivity : PosActivity() {
         isoSocketHelper: IsoSocketHelper,
         responseCode: String?
     ){
-        Log.d("SocketConnection", "The reversal request entered here")
         var isReversal: Boolean
         for (reversalConfigs in retryConfiguration.filter { it?.type == 0 }){
             if(reversalConfigs != null){
                 isReversal = splitTrigger(reversalConfigs.trigger, responseCode.orEmpty())
                 if(isReversal){
                     attemptReversal(isoSocketHelper, request, reversalConfigs.messageTypeIndicator)
-                } else{
+                } else {
                     break
                 }
             }
         }
     }
 
-    private suspend fun handleRetryableRequest(
+    private suspend fun handleRequeryRequest(
         retryConfiguration: List<RetryConfiguration?>,
         request: ISOMsg,
         isoSocketHelper: IsoSocketHelper,
     ): SafeRunResult<ISOMsg> {
-        Log.d("SocketConnection", "this is where the request is sent from")
         var result = SafeRunResult<ISOMsg>(null)
-        var newResult: SafeRunResult<ISOMsg>
         var isRetry: Boolean
         var timeout = 0
-        for (retryConfigs in retryConfiguration){
-            for(attempt in 1 .. (retryConfigs!!.attempts + 1)){
-                isRetry = splitTrigger(retryConfigs.trigger, result.data?.responseCode39.orEmpty()) == true
+        for (requeryConfig in retryConfiguration.filter { it?.type == 1 }){
+            for(attempt in 1 .. (requeryConfig!!.attempts + 1)){
+                isRetry = splitTrigger(requeryConfig.trigger, result.data?.responseCode39.orEmpty()) && attempt > 1 == true
                 if(isRetry){
                     delay(20000)
-                    request.mti = if (attempt > 2 && result.error !is ConnectException) "0221" else "0${retryConfigs.messageTypeIndicator}"
-                    timeout = retryConfigs.timeout
+                    val mti = requeryConfig.messageTypeIndicator.padStart(4, '0')
+                    request.mti = if (attempt > 2 && result.error !is ConnectException) mti.plus(1) else mti
+                    timeout = requeryConfig.timeout
                     runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
                 }
-                newResult = isoSocketHelper.send(request, isRetry, timeout)
+                val newResult = isoSocketHelper.send(request, isRetry, timeout)
 
                 // Criteria for adopting new result
                 if (
@@ -495,7 +488,7 @@ abstract class CardTransactionActivity : PosActivity() {
         return result
     }
 
-    private fun splitTrigger(trigger : String, responseCode : String) : Boolean{
+    private fun splitTrigger(trigger : String, responseCode : String) : Boolean {
         return trigger.split(",").any { it == responseCode }
     }
 

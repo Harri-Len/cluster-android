@@ -80,7 +80,6 @@ class IsoSocketHelper(
             this.putString("terminal_id", request.terminalId41)
             this.putString("card_acceptor_id", request.cardAcceptorIdCode42)
             this.putString("card_acceptor_location", request.cardAcceptorNameLocation43)
-            this.putString("pinblock", request.pinData)
             this.putString("pos_data_code", request.posDataCode123)
         })
 
