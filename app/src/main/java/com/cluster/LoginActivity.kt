@@ -183,17 +183,13 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         try {
             localStorage.authorizationToken?.let {
                 posPreferences.clearCardRoutes()
-                val (response, error) = safeRunIO {
+                val (response) = safeRunIO {
                     posApiService.getCardRoutes(
                         authorization = "Bearer $it"
                     )
                 }
 
-                if (response == null || error != null) {
-                    return
-                }
-
-                if (response.isSuccessful()) {
+                if (response?.isSuccessful() == true) {
                     posPreferences.binCardRoutes = response.data
                 }
 

@@ -124,7 +124,7 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
         if (response == null || error != null) {
             return
         }
-        if (response.isUssdSuccess()) {
+        if (response.isSuccessful()) {
             posPreferences.binCardRoutes = response.data
         }
 

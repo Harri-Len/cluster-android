@@ -31,21 +31,17 @@ interface RemoteConnectionInfo {
     val retryConfigurations: List<RetryConfiguration?>
 }
 
-interface RequeryConfig {
-    val timeout: Int
-    val maxRetries: Int
-}
-
 interface RetryConfiguration{
     val trigger : String
     val type : Int
     val messageTypeIndicator : String
     val attempts : Int
     val timeout: Int
+    val id : Int
 }
 
 interface PinEncryptionConfig{
-    val mode : Int
+    val mode : Int?
     val pinConfiguration : DukptConfig?
 }
 

@@ -8,9 +8,9 @@ import kotlinx.serialization.builtins.ListSerializer
 
 class PosPreferences(private val prefs: SharedPreferences) : SharedPreferences by prefs {
     var binCardRoutes: List<BinRoutesConfig>? by prefs.jsonStore(
-        "BIN_ROUTES_CONFIG",
+        "BIN_ROUTES",
         ListSerializer(BinRoutesConfig.serializer())
     )
-    val hasCardRoutes get() = prefs.contains("BIN_ROUTES_CONFIG")
-    fun clearCardRoutes() = prefs.edit().remove("BIN_ROUTES_CONFIG").apply()
+    val hasCardRoutes get() = prefs.contains("BIN_ROUTES")
+    fun clearCardRoutes() = prefs.edit().remove("BIN_ROUTES").apply()
 }

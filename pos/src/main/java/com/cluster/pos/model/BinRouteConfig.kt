@@ -17,11 +17,25 @@ enum class BinRouteFilter(val type : Int){
 }
 
 @Serializable
+data class BinRouteClass<T>(
+    @SerialName("Status")
+    var status: String,
+
+    @SerialName("Message")
+    var message: String,
+
+    @SerialName("Data")
+    val data: T? = null,
+){
+    fun isSuccessful() = status == "00"
+}
+
+@Serializable
 data class BinRoutesConfig(
     @SerialName("FilterBy")
-    var filterBy: Int,
+    var filterBy: Int? = null,
     @SerialName("FilterValue")
-    var filterValue: String,
+    var filterValue: String? = null,
     @SerialName("RoutingDetails")
     var routes: List<RoutingConnectionInfo>
 )
@@ -52,7 +66,8 @@ data class RoutingConnectionInfo(
             trigger = "91",
             messageTypeIndicator = "220",
             type = 1,
-            attempts = 2
+            attempts = 2,
+            id = 1
         )
     ),
     @SerialName("Key1")
@@ -75,7 +90,7 @@ data class NewPosTenant(
 @Parcelize
 data class PinEncryptionImpl(
     @SerialName("Mode")
-    override var mode: Int,
+    override var mode: Int? = null,
     @SerialName("Configuration")
     override var pinConfiguration: PinConfiguration? = null,
 ) : PinEncryptionConfig, Parcelable
@@ -101,7 +116,9 @@ data class RetryConfigurationImpl(
     @SerialName("MessageTypeIndicator")
     override val messageTypeIndicator: String,
     @SerialName("Attempts")
-    override val attempts: Int
+    override val attempts: Int,
+    @SerialName("ID")
+    override val id: Int
 ) : RetryConfiguration, Parcelable
 
 fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardPan : String, amount : Double) : RoutingConnectionInfo? {
@@ -109,7 +126,7 @@ fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardPan : String, amount : 
 
     // Iterate through filters that filter by regular expressions
     for (regexBinRouteConfig in this.filter { it.filterBy == BinRouteFilter.REGEX.type }) {
-        if (getCardSchemeFromRegex(cardPan, regexBinRouteConfig.filterValue)) {
+        if (getCardSchemeFromRegex(cardPan, regexBinRouteConfig.filterValue.orEmpty())) {
             for (route in regexBinRouteConfig.routes) {
                 if (amount in route.minimumAmount .. route.maximumAmount) {
                     connectionInfo = route
@@ -121,7 +138,7 @@ fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardPan : String, amount : 
     // If no connection info found for regex, try matching card bin routes
     if (connectionInfo == null) {
         for (cardBinRouteConfig in this.filter { it.filterBy == BinRouteFilter.CARD_BIN.type }) {
-            if (cardPan.startsWith(cardBinRouteConfig.filterValue)) {
+            if (cardPan.startsWith(cardBinRouteConfig.filterValue.orEmpty())) {
                 for (route in cardBinRouteConfig.routes) {
                     if (amount in route.minimumAmount .. route.maximumAmount) {
                         connectionInfo = route

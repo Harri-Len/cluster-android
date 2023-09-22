@@ -6,6 +6,7 @@ import com.cluster.pos.models.PosTransaction
 import com.cluster.core.data.response.ApiResponse
 import com.cluster.core.data.response.PosNotificationResponse
 import com.cluster.core.data.response.RequestStatus
+import com.cluster.pos.model.BinRouteClass
 import com.cluster.pos.model.BinRoutesConfig
 import retrofit2.http.*
 
@@ -19,7 +20,7 @@ interface PosApiService {
     @GET("api/Routing")
     suspend fun getCardRoutes(
         @Header("Authorization") authorization : String
-    ) : ApiResponse<List<BinRoutesConfig>>
+    ) : BinRouteClass<List<BinRoutesConfig>>
 
     @POST("CreditClubStatic/TransactionLog")
     suspend fun transactionLog(
