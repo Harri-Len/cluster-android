@@ -21,6 +21,7 @@ import com.cluster.pos.data.create
 import com.cluster.pos.extension.*
 import com.cluster.pos.helpers.CardPaymentAIDConverter
 import com.cluster.pos.helpers.IsoSocketHelper
+import com.cluster.pos.helpers.IsoSocketHelperSingleton
 import com.cluster.pos.model.RoutingConnectionInfo
 import com.cluster.pos.model.getCurrentlySupportedRoute
 import com.cluster.pos.models.CardTransferUpdateStatus
@@ -53,6 +54,7 @@ abstract class CTTransactionActivity : PosActivity() {
     private val sessionData : PosManager.SessionData get() = posManager.sessionData
     private val preferences by lazy{getSharedPreferences("JSON_STORAGE", 0)}
     internal val viewModel : CardTransferViewModel by viewModels()
+    private var newResponse : ISOMsg? = null
     abstract var transactionType: TransactionType
     private lateinit var cardData: CardData
     private var multiplyConstant : Double = 100.00
@@ -282,7 +284,7 @@ abstract class CTTransactionActivity : PosActivity() {
         val beneficiaryAccountName = intent.getStringExtra("beneficiaryAccountName")
         val beneficiaryBankName = intent.getStringExtra("beneficiaryBankName")
         val narration = intent.getStringExtra("narration")
-        val transactionCharge = intent.getStringExtra("transactionCharge")
+        val transactionCharge = intent.getStringExtra("transactionCharge")?.toDouble()?.roundTo2dp().toString()
         val bankCode = intent.getStringExtra("bankCode")
         val agentPin = intent.getStringExtra("agentPin")
 
@@ -293,7 +295,7 @@ abstract class CTTransactionActivity : PosActivity() {
 
         val serializer = Additional.serializer()
         val agent = localStorage.agent
-        var additional = Additional()
+        val additional = Additional()
         additional.agentCode = agent?.agentCode
         additional.terminalId = agent?.terminalID
 
@@ -417,19 +419,23 @@ abstract class CTTransactionActivity : PosActivity() {
 
         val requeryConfig = remoteConnectionInfo.retryConfigurations
         val (response, error) = withContext(Dispatchers.IO) {
-            if (request.mti != "0200" || requeryConfig.isEmpty() || requeryConfig.firstOrNull()?.attempts!! < 1) {
+            if (request.mti != "0200" || requeryConfig.isEmpty() || requeryConfig.any { it?.attempts!! < 1 }) {
                 return@withContext isoSocketHelper.send(request)
             }
 
-            handleRequeryRequest(
-                isoSocketHelper = isoSocketHelper,
-                retryConfiguration = requeryConfig,
-                request = request,
-            )
+            return@withContext isoSocketHelper.send(request)
         }
 
-        withContext(Dispatchers.IO){
-            handleReversalRequest(requeryConfig, request, isoSocketHelper, responseCode = response?.responseCode39)
+        if((response == null || response.hasFailed ) && request.mti == "0200") {
+            val (requeryResponse, errors) = withContext(Dispatchers.IO) {
+                handleRequeryRequest(
+                    isoSocketHelper = isoSocketHelper,
+                    retryConfiguration = requeryConfig,
+                    responseCode = response?.responseCode39,
+                    request = request,
+                )
+            }
+            newResponse = requeryResponse
         }
 
         val transferAmount = intent.getStringExtra("transferAmount").let { it ?: "" }
@@ -461,7 +467,7 @@ abstract class CTTransactionActivity : PosActivity() {
                         responseCode = "null"
                     )
                 }
-                showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences)
+                showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences, null)
 
                 val receipt = posCTReceipt(
                     this@CTTransactionActivity,
@@ -517,7 +523,7 @@ abstract class CTTransactionActivity : PosActivity() {
             }
             posTransaction.responseCode = response.responseCode39
 
-            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences)
+            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences, newResponse ?: response)
             val receipt = posCTReceipt(
                 this@CTTransactionActivity,
                 posTransaction = posTransaction,
@@ -528,11 +534,11 @@ abstract class CTTransactionActivity : PosActivity() {
             )
             printer.printAsync(receipt)
         } catch (ex: Exception){
-            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences)
+            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences, newResponse ?: response)
             firebaseCrashlytics.recordException(ex)
             debugOnly { Log.e("CardTransfer", ex.message, ex) }
             if (request.mti == "0200") {
-                handleReversalRequest(requeryConfig, request, isoSocketHelper, "null")
+                handleRequeryRequest(requeryConfig, request, null, isoSocketHelper)
             }
         } finally {
             dialogProvider.hideProgressBar()
@@ -570,70 +576,39 @@ abstract class CTTransactionActivity : PosActivity() {
         }
     }
 
-    private suspend fun handleReversalRequest(
-        retryConfiguration: List<RetryConfiguration?>,
-        request: ISOMsg,
-        isoSocketHelper: IsoSocketHelper,
-        responseCode: String?
-    ){
-        var isReversal: Boolean
-        for (reversalConfigs in retryConfiguration.filter { it?.type == 0 }){
-            if(reversalConfigs != null){
-                isReversal = splitTrigger(reversalConfigs.trigger, responseCode.orEmpty())
-                if(isReversal){
-                    attemptReversal(isoSocketHelper, request, reversalConfigs.messageTypeIndicator)
-                } else{
-                    break
-                }
-            }
-        }
-    }
-
     private suspend fun handleRequeryRequest(
         retryConfiguration: List<RetryConfiguration?>,
         request: ISOMsg,
+        responseCode: String?,
         isoSocketHelper: IsoSocketHelper,
     ): SafeRunResult<ISOMsg> {
         var result = SafeRunResult<ISOMsg>(null)
         var isRetry: Boolean
+        var isReversal: Boolean
         var timeout = 0
-        for (requeryConfig in retryConfiguration.filter { it?.type == 1 }){
-            for(attempt in 1 .. (requeryConfig!!.attempts + 1)){
-                isRetry = splitTrigger(requeryConfig.trigger, result.data?.responseCode39.orEmpty()) && attempt > 1 == true
-                if(isRetry){
-                    delay(20000)
-                    val mti = requeryConfig.messageTypeIndicator.padStart(4, '0')
-                    request.mti = if (attempt > 2 && result.error !is ConnectException) mti.plus(1) else mti
-                    timeout = requeryConfig.timeout
-                    runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
-                }
-                val newResult = isoSocketHelper.send(request, isRetry, timeout)
-
-                // Criteria for adopting new result
-                if (
-                    result.data == null
-                    || result.data!!.responseCode39 != "00" // previous response code failed
-                    || request.retrievalReferenceNumber37 != result.data!!.retrievalReferenceNumber37 // previous response rrn mismatch
-                ) {
+        for (requeryConfig in retryConfiguration){
+            if(requeryConfig?.type == RetryFilter.REVERSAL.type){
+                isReversal = splitTrigger(requeryConfig.trigger, responseCode.orEmpty())
+                if(isReversal){
+                    RequeryTypeSingleton.setRequeryType(RetryFilter.REVERSAL.type)
+                    val newResult = attemptReversal(isoSocketHelper, request, requeryConfig.messageTypeIndicator)
                     result = newResult
                 }
+            }
 
-                // Continue on error
-                val responseMsg = result.data ?: continue
+            if(requeryConfig?.type == RetryFilter.REQUERY.type){
+                for(attempt in 1 .. (requeryConfig.attempts + 1)){
+                    isRetry = splitTrigger(requeryConfig.trigger, responseCode.orEmpty()) && attempt > 1 == true
+                    if(isRetry){
+                        RequeryTypeSingleton.setRequeryType(RetryFilter.REQUERY.type)
+                        val mti = requeryConfig.messageTypeIndicator.padStart(4, '0')
+                        request.mti = if (attempt > 2 && result.error !is ConnectException) mti.plus(1) else mti
+                        timeout = requeryConfig.timeout
+                        runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
+                    }
+                    val newResult = isoSocketHelper.send(request, isRetry, timeout)
 
-                // Continue on rrn mismatch
-                if (request.retrievalReferenceNumber37 != responseMsg.retrievalReferenceNumber37) {
-                    continue
-                }
-
-                // Continue on "Issuer or switch" response
-                if (responseMsg.responseCode39 == "91") {
-                    continue
-                }
-
-                // Exit loop on success
-                if (result.error == null) {
-                    break
+                    result = newResult
                 }
             }
         }
@@ -641,17 +616,24 @@ abstract class CTTransactionActivity : PosActivity() {
         return result
     }
 
-    private fun splitTrigger(trigger : String, responseCode : String) : Boolean{
-        return trigger.split(",").any { it == responseCode }
+    private fun splitTrigger(trigger : String, responseCode : String) : Boolean {
+        if (responseCode == null) {
+            return trigger.split(",").any { it.equals("NULL", ignoreCase = true) }
+        }
+
+        // If responseCode is not null, return true if any part of trigger matches it ignoring case
+        return trigger.split(",").any { it.equals(responseCode, ignoreCase = true) }
     }
 
-    private suspend fun attemptReversal(isoSocketHelper: IsoSocketHelper, request: ISOMsg, mti : String) {
-        if (request.mti != "0200") {
-            return
+    private suspend fun attemptReversal(isoSocketHelper: IsoSocketHelper, request: ISOMsg, mti : String) : SafeRunResult<ISOMsg> {
+        var result = SafeRunResult<ISOMsg>(null)
+
+        if (transactionType != TransactionType.Purchase) {
+            return result
         }
 
         runOnUiThread {
-            dialogProvider.showProgressBar("Transmission Error \nReversing...")
+            dialogProvider.showProgressBar("Reversing...")
         }
 
         withContext(Dispatchers.IO) {
@@ -673,8 +655,10 @@ abstract class CTTransactionActivity : PosActivity() {
 
                 delay(1000)
 
-                reversal.mti = mti
+                reversal.mti = mti.padStart(4, '0')
             }
+
+            result = SafeRunResult(IsoSocketHelperSingleton.getResponse())
 
             if (!success) {
                 val reversalRecord = Reversal(
@@ -693,6 +677,8 @@ abstract class CTTransactionActivity : PosActivity() {
         runOnUiThread {
             dialogProvider.hideProgressBar()
         }
+
+        return result
     }
 
 

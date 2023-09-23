@@ -3,6 +3,7 @@ package com.cluster.pos.helpers
 import android.content.Context
 import android.os.Bundle
 import android.os.Looper
+import android.util.Log
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.util.SafeRunResult
 import com.cluster.core.util.safeRun
@@ -134,6 +135,10 @@ class IsoSocketHelper(
 
             val (response, error) = send(request)
 
+            response?.let {
+                IsoSocketHelperSingleton.setResponse(it)
+            }
+
             response ?: continue
             error ?: return true
         }
@@ -157,5 +162,19 @@ class IsoSocketHelper(
         }
 
         return SafeRunResult(null)
+    }
+}
+
+class IsoSocketHelperSingleton{
+    companion object {
+        private var responseMessage : ISOMsg? = null
+
+        fun setResponse(response: ISOMsg?){
+            responseMessage = response
+        }
+
+        fun getResponse() : ISOMsg?{
+            return responseMessage
+        }
     }
 }
