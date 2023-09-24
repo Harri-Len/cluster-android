@@ -205,7 +205,6 @@ dependencies {
     haloImplementation(project(":nexgo"))
     standardmfbImplementation(project(":telpo"))
     mfbgenericImplementation(project(":horizonpay"))
-    mfbgenericImplementation(project(":nexgo"))
 
     implementation("androidx.activity:activity-ktx:${Versions.activityKtx}")
     implementation("androidx.legacy:legacy-support-v4:1.0.0")
