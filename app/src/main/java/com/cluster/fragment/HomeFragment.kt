@@ -174,6 +174,7 @@ class HomeFragment : CreditClubFragment() {
 
             coroutineScope {
                 updateCardBinRoute()
+                checkRequirements()
             }
 
             appViewModel.agentLoan.value = localStorage.agentLoanEligibility
@@ -224,28 +225,50 @@ class HomeFragment : CreditClubFragment() {
     }
 
     private suspend fun updateCardBinRoute(){
-        posPreferences.clearCardRoutes()
-        val (response, error) = safeRunIO {
+        try {
             localStorage.authorizationToken?.let {
-                posApiService.getCardRoutes(
-                    authorization = "Bearer $it"
-                )
+                posPreferences.clearCardRoutes()
+                val (response, error) = safeRunIO {
+                    posApiService.getCardRoutes(
+                        authorization = "Bearer $it"
+                    )
+                }
+
+                if (response?.isSuccessful() == true) {
+                    posPreferences.binCardRoutes = response.data
+                }
+
+                firebaseAnalytics.logEvent("BinRouteDownload", Bundle().apply {
+                    putString("agent_code", localStorage.agent?.agentCode)
+                    putString("download_response", response.toString())
+                    putString("phone_number", localStorage.agentPhone)
+                })
+            }
+        } catch (e : Exception){
+            firebaseAnalytics.logEvent("BinRouteDownloadException", Bundle().apply {
+                putString("agent_code", localStorage.agent?.agentCode)
+                putString("download_exception", e.message)
+            })
+        }
+
+    }
+
+    private fun checkRequirements() {
+        if (!posPreferences.hasCardRoutes) {
+            return dialogProvider.confirm(
+                "We couldn't download some settings",
+                "Do you want to retry?"
+            ) {
+                onSubmit {
+                    if (it) {
+                        mainScope.launch {
+                            updateCardBinRoute()
+                            checkRequirements()
+                        }
+                    }
+                }
             }
         }
-
-        if (response == null || error != null) {
-            return
-        }
-        if (response.isSuccessful()) {
-            posPreferences.binCardRoutes = response.data
-        }
-
-        firebaseAnalytics.logEvent("BinRouteDownload", Bundle().apply {
-            putString("agent_code", localStorage.agent?.agentCode)
-            putString("download_response", response.toString())
-            putString("phone_number", localStorage.agentPhone)
-        })
-
     }
 
     @OptIn(ExperimentalAnimatedInsets::class)
