@@ -98,7 +98,7 @@ fun ProfileScreen(
     ) {
         item {
             Text(
-                text = agent?.agentName ?: "",
+                text = agent?.agentName.orEmpty(),
                 modifier = Modifier
                     .padding(start = 16.dp, end = 16.dp)
                     .fillMaxSize(),
@@ -111,7 +111,7 @@ fun ProfileScreen(
 
         item {
             Text(
-                text = agent?.phoneNumber ?: "",
+                text = agent?.phoneNumber.orEmpty(),
                 modifier = Modifier
                     .padding(bottom = 5.dp)
                     .fillMaxSize(),
@@ -125,7 +125,7 @@ fun ProfileScreen(
             if(returnedList.contains(PAY_WITH_TRANSFER)){
                 item {
                     Text(
-                        text = "Transfer A/C: ${localStorage.agentAccountNumber}, ${localStorage.agentBankName}",
+                        text = localStorage.agentAccountNumber?.let { "Transfer A/C: $it, ${localStorage.agentBankName}" } ?: "No account available",
                         modifier = Modifier
                             .padding(bottom = 5.dp)
                             .fillMaxSize(),
@@ -136,9 +136,7 @@ fun ProfileScreen(
                     )
                 }
             }
-        }
 
-        if (returnedList != null) {
             if(returnedList.contains(AGENT_SUBSCRIPTION) && institutionConfig.categories.subscriptions) {
                 item {
                     ActiveSubscription(
@@ -146,9 +144,7 @@ fun ProfileScreen(
                     )
                 }
             }
-        }
 
-        if(returnedList != null) {
             item {
                 Row(Modifier.padding(vertical = 10.dp)) {
                     if(returnedList.contains(AGENT_BALANCE_INQUIRY)) {
@@ -197,17 +193,6 @@ fun ProfileScreen(
                 }
             }
         }
-
-//            item {
-//                NavigationRow(
-//                    title = stringResource(R.string.hla_tagging),
-//                    imageVector = Icons.Outlined.Place,
-//                    onClick = {
-//                        context.startActivity(Intent(context, HlaTaggingActivity::class.java))
-//                    }
-//                )
-//            }
-//        }
 
         item {
             NavigationRow(
