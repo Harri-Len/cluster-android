@@ -12,6 +12,8 @@ import com.cluster.R
 import com.cluster.components.BottomNavScreens
 import com.cluster.components.SmallMenuButton
 import com.cluster.core.config.InstitutionConfig
+import com.cluster.core.data.prefs.LocalStorage.Companion.CUSTOMER_BALANCE_INQUIRY
+import com.cluster.core.data.prefs.LocalStorage.Companion.REGISTRATION
 import com.cluster.core.util.delegates.getArrayList
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -26,7 +28,7 @@ fun HomeCategoryButtons(
         cells = GridCells.Adaptive(minSize = 100.dp)
     ) {
         if (returnedList != null) {
-            if(returnedList.contains("ACC") || (returnedList.contains("CBE"))) {
+            if(returnedList.contains(REGISTRATION) || (returnedList.contains(CUSTOMER_BALANCE_INQUIRY))) {
                 item {
                     SmallMenuButton(
                         text = "Customer",

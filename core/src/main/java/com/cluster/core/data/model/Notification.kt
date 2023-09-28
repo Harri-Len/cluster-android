@@ -37,6 +37,9 @@ data class Notification(
     @SerialName("Reference")
     val reference: String?,
 
+    @SerialName("Url")
+    val imageUrl: String?,
+
     @SerialName("Type")
     val type: Int?
 )
