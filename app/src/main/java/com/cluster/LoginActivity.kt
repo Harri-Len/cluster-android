@@ -59,7 +59,6 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     private val staticService: StaticService by retrofitService()
     private val authService: AuthService by retrofitService()
     private val versionService: VersionService by retrofitService()
-    private val authenticationService : AuthenticationService by retrofitService()
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -183,6 +182,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         localStorage.agentAccountNumber = null
         localStorage.agentBankName = null
         localStorage.fTTransactionSettings = null
+        localStorage.isSubAgent = null
         localStorage.edit { remove("ACTIVATED") }
 
         val intent = Intent(this, AgentActivationActivity::class.java)
@@ -485,6 +485,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         }
 
         localStorage.agent = agent
+        localStorage.isSubAgent = agent.isSubAgent
         firebaseCrashlytics.setUserId(agent.agentCode ?: "0")
         firebaseCrashlytics.setCustomKey("agent_name", agent.agentName ?: "")
         firebaseCrashlytics.setCustomKey("agent_phone", agent.phoneNumber ?: "")

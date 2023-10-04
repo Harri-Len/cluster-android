@@ -164,16 +164,17 @@ fun SecurityScreen(
                     textAlign = TextAlign.Center,
                 )
             }
-            item {
-                Toggle(
-                    text = "Funds Transfer 2FA",
-                    onShowDialog = {
-                        isDialogOpen = true
-                    },
-                    status = isChecked
-                )
+            if(!localStorage.isSubAgent.toBoolean()) {
+                item {
+                    Toggle(
+                        text = "Funds Transfer 2FA",
+                        onShowDialog = {
+                            isDialogOpen = true
+                        },
+                        status = isChecked
+                    )
+                }
             }
-
             item {
 
                 NavigationRow(

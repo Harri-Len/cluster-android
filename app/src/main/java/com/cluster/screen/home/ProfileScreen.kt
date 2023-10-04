@@ -315,6 +315,7 @@ fun ProfileScreen(
                     .fillMaxWidth()
                     .clickable { (context as Activity).logout(preferences)
                         localStorage.fTTransactionSettings =  null
+                        localStorage.isSubAgent = null
                                },
             ) {
                 Text(

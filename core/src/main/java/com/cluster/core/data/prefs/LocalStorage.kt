@@ -29,6 +29,7 @@ class LocalStorage(
     var agentBankName: String? by valueStore(AGENT_BANK_NAME)
     var fTTransactionSettings : String? by valueStore(FT_TRANSACTION_SETTING)
     val authResponse: AuthResponse? by jsonStore(KEY_AUTH, AuthResponse.serializer(), defaultJson)
+    var isSubAgent : String? by valueStore(IS_SUB_AGENT)
     var agent: AgentInfo? by jsonStore(AGENT_INFO, AgentInfo.serializer(), defaultJson)
     var transactionSequenceNumber: Long by longStore("transaction_sequence_number", 1)
     var deviceNumber: Int by intStore("device_number", 0)
@@ -47,7 +48,6 @@ class LocalStorage(
         const val AGENT_PHONE = "AGENT_PHONE"
         const val AGENT_INFO = "AGENT_INFO"
         const val SESSION_ID = "SESSION_ID"
-        const val FEATURE_CODE = "FEATURE_CODE"
         const val USSD_CHANNEL = "USSD"
         const val MOBILE_CHANNEL = "MOBILE"
         const val AUTH_TOKEN = "AUTH_TOKEN"
@@ -62,6 +62,7 @@ class LocalStorage(
         const val NoResponseCount = "NO_RESPONSE_COUNT"
         const val ErrorResponseCount = "ERROR_RESPONSE_COUNT"
         const val RequestCount = "REQUEST_COUNT"
+        const val IS_SUB_AGENT = "IS_SUB_AGENT"
     }
 }
 

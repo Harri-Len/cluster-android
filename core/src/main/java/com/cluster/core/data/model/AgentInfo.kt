@@ -33,5 +33,8 @@ data class AgentInfo(
     val cardLimit: Double? = null,
 
     @SerialName("AgentCategory")
-    val agentCategory: Int = 0
+    val agentCategory: Int = 0,
+
+    @SerialName("IsSubAgent")
+    val isSubAgent : String? = null
 )

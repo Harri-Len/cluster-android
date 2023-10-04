@@ -465,6 +465,12 @@ fun FundsTransfer(
             return@validatePin
         }
         pin = agentPin
+
+        if(localStorage.isSubAgent.toBoolean()){
+            fundsTransferRequest!!.authToken = localStorage.authorizationToken
+            fundsTransferRequest!!.agentPin = agentPin
+            transferFunds()
+        }
        val response =  authViewModel.validateAgentPin(
             localStorage = localStorage,
             dialogProvider = dialogProvider,
@@ -488,7 +494,6 @@ fun FundsTransfer(
         }
 
     val confirmOTP  : suspend CoroutineScope.() -> Unit = confirmOTP@{
-
        val response =  authViewModel.performValidateOTP(
             dialogProvider = dialogProvider,
             authRepo = authRepo,
@@ -502,7 +507,6 @@ fun FundsTransfer(
             operationCode = operationCode
         )
         fundsTransferRequest?.authToken = response
-
         }
 
     val resendOTP  : suspend CoroutineScope.() -> Unit = resendOTP@{
@@ -517,7 +521,6 @@ fun FundsTransfer(
             operationCode = operationCode
         )
         otpToken = response
-
     }
 
     LaunchedEffect(receiverAccountNumber) {
