@@ -164,16 +164,17 @@ fun SecurityScreen(
                     textAlign = TextAlign.Center,
                 )
             }
-            item {
-                Toggle(
-                    text = "Funds Transfer 2FA",
-                    onShowDialog = {
-                        isDialogOpen = true
-                    },
-                    status = isChecked
-                )
+            if(!localStorage.isSubAgent.toBoolean()) {
+                item {
+                    Toggle(
+                        text = "Funds Transfer 2FA",
+                        onShowDialog = {
+                            isDialogOpen = true
+                        },
+                        status = isChecked
+                    )
+                }
             }
-
             item {
 
                 NavigationRow(
@@ -257,7 +258,7 @@ fun SecurityScreen(
                        coroutineScope.launch{resendOTP()
                            }},
                 value = otpString,
-                location = "email address",
+                location = if (localStorage.isSubAgent.toBoolean())  "super agent email address" else "email address",
                 onValueChange = {
                     otpString = it
                 },

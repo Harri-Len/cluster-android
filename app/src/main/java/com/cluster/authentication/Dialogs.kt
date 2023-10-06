@@ -37,7 +37,7 @@ fun customDialog(
 ){
     Dialog(onDismissRequest = onDismiss,
         content = content,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = true)
     )
 }
 
@@ -70,7 +70,8 @@ fun getOTP(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
-                .width(320.dp)
+                .fillMaxWidth()
+                .padding(5.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(colorResource(id = R.color.design_default_color_background))
                 .padding(10.dp)
@@ -142,7 +143,8 @@ fun Disable2FA(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
-                .width(330.dp)
+                .fillMaxWidth()
+                 .padding(5.dp)
                 .clip(RoundedCornerShape(5.dp))
                 .background(colorResource(id = R.color.design_default_color_background))
         ){
@@ -231,7 +233,8 @@ fun Enable2FA(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier
-                    .width(330.dp)
+                    .fillMaxWidth()
+                    .padding(5.dp)
                     .clip(RoundedCornerShape(5.dp))
                     .background(colorResource(id = R.color.design_default_color_background))
             ){
@@ -320,7 +323,8 @@ fun ShowTermsAndCondition(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier
-                    .width(330.dp)
+                    .fillMaxWidth()
+                    .padding(5.dp)
                     .clip(RoundedCornerShape(5.dp))
                     .background(colorResource(id = R.color.design_default_color_background))
             ){
