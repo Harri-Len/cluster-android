@@ -24,7 +24,7 @@ class AuthViewModel() : ViewModel() {
             authorization =  "Bearer ${localStorage.authorizationToken}",
         )
 
-        if (error != null){
+        if (error != null || response == null){
             dialogProvider.showError("Could not retrieve agent settings")
         }
         if (response?.isUssdSuccess() == true){
@@ -36,6 +36,9 @@ class AuthViewModel() : ViewModel() {
                 localStorage.fTTransactionSettings =  "false"
             }
 
+        }
+        else {
+            dialogProvider.showErrorAndWait(response?.message ?: "No 2FA Settings for this agent")
         }
         return localStorage.fTTransactionSettings.toBoolean()
     }

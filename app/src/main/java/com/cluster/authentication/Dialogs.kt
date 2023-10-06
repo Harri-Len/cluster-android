@@ -19,6 +19,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -37,7 +38,7 @@ fun customDialog(
 ){
     Dialog(onDismissRequest = onDismiss,
         content = content,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = true)
     )
 }
 
@@ -70,7 +71,8 @@ fun getOTP(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
-                .width(320.dp)
+                .fillMaxWidth()
+                .padding(5.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(colorResource(id = R.color.design_default_color_background))
                 .padding(10.dp)
@@ -142,7 +144,8 @@ fun Disable2FA(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
-                .width(330.dp)
+                .fillMaxWidth()
+                 .padding(5.dp)
                 .clip(RoundedCornerShape(5.dp))
                 .background(colorResource(id = R.color.design_default_color_background))
         ){
@@ -218,6 +221,14 @@ fun Disable2FA(
     })
 }
 
+@Preview
+@Composable
+fun showDialog(){
+    Disable2FA(confirm = { /*TODO*/ }, dismiss = { /*TODO*/ }, onDismiss = { /*TODO*/ }) {
+    }
+}
+
+
 @Composable
 fun Enable2FA(
     confirm : () -> Unit,
@@ -231,7 +242,8 @@ fun Enable2FA(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier
-                    .width(330.dp)
+                    .fillMaxWidth()
+                    .padding(5.dp)
                     .clip(RoundedCornerShape(5.dp))
                     .background(colorResource(id = R.color.design_default_color_background))
             ){
@@ -320,7 +332,8 @@ fun ShowTermsAndCondition(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier
-                    .width(330.dp)
+                    .fillMaxWidth()
+                    .padding(5.dp)
                     .clip(RoundedCornerShape(5.dp))
                     .background(colorResource(id = R.color.design_default_color_background))
             ){
