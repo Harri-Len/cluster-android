@@ -19,7 +19,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -220,14 +219,6 @@ fun Disable2FA(
         }
     })
 }
-
-@Preview
-@Composable
-fun showDialog(){
-    Disable2FA(confirm = { /*TODO*/ }, dismiss = { /*TODO*/ }, onDismiss = { /*TODO*/ }) {
-    }
-}
-
 
 @Composable
 fun Enable2FA(
