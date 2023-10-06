@@ -473,6 +473,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 localStorage.agentPhone
             )
         }
+        Log.v("Settings", "${localStorage.fTTransactionSettings}")
         dialogProvider.hideProgressBar()
 
         if (error != null) {
@@ -485,7 +486,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         }
 
         localStorage.agent = agent
-        localStorage.isSubAgent = agent.isSubAgent
+        localStorage.isSubAgent = agent.isSubAgent.toString()
         firebaseCrashlytics.setUserId(agent.agentCode ?: "0")
         firebaseCrashlytics.setCustomKey("agent_name", agent.agentName ?: "")
         firebaseCrashlytics.setCustomKey("agent_phone", agent.phoneNumber ?: "")

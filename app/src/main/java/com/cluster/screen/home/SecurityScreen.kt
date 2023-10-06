@@ -258,7 +258,7 @@ fun SecurityScreen(
                        coroutineScope.launch{resendOTP()
                            }},
                 value = otpString,
-                location = "email address",
+                location = if (localStorage.isSubAgent.toBoolean())  "super agent email address" else "email address",
                 onValueChange = {
                     otpString = it
                 },

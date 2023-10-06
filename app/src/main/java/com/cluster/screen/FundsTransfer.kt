@@ -466,11 +466,6 @@ fun FundsTransfer(
         }
         pin = agentPin
 
-        if(localStorage.isSubAgent.toBoolean()){
-            fundsTransferRequest!!.authToken = localStorage.authorizationToken
-            fundsTransferRequest!!.agentPin = agentPin
-            transferFunds()
-        }
        val response =  authViewModel.validateAgentPin(
             localStorage = localStorage,
             dialogProvider = dialogProvider,
@@ -905,7 +900,7 @@ fun FundsTransfer(
                     resendToken = {
                         coroutineScope.launch{resendOTP()}},
                     value = otpString,
-                    location = "phone number",
+                    location = if (localStorage.isSubAgent.toBoolean())  "super agent phone number" else "phone number",
                     onValueChange = {
                         otpString = it
                     },

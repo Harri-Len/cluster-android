@@ -36,5 +36,5 @@ data class AgentInfo(
     val agentCategory: Int = 0,
 
     @SerialName("IsSubAgent")
-    val isSubAgent : String? = null
+    val isSubAgent : Boolean? = null
 )
