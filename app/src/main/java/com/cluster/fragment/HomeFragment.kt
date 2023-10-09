@@ -102,6 +102,11 @@ class HomeFragment : CreditClubFragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             coroutineScope {
+                updateCardBinRoute()
+                checkRequirements()
+            }
+
+            coroutineScope {
                 getNotifications(
                     notificationService = notificationService,
                     notificationViewModel = notificationViewModel,
@@ -172,11 +177,6 @@ class HomeFragment : CreditClubFragment() {
                 }
             }
 
-            coroutineScope {
-                updateCardBinRoute()
-                checkRequirements()
-            }
-
             appViewModel.agentLoan.value = localStorage.agentLoanEligibility
         }
 
@@ -234,7 +234,11 @@ class HomeFragment : CreditClubFragment() {
                     )
                 }
 
-                if (response?.isSuccessful() == true) {
+                if (response == null || error != null) {
+                    return
+                }
+
+                if (response.isSuccessful()) {
                     posPreferences.binCardRoutes = response.data
                 }
 
