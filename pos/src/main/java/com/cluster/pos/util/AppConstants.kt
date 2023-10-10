@@ -10,7 +10,7 @@ object AppConstants {
     var APN = "web.gprs.mtnnigeria.net"
     var IP = "196.6.103.18"
     var HOST = "ctms.nibss-plc.com"
-    var PORT = 5036
+    var PORT = 4036
 
     var CALL_HOME = "600"
     var TID = ""

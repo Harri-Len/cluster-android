@@ -9,7 +9,7 @@ import android.util.Log
 import android.view.View
 import androidx.core.content.edit
 import androidx.databinding.library.BuildConfig
-import coil.Coil
+import coil.imageLoader
 import coil.request.ImageRequest
 import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.*
@@ -249,11 +249,10 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
 
             if (response.isSuccessful) {
                 data.forEach {
-                    Coil.enqueue(
-                        ImageRequest.Builder(this@LoginActivity)
-                            .data(it)
-                            .build()
-                    )
+                    val request = ImageRequest.Builder(this@LoginActivity)
+                        .data(it)
+                        .build()
+                    request.context.imageLoader.enqueue(request)
                 }
                 bannerImages = data
             }

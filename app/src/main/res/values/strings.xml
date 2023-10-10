@@ -377,6 +377,7 @@
     <string name="from">From</string>
     <string name="to">To</string>
     <string name="date">Date</string>
+    <string name="dateLogged">Date Logged</string>
     <string name="customer_id">Customer ID</string>
     <string name="previous">Previous</string>
     <string name="reference">Reference</string>

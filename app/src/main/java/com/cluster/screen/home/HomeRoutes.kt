@@ -1,7 +1,6 @@
 package com.cluster.screen.home
 
 import android.content.SharedPreferences
-import android.util.Log
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
@@ -15,9 +14,10 @@ import com.cluster.components.BottomNavScreens
 import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.api.AgentLoansService
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_BALANCE_INQUIRY
+import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_LOAN
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.delegates.getArrayList
-import com.cluster.core.util.safeRunIO
 import com.cluster.ui.rememberBean
 import com.cluster.ui.rememberRetrofitService
 import com.cluster.viewmodel.AppViewModel
@@ -43,7 +43,7 @@ fun NavGraphBuilder.homeRoutes(
             viewModelStoreOwner = fragment.requireActivity(),
         ) {
             LaunchedEffect(key1 = 1){
-                if(returnedList != null && returnedList.contains("AGL")){
+                if(returnedList != null && returnedList.contains(AGENT_LOAN)){
                     coroutineScope {
                         appViewModel.getActiveOverdrafts(
                                 viewModel = appViewModel,
@@ -56,16 +56,18 @@ fun NavGraphBuilder.homeRoutes(
             }
 
             Column(modifier = Modifier.fillMaxSize()) {
-                BalanceCard()
                 if(returnedList != null) {
-                    if (returnedList.contains("AGL") && returnedODValues != null) {
+                    if(returnedList.contains(AGENT_BALANCE_INQUIRY)) {
+                        BalanceCard()
+                    }
+                    if (returnedList.contains(AGENT_LOAN) && returnedODValues != null) {
                         AgentOverDraftDashboard(
                             onShowHistory = {
                                 composeNavController.navigate(Routes.AgentLoanHistory)
                             }
                         )
                     }
-                    else if(returnedList.contains("AGL") && returnedODValues == null) {
+                    else if(returnedList.contains(AGENT_LOAN) && returnedODValues == null) {
                         LoanOfferSection(
                             onRequestOverdraft = {
                                 composeNavController.navigate(Routes.AgentLoanRequest)
@@ -79,7 +81,6 @@ fun NavGraphBuilder.homeRoutes(
                         )
                     }
                 }
-
 
                 HomeCategoryButtons(
                     homeNavController = homeNavController,

@@ -2,6 +2,7 @@ package com.cluster.screen.home
 
 import android.content.SharedPreferences
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.GridCells
@@ -9,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyVerticalGrid
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -18,6 +20,15 @@ import com.cluster.R
 import com.cluster.Routes
 import com.cluster.components.SmallMenuButton
 import com.cluster.core.config.InstitutionConfig
+import com.cluster.core.data.prefs.LocalStorage.Companion.AIRTIME_TOPUP
+import com.cluster.core.data.prefs.LocalStorage.Companion.BILLS_PAYMENT
+import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_TRANSFER
+import com.cluster.core.data.prefs.LocalStorage.Companion.COLLECTION
+import com.cluster.core.data.prefs.LocalStorage.Companion.CROSS_BANK_TOKEN_WITHDRAWAL
+import com.cluster.core.data.prefs.LocalStorage.Companion.DEPOSIT
+import com.cluster.core.data.prefs.LocalStorage.Companion.FUNDS_TRANSFER_COMMERCIAL_BANK
+import com.cluster.core.data.prefs.LocalStorage.Companion.LOCAL_FUNDS_TRANSFER
+import com.cluster.core.data.prefs.LocalStorage.Companion.TOKEN_WITHDRAWAL
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.delegates.getArrayList
 import com.cluster.pos.Platform
@@ -47,7 +58,7 @@ fun TransactionsScreen(
             }
         }
         if (returnedList != null) {
-            if(returnedList.contains("CTR") && Platform.isPOS){
+            if(returnedList.contains(CARD_TRANSFER) && Platform.isPOS){
                 item {
                     SmallMenuButton(
                         text = "Card Transfer",
@@ -55,15 +66,7 @@ fun TransactionsScreen(
                         onClick = { composeNavController.navigate(Routes.CardsTransfer)})
                 }
             }
-//            if(returnedList.contains("PWT")){
-//                item {
-//                    SmallMenuButton(
-//                        text = "Pay With Transfer",
-//                        icon = painterResource(id = R.drawable.pay_with_transfer),
-//                        onClick = { composeNavController.navigate(Routes.PayWithTransfer)})
-//                }
-//            }
-            if (returnedList.contains("DPS")) {
+            if (returnedList.contains(DEPOSIT)) {
                 item {
                     SmallMenuButton(
                         text = "Deposit",
@@ -72,7 +75,8 @@ fun TransactionsScreen(
                     )
                 }
             }
-            if (returnedList.contains("TWT") || returnedList.contains("IBTW")) {
+            if (returnedList.contains(TOKEN_WITHDRAWAL) || returnedList.contains(
+                    CROSS_BANK_TOKEN_WITHDRAWAL)) {
                 item {
                     SmallMenuButton(
                         text = "Token Withdrawal",
@@ -94,7 +98,7 @@ fun TransactionsScreen(
                     )
                 }
             }
-            if (returnedList.contains("BPM")) {
+            if (returnedList.contains(BILLS_PAYMENT)) {
                 item {
                     SmallMenuButton(
                         text = "Bills Payment",
@@ -103,7 +107,7 @@ fun TransactionsScreen(
                     )
                 }
             }
-            if (returnedList.contains("ATP")) {
+            if (returnedList.contains(AIRTIME_TOPUP)) {
                 item {
                     SmallMenuButton(
                         text = "Airtime Topup",
@@ -112,7 +116,7 @@ fun TransactionsScreen(
                     )
                 }
             }
-            if (returnedList.contains("LFT") || returnedList.contains("IFT")) {
+            if (returnedList.contains(LOCAL_FUNDS_TRANSFER) || returnedList.contains(FUNDS_TRANSFER_COMMERCIAL_BANK)) {
                 item {
                     SmallMenuButton(
                         text = "Funds Transfer",
@@ -121,7 +125,7 @@ fun TransactionsScreen(
                     )
                 }
             }
-            if (returnedList.contains("COL")) {
+            if (returnedList.contains(COLLECTION)) {
                 item {
                     SmallMenuButton(
                         text = "Collections",
@@ -135,16 +139,21 @@ fun TransactionsScreen(
         {
             if (!Platform.isPOS && returnedList == null){
                 item {
-                    Text(
-                        text = "No features available for this agent.",
-                        modifier = Modifier
-                            .padding(start = 16.dp, end = 16.dp)
-                            .fillMaxSize(),
-                        softWrap = true,
-                        style = MaterialTheme.typography.h6,
-                        color = MaterialTheme.colors.onSurface.copy(alpha = 0.6f),
-                        textAlign = TextAlign.Center,
-                    )
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ){
+                        Text(
+                            text = "No features available for this agent.",
+                            modifier = Modifier
+                                .padding(start = 16.dp, end = 16.dp)
+                                .fillMaxSize(),
+                            softWrap = true,
+                            style = MaterialTheme.typography.h6,
+                            color = MaterialTheme.colors.onSurface.copy(alpha = 0.6f),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
         }

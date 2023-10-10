@@ -1,5 +1,6 @@
 package com.cluster.fragment
 
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -7,12 +8,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Divider
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
@@ -23,26 +22,33 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.databinding.DataBindingUtil
 import androidx.fragment.app.activityViewModels
+import coil.compose.AsyncImage
+import com.bumptech.glide.Glide
 import com.cluster.R
-import com.cluster.databinding.NotificationDetailDialogBinding
-import com.cluster.databinding.NotificationFragmentBinding
-import com.cluster.ui.dataBinding
 import com.cluster.core.data.api.NotificationService
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.model.Notification
 import com.cluster.core.data.model.NotificationRequest
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.*
+import com.cluster.databinding.NotificationDetailDialogBinding
+import com.cluster.databinding.NotificationFragmentBinding
+import com.cluster.ui.dataBinding
 import com.cluster.ui.theme.CreditClubTheme
 import com.google.accompanist.insets.ProvideWindowInsets
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.*
 
 class NotificationFragment : CreditClubFragment(R.layout.notification_fragment) {
@@ -118,6 +124,11 @@ class NotificationFragment : CreditClubFragment(R.layout.notification_fragment) 
         )
         binding.titleTv.text = notification.header
         binding.messageTv.text = notification.message
+        binding.dateLoggedTv.text = notification.dateLogged?.replace("T", " ")
+        mainScope.launch {
+            binding.imageView.setImageBitmap(notification.imageUrl?.let { retrieveNotificationImageById(it) })
+        }
+
         dialog.setContentView(binding.root)
         dialog.show()
         binding.btnDone.setOnClickListener { dialog.dismiss() }
@@ -129,6 +140,16 @@ class NotificationFragment : CreditClubFragment(R.layout.notification_fragment) 
                 getNotifications()
             }
         }
+    }
+
+    private suspend fun retrieveNotificationImageById(imageUrl : String) : Bitmap? = withContext(Dispatchers.IO){
+        if(imageUrl.isNotBlank()){
+            return@withContext Glide.with(requireContext()).asBitmap()
+                .load(imageUrl)
+                .submit(300, 300)
+                .get()
+        }
+        return@withContext null
     }
 
     private suspend fun readNotification(notification: Notification){
@@ -156,9 +177,7 @@ private fun NotificationItem(notification: Notification, onClick: () -> Unit) {
     val formattedDate = remember(notification.dateLogged) {
         notification.dateLogged?.toInstant(CREDIT_CLUB_DATE_PATTERN)?.timeAgo()
     }
-    val backgroundColour = if(notification.isRead == true) colorResource(id = R.color.white) else colorResource(
-        id = R.color.unreadNotColor
-    )
+    val backgroundColour = if(notification.isRead == true) colorResource(id = R.color.white) else colorResource(id = R.color.unreadNotColor)
 
     Column(
         modifier = Modifier
@@ -172,35 +191,66 @@ private fun NotificationItem(notification: Notification, onClick: () -> Unit) {
 
     ) {
         Row(
-            modifier = Modifier.padding(start = 16.dp, top = 10.dp, end = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                notification.header?.uppercase(Locale.ROOT) ?: "",
-                color = colorResource(id = R.color.colorPrimary),
-                maxLines = 1,
-                style = MaterialTheme.typography.subtitle1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = formattedDate!!,
-                maxLines = 1,
-                style = MaterialTheme.typography.caption,
-                color = colorResource(R.color.ef_grey),
-            )
-        }
-        Text(
-            text = notification.message ?: "",
-            maxLines = 1,
-            style = MaterialTheme.typography.body1,
-            color = colorResource(R.color.ef_grey),
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier
-                .padding(start = 16.dp, bottom = 10.dp, end = 16.dp)
-                .fillMaxWidth(),
-        )
-        Divider(startIndent = 16.dp)
+                .fillMaxSize()
+                .fillMaxHeight()
+                .padding(start = 10.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ){
+            Box(
+                modifier = Modifier
+                    .size(80.dp)
+                    .clip(RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                AsyncImage(
+                    model = notification.imageUrl.orEmpty(),
+                    placeholder = painterResource(id = R.drawable.card_pan),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(10.dp))
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = 10.dp, end = 10.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Row{
+                    Text(
+                        notification.header?.uppercase(Locale.ROOT) ?: "",
+                        color = colorResource(id = R.color.colorPrimary),
+                        maxLines = 1,
+                        style = MaterialTheme.typography.subtitle1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = formattedDate.orEmpty(),
+                        maxLines = 1,
+                        style = MaterialTheme.typography.caption,
+                        color = colorResource(R.color.ef_grey),
+                    )
+                }
+                Text(
+                    text = notification.message ?: "",
+                    maxLines = 1,
+                    style = MaterialTheme.typography.body1,
+                    color = colorResource(R.color.ef_grey),
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                )
+            }
+
+        }
+
+        Divider(startIndent = 0.dp)
     }
 }
 
@@ -214,13 +264,14 @@ private fun NotificationItemPreview() {
                 id = it,
                 dateLogged = dateLogged,
                 header = "New note $it",
-                message = "Very new note",
-                agentPhoneNumber = "07239488",
+                message = "Very new note $it",
+                agentPhoneNumber = "070990239488",
                 isActive = true,
                 isRead = true,
                 reference = "jfjfjg",
                 type = 1,
-                useCase = "PWT_Payment"
+                useCase = "PWT_Payment",
+                imageUrl = "https://clusterafrica.blob.core.windows.net/cluster-container/TestMFB-logo.jpg"
             )
             NotificationItem(notification = notification, onClick = {})
         }

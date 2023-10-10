@@ -1,77 +1,19 @@
 package com.cluster
 
 import android.content.Intent
-import android.content.res.ColorStateList
-import android.view.View
-import androidx.core.content.ContextCompat
-import androidx.core.widget.ImageViewCompat
-import androidx.databinding.DataBindingUtil
-import com.cluster.databinding.TransactionStatusFragmentBinding
-import com.cluster.pos.Platform
 import com.cluster.activity.ReceiptActivity
 import com.cluster.core.data.model.PendingTransaction
 import com.cluster.core.data.response.BackendResponse
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.widget.DialogProvider
-import com.cluster.core.util.*
+import com.cluster.core.util.SafeRunResult
+import com.cluster.core.util.isInternalServerError
+import com.cluster.core.util.isTimeout
+import com.cluster.core.util.safeRunIO
 import com.cluster.pos.printer.ParcelablePrintJob
-import com.cluster.pos.printer.PosPrinter
-import com.cluster.pos.printer.PrintJob
-import com.cluster.pos.printer.PrinterStatus
 import io.objectbox.Box
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
-import org.koin.android.ext.android.get
-import org.koin.core.parameter.parametersOf
-
-internal fun CreditClubActivity.renderTransactionStatusPage(
-    title: String,
-    amount: Long,
-    isSuccessful: Boolean,
-    responseMessage: String?,
-    receipt: PrintJob?,
-) {
-    val binding = DataBindingUtil.setContentView<TransactionStatusFragmentBinding>(
-        this,
-        R.layout.transaction_status_fragment
-    )
-    binding.title = title
-
-    if (isSuccessful) {
-        binding.message.text = getString(R.string.transaction_successful)
-        binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_satisfied)
-        ImageViewCompat.setImageTintList(
-            binding.transactionStatusIcon, ColorStateList.valueOf(
-                ContextCompat.getColor(this, R.color.colorPrimary)
-            )
-        )
-        binding.message.setTextColor(ContextCompat.getColor(this, R.color.colorPrimary))
-    } else {
-        binding.message.text = responseMessage
-        binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
-        ImageViewCompat.setImageTintList(
-            binding.transactionStatusIcon, ColorStateList.valueOf(
-                ContextCompat.getColor(this, R.color.app_orange)
-            )
-        )
-        binding.message.setTextColor(ContextCompat.getColor(this, R.color.app_orange))
-    }
-
-    binding.amountText.text = amount.toCurrencyFormat()
-
-    if (Platform.hasPrinter && receipt != null) {
-        val printer = get<PosPrinter> { parametersOf(this, dialogProvider) }
-        binding.printReceiptButton.visibility = View.VISIBLE
-        binding.printReceiptButton.setOnClickListener {
-            printer.printAsync(receipt) { printerStatus ->
-                if (printerStatus != PrinterStatus.READY) dialogProvider.showError(printerStatus.message)
-            }
-        }
-    }
-
-    val closeListener = View.OnClickListener { finish() }
-    binding.goBack.setOnClickListener(closeListener)
-}
 
 fun CreditClubActivity.startReceiptActivity(receipt: ParcelablePrintJob) {
     val intent = Intent(this, ReceiptActivity::class.java).apply {

@@ -5,14 +5,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.view.WindowManager
-import android.window.SplashScreen
 import androidx.activity.viewModels
-import androidx.annotation.RequiresApi
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.util.*
 import com.cluster.pos.api.PosApiService
@@ -193,16 +190,6 @@ abstract class CardTransactionActivity : PosActivity() {
         sessionTimer = null
     }
 
-    override fun onDestroy() {
-        safeRun {
-            stopTimer()
-            unregisterReceiver(screenStateReceiver)
-            posManager.cardReader.endWatch()
-            posManager.cleanUpEmv()
-        }
-        super.onDestroy()
-    }
-
     fun readCard() {
         stopTimer()
         posManager.sessionData.amount = viewModel.longAmount.value!!
@@ -249,16 +236,12 @@ abstract class CardTransactionActivity : PosActivity() {
                     }
 
                     val route = getSupportedRoute(cardData.pan, viewModel.amount.value!!)
+
                     if (route == InvalidRemoteConnectionInfo) {
                         dialogProvider.hideProgressBar()
-                        renderTransactionFailure("No supported route for this card/amount combination")
+                        renderTransactionFailure("No supported route for th is card/amount combination")
                         return@launch
                     }
-                    Log.d("CheckConfig", "The config ${route.dukptConfig}")
-                    Log.d("CheckConfig", "The ip ${route.host}")
-                    Log.d("CheckConfig", "The node name ${route.nodeName}")
-                    Log.d("CheckConfig", "The ssl enabled ${route.sslEnabled}")
-                    Log.d("CheckConfig", "The port ${route.port}")
 
                     onReadCard(cardData)
                 }
@@ -296,28 +279,7 @@ abstract class CardTransactionActivity : PosActivity() {
             terminalId41 = config.terminalId
         }
 
-        val cardType = when (cardData.aid) {
-            "A0000000032020" -> "VISA"
-            "A0000000031010", "A0000000032010" -> "VISA Debit"
-            "A0000004540010" -> "Etranzact Genesis Card"
-            "A0000004540011" -> "Etranzact Genesis Card"
-            "A0000000042203" -> "MasterCard US"
-            "A0000000041010" -> "MasterCard"
-            "A0000000044010" -> "MasterCard"
-            "A0000000041030" -> "MasterCard"
-            "A0000000046000" -> "MasterCard Specific"
-            "A0000000043060" -> "MasterCard Specific"
-            "A0000000042010" -> "MasterCard Specific"
-            "A0000000043010" -> "MasterCard Specific"
-            "A0000000045010" -> "MasterCard Specific"
-            "A0000003710001" -> "InterSwitch Verve Card"
-            "A000000891010101" -> "Afrigo Debit"
-            "A000000891010102" -> "Afrigo Credit"
-            "A000000891010103" -> "Afrigo Prepaid"
-            "A000000891010104" -> "Afrigo Virtual"
-            else -> "Unknown Card"
-        }
-
+        val cardType = cardPaymentAIDConverter[cardData.aid] ?: "Unknown Card"
         val isoSocketHelper = IsoSocketHelper(
             config = config,
             parameters = posParameter,
@@ -620,5 +582,16 @@ abstract class CardTransactionActivity : PosActivity() {
                 finish()
             }
         }
+    }
+
+    override fun onDestroy() {
+        safeRun {
+            stopTimer()
+            unregisterReceiver(screenStateReceiver)
+            posManager.cardReader.endWatch()
+            posManager.cleanUpEmv()
+            viewModel.clearAmount()
+        }
+        super.onDestroy()
     }
 }

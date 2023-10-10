@@ -16,12 +16,12 @@ import androidx.core.widget.doOnTextChanged
 import androidx.databinding.DataBindingUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.cluster.R
-import com.cluster.databinding.DialogConfirmBinding
-import com.cluster.databinding.DialogInputBinding
-import com.cluster.databinding.PinpadBinding
 import com.cluster.core.ui.widget.*
 import com.cluster.core.util.getMessage
 import com.cluster.core.util.safeRun
+import com.cluster.databinding.DialogConfirmBinding
+import com.cluster.databinding.DialogInputBinding
+import com.cluster.databinding.PinpadBinding
 import com.cluster.ui.adapter.DialogOptionAdapter
 import com.cluster.ui.databinding.DialogOptionsBinding
 import java.time.LocalDate
@@ -58,6 +58,14 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
                 }
             }
             currentProgressDialog = null
+        }
+    }
+
+    override fun cancelDialogProvider() {
+        if(activity.isDestroyed){
+            progressDialog.dismiss()
+            currentProgressDialog = null
+            return
         }
     }
 

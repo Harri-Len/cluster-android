@@ -45,6 +45,8 @@ import com.cluster.core.data.api.StaticService
 import com.cluster.core.data.model.Bank
 import com.cluster.core.data.model.PendingTransaction
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.FUNDS_TRANSFER_COMMERCIAL_BANK
+import com.cluster.core.data.prefs.LocalStorage.Companion.LOCAL_FUNDS_TRANSFER
 import com.cluster.core.data.request.BalanceEnquiryRequest
 import com.cluster.core.data.request.FundsTransferRequest
 import com.cluster.core.data.request.GetFTFee
@@ -615,11 +617,12 @@ fun FundsTransfer(
                             .fillMaxWidth(),
                     ) {
                         if (returnedList != null) {
-                            if(returnedList.contains("LFT")) {
+                            if(returnedList.contains(LOCAL_FUNDS_TRANSFER)) {
                                 SmallMenuButton(
                                     text = stringResource(R.string.funds_transfer_same_bank),
                                     icon = R.drawable.funds_transfer_same_bank,
-                                    onClick = { isSameBank = true
+                                    onClick = {
+                                        isSameBank = true
                                         coroutineScope.launch {
                                             getTransactionLimit()
                                         }},
@@ -627,23 +630,29 @@ fun FundsTransfer(
                                 )
 
                             }
-                            if(returnedList.contains("IFT")) {
+                            if(returnedList.contains(FUNDS_TRANSFER_COMMERCIAL_BANK)) {
                                 SmallMenuButton(
                                     text = stringResource(R.string.other_bank),
                                     icon = R.drawable.ic_bank_building,
-                                    onClick = { isSameBank = false
+                                    onClick = {
+                                        isSameBank = false
                                         coroutineScope.launch {
                                             getTransactionLimit()
                                         }},
                                 )
                             }
                         } else{
-                            Text(
-                                text = "No Transfer features available",
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Center,
-                                fontSize = 20.sp
-                            )
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ){
+                                Text(
+                                    text = "No Transfer features available",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textAlign = TextAlign.Center,
+                                    fontSize = 20.sp
+                                )
+                            }
                         }
                     }
                 }

@@ -19,14 +19,13 @@ import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.fragment.findNavController
 import androidx.work.Constraints
-import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.bumptech.glide.Glide
 import com.cluster.R
@@ -38,6 +37,7 @@ import com.cluster.core.data.api.*
 import com.cluster.core.data.model.NotificationRequest
 import com.cluster.core.data.prefs.AppDataStorage
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.PAY_WITH_TRANSFER
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.ui.widget.DialogConfirmParams
 import com.cluster.core.ui.widget.DialogProvider
@@ -54,7 +54,6 @@ import com.cluster.utility.extensions.registerPWTPeriodicWorker
 import com.cluster.viewmodel.AppViewModel
 import com.cluster.viewmodel.ProvideViewModelStoreOwner
 import com.cluster.work.PWTNotificationWorker
-import com.google.accompanist.insets.ExperimentalAnimatedInsets
 import com.google.accompanist.insets.ProvideWindowInsets
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.Dispatchers
@@ -64,7 +63,6 @@ import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import java.io.File
 import java.util.concurrent.ExecutionException
-import java.util.concurrent.TimeUnit
 
 class HomeFragment : CreditClubFragment() {
     private val notificationViewModel: NotificationViewModel by activityViewModels()
@@ -85,12 +83,14 @@ class HomeFragment : CreditClubFragment() {
         super.onViewCreated(view, savedInstanceState)
         val getInstitutionFeatures = getArrayList("institution_features", preferences!!)
         getInstitutionFeatures?.let {
-            if(getInstitutionFeatures.contains("PWT")){
-                handlePWTWorker()
+            if(getInstitutionFeatures.contains(PAY_WITH_TRANSFER)){
+                viewLifecycleOwner.lifecycleScope.launchWhenStarted {
+                    handlePWTWorker()
+                }
             }
         }
 
-        mainScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             coroutineScope {
                 getNotifications(
                     notificationService = notificationService,
@@ -135,7 +135,7 @@ class HomeFragment : CreditClubFragment() {
             }
 
             getInstitutionFeatures?.let {
-                if(getInstitutionFeatures.contains("PWT")){
+                if(getInstitutionFeatures.contains(PAY_WITH_TRANSFER)){
                     coroutineScope {
                         val(response, error) = safeRunIO {
                             localStorage.authorizationToken.let {
@@ -165,7 +165,7 @@ class HomeFragment : CreditClubFragment() {
             appViewModel.agentLoan.value = localStorage.agentLoanEligibility
         }
 
-        mainScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             getValidityPeriod(appViewModel, localStorage, subscriptionService)
             validityPeriod = appViewModel.validityPeriodCheck.value
             daysToExpiry = appViewModel.daysToExpiry.value
@@ -209,7 +209,6 @@ class HomeFragment : CreditClubFragment() {
         )
     }
 
-    @OptIn(ExperimentalAnimatedInsets::class)
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
