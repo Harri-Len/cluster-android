@@ -138,7 +138,7 @@
                         app:src='@{@drawable/ic_reprint}'
                         app:text='@{"Download Parameters"}' />
 
-                    <include
+                    <!---include
                         android:id="@+id/capk_download_button"
                         layout="@layout/card_menu_button"
                         app:src='@{@drawable/ic_reprint}'
@@ -148,7 +148,7 @@
                         android:id="@+id/emv_aid_download_button"
                         layout="@layout/card_menu_button"
                         app:src='@{@drawable/ic_reprint}'
-                        app:text='@{"Download EMV AID"}' />
+                        app:text='@{"Download EMV AID"}' /-->
                 </com.google.android.flexbox.FlexboxLayout>
 
             </LinearLayout>

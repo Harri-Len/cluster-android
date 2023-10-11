@@ -345,7 +345,6 @@ abstract class CardTransactionActivity : PosActivity() {
         }
 
         //response = newResponse ?: response
-        Log.d("RequeryConfiguration", "The response of the transaction is >>>>>>> 7038 $response")
 
         try {
             callHomeService.startCallHomeTimer()
@@ -524,6 +523,7 @@ abstract class CardTransactionActivity : PosActivity() {
             val reversal = request.generateReversal(cardData).apply {
                 processingCode3 = processingCode("00")
                 messageReasonCode56 = "4021"
+                acquiringInstIdCode32 = localStorage.institutionCode
                 applyManagementData(isoSocketHelper.parameters.managementData)
             }
 

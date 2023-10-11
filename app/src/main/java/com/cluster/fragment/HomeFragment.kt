@@ -102,6 +102,12 @@ class HomeFragment : CreditClubFragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             coroutineScope {
+                updateCardBinRoute()
+                checkRequirements()
+                storeInstitutionLogo()
+            }
+
+            coroutineScope {
                 getNotifications(
                     notificationService = notificationService,
                     notificationViewModel = notificationViewModel,
@@ -115,33 +121,6 @@ class HomeFragment : CreditClubFragment() {
                     localStorage = localStorage,
                     agentLoansService = agentLoanService
                 )
-            }
-            if (institutionConfig.categories.subscriptions) {
-                coroutineScope {
-                    appViewModel.loadSubscriptionData(
-                        subscriptionService = subscriptionService,
-                        localStorage = localStorage,
-                    )
-                }
-            }
-            if (localStorage.institutionLogo != null) {
-                coroutineScope {
-                    try {
-                        val institutionBitMap =
-                            withContext(Dispatchers.IO) {
-                                localStorage.institutionLogo.let {
-                                    Glide.with(requireContext()).asBitmap()
-                                        .load(it)
-                                        .submit(250, 250)
-                                        .get()
-                                }
-                            }
-                        preferences?.storeBitMap(institutionBitMap, "INSTITUTION_LOGO_BITMAP")
-                    } catch(e : ExecutionException){
-                        debug(e.message ?: "Glide execution exception")
-                        return@coroutineScope
-                    }
-                }
             }
 
             getInstitutionFeatures?.let {
@@ -170,10 +149,6 @@ class HomeFragment : CreditClubFragment() {
                         }
                     }
                 }
-            }
-
-            coroutineScope {
-                updateCardBinRoute()
             }
 
             appViewModel.agentLoan.value = localStorage.agentLoanEligibility
@@ -223,29 +198,77 @@ class HomeFragment : CreditClubFragment() {
         )
     }
 
-    private suspend fun updateCardBinRoute(){
-        posPreferences.clearCardRoutes()
-        val (response, error) = safeRunIO {
-            localStorage.authorizationToken?.let {
-                posApiService.getCardRoutes(
-                    authorization = "Bearer $it"
-                )
+    private suspend fun storeInstitutionLogo(){
+        if (localStorage.institutionLogo != null) {
+            coroutineScope {
+                try {
+                    val institutionBitMap =
+                        withContext(Dispatchers.IO) {
+                            localStorage.institutionLogo.let {
+                                Glide.with(requireContext()).asBitmap()
+                                    .load(it)
+                                    .submit(250, 250)
+                                    .get()
+                            }
+                        }
+                    preferences?.storeBitMap(institutionBitMap, "INSTITUTION_LOGO_BITMAP")
+                } catch(e : Exception){
+                    debug(e.message ?: "Glide execution exception")
+                    return@coroutineScope
+                }
             }
         }
+    }
 
-        if (response == null || error != null) {
-            return
+    private suspend fun updateCardBinRoute(){
+        try {
+            localStorage.authorizationToken?.let {
+                posPreferences.clearCardRoutes()
+                val (response, error) = safeRunIO {
+                    posApiService.getCardRoutes(
+                        authorization = "Bearer $it"
+                    )
+                }
+
+                if (response == null || error != null) {
+                    return
+                }
+
+                if (response.isSuccessful()) {
+                    posPreferences.binCardRoutes = response.data
+                }
+
+                firebaseAnalytics.logEvent("BinRouteDownload", Bundle().apply {
+                    putString("agent_code", localStorage.agent?.agentCode)
+                    putString("download_response", response.toString())
+                    putString("phone_number", localStorage.agentPhone)
+                })
+            }
+        } catch (e : Exception){
+            firebaseAnalytics.logEvent("BinRouteDownloadException", Bundle().apply {
+                putString("agent_code", localStorage.agent?.agentCode)
+                putString("download_exception", e.message)
+            })
         }
-        if (response.isSuccessful()) {
-            posPreferences.binCardRoutes = response.data
+
+    }
+
+    private fun checkRequirements() {
+        if (!posPreferences.hasCardRoutes) {
+            return dialogProvider.confirm(
+                "We couldn't download some settings",
+                "Do you want to retry?"
+            ) {
+                onSubmit {
+                    if (it) {
+                        mainScope.launch {
+                            updateCardBinRoute()
+                            checkRequirements()
+                        }
+                    }
+                }
+            }
         }
-
-        firebaseAnalytics.logEvent("BinRouteDownload", Bundle().apply {
-            putString("agent_code", localStorage.agent?.agentCode)
-            putString("download_response", response.toString())
-            putString("phone_number", localStorage.agentPhone)
-        })
-
     }
 
     @OptIn(ExperimentalAnimatedInsets::class)

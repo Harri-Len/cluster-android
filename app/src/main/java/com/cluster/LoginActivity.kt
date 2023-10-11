@@ -88,10 +88,6 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
             )
         }
         if (Platform.isPOS) {
-            mainScope.launch {
-                updateBinRoutes()
-                checkRequirements()
-            }
             if (Platform.deviceType == 7) {
                 ioScope.launch {
                     safeRunIO { posManager.loadEmv() }
@@ -178,35 +174,6 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         val intent = Intent(this, AgentActivationActivity::class.java)
         startActivity(intent)
         finish()
-    }
-
-    private suspend fun updateBinRoutes() {
-        try {
-            localStorage.authorizationToken?.let {
-                posPreferences.clearCardRoutes()
-                val (response) = safeRunIO {
-                    posApiService.getCardRoutes(
-                        authorization = "Bearer $it"
-                    )
-                }
-
-                if (response?.isSuccessful() == true) {
-                    posPreferences.binCardRoutes = response.data
-                }
-
-                firebaseAnalytics.logEvent("BinRouteDownload", Bundle().apply {
-                    putString("agent_code", localStorage.agent?.agentCode)
-                    putString("download_response", response.toString())
-                    putString("phone_number", localStorage.agentPhone)
-                })
-            }
-        } catch (e : Exception){
-            firebaseAnalytics.logEvent("BinRouteDownloadException", Bundle().apply {
-                putString("agent_code", localStorage.agent?.agentCode)
-                putString("download_exception", e.message)
-            })
-        }
-
     }
 
     private fun checkLocalSurveyQuestions() {
@@ -392,24 +359,6 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         finish()
     }
 
-    private fun checkRequirements() {
-        if (!posPreferences.hasCardRoutes) {
-            return dialogProvider.confirm(
-                "We couldn't download some settings",
-                "Do you want to retry?"
-            ) {
-                onSubmit {
-                    if (it) {
-                        mainScope.launch {
-                            updateBinRoutes()
-                            checkRequirements()
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     private fun showError(message: String, viewId: Int) {
         dialogProvider.showError(message)
         findViewById<View>(viewId).requestFocus()
@@ -503,7 +452,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
             debug("default connection info is $defaultConnectionInfo")
             firebaseCrashlytics.setCustomKey("default_pos_mode", agent.posMode ?: "")
             firebaseCrashlytics.setCustomKey("pos_host", defaultConnectionInfo.host)
-            firebaseCrashlytics.setCustomKey("pos_port", defaultConnectionInfo.port.toInt())
+            firebaseCrashlytics.setCustomKey("pos_port", defaultConnectionInfo.port)
 
             if (configHasChanged) {
                 val notificationCount = withContext(Dispatchers.IO) {

@@ -642,6 +642,7 @@ abstract class CTTransactionActivity : PosActivity() {
             val reversal = request.generateReversal(cardData).apply {
                 processingCode3 = processingCode("00")
                 messageReasonCode56 = "4021"
+                acquiringInstIdCode32 = localStorage.institutionCode
                 applyManagementData(isoSocketHelper.parameters.managementData)
             }
 
