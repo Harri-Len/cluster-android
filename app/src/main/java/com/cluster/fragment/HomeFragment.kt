@@ -104,6 +104,7 @@ class HomeFragment : CreditClubFragment() {
             coroutineScope {
                 updateCardBinRoute()
                 checkRequirements()
+                storeInstitutionLogo()
             }
 
             coroutineScope {
@@ -120,33 +121,6 @@ class HomeFragment : CreditClubFragment() {
                     localStorage = localStorage,
                     agentLoansService = agentLoanService
                 )
-            }
-            if (institutionConfig.categories.subscriptions) {
-                coroutineScope {
-                    appViewModel.loadSubscriptionData(
-                        subscriptionService = subscriptionService,
-                        localStorage = localStorage,
-                    )
-                }
-            }
-            if (localStorage.institutionLogo != null) {
-                coroutineScope {
-                    try {
-                        val institutionBitMap =
-                            withContext(Dispatchers.IO) {
-                                localStorage.institutionLogo.let {
-                                    Glide.with(requireContext()).asBitmap()
-                                        .load(it)
-                                        .submit(250, 250)
-                                        .get()
-                                }
-                            }
-                        preferences?.storeBitMap(institutionBitMap, "INSTITUTION_LOGO_BITMAP")
-                    } catch(e : ExecutionException){
-                        debug(e.message ?: "Glide execution exception")
-                        return@coroutineScope
-                    }
-                }
             }
 
             getInstitutionFeatures?.let {
@@ -222,6 +196,28 @@ class HomeFragment : CreditClubFragment() {
             constraints = constraints,
             uniqueWorkName = "PAY_WITH_TRANSFER_NOTIFICATION"
         )
+    }
+
+    private suspend fun storeInstitutionLogo(){
+        if (localStorage.institutionLogo != null) {
+            coroutineScope {
+                try {
+                    val institutionBitMap =
+                        withContext(Dispatchers.IO) {
+                            localStorage.institutionLogo.let {
+                                Glide.with(requireContext()).asBitmap()
+                                    .load(it)
+                                    .submit(250, 250)
+                                    .get()
+                            }
+                        }
+                    preferences?.storeBitMap(institutionBitMap, "INSTITUTION_LOGO_BITMAP")
+                } catch(e : Exception){
+                    debug(e.message ?: "Glide execution exception")
+                    return@coroutineScope
+                }
+            }
+        }
     }
 
     private suspend fun updateCardBinRoute(){
