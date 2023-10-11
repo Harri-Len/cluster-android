@@ -1,5 +1,6 @@
 package com.cluster.pos.util
 
+import android.util.Log
 import com.cluster.pos.RemoteConnectionInfo
 import com.cluster.pos.network.TrustSelfSignedX509TrustManager
 import okio.*
@@ -129,8 +130,12 @@ private fun getSocket(
     timeout: Int,
 ): Socket {
     val timeoutInMilliSeconds = timeout * 1000
+    Log.d("SocketConnection", "Check socket connection host: ${remoteConnectionInfo.host}")
+    Log.d("SocketConnection", "Check socket connection port: ${remoteConnectionInfo.port.toInt()}")
+    Log.d("SocketConnection", "Check socket connection remote : $remoteConnectionInfo")
+
     if (!remoteConnectionInfo.sslEnabled) {
-        return Socket(remoteConnectionInfo.host, remoteConnectionInfo.port).apply {
+        return Socket(remoteConnectionInfo.host, remoteConnectionInfo.port.toInt()).apply {
             soTimeout = timeoutInMilliSeconds
         }
     }
@@ -141,7 +146,7 @@ private fun getSocket(
     sc.init(null, trustAllCerts, SecureRandom())
     val sslSocket = sc.socketFactory.createSocket() as SSLSocket
     sslSocket.soTimeout = timeoutInMilliSeconds
-    val address = InetSocketAddress(remoteConnectionInfo.host, remoteConnectionInfo.port)
+    val address = InetSocketAddress(remoteConnectionInfo.host, remoteConnectionInfo.port.toInt())
     sslSocket.connect(address, timeoutInMilliSeconds)
     sslSocket.startHandshake()
     return sslSocket

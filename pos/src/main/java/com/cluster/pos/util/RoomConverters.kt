@@ -1,7 +1,7 @@
 package com.cluster.pos.util
 
 import androidx.room.TypeConverter
-import com.cluster.pos.model.ConnectionInfo
+import com.cluster.pos.model.RoutingConnectionInfo
 import kotlinx.serialization.json.Json
 import java.time.Instant
 import java.time.format.DateTimeFormatter
@@ -32,17 +32,17 @@ object RoomConverters {
 
     @TypeConverter
     @JvmStatic
-    fun toConnectionInfo(value: String?): ConnectionInfo? {
+    fun toConnectionInfo(value: String?): RoutingConnectionInfo? {
         return value?.run {
-            return json.decodeFromString(ConnectionInfo.serializer(), this)
+            return json.decodeFromString(RoutingConnectionInfo.serializer(), this)
         }
     }
 
     @TypeConverter
     @JvmStatic
-    fun fromConnectionInfo(connectionInfo: ConnectionInfo?): String? {
+    fun fromConnectionInfo(connectionInfo: RoutingConnectionInfo?): String? {
         return connectionInfo?.run {
-            json.encodeToString(ConnectionInfo.serializer(), this)
+            json.encodeToString(RoutingConnectionInfo.serializer(), this)
         }
     }
 }

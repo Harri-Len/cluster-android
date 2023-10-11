@@ -18,7 +18,9 @@ import com.cluster.pos.card.CardReaderEvent
 import com.cluster.pos.card.TransactionType
 import com.cluster.pos.card.isoResponseMessage
 import com.cluster.pos.databinding.*
+import com.cluster.pos.extension.responseCode39
 import com.cluster.pos.extension.transactionAmount4
+import com.cluster.pos.helpers.IsoSocketHelperSingleton
 import com.cluster.pos.models.FinancialTransaction
 import com.cluster.pos.models.PosTransaction
 import com.cluster.pos.printer.PrinterStatus
@@ -27,6 +29,7 @@ import com.cluster.pos.printer.posReceipt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jpos.iso.ISOMsg
 
 internal inline fun ComponentActivity.showSelectAccountScreen(crossinline block: (AccountType) -> Unit) {
     val binding = DataBindingUtil.setContentView<PageSelectAccountTypeBinding>(
@@ -162,70 +165,11 @@ internal fun CTTransactionActivity.renderTransactionFailure(
     binding.goBack.setOnClickListener(closeListener)
 }
 
-internal fun CardTransactionActivity.showTransactionStatusPage(context: Context, posTransaction: PosTransaction, preferences: SharedPreferences) {
-    onTransactionDidFinish()
-    val binding = DataBindingUtil.setContentView<PageVerifyCashoutBinding>(
-        this,
-        R.layout.page_verify_cashout
-    )
-    binding.lifecycleOwner = this
-
-    if (posTransaction.responseCode == "00") {
-        binding.message.text = getString(R.string.transaction_successful)
-        binding.amountText.text = posTransaction.amount
-        binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_satisfied)
-        ImageViewCompat.setImageTintList(
-            binding.transactionStatusIcon, ColorStateList.valueOf(
-                ContextCompat.getColor(this, R.color.colorPrimary)
-            )
-        )
-        binding.message.setTextColor(ContextCompat.getColor(this, R.color.colorPrimary))
-    } else {
-        binding.message.text = isoResponseMessage(posTransaction.responseCode)
-        binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
-        ImageViewCompat.setImageTintList(
-            binding.transactionStatusIcon, ColorStateList.valueOf(
-                ContextCompat.getColor(this, R.color.app_orange)
-            )
-        )
-        binding.message.setTextColor(ContextCompat.getColor(this, R.color.app_orange))
-    }
-
-    binding.amountText.text = posTransaction.amount
-    if (transactionType == TransactionType.Balance) {
-        binding.printMerchantCopy.visibility = View.GONE
-    }
-
-    binding.printMerchantCopy.setOnClickListener {
-        val receipt = posReceipt(
-            context = context,
-            posTransaction = posTransaction,
-            isCustomerCopy = false,
-            preferences = preferences
-        )
-        printer.printAsync(receipt)
-    }
-
-    binding.printCustomerCopy.setOnClickListener {
-        val receipt = posReceipt(
-            context = context,
-            posTransaction = posTransaction,
-            isCustomerCopy = true,
-            preferences = preferences
-        )
-        printer.printAsync(receipt)
-    }
-
-    val closeListener = View.OnClickListener { finish() }
-    binding.goBack.setOnClickListener(closeListener)
-}
-
-internal fun CTTransactionActivity.showTransactionStatusPage(
+internal fun CardTransactionActivity.showTransactionStatusPage(
     context: Context,
     posTransaction: PosTransaction,
-    cardTransferReportRequest: CardTransferReportRequest,
-    bankName : String,
-    preferences: SharedPreferences
+    preferences: SharedPreferences,
+    response : ISOMsg? = null
 ) {
     onTransactionDidFinish()
     val binding = DataBindingUtil.setContentView<PageVerifyCashoutBinding>(
@@ -234,25 +178,128 @@ internal fun CTTransactionActivity.showTransactionStatusPage(
     )
     binding.lifecycleOwner = this
 
-    if (posTransaction.responseCode == "00") {
-        binding.message.text = getString(R.string.transaction_successful)
-        binding.amountText.text = posTransaction.amount
-        binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_satisfied)
-        ImageViewCompat.setImageTintList(
-            binding.transactionStatusIcon, ColorStateList.valueOf(
-                ContextCompat.getColor(this, R.color.colorPrimary)
+    val retryType = RequeryTypeSingleton.getRequeryType()
+
+    when {
+        response?.responseCode39 == "00" && retryType == null -> {
+            binding.message.text = getString(R.string.transaction_successful)
+            binding.amountText.text = posTransaction.amount
+            binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_satisfied)
+            ImageViewCompat.setImageTintList(
+                binding.transactionStatusIcon, ColorStateList.valueOf(
+                    ContextCompat.getColor(this, R.color.colorPrimary)
+                )
             )
-        )
-        binding.message.setTextColor(ContextCompat.getColor(this, R.color.colorPrimary))
-    } else {
-        binding.message.text = isoResponseMessage(posTransaction.responseCode)
-        binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
-        ImageViewCompat.setImageTintList(
-            binding.transactionStatusIcon, ColorStateList.valueOf(
-                ContextCompat.getColor(this, R.color.app_orange)
+            binding.message.setTextColor(ContextCompat.getColor(this, R.color.colorPrimary))
+        }
+        (response?.responseCode39 != "00" && retryType != null) || (response?.responseCode39 == "00" && retryType != null) -> {
+            binding.requeryTypeMessage.visibility = View.VISIBLE
+            binding.requeryTypeMessage.text = if (retryType == RetryFilter.REVERSAL.type) RetryFilter.REVERSAL.id else RetryFilter.REQUERY.id
+            binding.message.text = isoResponseMessage(response?.responseCode39)
+            binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
+            ImageViewCompat.setImageTintList(
+                binding.transactionStatusIcon, ColorStateList.valueOf(
+                    ContextCompat.getColor(this, R.color.app_orange)
+                )
             )
+            binding.message.setTextColor(ContextCompat.getColor(this, R.color.app_orange))
+        }
+        else -> {
+            binding.message.text = isoResponseMessage(response?.responseCode39)
+            binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
+            ImageViewCompat.setImageTintList(
+                binding.transactionStatusIcon, ColorStateList.valueOf(
+                    ContextCompat.getColor(this, R.color.app_orange)
+                )
+            )
+            binding.message.setTextColor(ContextCompat.getColor(this, R.color.app_orange))
+        }
+    }
+
+    binding.amountText.text = posTransaction.amount
+    if (transactionType == TransactionType.Balance) {
+        binding.printMerchantCopy.visibility = View.GONE
+    }
+
+    binding.printMerchantCopy.setOnClickListener {
+        val receipt = posReceipt(
+            context = context,
+            posTransaction = posTransaction,
+            isCustomerCopy = false,
+            preferences = preferences
         )
-        binding.message.setTextColor(ContextCompat.getColor(this, R.color.app_orange))
+        printer.printAsync(receipt)
+    }
+
+    binding.printCustomerCopy.setOnClickListener {
+        val receipt = posReceipt(
+            context = context,
+            posTransaction = posTransaction,
+            isCustomerCopy = true,
+            preferences = preferences
+        )
+        printer.printAsync(receipt)
+    }
+
+    val closeListener = View.OnClickListener {
+        IsoSocketHelperSingleton.setResponse(null)
+        RequeryTypeSingleton.setRequeryType(null)
+        finish()
+    }
+    binding.goBack.setOnClickListener(closeListener)
+}
+
+internal fun CTTransactionActivity.showTransactionStatusPage(
+    context: Context,
+    posTransaction: PosTransaction,
+    cardTransferReportRequest: CardTransferReportRequest,
+    bankName : String,
+    preferences: SharedPreferences,
+    response : ISOMsg? = null
+) {
+    onTransactionDidFinish()
+    val binding = DataBindingUtil.setContentView<PageVerifyCashoutBinding>(
+        this,
+        R.layout.page_verify_cashout
+    )
+    binding.lifecycleOwner = this
+
+    val retryType = RequeryTypeSingleton.getRequeryType()
+
+    when {
+        response?.responseCode39 == "00" && retryType == null -> {
+            binding.message.text = getString(R.string.transaction_successful)
+            binding.amountText.text = posTransaction.amount
+            binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_satisfied)
+            ImageViewCompat.setImageTintList(
+                binding.transactionStatusIcon, ColorStateList.valueOf(
+                    ContextCompat.getColor(this, R.color.colorPrimary)
+                )
+            )
+            binding.message.setTextColor(ContextCompat.getColor(this, R.color.colorPrimary))
+        }
+        (response?.responseCode39 != "00" && retryType != null) || (response?.responseCode39 == "00" && retryType != null) -> {
+            binding.requeryTypeMessage.visibility = View.VISIBLE
+            binding.requeryTypeMessage.text = if (retryType == RetryFilter.REVERSAL.type) RetryFilter.REVERSAL.id else RetryFilter.REQUERY.id
+            binding.message.text = isoResponseMessage(response?.responseCode39)
+            binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
+            ImageViewCompat.setImageTintList(
+                binding.transactionStatusIcon, ColorStateList.valueOf(
+                    ContextCompat.getColor(this, R.color.app_orange)
+                )
+            )
+            binding.message.setTextColor(ContextCompat.getColor(this, R.color.app_orange))
+        }
+        else -> {
+            binding.message.text = isoResponseMessage(response?.responseCode39)
+            binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
+            ImageViewCompat.setImageTintList(
+                binding.transactionStatusIcon, ColorStateList.valueOf(
+                    ContextCompat.getColor(this, R.color.app_orange)
+                )
+            )
+            binding.message.setTextColor(ContextCompat.getColor(this, R.color.app_orange))
+        }
     }
 
     binding.amountText.text = posTransaction.amount
@@ -284,7 +331,11 @@ internal fun CTTransactionActivity.showTransactionStatusPage(
         printer.printAsync(receipt)
     }
 
-    val closeListener = View.OnClickListener { finish() }
+    val closeListener = View.OnClickListener {
+        IsoSocketHelperSingleton.setResponse(null)
+        RequeryTypeSingleton.setRequeryType(null)
+        finish()
+    }
     binding.goBack.setOnClickListener(closeListener)
 }
 

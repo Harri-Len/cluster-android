@@ -6,7 +6,7 @@ import com.cluster.pos.extension.responseCode39
 import com.cluster.pos.extension.responseMessage
 import com.cluster.pos.extension.retrievalReferenceNumber37
 import com.cluster.pos.extension.transactionAmount4
-import com.cluster.pos.model.ConnectionInfo
+import com.cluster.pos.model.RoutingConnectionInfo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
@@ -74,7 +74,7 @@ data class PosNotification(
     var nodeName: String? = null,
 
     @kotlinx.serialization.Transient
-    var connectionInfo: ConnectionInfo? = null,
+    var connectionInfo: RoutingConnectionInfo? = null,
 ) {
 
 

@@ -15,12 +15,12 @@ interface PosConfig {
 interface RemoteConnectionInfo {
     val id: String
     val label: String
+    val host: String
+    val port: String
+    val sslEnabled: Boolean
+    val pinEncryption : PinEncryptionConfig?
     val key1: String
     val key2: String
-    val host: String
-    val port: Int
-    val sslEnabled: Boolean
-    val dukptConfig: DukptConfig?
 
     /**
      * The request timeout (in seconds)
@@ -28,12 +28,21 @@ interface RemoteConnectionInfo {
     val timeout: Int
 
     val nodeName: String?
-    val requeryConfig: RequeryConfig?
+    val retryConfigurations: List<RetryConfiguration?>
 }
 
-interface RequeryConfig {
+interface RetryConfiguration{
+    val trigger : String
+    val type : Int
+    val messageTypeIndicator : String
+    val attempts : Int
     val timeout: Int
-    val maxRetries: Int
+    val id : Int
+}
+
+interface PinEncryptionConfig{
+    val mode : Int?
+    val pinConfiguration : DukptConfig?
 }
 
 interface DukptConfig {
@@ -41,16 +50,16 @@ interface DukptConfig {
     val ksn: String
 }
 
-object InvalidRemoteConnectionInfo : RemoteConnectionInfo {
+object InvalidRemoteConnectionInfos : RemoteConnectionInfo {
     override val id: String = "invalid"
     override val label: String = "invalid"
-    override val key1: String = ""
-    override val key2: String = ""
     override val host: String = "0.0.0.0"
-    override val port: Int = 0
+    override val port: String = ""
     override val sslEnabled: Boolean = false
-    override val dukptConfig: DukptConfig? = null
+    override val pinEncryption: PinEncryptionConfig? = null
     override val timeout: Int = 60
     override val nodeName: String? = null
-    override val requeryConfig: RequeryConfig? = null
+    override val retryConfigurations: List<RetryConfiguration?> = listOf()
+    override val key1: String = ""
+    override val key2: String = ""
 }

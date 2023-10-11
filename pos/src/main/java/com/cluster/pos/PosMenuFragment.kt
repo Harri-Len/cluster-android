@@ -15,6 +15,7 @@ import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.prefs.LocalStorage.Companion.JSON_STORAGE
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.widget.TextFieldParams
+import com.cluster.core.util.debug
 import com.cluster.core.util.delegates.getArrayList
 import com.cluster.core.util.format
 import com.cluster.core.util.safeRunIO
@@ -87,7 +88,7 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
             }
         }
 
-        if (!posPreferences.hasBinRoutes) {
+        if (!posPreferences.hasCardRoutes) {
             return dialogProvider.confirm(
                 "We couldn't download some settings",
                 "Do you want to retry?"
@@ -112,16 +113,26 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
 
     private suspend fun updateBinRoutes() {
         dialogProvider.showProgressBar("Downloading pos settings")
-        val (response) = safeRunIO {
-            posApiService.getBinRoutes(
-                localStorage.institutionCode,
-                localStorage.agentPhone
-            )
+        val (response, error) = safeRunIO {
+            localStorage.authorizationToken?.let {
+                posApiService.getCardRoutes(
+                    authorization = "Bearer $it"
+                )
+            }
         }
         dialogProvider.hideProgressBar()
-        if (response?.isSuccessful() == true) {
-            posPreferences.binRoutes = response.data
+        if (response == null || error != null) {
+            return
         }
+        if (response.isSuccessful()) {
+            posPreferences.binCardRoutes = response.data
+        }
+
+        firebaseAnalytics.logEvent("BinRouteDownload", Bundle().apply {
+            putString("agent_code", localStorage.agent?.agentCode)
+            putString("download_response", response.toString())
+            putString("phone_number", localStorage.agentPhone)
+        })
     }
 
     private fun bindView() {
@@ -200,28 +211,28 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
         binding.parameterDownloadButton.button.setOnClickListener {
             lifecycleScope.launch { downloadParameters() }
         }
-        binding.capkDownloadButton.button.setOnClickListener {
-            lifecycleScope.launch {
-                dialogProvider.showProgressBar("Downloading CAPK")
-                val (_, error) = safeRunIO {
-                    defaultParameterStore.downloadCapk()
-                }
-                dialogProvider.hideProgressBar()
-                if (error != null) return@launch dialogProvider.showError(error)
-                dialogProvider.showSuccess("CAPK Download successful")
-            }
-        }
-        binding.emvAidDownloadButton.button.setOnClickListener {
-            lifecycleScope.launch {
-                dialogProvider.showProgressBar("Downloading EMV AID")
-                val (_, error) = safeRunIO {
-                    defaultParameterStore.downloadAid()
-                }
-                dialogProvider.hideProgressBar()
-                if (error != null) return@launch dialogProvider.showError(error)
-                dialogProvider.showSuccess("EMV AID Download successful")
-            }
-        }
+//        binding.capkDownloadButton.button.setOnClickListener {
+//            lifecycleScope.launch {
+//                dialogProvider.showProgressBar("Downloading CAPK")
+//                val (_, error) = safeRunIO {
+//                    defaultParameterStore.downloadCapk()
+//                }
+//                dialogProvider.hideProgressBar()
+//                if (error != null) return@launch dialogProvider.showError(error)
+//                dialogProvider.showSuccess("CAPK Download successful")
+//            }
+//        }
+//        binding.emvAidDownloadButton.button.setOnClickListener {
+//            lifecycleScope.launch {
+//                dialogProvider.showProgressBar("Downloading EMV AID")
+//                val (_, error) = safeRunIO {
+//                    defaultParameterStore.downloadAid()
+//                }
+//                dialogProvider.hideProgressBar()
+//                if (error != null) return@launch dialogProvider.showError(error)
+//                dialogProvider.showSuccess("EMV AID Download successful")
+//            }
+//        }
     }
 
     private suspend fun checkKeysAndParameters() {
@@ -330,20 +341,20 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
     private val posParameterList: List<PosParameter> by lazy {
         val context = requireContext()
         val connectionSequence = sequence {
-            if (config.remoteConnectionInfo != InvalidRemoteConnectionInfo) {
+            if (config.remoteConnectionInfo != InvalidRemoteConnectionInfos) {
                 yield(config.remoteConnectionInfo)
             }
-            posPreferences.binRoutes?.run {
+            posPreferences.binCardRoutes?.run {
                 for (binRoutes in this) {
                     for (route in binRoutes.routes) {
-                        yield(route.connectionInfo)
+                        yield(route)
                     }
                 }
             }
         }
 
         return@lazy connectionSequence
-            .distinctBy { "${it.host}:${it.port}" }
+            .distinctBy { "${it.host}:${it.port.toInt()}" }
             .map { it.getParameter(context) }
             .toList()
     }

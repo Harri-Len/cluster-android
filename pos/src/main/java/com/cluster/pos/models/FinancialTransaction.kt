@@ -6,7 +6,7 @@ import com.cluster.core.util.mask
 import com.cluster.pos.card.cardTransactionType
 import com.cluster.pos.extension.*
 import com.cluster.pos.extensions.hexBytes
-import com.cluster.pos.model.ConnectionInfo
+import com.cluster.pos.model.RoutingConnectionInfo
 import com.cluster.pos.util.ISO87Packager
 import com.cluster.pos.util.hexString
 import org.jpos.iso.ISOMsg
@@ -31,7 +31,7 @@ open class FinancialTransaction {
     var aid = ""
     var rrn = ""
     var nodeName: String? = null
-    var connectionInfo: ConnectionInfo? = null
+    var connectionInfo: RoutingConnectionInfo? = null
 
     @Ignore
     @Transient
