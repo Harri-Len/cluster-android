@@ -452,7 +452,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
             debug("default connection info is $defaultConnectionInfo")
             firebaseCrashlytics.setCustomKey("default_pos_mode", agent.posMode ?: "")
             firebaseCrashlytics.setCustomKey("pos_host", defaultConnectionInfo.host)
-            firebaseCrashlytics.setCustomKey("pos_port", defaultConnectionInfo.port.toInt())
+            firebaseCrashlytics.setCustomKey("pos_port", defaultConnectionInfo.port)
 
             if (configHasChanged) {
                 val notificationCount = withContext(Dispatchers.IO) {
