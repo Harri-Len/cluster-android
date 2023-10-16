@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Switch
+import androidx.compose.material.SwitchDefaults
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
@@ -11,7 +12,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.dp
+import com.cluster.R
 
 @Composable
 fun Toggle(
@@ -34,7 +37,7 @@ fun Toggle(
                 contentDescription = null,
                colorFilter = ColorFilter.tint(MaterialTheme.colors.onSurface.copy(0.6f)),
                 modifier = Modifier
-                    .padding(start=16.dp, end=5.dp, top=16.dp, bottom=16.dp)
+                    .padding(start = 16.dp, end = 5.dp, top = 16.dp, bottom = 16.dp)
                     .size(24.dp),
             )
 
@@ -49,10 +52,12 @@ fun Toggle(
 
         Switch(
             checked = status,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = colorResource(id = R.color.colorPrimary)
+            ),
             onCheckedChange = {
                 onShowDialog()
             }
         )
     }
 }
-

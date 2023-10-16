@@ -3,8 +3,10 @@ package com.cluster.authentication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -14,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -50,7 +53,7 @@ fun getOTP(
     resendToken : () -> Unit,
     value : String,
     location : String,
-    dialogProvider: DialogProvider,
+   dialogProvider: DialogProvider,
     onValueChange : (value : String) -> Unit
 ){
     var enabled by remember {mutableStateOf(false)}
@@ -88,7 +91,8 @@ fun getOTP(
                     .padding(10.dp)
                     .align(Alignment.CenterHorizontally),
                 text="Please input token sent to your $location",
-                style = MaterialTheme.typography.body1
+                style = MaterialTheme.typography.body1,
+                textAlign = TextAlign.Center
             )
             OutlinedTextField(
                 value = value,
@@ -121,7 +125,7 @@ fun getOTP(
                     if (enabled) {
                         resendToken()
                     } else {
-                        dialogProvider.showError("You cannot generate a new token until after 30 secs")
+                    dialogProvider.showError("You cannot generate a new token until after 30 secs")
                     }
                 }
                 .align(Alignment.CenterHorizontally),
@@ -144,7 +148,7 @@ fun Disable2FA(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                 .padding(5.dp)
+                .padding(5.dp)
                 .clip(RoundedCornerShape(5.dp))
                 .background(colorResource(id = R.color.design_default_color_background))
         ){
@@ -176,22 +180,24 @@ fun Disable2FA(
 
             Row(modifier= Modifier
                 .fillMaxWidth()
+                .padding(2.dp)
                 .align(Alignment.CenterHorizontally),
                 horizontalArrangement = Arrangement.Center){
                 Text("By clicking Proceed, you agree to the",
                         textAlign = TextAlign.Start,
                     style = TextStyle(
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         color = Color.Gray)
                 )
                 Text(" terms and condition",
                     textAlign = TextAlign.Start,
                     color = Color.Blue,
                     style = TextStyle(
-                        fontSize = 12.sp),
+                        fontSize = 11.sp),
                     textDecoration = TextDecoration.Underline,
                     modifier = Modifier
-                        .clickable {showTermsAndConditions()}
+                        .padding(start = 1.dp)
+                        .clickable { showTermsAndConditions() }
                 )
             }
             Row(modifier = Modifier
@@ -265,22 +271,24 @@ fun Enable2FA(
 
                 Row(modifier= Modifier
                     .fillMaxWidth()
+                    .padding(2.dp)
                     .align(Alignment.CenterHorizontally),
                     horizontalArrangement = Arrangement.Center){
                     Text("By clicking Proceed, you agree to the",
                         textAlign = TextAlign.Start,
                         style = TextStyle(
-                            fontSize = 12.sp,
+                            fontSize = 11.sp,
                             color = Color.Gray)
                     )
                     Text(" terms and condition",
                         textAlign = TextAlign.Start,
                         color = Color.Blue,
                         style = TextStyle(
-                            fontSize = 12.sp),
+                            fontSize = 11.sp),
                         textDecoration = TextDecoration.Underline,
                         modifier = Modifier
-                            .clickable {showTermsAndConditions()}
+                            .padding(start = 1.dp)
+                            .clickable { showTermsAndConditions() }
                     )
                 }
                 Row(modifier = Modifier
@@ -317,6 +325,14 @@ fun ShowTermsAndCondition(
     dismiss : () -> Unit,
     onDismiss: () -> Unit,
 ){
+    val scrollState = rememberScrollState()
+    var isButtonEnabled by remember { mutableStateOf(false) }
+
+    DisposableEffect(scrollState.value) {
+        isButtonEnabled = scrollState.value == scrollState.maxValue
+        onDispose { }
+    }
+
     customDialog(onDismiss = { onDismiss() },
         content ={
             Column(
@@ -324,8 +340,9 @@ fun ShowTermsAndCondition(
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(5.dp)
+                    .padding(10.dp)
                     .clip(RoundedCornerShape(5.dp))
+                    .verticalScroll(scrollState)
                     .background(colorResource(id = R.color.design_default_color_background))
             ){
                 Row(horizontalArrangement = Arrangement.Center,
@@ -341,13 +358,311 @@ fun ShowTermsAndCondition(
                     )
                 }
                 Text(
+                    text = "1. Acceptance of Terms and Conditions",
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body1.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    modifier = Modifier
+                        .padding(start = 2.dp, top = 2.dp)
+                        .fillMaxWidth()
+                )
+                Text(
                     text = """
-                        Terms and Condition
-                      """.trimIndent(),
-                    textAlign = TextAlign.Center,
+                        • By making any changes to your 2FA
+                        settings, including enabling or disabling 
+                        OTP, you acknowledge that you have read, 
+                        understood, and agreed to these terms and 
+                        conditions. You also agree to comply with
+                        all applicable laws and regulations.
+                      """.trimIndent()
+                    ,
+                    textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.body2,
                     modifier = Modifier
-                        .padding(30.dp)
+                        .padding(10.dp)
+                )
+                Text(
+                    text = "2. Eligibility",
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body1.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    modifier = Modifier
+                        .padding(start = 2.dp, top = 2.dp)
+                        .fillMaxWidth()
+                )
+
+                Text(
+                    text = """
+                        • To modify your 2FA settings, you must be
+                        a registered user of the mobile application.
+                        • Depending on your choice, you may either 
+                        enable or disable OTP as permitted by the app's functionality.
+                      """.trimIndent()
+                    ,
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body2,
+                    modifier = Modifier
+                        .padding(10.dp)
+                )
+                Text(
+                    text = "3. Security Measures",
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body1.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    modifier = Modifier
+                        .padding(start = 2.dp, top = 2.dp)
+                        .fillMaxWidth()
+                )
+
+                Text(
+                    text = """
+                        • When making changes to your 2FA
+                        settings, you will be required to 
+                        authenticate your identity through
+                        methods specified by the mobile app, 
+                        such as a PIN or other security credentials.
+                      """.trimIndent(),
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body2,
+                    modifier = Modifier
+                        .padding(10.dp)
+                )
+
+                Text(
+                    text = "4. Confirmation",
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body1.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    modifier = Modifier
+                        .padding(start = 2.dp, top = 2.dp)
+                        .fillMaxWidth()
+                )
+
+                Text(
+                    text = """
+                        • Before making changes to your 2FA
+                        settings, you may  receive a confirmation
+                        prompt or message detailing the changes 
+                        and their implications
+                      """.trimIndent(),
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body2,
+                    modifier = Modifier
+                        .padding(10.dp)
+                )
+                Text(
+                    text = "5. Review of Terms and Conditions",
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body1.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    modifier = Modifier
+                        .padding(start = 2.dp, top = 2.dp)
+                        .fillMaxWidth()
+                )
+
+                Text(
+                    text = """
+                        • You have the option to review these terms 
+                       and conditions before making changes to 
+                       your 2FA settings
+                      """.trimIndent(),
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body2,
+                    modifier = Modifier
+                        .padding(10.dp)
+                )
+
+                Text(
+                    text = "6. Proceed or Cancel",
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body1.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    modifier = Modifier
+                        .padding(start = 2.dp, top = 2.dp)
+                        .fillMaxWidth()
+                )
+
+                Text(
+                    text = """
+                        • After reviewing the terms and conditions, 
+                        you may choose to proceed with the 
+                        changes or cancel them.
+                        • If you choose to proceed, you accept and 
+                        agree to these terms and conditions.
+                        • If you choose to cancel, the changes will 
+                        not be applied
+                      """.trimIndent(),
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body2,
+                    modifier = Modifier
+                        .padding(10.dp)
+                )
+
+                Text(
+                    text = "7. Modification of Terms",
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body1.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    modifier = Modifier
+                        .padding(start = 2.dp, top = 2.dp)
+                        .fillMaxWidth()
+                )
+                Text(
+                    text = """
+                        • These terms and conditions may be 
+                        modified by the mobile app provider at any
+                         time without prior notice. It is your 
+                        responsibility to regularly review these
+                         terms for any changes
+                      """.trimIndent(),
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body2,
+                    modifier = Modifier
+                        .padding(10.dp)
+                )
+
+                Text(
+                    text = "8. Termination",
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body1.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    modifier = Modifier
+                        .padding(start = 2.dp, top = 2.dp)
+                        .fillMaxWidth()
+                )
+
+                Text(
+                    text = """
+                        • The mobile app provider reserves the 
+                        right to terminate or modify the 2FA 
+                        functionality at its discretion and without notice.
+                      """.trimIndent(),
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body2,
+                    modifier = Modifier
+                        .padding(10.dp)
+                )
+
+                Text(
+                    text = "9. Privacy",
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body1.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    modifier = Modifier
+                        .padding(start = 2.dp, top = 2.dp)
+                        .fillMaxWidth()
+                )
+                Text(
+                    text = """
+                        • Any personal information collected during 
+                        the process of enabling or disabling OTP 
+                        will be handled in accordance with the 
+                        mobile app's privacy policy.
+                      """.trimIndent(),
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body2,
+                    modifier = Modifier
+                        .padding(10.dp)
+                )
+
+                Text(
+                    text = "10. Implications",
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body1.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    modifier = Modifier
+                        .padding(start = 2.dp, top = 2.dp)
+                        .fillMaxWidth()
+                )
+                Text(
+                    text = """
+                        • If you choose to enable OTP:
+                            • Fund transfers will require you to input 
+                            a One-Time Password (OTP) in addition 
+                            to your transaction PIN for the 
+                            transaction to be completed.
+                        
+                        • If you choose to disable OTP:
+                            •  Funds can be transferred out of your 
+                            account with just the transaction PIN, 
+                            providing quicker access 
+                      """.trimIndent(),
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body2,
+                    modifier = Modifier
+                        .padding(10.dp)
+                )
+                Text(
+                    text = "11. Indemnity",
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body1.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    modifier = Modifier
+                        .padding(start = 2.dp, top = 2.dp)
+                        .fillMaxWidth()
+                )
+                Text(
+                    text = """
+                        • You agree to indemnify and hold the 
+                        mobile app provider, its officers, directors,
+                        employees, and  agents harmless from any 
+                        claims,  losses, damages, liabilities, and 
+                        expenses (including legal fees) arising out 
+                        of or related to your use of the 2FA 
+                        functionality or any violation of these terms
+                       and conditions.
+                      """.trimIndent(),
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body2,
+                    modifier = Modifier
+                        .padding(10.dp)
+                )
+
+                Text(
+                    text = "12. Contact Information",
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body1.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    modifier = Modifier
+                        .padding(start = 2.dp, top = 2.dp)
+                        .fillMaxWidth()
+                )
+                Text(
+                    text = """
+                        • If you have any questions or concerns 
+                        about these terms and conditions or the 
+                        2FA settings, please contact our 
+                        customer support team.
+                      """.trimIndent(),
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body2,
+                    modifier = Modifier
+                        .padding(10.dp)
+                )
+                Text(
+                    text = """
+                      By making changes to your 2FA settings,
+                    you agree to be bound by these terms and 
+                    conditions  and accept the specified 
+                    implications of enabling or disabling OTP. 
+                    If you do not agree to these terms and  
+                    conditions, please cancel the changes.
+                    """.trimIndent()
+                            ,
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.body2
                 )
                 Row(modifier = Modifier
                     .fillMaxWidth()
@@ -359,7 +674,8 @@ fun ShowTermsAndCondition(
                             .padding(10.dp),
                         colors = ButtonDefaults.buttonColors(
                             contentColor = Color.Gray, backgroundColor = Color.Transparent
-                        ),
+                        ) ,
+                        enabled = isButtonEnabled,
                         onClick = {dismiss()}
                     ){
                         Text("CANCEL")
@@ -367,11 +683,12 @@ fun ShowTermsAndCondition(
                     Button(
                         modifier = Modifier
                             .padding(10.dp),
+                        enabled = isButtonEnabled,
                         onClick = {confirm()}
                     ){
                         Text("PROCEED")
                     }
                 }
-            }
+            } 
         })
 }

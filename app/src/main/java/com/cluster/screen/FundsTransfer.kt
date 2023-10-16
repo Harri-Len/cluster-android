@@ -893,7 +893,7 @@ fun FundsTransfer(
             if(isOtpDialogOpen){
                 getOTP(
                     onDismiss = { authViewModel.isOtpDialogOpen.value = false
-                                dialogProvider.showError("OTP should not be empty")},
+                                dialogProvider.showError("An OTP is required")},
                     confirmToken = {
                         coroutineScope.launch{ confirmOTP()
                         otpString = ""}},
@@ -904,7 +904,7 @@ fun FundsTransfer(
                     onValueChange = {
                         otpString = it
                     },
-                    dialogProvider = dialogProvider
+                   dialogProvider = dialogProvider
                 )
             }
         }
