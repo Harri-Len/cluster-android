@@ -125,7 +125,7 @@ fun getOTP(
                     if (enabled) {
                         resendToken()
                     } else {
-                    dialogProvider.showError("You cannot generate a new token until after 30 secs")
+                        dialogProvider.showError("You cannot generate a new token until after 30 secs")
                     }
                 }
                 .align(Alignment.CenterHorizontally),
@@ -183,13 +183,13 @@ fun Disable2FA(
                 .padding(2.dp)
                 .align(Alignment.CenterHorizontally),
                 horizontalArrangement = Arrangement.Center){
-                Text("By clicking Proceed, you agree to the",
+                Text("By clicking proceed, you agree to the",
                         textAlign = TextAlign.Start,
                     style = TextStyle(
                         fontSize = 11.sp,
                         color = Color.Gray)
                 )
-                Text(" terms and condition",
+                Text("  terms and condition",
                     textAlign = TextAlign.Start,
                     color = Color.Blue,
                     style = TextStyle(
@@ -274,13 +274,13 @@ fun Enable2FA(
                     .padding(2.dp)
                     .align(Alignment.CenterHorizontally),
                     horizontalArrangement = Arrangement.Center){
-                    Text("By clicking Proceed, you agree to the",
+                    Text("By clicking proceed, you agree to the",
                         textAlign = TextAlign.Start,
                         style = TextStyle(
                             fontSize = 11.sp,
                             color = Color.Gray)
                     )
-                    Text(" terms and condition",
+                    Text("  terms and condition",
                         textAlign = TextAlign.Start,
                         color = Color.Blue,
                         style = TextStyle(
@@ -340,7 +340,7 @@ fun ShowTermsAndCondition(
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(10.dp)
+                    .padding(top=10.dp, start=12.dp, end=12.dp, bottom=10.dp)
                     .clip(RoundedCornerShape(5.dp))
                     .verticalScroll(scrollState)
                     .background(colorResource(id = R.color.design_default_color_background))
@@ -358,7 +358,7 @@ fun ShowTermsAndCondition(
                     )
                 }
                 Text(
-                    text = "1. Acceptance of Terms and Conditions",
+                    text = " 1. Acceptance of Terms and Conditions",
                     textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.body1.copy(
                         fontWeight = FontWeight.Bold
@@ -381,9 +381,10 @@ fun ShowTermsAndCondition(
                     style = MaterialTheme.typography.body2,
                     modifier = Modifier
                         .padding(10.dp)
+                        .fillMaxWidth()
                 )
                 Text(
-                    text = "2. Eligibility",
+                    text = " 2. Eligibility",
                     textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.body1.copy(
                         fontWeight = FontWeight.Bold
@@ -405,9 +406,10 @@ fun ShowTermsAndCondition(
                     style = MaterialTheme.typography.body2,
                     modifier = Modifier
                         .padding(10.dp)
+                        .fillMaxWidth()
                 )
                 Text(
-                    text = "3. Security Measures",
+                    text = " 3. Security Measures",
                     textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.body1.copy(
                         fontWeight = FontWeight.Bold
@@ -429,10 +431,11 @@ fun ShowTermsAndCondition(
                     style = MaterialTheme.typography.body2,
                     modifier = Modifier
                         .padding(10.dp)
+                        .fillMaxWidth()
                 )
 
                 Text(
-                    text = "4. Confirmation",
+                    text = " 4. Confirmation",
                     textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.body1.copy(
                         fontWeight = FontWeight.Bold
@@ -453,9 +456,10 @@ fun ShowTermsAndCondition(
                     style = MaterialTheme.typography.body2,
                     modifier = Modifier
                         .padding(10.dp)
+                        .fillMaxWidth()
                 )
                 Text(
-                    text = "5. Review of Terms and Conditions",
+                    text = " 5. Review of Terms and Conditions",
                     textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.body1.copy(
                         fontWeight = FontWeight.Bold
@@ -475,10 +479,11 @@ fun ShowTermsAndCondition(
                     style = MaterialTheme.typography.body2,
                     modifier = Modifier
                         .padding(10.dp)
+                        .fillMaxWidth()
                 )
 
                 Text(
-                    text = "6. Proceed or Cancel",
+                    text = " 6. Proceed or Cancel",
                     textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.body1.copy(
                         fontWeight = FontWeight.Bold
@@ -502,10 +507,11 @@ fun ShowTermsAndCondition(
                     style = MaterialTheme.typography.body2,
                     modifier = Modifier
                         .padding(10.dp)
+                        .fillMaxWidth()
                 )
 
                 Text(
-                    text = "7. Modification of Terms",
+                    text = " 7. Modification of Terms",
                     textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.body1.copy(
                         fontWeight = FontWeight.Bold
@@ -526,10 +532,11 @@ fun ShowTermsAndCondition(
                     style = MaterialTheme.typography.body2,
                     modifier = Modifier
                         .padding(10.dp)
+                        .fillMaxWidth()
                 )
 
                 Text(
-                    text = "8. Termination",
+                    text = " 8. Termination",
                     textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.body1.copy(
                         fontWeight = FontWeight.Bold
@@ -549,10 +556,11 @@ fun ShowTermsAndCondition(
                     style = MaterialTheme.typography.body2,
                     modifier = Modifier
                         .padding(10.dp)
+                        .fillMaxWidth()
                 )
 
                 Text(
-                    text = "9. Privacy",
+                    text = " 9. Privacy",
                     textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.body1.copy(
                         fontWeight = FontWeight.Bold
@@ -572,10 +580,11 @@ fun ShowTermsAndCondition(
                     style = MaterialTheme.typography.body2,
                     modifier = Modifier
                         .padding(10.dp)
+                        .fillMaxWidth()
                 )
 
                 Text(
-                    text = "10. Implications",
+                    text = " 10. Implications",
                     textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.body1.copy(
                         fontWeight = FontWeight.Bold
@@ -601,9 +610,10 @@ fun ShowTermsAndCondition(
                     style = MaterialTheme.typography.body2,
                     modifier = Modifier
                         .padding(10.dp)
+                        .fillMaxWidth()
                 )
                 Text(
-                    text = "11. Indemnity",
+                    text = " 11. Indemnity",
                     textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.body1.copy(
                         fontWeight = FontWeight.Bold
@@ -627,10 +637,11 @@ fun ShowTermsAndCondition(
                     style = MaterialTheme.typography.body2,
                     modifier = Modifier
                         .padding(10.dp)
+                        .fillMaxWidth()
                 )
 
                 Text(
-                    text = "12. Contact Information",
+                    text = " 12. Contact Information",
                     textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.body1.copy(
                         fontWeight = FontWeight.Bold
@@ -650,6 +661,7 @@ fun ShowTermsAndCondition(
                     style = MaterialTheme.typography.body2,
                     modifier = Modifier
                         .padding(10.dp)
+                        .fillMaxWidth()
                 )
                 Text(
                     text = """
@@ -662,7 +674,10 @@ fun ShowTermsAndCondition(
                     """.trimIndent()
                             ,
                     textAlign = TextAlign.Start,
-                    style = MaterialTheme.typography.body2
+                    style = MaterialTheme.typography.body2,
+                    modifier = Modifier
+                        .padding(10.dp)
+                        .fillMaxWidth()
                 )
                 Row(modifier = Modifier
                     .fillMaxWidth()
@@ -692,3 +707,4 @@ fun ShowTermsAndCondition(
             } 
         })
 }
+
