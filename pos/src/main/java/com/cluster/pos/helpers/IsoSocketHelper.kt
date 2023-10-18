@@ -3,27 +3,23 @@ package com.cluster.pos.helpers
 import android.content.Context
 import android.os.Bundle
 import android.os.Looper
-import androidx.core.content.ContentProviderCompat.requireContext
+import android.util.Log
 import com.cluster.core.data.prefs.LocalStorage
-import com.cluster.core.data.response.isSuccessful
 import com.cluster.core.util.SafeRunResult
 import com.cluster.core.util.safeRun
 import com.cluster.pos.PosConfig
 import com.cluster.pos.PosParameter
 import com.cluster.pos.RemoteConnectionInfo
-import com.cluster.pos.card.isoResponseMessage
 import com.cluster.pos.data.PosDatabase
 import com.cluster.pos.extension.*
-import com.cluster.pos.model.ConnectionInfo
+import com.cluster.pos.model.RoutingConnectionInfo
 import com.cluster.pos.util.ISO87Packager
 import com.cluster.pos.util.SocketJob
 import com.google.firebase.analytics.FirebaseAnalytics
-import com.google.firebase.ktx.Firebase
 import org.jpos.iso.ISOMsg
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import org.koin.core.component.inject
-import org.koin.core.parameter.parametersOf
 import java.time.Duration
 import java.time.Instant
 
@@ -41,11 +37,11 @@ class IsoSocketHelper(
     private var firebaseAnalytics = FirebaseAnalytics.getInstance(get<Context>().applicationContext)
         private set
 
-    fun send(request: ISOMsg, isRetry: Boolean = false): SafeRunResult<ISOMsg> {
+    fun send(request: ISOMsg, isRetry: Boolean = false, timeout : Int = 90): SafeRunResult<ISOMsg> {
 
         var derivedTimeout = remoteConnectionInfo.timeout
         if (isRetry) {
-            derivedTimeout = remoteConnectionInfo.requeryConfig?.timeout ?: derivedTimeout
+            derivedTimeout = timeout
         }
 
         if (request.packager == null) {
@@ -61,7 +57,7 @@ class IsoSocketHelper(
             agentCode = localStorage.agent?.agentCode ?: ""
             gpsCoordinates = localStorage.lastKnownLocation
             nodeName = remoteConnectionInfo.nodeName
-            if (remoteConnectionInfo is ConnectionInfo) {
+            if (remoteConnectionInfo is RoutingConnectionInfo) {
                 connectionInfo = remoteConnectionInfo
             }
         }
@@ -85,7 +81,6 @@ class IsoSocketHelper(
             this.putString("terminal_id", request.terminalId41)
             this.putString("card_acceptor_id", request.cardAcceptorIdCode42)
             this.putString("card_acceptor_location", request.cardAcceptorNameLocation43)
-            this.putString("pinblock", request.pinData)
             this.putString("pos_data_code", request.posDataCode123)
         })
 
@@ -140,6 +135,10 @@ class IsoSocketHelper(
 
             val (response, error) = send(request)
 
+            response?.let {
+                IsoSocketHelperSingleton.setResponse(it)
+            }
+
             response ?: continue
             error ?: return true
         }
@@ -164,12 +163,18 @@ class IsoSocketHelper(
 
         return SafeRunResult(null)
     }
+}
 
-    fun maskedPan(pan: String?):String{
-        val first6 = pan?.substring(1,6)
-        val last4 = pan?.takeLast(4)
-        val finalString = first6 + "*********" + last4
+class IsoSocketHelperSingleton{
+    companion object {
+        private var responseMessage : ISOMsg? = null
 
-        return finalString
+        fun setResponse(response: ISOMsg?){
+            responseMessage = response
+        }
+
+        fun getResponse() : ISOMsg?{
+            return responseMessage
+        }
     }
 }

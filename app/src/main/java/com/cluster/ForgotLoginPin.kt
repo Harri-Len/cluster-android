@@ -15,12 +15,12 @@ import com.cluster.core.util.debugOnly
 import com.cluster.core.util.safeRunIO
 import com.cluster.databinding.ActivityAgentActivationBinding
 import com.cluster.databinding.ForgotLoginPinBinding
-import com.cluster.pos.InvalidRemoteConnectionInfo
+import com.cluster.pos.InvalidRemoteConnectionInfos
 import com.cluster.pos.Platform
 import com.cluster.pos.TerminalOptionsActivity
 import com.cluster.pos.extension.posConfig
 import com.cluster.pos.extension.posParameter
-import com.cluster.pos.model.PosTenant
+import com.cluster.pos.model.NewPosTenant
 import com.cluster.ui.dataBinding
 import com.cluster.utility.logout
 import kotlinx.coroutines.launch
@@ -174,9 +174,9 @@ class ForgotLoginPinActivity : CreditClubActivity(R.layout.forgot_login_pin) {
         firebaseCrashlytics.setCustomKey("terminal_id", agent.terminalID ?: "")
 
         if (Platform.isPOS) {
-            val posTenant: PosTenant by inject()
+            val posTenant: NewPosTenant by inject()
             posConfig.remoteConnectionInfo =
-                posTenant.infoList.find { it.id == agent.posMode } ?: InvalidRemoteConnectionInfo
+                posTenant.infoList.find { it.id == agent.posMode } ?: InvalidRemoteConnectionInfos
             posConfig.terminalId = agent.terminalID ?: ""
             posParameter.reset()
         }

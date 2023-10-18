@@ -17,9 +17,11 @@ import com.cluster.pos.card.*
 import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.data.create
 import com.cluster.pos.extension.*
+import com.cluster.pos.helpers.CardPaymentAIDConverter
 import com.cluster.pos.helpers.IsoSocketHelper
-import com.cluster.pos.model.ConnectionInfo
-import com.cluster.pos.model.getSupportedRoute
+import com.cluster.pos.helpers.IsoSocketHelperSingleton
+import com.cluster.pos.model.RoutingConnectionInfo
+import com.cluster.pos.model.getCurrentlySupportedRoute
 import com.cluster.pos.models.FinancialTransaction
 import com.cluster.pos.models.PosNotification
 import com.cluster.pos.models.PosTransaction
@@ -40,6 +42,12 @@ import java.time.Instant
 import java.util.*
 import kotlin.concurrent.schedule
 
+
+enum class RetryFilter(val type : Int, val id : String){
+    REVERSAL(0, "REVERSAL"),
+    REQUERY(1, "REQUERY"),
+}
+
 @SuppressLint("Registered")
 abstract class CardTransactionActivity : PosActivity() {
     private val posManager: PosManager by inject { parametersOf(this) }
@@ -47,6 +55,7 @@ abstract class CardTransactionActivity : PosActivity() {
     internal val viewModel: PosTransactionViewModel by viewModels()
     private val preferences by lazy {getSharedPreferences("JSON_STORAGE", 0)}
     internal var previousMessage: ISOMsg? = null
+    private var newResponse : ISOMsg? = null
     abstract var transactionType: TransactionType
     private lateinit var cardData: CardData
     private val posApiService: PosApiService by retrofitService()
@@ -61,6 +70,7 @@ abstract class CardTransactionActivity : PosActivity() {
 
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
 
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -98,7 +108,7 @@ abstract class CardTransactionActivity : PosActivity() {
             }
             else -> {
                 sessionData.getDukptConfig = { pan, amount ->
-                    posPreferences.binRoutes?.getSupportedRoute(pan, amount)?.dukptConfig
+                    posPreferences.binCardRoutes?.getCurrentlySupportedRoute(pan, amount)?.pinEncryption?.pinConfiguration
                 }
                 sessionData.getPosParameter = ::getPosParameter
                 onPosReady()
@@ -234,10 +244,8 @@ abstract class CardTransactionActivity : PosActivity() {
                             return@launch
                         }
                     }
-
                     val route = getSupportedRoute(cardData.pan, viewModel.amount.value!!)
-
-                    if (route == InvalidRemoteConnectionInfo) {
+                    if (route == InvalidRemoteConnectionInfos) {
                         dialogProvider.hideProgressBar()
                         renderTransactionFailure("No supported route for th is card/amount combination")
                         return@launch
@@ -262,14 +270,14 @@ abstract class CardTransactionActivity : PosActivity() {
     }
 
     private fun getSupportedRoute(pan: String, amount: Double): RemoteConnectionInfo {
-        val supportedRoute = posPreferences.binRoutes?.getSupportedRoute(pan, amount)
-        return supportedRoute ?: config.remoteConnectionInfo
+        val currentRoute = posPreferences.binCardRoutes?.getCurrentlySupportedRoute(pan, amount)
+        return currentRoute ?: config.remoteConnectionInfo
     }
 
     fun makeRequest(request: ISOMsg) = mainScope.launch {
         stopTimer()
-        val supportedRoute =
-            posPreferences.binRoutes?.getSupportedRoute(request.pan!!, viewModel.amount.value!!)
+
+        val supportedRoute = posPreferences.binCardRoutes?.getCurrentlySupportedRoute(request.pan!!, viewModel.amount.value!!)
         val remoteConnectionInfo = supportedRoute ?: config.remoteConnectionInfo
         posParameter = remoteConnectionInfo.getParameter(this@CardTransactionActivity)
 
@@ -279,7 +287,8 @@ abstract class CardTransactionActivity : PosActivity() {
             terminalId41 = config.terminalId
         }
 
-        val cardType = cardPaymentAIDConverter[cardData.aid] ?: "Unknown Card"
+        val cardType = CardPaymentAIDConverter[cardData.aid] ?: "Unknown Card"
+
         val isoSocketHelper = IsoSocketHelper(
             config = config,
             parameters = posParameter,
@@ -307,24 +316,35 @@ abstract class CardTransactionActivity : PosActivity() {
 
         dialogProvider.showProgressBar("Receiving...")
         callHomeService.stopCallHomeTimer()
+
         // Log transaction before making request
         withContext(Dispatchers.IO) {
             val posTransactionId = posDatabase.posTransactionDao().save(posTransaction)
             posTransaction.apply { id = posTransactionId.toInt() }
         }
 
-        val requeryConfig = remoteConnectionInfo.requeryConfig
+        val requeryConfig = remoteConnectionInfo.retryConfigurations
         val (response, error) = withContext(Dispatchers.IO) {
-            if (request.mti != "0200" || requeryConfig == null || requeryConfig.maxRetries < 1) {
+            if (request.mti != "0200" || requeryConfig.isEmpty() || requeryConfig.any { it?.attempts!! < 1 }) {
                 return@withContext isoSocketHelper.send(request)
             }
 
-            handleRetryableRequest(
-                isoSocketHelper = isoSocketHelper,
-                requeryConfig = requeryConfig,
-                request = request,
-            )
+            return@withContext isoSocketHelper.send(request)
         }
+
+        if((response == null || response.hasFailed ) && request.mti == "0200") {
+            val (requeryResponse, errors) = withContext(Dispatchers.IO) {
+                handleRequeryRequest(
+                    isoSocketHelper = isoSocketHelper,
+                    retryConfiguration = requeryConfig,
+                    responseCode = response?.responseCode39,
+                    request = request,
+                )
+            }
+            newResponse = requeryResponse
+        }
+
+        //response = newResponse ?: response
 
         try {
             callHomeService.startCallHomeTimer()
@@ -334,12 +354,7 @@ abstract class CardTransactionActivity : PosActivity() {
             }
 
             if (response == null) {
-                showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences)
-
-                // Routes currently only support either Requery or Reversal but not both
-                if (requeryConfig == null) {
-                    attemptReversal(isoSocketHelper, request)
-                }
+                showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, null)
 
                 val receipt = posReceipt(
                     this@CardTransactionActivity,
@@ -348,7 +363,6 @@ abstract class CardTransactionActivity : PosActivity() {
                     preferences = preferences
                 )
                 printer.printAsync(receipt)
-
                 return@launch
             }
 
@@ -365,7 +379,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 cardHolder = cardData.holder
                 aid = cardData.aid
                 nodeName = remoteConnectionInfo.nodeName
-                if (remoteConnectionInfo is ConnectionInfo) {
+                if (remoteConnectionInfo is RoutingConnectionInfo) {
                     connectionInfo = remoteConnectionInfo
                 }
             }
@@ -390,7 +404,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 }
             }
 
-            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences)
+            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, newResponse ?: response)
             val receipt = posReceipt(
                 this@CardTransactionActivity,
                 posTransaction = posTransaction,
@@ -399,64 +413,64 @@ abstract class CardTransactionActivity : PosActivity() {
             )
             printer.printAsync(receipt)
         } catch (ex: Exception) {
-            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences)
+            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, newResponse ?: response)
             firebaseCrashlytics.recordException(ex)
             debugOnly { Log.e("CardTrans", ex.message, ex) }
             if (request.mti == "0200") {
-                attemptReversal(isoSocketHelper, request)
+                handleRequeryRequest(requeryConfig, request, null, isoSocketHelper)
             }
         } finally {
             dialogProvider.hideProgressBar()
         }
     }
 
-    private suspend fun handleRetryableRequest(
-        requeryConfig: RequeryConfig,
+    private suspend fun handleRequeryRequest(
+        retryConfiguration: List<RetryConfiguration?>,
         request: ISOMsg,
+        responseCode: String?,
         isoSocketHelper: IsoSocketHelper,
     ): SafeRunResult<ISOMsg> {
         var result = SafeRunResult<ISOMsg>(null)
-
-        for (attempt in 1..(requeryConfig.maxRetries + 1)) {
-            val isRetry = attempt > 1
-            if (isRetry) {
-                delay(20000)
-                request.mti =
-                    if (attempt > 2 && result.error !is ConnectException) "0221" else "0220"
-                runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
+        var isRetry: Boolean
+        var isReversal: Boolean
+        var timeout = 0
+        for (requeryConfig in retryConfiguration){
+            if(requeryConfig?.type == RetryFilter.REVERSAL.type){
+                isReversal = splitTrigger(requeryConfig.trigger, responseCode.orEmpty())
+                if(isReversal){
+                    RequeryTypeSingleton.setRequeryType(RetryFilter.REVERSAL.type)
+                    val newResult = attemptReversal(isoSocketHelper, request, requeryConfig.messageTypeIndicator)
+                    result = newResult
+                }
             }
 
-            val newResult = isoSocketHelper.send(request, isRetry)
+            if(requeryConfig?.type == RetryFilter.REQUERY.type){
+                for(attempt in 1 .. (requeryConfig.attempts + 1)){
+                    isRetry = splitTrigger(requeryConfig.trigger, responseCode.orEmpty()) && attempt > 1 == true
+                    if(isRetry){
+                        RequeryTypeSingleton.setRequeryType(RetryFilter.REQUERY.type)
+                        val mti = requeryConfig.messageTypeIndicator.padStart(4, '0')
+                        request.mti = if (attempt > 2 && result.error !is ConnectException) mti.plus(1) else mti
+                        timeout = requeryConfig.timeout
+                        runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
+                    }
+                    val newResult = isoSocketHelper.send(request, isRetry, timeout)
 
-            // Criteria for adopting new result
-            if (
-                result.data == null
-                || result.data!!.responseCode39 != "00" // previous response code failed
-                || request.retrievalReferenceNumber37 != result.data!!.retrievalReferenceNumber37 // previous response rrn mismatch
-            ) {
-                result = newResult
-            }
-
-            // Continue on error
-            val responseMsg = result.data ?: continue
-
-            // Continue on rrn mismatch
-            if (request.retrievalReferenceNumber37 != responseMsg.retrievalReferenceNumber37) {
-                continue
-            }
-
-            // Continue on "Issuer or switch" response
-            if (responseMsg.responseCode39 == "91") {
-                continue
-            }
-
-            // Exit loop on success
-            if (result.error == null) {
-                break
+                    result = newResult
+                }
             }
         }
 
         return result
+    }
+
+    private fun splitTrigger(trigger : String, responseCode : String) : Boolean {
+        if (responseCode == null) {
+            return trigger.split(",").any { it.equals("NULL", ignoreCase = true) }
+        }
+
+        // If responseCode is not null, return true if any part of trigger matches it ignoring case
+        return trigger.split(",").any { it.equals(responseCode, ignoreCase = true) }
     }
 
     private suspend fun handleSettlement(
@@ -473,7 +487,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 val posNotification = PosNotification.create(transaction)
                 posNotification.terminalId = config.terminalId
                 posNotification.nodeName = remoteConnectionInfo.nodeName
-                if (remoteConnectionInfo is ConnectionInfo) {
+                if (remoteConnectionInfo is RoutingConnectionInfo) {
                     posNotification.connectionInfo = remoteConnectionInfo
                 }
                 withContext(Dispatchers.IO) {
@@ -492,13 +506,15 @@ abstract class CardTransactionActivity : PosActivity() {
         }
     }
 
-    private suspend fun attemptReversal(isoSocketHelper: IsoSocketHelper, request: ISOMsg) {
-        if (request.mti != "0200") {
-            return
+    private suspend fun attemptReversal(isoSocketHelper: IsoSocketHelper, request: ISOMsg, mti : String) : SafeRunResult<ISOMsg> {
+        var result = SafeRunResult<ISOMsg>(null)
+
+        if (transactionType != TransactionType.Purchase) {
+            return result
         }
 
         runOnUiThread {
-            dialogProvider.showProgressBar("Transmission Error \nReversing...")
+            dialogProvider.showProgressBar("Reversing...")
         }
 
         withContext(Dispatchers.IO) {
@@ -507,6 +523,7 @@ abstract class CardTransactionActivity : PosActivity() {
             val reversal = request.generateReversal(cardData).apply {
                 processingCode3 = processingCode("00")
                 messageReasonCode56 = "4021"
+                acquiringInstIdCode32 = localStorage.institutionCode
                 applyManagementData(isoSocketHelper.parameters.managementData)
             }
 
@@ -520,8 +537,10 @@ abstract class CardTransactionActivity : PosActivity() {
 
                 delay(1000)
 
-                reversal.mti = "0421"
+                reversal.mti = mti.padStart(4, '0')
             }
+
+            result = SafeRunResult(IsoSocketHelperSingleton.getResponse())
 
             if (!success) {
                 val reversalRecord = Reversal(
@@ -529,7 +548,7 @@ abstract class CardTransactionActivity : PosActivity() {
                     cardType = cardTransactionType(request).type,
                 ).apply {
                     nodeName = isoSocketHelper.remoteConnectionInfo.nodeName
-                    if (isoSocketHelper.remoteConnectionInfo is ConnectionInfo) {
+                    if (isoSocketHelper.remoteConnectionInfo is RoutingConnectionInfo) {
                         connectionInfo = isoSocketHelper.remoteConnectionInfo
                     }
                 }
@@ -540,6 +559,8 @@ abstract class CardTransactionActivity : PosActivity() {
         runOnUiThread {
             dialogProvider.hideProgressBar()
         }
+
+        return result
     }
 
     fun processingCode(code: String) = "$code${viewModel.accountType.value?.code ?: "00"}00"
@@ -593,5 +614,19 @@ abstract class CardTransactionActivity : PosActivity() {
             viewModel.clearAmount()
         }
         super.onDestroy()
+    }
+}
+
+class RequeryTypeSingleton{
+    companion object {
+        private var requeryType : Int? = null
+
+        fun setRequeryType(requery: Int?){
+            requeryType = requery
+        }
+
+        fun getRequeryType() : Int?{
+            return requeryType
+        }
     }
 }

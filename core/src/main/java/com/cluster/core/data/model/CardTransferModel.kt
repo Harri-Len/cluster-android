@@ -114,7 +114,7 @@ data class InitiateTransactionResponse(
 
 @Serializable
 data class CardTransferReportRequest(
-    @SerialName("Transfer Amount")
+    @SerialName("TransferAmount")
     val transferAmount: String?,
     @SerialName("BeneficiaryName")
     val beneficiaryName: String?,
