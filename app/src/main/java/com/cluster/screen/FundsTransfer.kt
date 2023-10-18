@@ -489,6 +489,14 @@ fun FundsTransfer(
         }
 
     val confirmOTP  : suspend CoroutineScope.() -> Unit = confirmOTP@{
+        if (otpToken.isEmpty()){
+            dialogProvider.showErrorAndWait("An OTP is required")
+            return@confirmOTP
+        }
+        if (otpToken.length != 5) {
+            dialogProvider.showErrorAndWait("OTP must be 5 digits")
+            return@confirmOTP
+        }
        val response =  authViewModel.performValidateOTP(
             dialogProvider = dialogProvider,
             authRepo = authRepo,
