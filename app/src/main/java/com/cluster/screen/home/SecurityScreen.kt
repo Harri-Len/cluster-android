@@ -118,7 +118,7 @@ fun SecurityScreen(
     }
 
     val confirmOTP  : suspend CoroutineScope.() -> Unit = confirmOTP@{
-        if (otpToken.isEmpty()){
+        if (otpToken.isBlank()){
             dialogProvider.showErrorAndWait("An OTP is required")
             return@confirmOTP
         }
