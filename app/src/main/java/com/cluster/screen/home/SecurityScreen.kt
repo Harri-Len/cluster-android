@@ -118,11 +118,11 @@ fun SecurityScreen(
     }
 
     val confirmOTP  : suspend CoroutineScope.() -> Unit = confirmOTP@{
-        if (otpToken.isBlank()){
+        if (otpString.isBlank()){
             dialogProvider.showErrorAndWait("An OTP is required")
             return@confirmOTP
         }
-        if (otpToken.length != 5) {
+        if (otpString.length != 5) {
             dialogProvider.showErrorAndWait("OTP must be 5 digits")
             return@confirmOTP
         }
