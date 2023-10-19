@@ -224,25 +224,25 @@ fun ProfileScreen(
             )
         }
 
-        item {
-            NavigationRow(
-                title = stringResource(R.string.change_transaction_pin),
-                imageVector = Icons.Outlined.Lock,
-                onClick = {
-                    composeNavController.navigate(Routes.PinChange)
-                }
-            )
-        }
-
-        item {
-            NavigationRow(
-                title = stringResource(R.string.change_password),
-                imageVector = Icons.Outlined.Lock,
-                onClick = {
-                    composeNavController.navigate(Routes.ChangePassword)
-                }
-            )
-        }
+//        item {
+//            NavigationRow(
+//                title = stringResource(R.string.change_transaction_pin),
+//                imageVector = Icons.Outlined.Lock,
+//                onClick = {
+//                    composeNavController.navigate(Routes.PinChange)
+//                }
+//            )
+//        }
+//
+//        item {
+//            NavigationRow(
+//                title = stringResource(R.string.change_password),
+//                imageVector = Icons.Outlined.Lock,
+//                onClick = {
+//                    composeNavController.navigate(Routes.ChangePassword)
+//                }
+//            )
+//        }
 
         item {
             NavigationRow(
@@ -253,6 +253,17 @@ fun ProfileScreen(
                 }
             )
         }
+
+        item {
+            NavigationRow(
+                title = stringResource(R.string.security),
+                imageVector = Icons.Outlined.Lock,
+                onClick = {
+                    composeNavController.navigate(Routes.Security)
+                }
+            )
+        }
+
 
         if (Platform.isPOS && Platform.deviceType != 2) {
             item {
@@ -294,7 +305,10 @@ fun ProfileScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { (context as Activity).logout(preferences) },
+                    .clickable { (context as Activity).logout(preferences)
+                        localStorage.fTTransactionSettings =  null
+                        localStorage.isSubAgent = null
+                               },
             ) {
                 Text(
                     stringResource(R.string.logout),

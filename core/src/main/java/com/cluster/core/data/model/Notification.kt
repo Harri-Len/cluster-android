@@ -1,9 +1,7 @@
 package com.cluster.core.data.model
 
-import com.cluster.core.serializer.TimeInstantSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.time.Instant
 
 @Serializable
 data class Notification(

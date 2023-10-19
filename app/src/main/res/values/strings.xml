@@ -483,6 +483,7 @@
     <string name="opt_out_auto_renewal">Cancel Auto-renew</string>
     <string name="renewal">Renew</string>
     <string name="change_password">Change Login PIN</string>
+    <string name="Security">Security</string>
     <string name="setYourTransactionPin">Set your transaction PIN</string>
     <string name="setYourLoginPassword">Set your login PIN</string>
     <string name="newPassword">New Password</string>

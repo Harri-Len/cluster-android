@@ -9,14 +9,12 @@ import android.util.Log
 import android.view.View
 import androidx.core.content.edit
 import androidx.databinding.library.BuildConfig
-import coil.Coil
 import coil.imageLoader
 import coil.request.ImageRequest
 import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.*
 import com.cluster.core.data.model.LoginRequest
 import com.cluster.core.data.model.SurveyQuestion
-import com.cluster.core.data.prefs.getEncryptedSharedPreferences
 import com.cluster.core.data.request.SubmitSurveyRequest
 import com.cluster.core.data.response.isSuccessful
 import com.cluster.core.ui.CreditClubActivity
@@ -59,12 +57,14 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     private val authService: AuthService by retrofitService()
     private val versionService: VersionService by retrofitService()
 
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             window.statusBarColor = getColor(R.color.colorLoginBg)
             window.navigationBarColor = getColor(R.color.colorLoginBg)
         }
+
         binding.versionTv.text = "Version ${packageInfo?.versionName}"
         debugOnly {
             binding.loginPhoneNumber.setText(localStorage.agentPhone)
@@ -74,9 +74,12 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
             binding.welcomeMessageTv.text = "Welcome back, $agentName"
         }
 
+
         binding.emailSignInButton.setOnClickListener {
             mainScope.launch { attemptLogin() }
         }
+
+
 
         mainScope.launch {
             getLatestVersion(
@@ -86,6 +89,8 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 localStorage = localStorage,
                 deviceType = Platform.deviceType,
             )
+
+
         }
         if (Platform.isPOS) {
             if (Platform.deviceType == 7) {
@@ -169,6 +174,8 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         }
         localStorage.agentAccountNumber = null
         localStorage.agentBankName = null
+        localStorage.fTTransactionSettings = null
+        localStorage.isSubAgent = null
         localStorage.edit { remove("ACTIVATED") }
 
         val intent = Intent(this, AgentActivationActivity::class.java)
@@ -427,6 +434,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 localStorage.agentPhone
             )
         }
+        Log.v("Settings", "${localStorage.fTTransactionSettings}")
         dialogProvider.hideProgressBar()
 
         if (error != null) {
@@ -439,6 +447,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         }
 
         localStorage.agent = agent
+        localStorage.isSubAgent = agent.isSubAgent.toString()
         firebaseCrashlytics.setUserId(agent.agentCode ?: "0")
         firebaseCrashlytics.setCustomKey("agent_name", agent.agentName ?: "")
         firebaseCrashlytics.setCustomKey("agent_phone", agent.phoneNumber ?: "")

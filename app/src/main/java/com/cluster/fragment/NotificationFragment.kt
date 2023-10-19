@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.ImageView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,27 +31,24 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.databinding.DataBindingUtil
 import androidx.fragment.app.activityViewModels
-import androidx.navigation.fragment.findNavController
 import coil.compose.AsyncImage
 import com.bumptech.glide.Glide
 import com.cluster.R
-import com.cluster.components.BottomNavScreens
-import com.cluster.databinding.NotificationDetailDialogBinding
-import com.cluster.databinding.NotificationFragmentBinding
-import com.cluster.ui.dataBinding
 import com.cluster.core.data.api.NotificationService
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.model.Notification
 import com.cluster.core.data.model.NotificationRequest
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.*
+import com.cluster.databinding.NotificationDetailDialogBinding
+import com.cluster.databinding.NotificationFragmentBinding
+import com.cluster.ui.dataBinding
 import com.cluster.ui.theme.CreditClubTheme
 import com.google.accompanist.insets.ProvideWindowInsets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.bouncycastle.math.raw.Mod
 import java.util.*
 
 class NotificationFragment : CreditClubFragment(R.layout.notification_fragment) {

@@ -22,12 +22,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.cluster.R
 import com.cluster.Routes
+import com.cluster.authentication.AuthViewModel
+import com.cluster.authentication.AuthenticationServiceRepository
 import com.cluster.components.BottomNavScreens
 import com.cluster.components.HomeAppBar
 import com.cluster.components.SubMenuBottomNavigation
 import com.cluster.components.currentRoute
 import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.api.AgentLoansService
+import com.cluster.core.data.api.AuthenticationService
 import com.cluster.core.data.api.SubscriptionService
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.LocalStorage.Companion.CUSTOMER_BALANCE_INQUIRY
@@ -35,6 +38,7 @@ import com.cluster.core.data.prefs.LocalStorage.Companion.REGISTRATION
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.delegates.getArrayList
 import com.cluster.ui.rememberBean
+import com.cluster.ui.rememberDialogProvider
 import com.cluster.ui.rememberRetrofitService
 import com.cluster.utility.openPageById
 import com.cluster.viewmodel.AppViewModel
@@ -70,6 +74,10 @@ fun HomeScreen(
     val subscriptionService: SubscriptionService by rememberRetrofitService()
     val agentLoansService : AgentLoansService by rememberRetrofitService()
     val institutionConfig: InstitutionConfig by rememberBean()
+    val authenticationService : AuthenticationService by rememberRetrofitService()
+    val authRepo = AuthenticationServiceRepository(authenticationService)
+    val authViewModel : AuthViewModel = viewModel()
+    val dialogProvider by rememberDialogProvider()
     val homeNavController = rememberNavController()
     val scaffoldState = rememberScaffoldState()
     val bottomNavigationItems = remember {
@@ -120,6 +128,14 @@ fun HomeScreen(
                     localStorage = localStorage,
                 )
             }
+        }
+    }
+
+    LaunchedEffect(Unit){
+        if (localStorage.fTTransactionSettings == null){
+            authViewModel.getFTTwoFAStatus(
+                localStorage, authRepo, dialogProvider
+            )
         }
     }
 
