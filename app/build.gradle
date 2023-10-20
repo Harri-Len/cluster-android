@@ -111,6 +111,11 @@ android {
             applicationId "com.appzonegroup.app.creditclub.polaris"
         }
 
+        page {
+            dimension "flavor"
+            applicationId "com.creditclub.page"
+        }
+
         access {
             dimension "flavor"
             applicationId "com.creditclub.access"
