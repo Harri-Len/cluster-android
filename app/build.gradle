@@ -113,7 +113,7 @@ android {
 
         page {
             dimension "flavor"
-            applicationId "com.creditclub.page"
+            applicationId "com.appzonegroup.app.creditclub.page"
         }
 
         access {
@@ -210,6 +210,7 @@ dependencies {
     haloImplementation(project(":nexgo"))
     standardmfbImplementation(project(":telpo"))
     mfbgenericImplementation(project(":horizonpay"))
+    pageImplementation(project(":nexgo"))
 
     implementation("androidx.activity:activity-ktx:${Versions.activityKtx}")
     implementation("androidx.legacy:legacy-support-v4:1.0.0")
