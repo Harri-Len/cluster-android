@@ -324,11 +324,7 @@ abstract class CardTransactionActivity : PosActivity() {
         }
 
         val requeryConfig = remoteConnectionInfo.retryConfigurations
-        val (response, error) = withContext(Dispatchers.IO) {
-            if (request.mti != "0200" || requeryConfig.isEmpty() || requeryConfig.any { it?.attempts!! < 1 }) {
-                return@withContext isoSocketHelper.send(request)
-            }
-
+        var (response, error) = withContext(Dispatchers.IO) {
             return@withContext isoSocketHelper.send(request)
         }
 
@@ -344,7 +340,11 @@ abstract class CardTransactionActivity : PosActivity() {
             newResponse = requeryResponse
         }
 
-        //response = newResponse ?: response
+        response = when(RequeryTypeSingleton.getRequeryType()){
+            RetryFilter.REQUERY.type -> { newResponse }
+            RetryFilter.REVERSAL.type -> { response }
+            else -> { response }
+        }
 
         try {
             callHomeService.startCallHomeTimer()
@@ -354,7 +354,12 @@ abstract class CardTransactionActivity : PosActivity() {
             }
 
             if (response == null) {
-                showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, null)
+                showTransactionStatusPage(
+                    this@CardTransactionActivity,
+                    posTransaction,
+                    preferences,
+                    null
+                )
 
                 val receipt = posReceipt(
                     this@CardTransactionActivity,
@@ -446,7 +451,7 @@ abstract class CardTransactionActivity : PosActivity() {
 
             if(requeryConfig?.type == RetryFilter.REQUERY.type){
                 for(attempt in 1 .. (requeryConfig.attempts + 1)){
-                    isRetry = splitTrigger(requeryConfig.trigger, responseCode.orEmpty()) && attempt > 1 == true
+                    isRetry = splitTrigger(requeryConfig.trigger, responseCode.orEmpty())
                     if(isRetry){
                         RequeryTypeSingleton.setRequeryType(RetryFilter.REQUERY.type)
                         val mti = requeryConfig.messageTypeIndicator.padStart(4, '0')
