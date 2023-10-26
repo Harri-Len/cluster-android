@@ -461,7 +461,32 @@ abstract class CardTransactionActivity : PosActivity() {
                     }
                     val newResult = isoSocketHelper.send(request, isRetry, timeout)
 
-                    result = newResult
+                    // Criteria for adopting new result
+                    if (
+                        result.data == null
+                        || result.data!!.responseCode39 != "00" // previous response code failed
+                        || request.retrievalReferenceNumber37 != result.data!!.retrievalReferenceNumber37 // previous response rrn mismatch
+                    ) {
+                        result = newResult
+                    }
+
+                    // Continue on error
+                    val responseMsg = result.data ?: continue
+
+                    // Continue on rrn mismatch
+                    if (request.retrievalReferenceNumber37 != responseMsg.retrievalReferenceNumber37) {
+                        continue
+                    }
+
+                    // Continue on "Issuer or switch" response
+                    if (responseMsg.responseCode39 == "91") {
+                        continue
+                    }
+
+                    // Exit loop on success
+                    if (result.error == null) {
+                        break
+                    }
                 }
             }
         }
