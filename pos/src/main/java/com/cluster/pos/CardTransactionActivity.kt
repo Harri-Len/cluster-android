@@ -247,7 +247,7 @@ abstract class CardTransactionActivity : PosActivity() {
                     val route = getSupportedRoute(cardData.pan, viewModel.amount.value!!)
                     if (route == InvalidRemoteConnectionInfos) {
                         dialogProvider.hideProgressBar()
-                        renderTransactionFailure("No supported route for th is card/amount combination")
+                        renderTransactionFailure("No supported route for this card/amount combination")
                         return@launch
                     }
 
@@ -409,7 +409,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 }
             }
 
-            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, newResponse ?: response)
+            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, response)
             val receipt = posReceipt(
                 this@CardTransactionActivity,
                 posTransaction = posTransaction,
@@ -418,7 +418,7 @@ abstract class CardTransactionActivity : PosActivity() {
             )
             printer.printAsync(receipt)
         } catch (ex: Exception) {
-            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, newResponse ?: response)
+            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, response)
             firebaseCrashlytics.recordException(ex)
             debugOnly { Log.e("CardTrans", ex.message, ex) }
             if (request.mti == "0200") {
