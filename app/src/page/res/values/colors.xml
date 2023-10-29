@@ -10,6 +10,6 @@
     <color name="navHeaderLogoTint">#0000</color>
     <color name="colorSplashBg">#FFF</color>
     <color name="menuBackground">#114f3272</color>
-    <color name="colorOnSecondary">#DDDFA226</color>
+    <color name="colorOnSecondary">#0D0D0D</color>
     <color name="unreadColor">#DDDFA226</color>
 </resources>
