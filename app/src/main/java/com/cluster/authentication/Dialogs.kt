@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -340,7 +341,7 @@ fun ShowTermsAndCondition(
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top=10.dp, start=12.dp, end=12.dp, bottom=10.dp)
+                    .padding(top = 10.dp, start = 12.dp, end = 12.dp, bottom = 10.dp)
                     .clip(RoundedCornerShape(5.dp))
                     .verticalScroll(scrollState)
                     .background(colorResource(id = R.color.design_default_color_background))

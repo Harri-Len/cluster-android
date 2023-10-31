@@ -111,6 +111,11 @@ android {
             applicationId "com.appzonegroup.app.creditclub.polaris"
         }
 
+        page {
+            dimension "flavor"
+            applicationId "com.creditclub.pagefinancials"
+        }
+
         access {
             dimension "flavor"
             applicationId "com.creditclub.access"
@@ -207,6 +212,8 @@ dependencies {
     mfbgenericImplementation(project(":horizonpay"))
     mfbgenericImplementation(project(":telpo"))
     mfbgenericImplementation(project(":nexgo"))
+    pageImplementation(project(":nexgo"))
+    pageImplementation(project(":horizonpay"))
 
     implementation("androidx.activity:activity-ktx:${Versions.activityKtx}")
     implementation("androidx.legacy:legacy-support-v4:1.0.0")
