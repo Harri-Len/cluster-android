@@ -328,12 +328,12 @@ abstract class CardTransactionActivity : PosActivity() {
             return@withContext isoSocketHelper.send(request)
         }
 
-        if((response == null || response.hasFailed ) && request.mti == "0200") {
+        if((response == null || response.hasFailed) && request.mti == "0200") {
             val (requeryResponse, errors) = withContext(Dispatchers.IO) {
                 handleRequeryRequest(
                     isoSocketHelper = isoSocketHelper,
                     retryConfiguration = requeryConfig,
-                    responseCode = response?.responseCode39,
+                    responseCode = response?.responseCode39 ?: "NULL",
                     request = request,
                 )
             }
@@ -422,7 +422,7 @@ abstract class CardTransactionActivity : PosActivity() {
             firebaseCrashlytics.recordException(ex)
             debugOnly { Log.e("CardTrans", ex.message, ex) }
             if (request.mti == "0200") {
-                handleRequeryRequest(requeryConfig, request, null, isoSocketHelper)
+                handleRequeryRequest(requeryConfig, request, "NULL", isoSocketHelper)
             }
         } finally {
             dialogProvider.hideProgressBar()
@@ -495,11 +495,6 @@ abstract class CardTransactionActivity : PosActivity() {
     }
 
     private fun splitTrigger(trigger : String, responseCode : String) : Boolean {
-        if (responseCode == null) {
-            return trigger.split(",").any { it.equals("NULL", ignoreCase = true) }
-        }
-
-        // If responseCode is not null, return true if any part of trigger matches it ignoring case
         return trigger.split(",").any { it.equals(responseCode, ignoreCase = true) }
     }
 
