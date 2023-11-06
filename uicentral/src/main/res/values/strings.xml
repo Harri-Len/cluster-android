@@ -18,7 +18,7 @@
     <string name="refresh">Refresh</string>
     <string name="phoneNo">Phone Number</string>
     <string name="customer_name">Customer Name</string>
-    <string name="customer_phone_number">Customer Phone Number</string>
+    <string name="customer_phone_number">Phone No</string>
     <string name="product">Product</string>
     <string name="title_activity_update">UpdateActivity</string>
     <string name="middle_name_hint">Enter middle name (optional)…</string>
@@ -47,4 +47,8 @@
     <string name="jumpBottom">Jump to bottom</string>
     <string name="author_me">me</string>
     <string name="receipt">Receipt</string>
+    <string name="acc_no">Acc. No</string>
+    <string name="agent_acc_no">Agent Acc. No.</string>
+    <string name="agent_account">agent_account</string>
+    <string name="cust_acct">cust_acct</string>
 </resources>

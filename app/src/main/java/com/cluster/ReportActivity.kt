@@ -1,7 +1,12 @@
 package com.cluster
 
+import android.app.DatePickerDialog
+import android.app.Dialog
 import android.os.Bundle
 import android.view.View
+import android.widget.ArrayAdapter
+import android.widget.DatePicker
+import android.widget.Spinner
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.cluster.adapter.CardTransferAdapter
 import com.cluster.adapter.PWTReportAdapter
@@ -21,12 +26,19 @@ import com.cluster.core.ui.widget.DialogOptionItem
 import com.cluster.core.util.*
 import com.cluster.pos.printer.PosPrinter
 import com.cluster.adapter.PosReportAdapter
+import com.cluster.report.Tag
+import com.cluster.ui.ReceiptDialog
 import com.cluster.ui.dataBinding
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.core.parameter.parametersOf
+import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.Period
+import java.util.Calendar
+import java.util.Locale
 
 class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private val binding: ActivityReportBinding by dataBinding()
@@ -46,6 +58,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private var startDate = endDate.minusDays(0)
     private val reportService: ReportService by retrofitService()
     private val collectionsService: CollectionsService by retrofitService()
+    private val selectedDate = Calendar.getInstance()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,55 +68,55 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         val reportTypeOptions = transactionGroup.map { DialogOptionItem(it.label) }
         val transactionStatusOptions = TransactionStatus.values().map { DialogOptionItem(it.label) }
 
-        binding.content.endDateContentTv.text = endDate.toString("uuuu-MM-dd")
-        binding.content.startDateContentTv.text = startDate.toString("uuuu-MM-dd")
+//        binding.content.endDateContentTv.text = endDate.toString("uuuu-MM-dd")
+//        binding.content.startDateContentTv.text = startDate.toString("uuuu-MM-dd")
+//
+//        binding.content.startDateLayout.setOnClickListener {
+//            val dateParams = DateInputParams(
+//                "Select start date",
+//                maxDate = LocalDate.now()
+//            )
+//            dialogProvider.showDateInput(dateParams) {
+//                onSubmit { date ->
+//                    startDate = date
+//                    binding.content.startDateContentTv.text = date.toString("uuuu-MM-dd")
+//                }
+//            }
+//        }
 
-        binding.content.startDateLayout.setOnClickListener {
-            val dateParams = DateInputParams(
-                "Select start date",
-                maxDate = LocalDate.now()
-            )
-            dialogProvider.showDateInput(dateParams) {
-                onSubmit { date ->
-                    startDate = date
-                    binding.content.startDateContentTv.text = date.toString("uuuu-MM-dd")
-                }
-            }
-        }
+//        binding.content.endDateLayout.setOnClickListener {
+//            val dateParams = DateInputParams(
+//                "Select end date",
+//                maxDate = LocalDate.now()
+//            )
+//
+//            dialogProvider.showDateInput(dateParams) {
+//                onSubmit { date ->
+//                    endDate = date
+//                    binding.content.endDateContentTv.text = date.toString("uuuu-MM-dd")
+//                }
+//            }
+//        }
 
-        binding.content.endDateLayout.setOnClickListener {
-            val dateParams = DateInputParams(
-                "Select end date",
-                maxDate = LocalDate.now()
-            )
+//        binding.content.nextButton.setOnClickListener {
+//            if (startIndex + maxSize >= totalCount) {
+//                dialogProvider.showError("There is no more data to display")
+//                return@setOnClickListener
+//            }
+//            startIndex += maxSize
+//
+//            render()
+//            mainScope.launch { fetchReport() }
+//        }
 
-            dialogProvider.showDateInput(dateParams) {
-                onSubmit { date ->
-                    endDate = date
-                    binding.content.endDateContentTv.text = date.toString("uuuu-MM-dd")
-                }
-            }
-        }
-
-        binding.content.nextButton.setOnClickListener {
-            if (startIndex + maxSize >= totalCount) {
-                dialogProvider.showError("There is no more data to display")
-                return@setOnClickListener
-            }
-            startIndex += maxSize
-
-            render()
-            mainScope.launch { fetchReport() }
-        }
-
-        binding.content.prevButton.setOnClickListener {
-            if (startIndex >= maxSize) {
-                startIndex -= maxSize
-            }
-
-            render()
-            mainScope.launch { fetchReport() }
-        }
+//        binding.content.prevButton.setOnClickListener {
+//            if (startIndex >= maxSize) {
+//                startIndex -= maxSize
+//            }
+//
+//            render()
+//            mainScope.launch { fetchReport() }
+//        }
 
         binding.content.reportTypeLayout.setOnClickListener {
             dialogProvider.showOptions("Report types", reportTypeOptions) {
@@ -111,23 +124,66 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     startIndex = 0
                     selectedTransactionType = transactionGroup[it]
                     setAdapter()
-                    render()
+//                    render()
                     mainScope.launch { fetchReport() }
                 }
             }
         }
 
-        binding.content.transactionStatusLayout.setOnClickListener {
-            dialogProvider.showOptions("Filter by status", transactionStatusOptions) {
-                onSubmit {
-                    startIndex = 0
-                    selectedTransactionStatus = TransactionStatus.values()[it]
-                    setAdapter()
-                    render()
-                    mainScope.launch { fetchReport() }
-                }
+        val fromDate = findViewById<TextInputEditText>(R.id.from_date)
+        val toDate = findViewById<TextInputEditText>(R.id.to_date)
+        val spinner = findViewById<Spinner>(R.id.transactionStatus)
+        val filterButton = findViewById<MaterialButton>(R.id.applyFilter)
+
+        val transactionStatus = arrayOf("Pending", "Failed", "Successful", "Reversed", "Third Party Failure", "Not Found")
+        val adapter = ArrayAdapter(this,  android.R.layout.simple_spinner_item, transactionStatus)
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        spinner.adapter = adapter
+
+        binding.content.filter.setOnClickListener {
+            val dialog = Dialog(this)
+            dialog.setContentView(R.layout.date_range_dialog)
+            dialog.show()
+
+            fromDate.setOnClickListener {
+                showDatePickerDialog(fromDate)
             }
+
+            toDate.setOnClickListener {
+                showDatePickerDialog(toDate)
+            }
+
+            filterButton.setOnClickListener {
+                dialog.dismiss()
+            }
+
+
+
+//            binding.content.composeContainer.setContent {
+//                ReceiptDialog(
+//                    onDismiss = {},
+//                    applyFilter = {},
+//                    from = startDate.toString(),
+//                    to = endDate.toString(),
+//                    selectedStatus = selectedTransactionStatus.label
+//                )
+//            }
         }
+        binding.content.composeView.setContent {
+            Tag(value = "Settled")
+        }
+//
+//        binding.content.transactionStatusLayout.setOnClickListener {
+//            dialogProvider.showOptions("Filter by status", transactionStatusOptions) {
+//                onSubmit {
+//                    startIndex = 0
+//                    selectedTransactionStatus = TransactionStatus.values()[it]
+//                    setAdapter()
+//                    render()
+//                    mainScope.launch { fetchReport() }
+//                }
+//            }
+//        }
 
         binding.content.refreshButton.setOnClickListener {
             startIndex = 0
@@ -140,21 +196,41 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         }
 
         setAdapter()
-        render()
+//        render()
         mainScope.launch { fetchReport() }
     }
 
-    private fun render() {
-        binding.content.nextButton.visibility =
-            if (startIndex + maxSize < totalCount) View.VISIBLE else View.INVISIBLE
+//    private fun render() {
+//        binding.content.nextButton.visibility =
+//            if (startIndex + maxSize < totalCount) View.VISIBLE else View.INVISIBLE
+//
+//        binding.content.prevButton.visibility =
+//            if (startIndex >= maxSize) View.VISIBLE else View.INVISIBLE
+//
+//        binding.content.reportTypeContentTv.text = selectedTransactionType.label
+//
+//        binding.content.transactionStatusContentTv.text = selectedTransactionStatus.label
+//    }
 
-        binding.content.prevButton.visibility =
-            if (startIndex >= maxSize) View.VISIBLE else View.INVISIBLE
 
-        binding.content.reportTypeContentTv.text = selectedTransactionType.label
+    private fun showDatePickerDialog(input : TextInputEditText) {
+        val year = selectedDate.get(Calendar.YEAR)
+        val month = selectedDate.get(Calendar.MONTH)
+        val day = selectedDate.get(Calendar.DAY_OF_MONTH)
 
-        binding.content.transactionStatusContentTv.text = selectedTransactionStatus.label
+        val datePickerDialog = DatePickerDialog(this, { _: DatePicker, year, month, dayOfMonth ->
+            selectedDate.set(year, month, dayOfMonth)
+            updateDateInput(input)
+        }, year, month, day)
+
+        datePickerDialog.show()
     }
+
+    private fun updateDateInput(input: TextInputEditText) {
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.UK)
+        input.setText(sdf.format(selectedDate.time))
+    }
+
 
     private suspend fun fetchReport() {
         if (Period.between(startDate, endDate).days > 7) {
@@ -168,8 +244,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     agentPhoneNumber = localStorage.agentPhone,
                     agentCode = localStorage.agent?.agentCode,
                     institutionCode = localStorage.institutionCode,
-                    from = binding.content.startDateContentTv.value,
-                    to = binding.content.endDateContentTv.value,
+//                    from = binding.content.startDateContentTv.value,
+//                    to = binding.content.endDateContentTv.value,
                     status = selectedTransactionStatus.code,
                     startIndex = "$startIndex",
                     maxSize = "$maxSize"
@@ -193,8 +269,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     agentPhoneNumber = localStorage.agentPhone,
                     agentCode = localStorage.agent?.agentCode,
                     institutionCode = localStorage.institutionCode,
-                    from = binding.content.startDateContentTv.value,
-                    to = binding.content.endDateContentTv.value,
+//                    from = binding.content.startDateContentTv.value,
+//                    to = binding.content.endDateContentTv.value,
                     status = selectedTransactionStatus.code,
                     startIndex = "$startIndex",
                     maxSize = "$maxSize"
@@ -219,8 +295,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 val request = POSTransactionReportRequest(
                     agentPhoneNumber = localStorage.agentPhone,
                     institutionCode = localStorage.institutionCode,
-                    from = binding.content.startDateContentTv.value,
-                    to = binding.content.endDateContentTv.value,
+//                    from = binding.content.startDateContentTv.value,
+//                    to = binding.content.endDateContentTv.value,
                     status = selectedTransactionStatus.code,
                     startIndex = "$startIndex",
                     maxSize = "$maxSize",
@@ -242,29 +318,29 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             else -> {
                 dialogProvider.showProgressBar("Getting transactions")
                 val (response, error) = safeRunIO {
-                    reportService.getTransactions(
-                        localStorage.agentPhone,
-                        localStorage.institutionCode,
-                        selectedTransactionType.code,
-                        binding.content.startDateContentTv.text.toString(),
-                        binding.content.endDateContentTv.text.toString(),
-                        selectedTransactionStatus.code,
-                        startIndex,
-                        maxSize,
-                    )
+//                    reportService.getTransactions(
+//                        localStorage.agentPhone,
+//                        localStorage.institutionCode,
+//                        selectedTransactionType.code,
+//                        binding.content.startDateContentTv.text.toString(),
+//                        binding.content.endDateContentTv.text.toString(),
+//                        selectedTransactionStatus.code,
+//                        startIndex,
+//                        maxSize,
+//                    )
                 }
                 dialogProvider.hideProgressBar()
 
                 if (error != null) return dialogProvider.showError(error)
                 response ?: return dialogProvider.showInternalError()
 
-                binding.content.totalCountContentTv.text = response.totalCount.toString()
-                binding.content.totalVolumeContentTv.text = "--"
-                transactionAdapter.setData(response.reports?.toList())
+//                binding.content.totalCountContentTv.text = response.totalCount.toString()
+//                binding.content.totalVolumeContentTv.text = "--"
+//                transactionAdapter.setData(response.reports?.toList())
             }
         }
 
-        render()
+//        render()
     }
 
     private fun setAdapter() {

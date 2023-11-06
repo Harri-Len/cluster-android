@@ -21,7 +21,7 @@ import com.cluster.ui.databinding.ItemReport1Binding as ItemReport1Binding1
  */
 class TransactionReportAdapter(
     override var values: List<TransactionReport.ReportItem>,
-    private val transactionType: TransactionType
+    private val transactionType: TransactionType,
 ) :
     SimpleAdapter<TransactionReportAdapter.ViewHolder, TransactionReport.ReportItem>() {
 
@@ -126,22 +126,23 @@ class TransactionReportAdapter(
                 }
 
                 is ItemReport2Binding -> {
-                    fromTv.text = item.to
+//                    fromTv.text = item.to
                     amountTv.text = item.amount?.toCurrencyFormat()
                     dateTv.text = item.date?.replace("T", " ")
-                    phoneNoTv.text = item.fromPhoneNumber
 
-                    if ((transactionType == TransactionType.FundsTransferCommercialBank
-                                || transactionType == TransactionType.LocalFundsTransfer)
-                        && Platform.hasPrinter
-                    ) {
-                        printReceiptButton.visibility = View.VISIBLE
-                        printReceiptButton.setOnClickListener {
-                            listener?.onClick(item, transactionType)
-                        }
-                    } else {
-                        printReceiptButton.visibility = View.GONE
-                    }
+//                    phoneNoTv.text = item.fromPhoneNumber
+
+//                    if ((transactionType == TransactionType.FundsTransferCommercialBank
+//                                || transactionType == TransactionType.LocalFundsTransfer)
+//                        && Platform.hasPrinter
+//                    ) {
+//                        printReceiptButton.visibility = View.VISIBLE
+//                        printReceiptButton.setOnClickListener {
+//                            listener?.onClick(item, transactionType)
+//                        }
+//                    } else {
+//                        printReceiptButton.visibility = View.GONE
+//                    }
                 }
 
                 is ItemReport3Binding -> {
@@ -154,18 +155,18 @@ class TransactionReportAdapter(
 
                 is ItemReport4Binding -> {
                     fromTv.text = item.to
-                    productNameTv.text = item.productName
+//                    productNameTv.text = item.productName
                     dateTv.text = item.date?.replace("T", " ")
                     amountTv.text = item.amount?.toCurrencyFormat()
                     customerPhoneNoTv.text = item.customerPhone
                     customerNameTv.text = item.customerName
 
-                    if (Platform.hasPrinter) {
-                        printReceiptButton.visibility = View.VISIBLE
-                        printReceiptButton.setOnClickListener {
-                            listener?.onClick(item, transactionType)
-                        }
-                    } else printReceiptButton.visibility = View.GONE
+//                    if (Platform.hasPrinter) {
+//                        printReceiptButton.visibility = View.VISIBLE
+//                        printReceiptButton.setOnClickListener {
+//                            listener?.onClick(item, transactionType)
+//                        }
+//                    } else printReceiptButton.visibility = View.GONE
                 }
 
                 is ItemReport5Binding -> {
