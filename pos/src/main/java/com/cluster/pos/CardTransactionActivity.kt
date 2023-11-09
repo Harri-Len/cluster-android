@@ -29,6 +29,7 @@ import com.cluster.pos.models.Reversal
 import com.cluster.pos.printer.PrinterStatus
 import com.cluster.pos.printer.posReceipt
 import com.cluster.pos.service.CallHomeService
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -127,7 +128,9 @@ abstract class CardTransactionActivity : PosActivity() {
     fun requestCard() {
         mainScope.launch {
             dialogProvider.showProgressBar("Loading card functions")
-            posManager.loadEmv()
+            CoroutineScope(Dispatchers.Main).launch {
+                posManager.loadEmv()
+            }
             delay(1000)
             dialogProvider.hideProgressBar()
 
@@ -259,6 +262,8 @@ abstract class CardTransactionActivity : PosActivity() {
                 CardTransactionStatus.OfflinePinVerifyError -> renderTransactionFailure("Wrong PIN. Card Restricted")
                 CardTransactionStatus.CardRestricted -> renderTransactionFailure("Card Restricted")
                 CardTransactionStatus.CardExpired -> renderTransactionFailure("Card Expired")
+                CardTransactionStatus.CardRemoved -> renderTransactionFailure("Card has been removed")
+                CardTransactionStatus.CardRestrictedDukpt -> renderTransactionFailure("Online pin cards are restricted for this processor")
                 CardTransactionStatus.NoPin -> renderTransactionFailure("No PIN entered")
                 else -> renderTransactionFailure(EmvErrorMessage[cardData.ret])
             }
