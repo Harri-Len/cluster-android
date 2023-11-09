@@ -13,7 +13,7 @@
     <string name="virtualAccount">Virtual Account</string>
     <string name="transferAmount">Transfer Amount</string>
     <string name="beneficiaryName">Beneficiary Name</string>
-    <string name="accountNumber">Account Number</string>
+    <string name="accountNumber">Acc. No.</string>
     <string name="withdrawalAmount">Withdrawal Amount</string>
     <string name="refresh">Refresh</string>
     <string name="phoneNo">Phone Number</string>
@@ -51,4 +51,8 @@
     <string name="agent_acc_no">Agent Acc. No.</string>
     <string name="agent_account">agent_account</string>
     <string name="cust_acct">cust_acct</string>
+    <string name="product_report">Product</string>
+    <string name="product_name_report">Product_name</string>
+    <string name="bank">Bank</string>
+    <string name="pwt_acc_no">PWT Acc. No.</string>
 </resources>

@@ -2,12 +2,19 @@ package com.cluster
 
 import android.app.DatePickerDialog
 import android.app.Dialog
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import android.widget.ArrayAdapter
+import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.DatePicker
-import android.widget.Spinner
+import android.widget.LinearLayout
+import android.widget.SearchView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.compose.runtime.mutableStateOf
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.cluster.activity.ReportDetailsActivity
 import com.cluster.adapter.CardTransferAdapter
 import com.cluster.adapter.PWTReportAdapter
 import com.cluster.adapter.TransactionReportAdapter
@@ -32,11 +39,13 @@ import com.cluster.ui.dataBinding
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import org.koin.android.ext.android.inject
 import org.koin.core.parameter.parametersOf
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.Period
+import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.Locale
 
@@ -49,16 +58,20 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private val preferences by lazy { getSharedPreferences("JSON_STORAGE", 0) }
     private val transactionGroup = institutionConfig.transactionTypes
     private var selectedTransactionType = if(transactionGroup.isEmpty()) TransactionType.Nothing else transactionGroup.first()
-    private var selectedTransactionStatus = TransactionStatus.Successful
-    private var transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType)
-    private var posReportAdapter = PosReportAdapter(emptyList())
-    private var pwtReportAdapter = PWTReportAdapter(emptyList())
-    private var cardTransferAdapter = CardTransferAdapter(emptyList())
+    private var selectedTransactionStatus = mutableStateOf(TransactionStatus.Successful)
+    private lateinit var transactionAdapter : TransactionReportAdapter
+    private var posReportAdapter = PosReportAdapter(emptyList()){}
+    private var pwtReportAdapter = PWTReportAdapter(emptyList()){}
+    private var cardTransferAdapter = CardTransferAdapter(emptyList()){}
+
     private var endDate = LocalDate.now()
     private var startDate = endDate.minusDays(0)
     private val reportService: ReportService by retrofitService()
     private val collectionsService: CollectionsService by retrofitService()
     private val selectedDate = Calendar.getInstance()
+    private var fromDateString =  mutableStateOf(startDate.toString())
+    private var toDateString = mutableStateOf(endDate.toString())
+    private lateinit var searchView: SearchView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,55 +81,9 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         val reportTypeOptions = transactionGroup.map { DialogOptionItem(it.label) }
         val transactionStatusOptions = TransactionStatus.values().map { DialogOptionItem(it.label) }
 
-//        binding.content.endDateContentTv.text = endDate.toString("uuuu-MM-dd")
-//        binding.content.startDateContentTv.text = startDate.toString("uuuu-MM-dd")
-//
-//        binding.content.startDateLayout.setOnClickListener {
-//            val dateParams = DateInputParams(
-//                "Select start date",
-//                maxDate = LocalDate.now()
-//            )
-//            dialogProvider.showDateInput(dateParams) {
-//                onSubmit { date ->
-//                    startDate = date
-//                    binding.content.startDateContentTv.text = date.toString("uuuu-MM-dd")
-//                }
-//            }
-//        }
+        transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType){
+        }
 
-//        binding.content.endDateLayout.setOnClickListener {
-//            val dateParams = DateInputParams(
-//                "Select end date",
-//                maxDate = LocalDate.now()
-//            )
-//
-//            dialogProvider.showDateInput(dateParams) {
-//                onSubmit { date ->
-//                    endDate = date
-//                    binding.content.endDateContentTv.text = date.toString("uuuu-MM-dd")
-//                }
-//            }
-//        }
-
-//        binding.content.nextButton.setOnClickListener {
-//            if (startIndex + maxSize >= totalCount) {
-//                dialogProvider.showError("There is no more data to display")
-//                return@setOnClickListener
-//            }
-//            startIndex += maxSize
-//
-//            render()
-//            mainScope.launch { fetchReport() }
-//        }
-
-//        binding.content.prevButton.setOnClickListener {
-//            if (startIndex >= maxSize) {
-//                startIndex -= maxSize
-//            }
-//
-//            render()
-//            mainScope.launch { fetchReport() }
-//        }
 
         binding.content.reportTypeLayout.setOnClickListener {
             dialogProvider.showOptions("Report types", reportTypeOptions) {
@@ -124,70 +91,91 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     startIndex = 0
                     selectedTransactionType = transactionGroup[it]
                     setAdapter()
-//                    render()
+                    binding.content.reportTypeContentTv.text = selectedTransactionType.label
                     mainScope.launch { fetchReport() }
                 }
             }
         }
 
-        val fromDate = findViewById<TextInputEditText>(R.id.from_date)
-        val toDate = findViewById<TextInputEditText>(R.id.to_date)
-        val spinner = findViewById<Spinner>(R.id.transactionStatus)
-        val filterButton = findViewById<MaterialButton>(R.id.applyFilter)
-
-        val transactionStatus = arrayOf("Pending", "Failed", "Successful", "Reversed", "Third Party Failure", "Not Found")
-        val adapter = ArrayAdapter(this,  android.R.layout.simple_spinner_item, transactionStatus)
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        spinner.adapter = adapter
-
         binding.content.filter.setOnClickListener {
             val dialog = Dialog(this)
             dialog.setContentView(R.layout.date_range_dialog)
+            val contentView = dialog.findViewById<View>(R.id.rootview)
+            val layoutParams = contentView.layoutParams as ViewGroup.MarginLayoutParams
+
+            dialog.window?.setBackgroundDrawableResource(R.drawable.rounded_corners)
+            dialog.window?.setLayout(
+                WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT)
+            layoutParams.setMargins(16, 16, 16, 16)
+
+            contentView.layoutParams =  layoutParams
+
             dialog.show()
 
-            fromDate.setOnClickListener {
+            val fromDate = dialog.findViewById<TextInputEditText?>(R.id.from_date)
+            val toDate = dialog.findViewById<TextInputEditText?>(R.id.to_date)
+            val filterButton = dialog.findViewById<MaterialButton?>(R.id.applyFilter)
+            val transactionStatusLayout : LinearLayout?  = dialog.findViewById(R.id.transactionStatusLayout)
+
+            fromDate.setText(fromDateString.value)
+            toDate.setText(toDateString.value)
+
+            fromDate?.setOnClickListener {
                 showDatePickerDialog(fromDate)
             }
 
-            toDate.setOnClickListener {
+            toDate?.setOnClickListener {
                 showDatePickerDialog(toDate)
             }
 
-            filterButton.setOnClickListener {
+            filterButton?.setOnClickListener {
+                fromDateString.value = (fromDate.text.takeIf { it!!.isNotEmpty() }?.toString() ?: startDate).toString()
+                toDateString.value = (toDate.text.takeIf { it!!.isNotEmpty() }?.toString() ?: endDate).toString()
+
+                mainScope.launch {
+                    fetchReport()
+                }
                 dialog.dismiss()
             }
 
+            transactionStatusLayout?.setOnClickListener {
 
+                dialogProvider.showOptions("Filter by status", transactionStatusOptions) {
+                    onSubmit {
+                        startIndex = 0
+                        selectedTransactionStatus.value = TransactionStatus.values()[it]
+                        setAdapter()
+                        dialog.findViewById<TextView>(R.id.transactionStatusContentTv).text = selectedTransactionStatus.value.label
+                    }
+                }
+            }
 
-//            binding.content.composeContainer.setContent {
-//                ReceiptDialog(
-//                    onDismiss = {},
-//                    applyFilter = {},
-//                    from = startDate.toString(),
-//                    to = endDate.toString(),
-//                    selectedStatus = selectedTransactionStatus.label
-//                )
-//            }
         }
         binding.content.composeView.setContent {
-            Tag(value = "Settled")
+            if(fromDateString.value !== "" && toDateString.value != ""){
+                Tag(value = "${fromDateString.value} - ${toDateString.value}") {
+                    fromDateString.value = ""
+                    toDateString.value = ""
+                }
+            }
         }
-//
-//        binding.content.transactionStatusLayout.setOnClickListener {
-//            dialogProvider.showOptions("Filter by status", transactionStatusOptions) {
-//                onSubmit {
-//                    startIndex = 0
-//                    selectedTransactionStatus = TransactionStatus.values()[it]
-//                    setAdapter()
-//                    render()
-//                    mainScope.launch { fetchReport() }
-//                }
-//            }
-//        }
+
+        binding.content.composeView2.setContent {
+            if(selectedTransactionStatus.value.label != "Default"){
+                Tag(value = selectedTransactionStatus.value.label) {
+                   selectedTransactionStatus.value.label = TransactionStatus.Successful.label
+                }
+            }
+        }
+
+
 
         binding.content.refreshButton.setOnClickListener {
+            if (fromDateString.value.isEmpty()){
+                fromDateString.value = startDate.toString()
+                toDateString.value = endDate.toString()
+            }
             startIndex = 0
-
             mainScope.launch { fetchReport() }
         }
 
@@ -196,22 +184,36 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         }
 
         setAdapter()
-//        render()
-        mainScope.launch { fetchReport() }
+        binding.content.reportTypeContentTv.text = selectedTransactionType.label
+
+       mainScope.launch { fetchReport() }
+
+//        searchView.clearFocus()
+//
+//        searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener{
+//            override fun onQueryTextSubmit(query: String?): Boolean {
+//                searchView.clearFocus()
+//                return true
+//            }
+//            override fun onQueryTextChange(newText: String?): Boolean {
+////                searchList.clear()
+////                val searchText = newText!!.toLowerCase(Locale.getDefault())
+////                if (searchText.isNotEmpty()){
+////                    dataList.forEach{
+////                        if (it.dataTitle.toLowerCase(Locale.getDefault()).contains(searchText)) {
+////                            searchList.add(it)
+////                        }
+////                    }
+////                    recyclerView.adapter!!.notifyDataSetChanged()
+////                } else {
+////                    searchList.clear()
+////                    searchList.addAll(dataList)
+////                    recyclerView.adapter!!.notifyDataSetChanged()
+////                }
+//                return false
+//            }
+//        })
     }
-
-//    private fun render() {
-//        binding.content.nextButton.visibility =
-//            if (startIndex + maxSize < totalCount) View.VISIBLE else View.INVISIBLE
-//
-//        binding.content.prevButton.visibility =
-//            if (startIndex >= maxSize) View.VISIBLE else View.INVISIBLE
-//
-//        binding.content.reportTypeContentTv.text = selectedTransactionType.label
-//
-//        binding.content.transactionStatusContentTv.text = selectedTransactionStatus.label
-//    }
-
 
     private fun showDatePickerDialog(input : TextInputEditText) {
         val year = selectedDate.get(Calendar.YEAR)
@@ -233,7 +235,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
 
 
     private suspend fun fetchReport() {
-        if (Period.between(startDate, endDate).days > 7) {
+        val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+        if (Period.between(LocalDate.parse(fromDateString.value, formatter), LocalDate.parse(toDateString.value, formatter)).days > 7) {
             dialogProvider.showError("Date range cannot be more than 7 days")
             return
         }
@@ -244,9 +247,9 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     agentPhoneNumber = localStorage.agentPhone,
                     agentCode = localStorage.agent?.agentCode,
                     institutionCode = localStorage.institutionCode,
-//                    from = binding.content.startDateContentTv.value,
-//                    to = binding.content.endDateContentTv.value,
-                    status = selectedTransactionStatus.code,
+                    from = fromDateString.value,
+                    to = toDateString.value,
+                    status = selectedTransactionStatus.value.code,
                     startIndex = "$startIndex",
                     maxSize = "$maxSize"
                 )
@@ -269,9 +272,9 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     agentPhoneNumber = localStorage.agentPhone,
                     agentCode = localStorage.agent?.agentCode,
                     institutionCode = localStorage.institutionCode,
-//                    from = binding.content.startDateContentTv.value,
-//                    to = binding.content.endDateContentTv.value,
-                    status = selectedTransactionStatus.code,
+                    from = fromDateString.value,
+                    to = toDateString.value,
+                    status = selectedTransactionStatus.value.code,
                     startIndex = "$startIndex",
                     maxSize = "$maxSize"
                 )
@@ -295,9 +298,9 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 val request = POSTransactionReportRequest(
                     agentPhoneNumber = localStorage.agentPhone,
                     institutionCode = localStorage.institutionCode,
-//                    from = binding.content.startDateContentTv.value,
-//                    to = binding.content.endDateContentTv.value,
-                    status = selectedTransactionStatus.code,
+                    from = fromDateString.value,
+                    to = toDateString.value,
+                    status = selectedTransactionStatus.value.code,
                     startIndex = "$startIndex",
                     maxSize = "$maxSize",
                 )
@@ -318,34 +321,35 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             else -> {
                 dialogProvider.showProgressBar("Getting transactions")
                 val (response, error) = safeRunIO {
-//                    reportService.getTransactions(
-//                        localStorage.agentPhone,
-//                        localStorage.institutionCode,
-//                        selectedTransactionType.code,
-//                        binding.content.startDateContentTv.text.toString(),
-//                        binding.content.endDateContentTv.text.toString(),
-//                        selectedTransactionStatus.code,
-//                        startIndex,
-//                        maxSize,
-//                    )
+                    reportService.getTransactions(
+                        localStorage.agentPhone,
+                        localStorage.institutionCode,
+                        selectedTransactionType.code,
+                        from = fromDateString.value,
+                        to = toDateString.value,
+                        selectedTransactionStatus.value.code,
+                        startIndex,
+                        maxSize,
+                  )
                 }
                 dialogProvider.hideProgressBar()
 
                 if (error != null) return dialogProvider.showError(error)
                 response ?: return dialogProvider.showInternalError()
 
-//                binding.content.totalCountContentTv.text = response.totalCount.toString()
-//                binding.content.totalVolumeContentTv.text = "--"
-//                transactionAdapter.setData(response.reports?.toList())
+                binding.content.totalCountContentTv.text = response.totalCount.toString()
+                binding.content.totalVolumeContentTv.text = "--"
+                transactionAdapter.setData(response.reports?.toList())
             }
         }
 
-//        render()
     }
 
     private fun setAdapter() {
         if(selectedTransactionType == TransactionType.PayWithTransfer){
-            pwtReportAdapter = PWTReportAdapter(emptyList())
+            pwtReportAdapter = PWTReportAdapter(emptyList()){
+
+            }
             binding.content.container.adapter = pwtReportAdapter
             pwtReportAdapter.setOnPrintClickListener { item ->
                 mainScope.launch {
@@ -354,7 +358,9 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             }
         }
         else if (selectedTransactionType == TransactionType.POSCashOut) {
-            posReportAdapter = PosReportAdapter(emptyList())
+            posReportAdapter = PosReportAdapter(emptyList()){
+
+            }
             binding.content.container.adapter = posReportAdapter
             posReportAdapter.setOnPrintClickListener{item, type ->
                 mainScope.launch {
@@ -363,7 +369,9 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             }
         }
         else if(selectedTransactionType == TransactionType.CardTransfer){
-            cardTransferAdapter = CardTransferAdapter(emptyList())
+            cardTransferAdapter = CardTransferAdapter(emptyList()){
+                Toast.makeText(applicationContext, "Clicked: ${it.beneficiaryName}", Toast.LENGTH_SHORT).show()
+            }
             binding.content.container.adapter = cardTransferAdapter
             cardTransferAdapter.setOnPrintClickListener{ item ->
                 mainScope.launch {
@@ -372,11 +380,12 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             }
         }
         else {
-            transactionAdapter =
-                TransactionReportAdapter(
-                    emptyList(),
-                    selectedTransactionType
-                )
+            transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType){
+                val intent = Intent(this, ReportDetailsActivity::class.java)
+                intent.putExtra("transactionType", selectedTransactionType.label)
+                intent.putExtra("report_item", Json.encodeToString(TransactionReport.ReportItem.serializer(), it))
+                 startActivity(intent)
+            }
             binding.content.container.adapter = transactionAdapter
             transactionAdapter.setOnPrintClickListener { item, type ->
                 mainScope.launch {
@@ -400,7 +409,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             date = item.date
         )
 
-        val responseCode =  when(selectedTransactionStatus) {
+        val responseCode =  when(selectedTransactionStatus.value) {
             TransactionStatus.Successful -> "00"
             TransactionStatus.Failed -> "06"
             TransactionStatus.Pending -> "24"
@@ -413,8 +422,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             cardTransferReportReceipt(
                 context = this,
                 request = cardTransferReceipt,
-                isSuccessful = selectedTransactionStatus == TransactionStatus.Successful,
-                reason = selectedTransactionStatus.label,
+                isSuccessful = selectedTransactionStatus.value == TransactionStatus.Successful,
+                reason = selectedTransactionStatus.value.label,
                 responseCode = responseCode,
                 preferences = preferences
             )
@@ -437,7 +446,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             rrn = item.rrn,
             expectedAmount = item.expectedAmount
         )
-        val responseCode =  when(selectedTransactionStatus) {
+        val responseCode =  when(selectedTransactionStatus.value) {
             TransactionStatus.Successful -> "00"
             TransactionStatus.Failed -> "06"
             TransactionStatus.Pending -> "24"
@@ -451,8 +460,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             payWithTransferReceipt(
                 context = this,
                 request = pwtReceiptRequest,
-                isSuccessful = selectedTransactionStatus == TransactionStatus.Successful,
-                reason = selectedTransactionStatus.label,
+                isSuccessful = selectedTransactionStatus.value == TransactionStatus.Successful,
+                reason = selectedTransactionStatus.value.label,
                 responseCode = responseCode,
                 preferences = preferences
             )
@@ -482,8 +491,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                         request = posCashoutRequest,
                         transactionDate = item.transactionDateTime?.toInstant(CREDIT_CLUB_DATE_PATTERN).toString().replace("T"," "),
                         settlementDate = item.settlementDate?.toInstant(CREDIT_CLUB_DATE_PATTERN).toString().replace("T", " "),
-                        isSuccessful = selectedTransactionStatus == TransactionStatus.Successful,
-                        reason = selectedTransactionStatus.label,
+                        isSuccessful = selectedTransactionStatus.value == TransactionStatus.Successful,
+                        reason = selectedTransactionStatus.value.label,
                         responseCode = item.responseCode,
                         preferences = preferences
                     )
@@ -545,8 +554,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     context = this,
                     request = fundsTransferRequest,
                     transactionDate = item.date?.replace("T", " ") ?: "",
-                    isSuccessful = selectedTransactionStatus == TransactionStatus.Successful,
-                    reason = selectedTransactionStatus.label,
+                    isSuccessful = selectedTransactionStatus.value == TransactionStatus.Successful,
+                    reason = selectedTransactionStatus.value.label,
                     preferences = preferences
                 )
                 posPrinter.print(receipt)
@@ -580,8 +589,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     paymentItemName = item.productName,
                 )
                 val response = PayBillResponse(
-                    isSuccessful = selectedTransactionStatus == TransactionStatus.Successful,
-                    responseMessage = selectedTransactionStatus.label,
+                    isSuccessful = selectedTransactionStatus.value == TransactionStatus.Successful,
+                    responseMessage = selectedTransactionStatus.value.label,
                 )
                 posPrinter.print(
                     billsPaymentReceipt(
@@ -613,8 +622,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                             phoneNumber = item.customerPhone,
                             isSuccessful = true,
                         ),
-                        isSuccessful = selectedTransactionStatus == TransactionStatus.Successful,
-                        reason = selectedTransactionStatus.label,
+                        isSuccessful = selectedTransactionStatus.value == TransactionStatus.Successful,
+                        reason = selectedTransactionStatus.value.label,
                         transactionDate = item.date?.replace("T", " ") ?: "",
                         preferences = preferences
                     )
@@ -639,8 +648,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                             phoneNumber = item.customerPhone,
                             isSuccessful = true,
                         ),
-                        isSuccessful = selectedTransactionStatus == TransactionStatus.Successful,
-                        reason = selectedTransactionStatus.label,
+                        isSuccessful = selectedTransactionStatus.value == TransactionStatus.Successful,
+                        reason = selectedTransactionStatus.value.label,
                         transactionDate = item.date?.replace("T", " ") ?: "",
                         preferences = preferences
                     )
@@ -660,8 +669,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                         context = this,
                         request = request,
                         transactionDate = item.date?.replace("T"," ") ?: "",
-                        isSuccessful = selectedTransactionStatus == TransactionStatus.Successful,
-                        reason = selectedTransactionStatus.label,
+                        isSuccessful = selectedTransactionStatus.value == TransactionStatus.Successful,
+                        reason = selectedTransactionStatus.value.label,
                         customerName = item.customerName,
                         preferences = preferences
                     )
