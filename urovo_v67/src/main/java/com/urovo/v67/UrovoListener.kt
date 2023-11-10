@@ -17,6 +17,7 @@ import com.cluster.pos.extensions.hexBytes
 import com.cluster.pos.extensions.hexString
 import com.cluster.pos.utils.asDesEdeKey
 import com.cluster.pos.utils.encrypt
+import com.cluster.pos.xor
 import com.urovo.i9000s.api.emv.ContantPara
 import com.urovo.i9000s.api.emv.EmvListener
 import com.urovo.i9000s.api.emv.EmvNfcKernelApi
@@ -24,6 +25,7 @@ import com.urovo.sdk.pinpad.PinPadProviderImpl
 import com.urovo.sdk.pinpad.listener.PinInputListener
 import com.urovo.sdk.pinpad.utils.Constant
 import com.urovo.sdk.utils.BytesUtil
+import com.urovo.v67.otherUtils.PinpadUtil
 import org.koin.core.component.KoinComponent
 import java.util.Hashtable
 import java.util.Locale
@@ -425,12 +427,40 @@ class UrovoListener(
             return
         } else {
             parameters.putInt("PINKeyNo", INDEX_WORKING_KEY) //INDEX_WORKING_KEY = 10
-            val masterKey = posParameter.masterKey.hexBytes
-            pinPadProviderImpl.loadMainKey(INDEX_MASTER_KEY, masterKey, null)
+            val masterKey = posParameter.masterKey
+            val masterKeyKcv = masterKey.padEnd(32, '0').hexBytes.asDesEdeKey.encrypt(ByteArray(8))
+            pinPadProviderImpl.loadMainKey(
+                INDEX_MASTER_KEY,
+                masterKey.hexBytes,
+                masterKeyKcv
+            )
             val pinKey = posParameter.pinKey.hexBytes
-            pinPadProviderImpl.loadWorkKey(Constant.KeyType.PIN_KEY, INDEX_MASTER_KEY, INDEX_WORKING_KEY, pinKey, null)
+            pinPadProviderImpl
+                .loadWorkKey(
+                    Constant.KeyType.PIN_KEY,
+                    INDEX_MASTER_KEY,
+                    INDEX_WORKING_KEY,
+                    pinKey,
+                    null
+                )
             val kcv = ByteArray(8)
-            pinPadProviderImpl.calculateDes(Constant.DesMode.ENC, Constant.Algorithm.ECB, Constant.KeyType.PIN_KEY, INDEX_WORKING_KEY, BytesUtil.hexString2Bytes("0000000000000000"), kcv)
+            pinPadProviderImpl
+                .calculateDes(
+                    Constant.DesMode.ENC,
+                    Constant.Algorithm.ECB,
+                    Constant.KeyType.PIN_KEY,
+                    INDEX_WORKING_KEY,
+                    BytesUtil.hexString2Bytes("0000000000000000"),
+                    kcv
+                )
+            pinPadProviderImpl
+                .loadWorkKey(
+                    Constant.KeyType.PIN_KEY,
+                    INDEX_MASTER_KEY,
+                    INDEX_WORKING_KEY,
+                    pinKey,
+                    kcv
+                )
         }
 
         parameters.apply {
@@ -462,11 +492,17 @@ class UrovoListener(
                     // mKernelApi.bypassPinEntry();//bypass
                     emvNfcKernelApi.bypassPinEntry()
                 } else {
-                    Log.d("PrintValues", "string value pinblock from the pin pad is: ${String(pinBlock)}" )
-                    Log.d("PrintValues", "original pinblock from the pin pad is >>>>>> ${pinBlock.hexString}" )
-                    val actualPinBlock = posParameter.pinKey.hexBytes.asDesEdeKey.encrypt(String(pinBlock).hexBytes).copyOf(8)
-                    Log.d("PrintValues", "The pinblock for des encryption is ${actualPinBlock.hexString}")
-                    cardData.pinBlock = actualPinBlock.hexString
+                    val decryptedPinData = PinpadUtil.getPinData(
+                        INDEX_WORKING_KEY,
+                        cardNumber,
+                        BytesUtil.hexString2Bytes(String(pinBlock)),
+                        posParameter.pinKey
+                    )
+                    val pinDetails = "0${decryptedPinData.length}$decryptedPinData".padEnd(16, 'F')
+                    val panBlock = cardNumber.substring(3, cardNumber.lastIndex).padStart(16, '0')
+                    val cryptData = pinDetails.hexBytes xor panBlock.hexBytes
+                    val newPinblock = posParameter.pinKey.hexBytes.asDesEdeKey.encrypt(cryptData).copyOf(8)
+                    cardData.pinBlock = newPinblock.hexString
                     emvNfcKernelApi.sendPinEntry()
                 }
             }
@@ -474,7 +510,7 @@ class UrovoListener(
             override fun onConfirm_dukpt(PinBlock: ByteArray, ksn: ByteArray) {
                 if (PinBlock.isEmpty()) {
                     // mKernelApi.bypassPinEntry();//bypass
-                    emvNfcKernelApi.ProcOnlinePinAgain()
+                    emvNfcKernelApi.bypassPinEntry()
                 } else {
                     Log.d("PrintValues", "pinblock:" + String(PinBlock))
                     Log.d("PrintValues", "ksn:" + String(ksn))

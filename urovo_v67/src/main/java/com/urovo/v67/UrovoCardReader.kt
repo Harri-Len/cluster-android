@@ -113,9 +113,11 @@ class UrovoCardReader(
 
     override suspend fun onRemoveCard(onEventChange: CardReaderEventListener) {
         if (!userCancel && !isSessionOver) {
-            userCancel = true
-            deviceClose()
-            onEventChange(CardReaderEvent.REMOVED)
+            if(!cardReader.isCardIn){
+                userCancel = true
+                deviceClose()
+                onEventChange(CardReaderEvent.REMOVED)
+            }
         }
     }
 

@@ -238,7 +238,7 @@ abstract class CardTransactionActivity : PosActivity() {
                         return@launch
                     }
 
-                    if(Platform.deviceType != 7) {
+                    if(Platform.deviceType != 7 && Platform.deviceType != 9) {
                         if (cardData.pinBlock.isBlank()) {
                             dialogProvider.hideProgressBar()
                             renderTransactionFailure("Could not validate PIN")
