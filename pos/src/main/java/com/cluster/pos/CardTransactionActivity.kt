@@ -128,9 +128,7 @@ abstract class CardTransactionActivity : PosActivity() {
     fun requestCard() {
         mainScope.launch {
             dialogProvider.showProgressBar("Loading card functions")
-            CoroutineScope(Dispatchers.Main).launch {
-                posManager.loadEmv()
-            }
+            posManager.loadEmv()
             delay(1000)
             dialogProvider.hideProgressBar()
 
@@ -171,13 +169,13 @@ abstract class CardTransactionActivity : PosActivity() {
                         onSelectAccountType()
                     }
 
-                    if(Platform.deviceType != 7) {
-                        if (cardEvent == CardReaderEvent.CHIP) {
-                            mainScope.launch {
-                                posManager.cardReader.onRemoveCard { finish() }
-                            }
-                        }
-                    }
+//                    if(Platform.deviceType != 7 || Platform.deviceType != 9) {
+//                        if (cardEvent == CardReaderEvent.CHIP) {
+//                            mainScope.launch {
+//                                posManager.cardReader.onRemoveCard { finish() }
+//                            }
+//                        }
+//                    }
                 }
             }
         }
