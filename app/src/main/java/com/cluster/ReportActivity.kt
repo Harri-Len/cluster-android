@@ -346,9 +346,12 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     }
 
     private fun setAdapter() {
+        val intent = Intent(this, ReportDetailsActivity::class.java)
         if(selectedTransactionType == TransactionType.PayWithTransfer){
             pwtReportAdapter = PWTReportAdapter(emptyList()){
-
+                intent.putExtra("transactionType", selectedTransactionType.label)
+                intent.putExtra("report_item", Json.encodeToString(PWTTransactionReportResponse.PayWithTransferReport.serializer(), it))
+                startActivity(intent)
             }
             binding.content.container.adapter = pwtReportAdapter
             pwtReportAdapter.setOnPrintClickListener { item ->
@@ -359,7 +362,9 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         }
         else if (selectedTransactionType == TransactionType.POSCashOut) {
             posReportAdapter = PosReportAdapter(emptyList()){
-
+                intent.putExtra("transactionType", selectedTransactionType.label)
+                intent.putExtra("report_item", Json.encodeToString(PosTransactionReport.Report.serializer(), it))
+                startActivity(intent)
             }
             binding.content.container.adapter = posReportAdapter
             posReportAdapter.setOnPrintClickListener{item, type ->
@@ -370,7 +375,9 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         }
         else if(selectedTransactionType == TransactionType.CardTransfer){
             cardTransferAdapter = CardTransferAdapter(emptyList()){
-                Toast.makeText(applicationContext, "Clicked: ${it.beneficiaryName}", Toast.LENGTH_SHORT).show()
+                intent.putExtra("transactionType", selectedTransactionType.label)
+                intent.putExtra("report_item", Json.encodeToString(CardTransferReportResponse.CardTransferReport.serializer(), it))
+                startActivity(intent)
             }
             binding.content.container.adapter = cardTransferAdapter
             cardTransferAdapter.setOnPrintClickListener{ item ->
@@ -381,7 +388,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         }
         else {
             transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType){
-                val intent = Intent(this, ReportDetailsActivity::class.java)
                 intent.putExtra("transactionType", selectedTransactionType.label)
                 intent.putExtra("report_item", Json.encodeToString(TransactionReport.ReportItem.serializer(), it))
                  startActivity(intent)
