@@ -209,9 +209,9 @@ dependencies {
     haloImplementation(project(":dspread"))
     haloImplementation(project(":nexgo"))
     standardmfbImplementation(project(":telpo"))
-//    mfbgenericImplementation(project(":horizonpay"))
-//    mfbgenericImplementation(project(":telpo"))
-//    mfbgenericImplementation(project(":nexgo"))
+    mfbgenericImplementation(project(":horizonpay"))
+    mfbgenericImplementation(project(":telpo"))
+    mfbgenericImplementation(project(":nexgo"))
     pageImplementation(project(":nexgo"))
     pageImplementation(project(":horizonpay"))
 
