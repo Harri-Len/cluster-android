@@ -4,8 +4,8 @@ import android.device.SEManager
 import android.os.Bundle
 import android.os.IInputActionListener
 import android.util.Log
-import com.cluster.core.data.prefs.getEncryptedSharedPreferences
 import com.cluster.core.ui.CreditClubActivity
+import com.cluster.core.ui.widget.DialogOptionItem
 import com.cluster.core.util.mask
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.pos.PosManager
@@ -15,6 +15,7 @@ import com.cluster.pos.card.CardReaderEvent
 import com.cluster.pos.card.CardTransactionStatus
 import com.cluster.pos.extensions.hexBytes
 import com.cluster.pos.extensions.hexString
+import com.cluster.pos.helpers.CardPaymentAIDConverter
 import com.cluster.pos.utils.asDesEdeKey
 import com.cluster.pos.utils.encrypt
 import com.cluster.pos.xor
@@ -29,8 +30,6 @@ import com.urovo.v67.otherUtils.PinpadUtil
 import org.koin.core.component.KoinComponent
 import java.util.Hashtable
 import java.util.Locale
-import javax.crypto.Cipher
-import javax.crypto.spec.SecretKeySpec
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
 
@@ -47,7 +46,7 @@ class UrovoListener(
     private val cardData = UrovoCardData()
     private var field55: String? = null
     private val pinPadProviderImpl: PinPadProviderImpl = PinPadProviderImpl.getInstance()
-    private val prefs = activity.getEncryptedSharedPreferences("com.urovo.manager")
+    private fun getString(id: Int) = activity.getString(id)
     override fun onRequestSetAmount() {
         Log.d("PrintValues", "onRequestSetAmount()>>>>>>>>>>")
     }
@@ -60,13 +59,30 @@ class UrovoListener(
         Log.d("PrintValues", "onReturnCheckCardResult()>>>>>>>>>> $checkCardResult ")
     }
 
-    override fun onRequestSelectApplication(p0: ArrayList<String>?) {
-        Log.d("PrintValues", "onReturnCheckCardResult()>>>>>>>>>> $p0 ")
+    override fun onRequestSelectApplication(cardApplications: ArrayList<String>?) {
+        val options = cardApplications?.map { DialogOptionItem(it) }
+        options?.let {
+            for (i in 0..options.size){
+                if(i  == 1){
+                    emvNfcKernelApi.selectApplication(0)
+                }
+                else {
+                    dialogProvider.showOptions(getString(R.string.please_select_app), it){
+                        onSubmit {position ->
+                            emvNfcKernelApi.selectApplication(position)
+                        }
+
+                        onClose {
+                            emvNfcKernelApi.cancelSelectApplication()
+                        }
+                    }
+                }
+            }
+        }
     }
 
     override fun onRequestPinEntry(pinEntrySource: ContantPara.PinEntrySource?) {
-        Log.d("PrintValues", "onRequestPinEntry() online pin entry>>>>>>>>>> $pinEntrySource ")
-
+        //Online Pin Cards
         if (pinEntrySource == ContantPara.PinEntrySource.KEYPAD) {
             processOnlinePin()
         }
@@ -80,11 +96,11 @@ class UrovoListener(
         dialogProvider.showProgressBar("Processing")
         cardData.pan = getCardNumber()
         dialogProvider.confirm(
-            "Confirm Card No",
+            getString(R.string.emv_confirm_card_no),
             cardData.pan.mask(6, 4)
         ) {
             onSubmit {
-                dialogProvider.showProgressBar("Processing..")
+                dialogProvider.showProgressBar(R.string.handling)
                 emvNfcKernelApi.sendConfirmCardnoResult(true)
             }
 
@@ -112,8 +128,14 @@ class UrovoListener(
                     cardData.status = CardTransactionStatus.Success
                     continuation.resume(cardData)
                 } else {
-                    val responseDataFromOnlineProcessing = "710F860D842400000817C217D34162474C910A1397ECEFC7A6051100128A023030"
-                    emvNfcKernelApi.sendOnlineProcessResult(true, responseDataFromOnlineProcessing)
+                    val cardType = CardPaymentAIDConverter[cardData.aid] ?: "Unknown Card"
+                    if (cardType.contains(MASTERCARD)){
+                        cardData.status = CardTransactionStatus.Success
+                        continuation.resume(cardData)
+                    } else {
+                        val responseDataFromOnlineProcessing = "710F860D842400000817C217D34162474C910A1397ECEFC7A6051100128A023030"
+                        emvNfcKernelApi.sendOnlineProcessResult(true, responseDataFromOnlineProcessing)
+                    }
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -128,8 +150,8 @@ class UrovoListener(
     }
 
     override fun onReturnBatchData(p0: String?) {
-        dialogProvider.showProgressBar("Processing", "onReturnBatchData()")
-        Log.d("PrintValues", "onReturnBatchData()>>>>>>> data: $p0")
+        dialogProvider.showProgressBar("Processing...")
+
     }
 
     override fun onReturnTransactionResult(transactionResult: ContantPara.TransactionResult?) {
@@ -189,6 +211,7 @@ class UrovoListener(
     ) {
         dialogProvider.hideProgressBar()
 
+        //Offline pin cards
         if (pinEntrySource == ContantPara.PinEntrySource.KEYPAD) {
             val pinTryTimes = emvNfcKernelApi.offlinePinTryTimes
             bundle?.apply {
@@ -413,9 +436,7 @@ class UrovoListener(
         val cardNumber = cardData.pan
         val amount = (sessionData.amount / 100.0).toCurrencyFormat()
         val dukptConfig = sessionData.getDukptConfig?.invoke(cardNumber, sessionData.amount / 100.0)
-        val posParameter: PosParameter =
-            sessionData.getPosParameter?.invoke(cardNumber, sessionData.amount / 100.0)
-                ?: defaultPosParameter
+        val posParameter: PosParameter = sessionData.getPosParameter?.invoke(cardNumber, sessionData.amount / 100.0) ?: defaultPosParameter
         if (dukptConfig != null) {
             emvNfcKernelApi.abortKernel()
             if (!hasResumed) {
@@ -489,7 +510,7 @@ class UrovoListener(
 
             override fun onConfirm(pinBlock: ByteArray, isNonePin: Boolean) {
                 if (isNonePin) {
-                    // mKernelApi.bypassPinEntry();//bypass
+                    //bypass
                     emvNfcKernelApi.bypassPinEntry()
                 } else {
                     val decryptedPinData = PinpadUtil.getPinData(
@@ -509,7 +530,7 @@ class UrovoListener(
 
             override fun onConfirm_dukpt(PinBlock: ByteArray, ksn: ByteArray) {
                 if (PinBlock.isEmpty()) {
-                    // mKernelApi.bypassPinEntry();//bypass
+                    //bypass
                     emvNfcKernelApi.bypassPinEntry()
                 } else {
                     Log.d("PrintValues", "pinblock:" + String(PinBlock))
@@ -540,14 +561,6 @@ class UrovoListener(
             }
         }
     }
-
-    fun tripleDesDecrypt(pinKey: ByteArray, encryptedPinBlock: ByteArray): ByteArray {
-        val cipher = Cipher.getInstance("DESede/ECB/NoPadding")
-        val secretKeySpec = SecretKeySpec(pinKey, "DESede")
-        cipher.init(Cipher.DECRYPT_MODE, secretKeySpec)
-        return cipher.doFinal(encryptedPinBlock)
-    }
-
 
     private fun getTlvData() {
         cardData.mIccString = getField55String()
@@ -600,8 +613,8 @@ class UrovoListener(
     }
 
     companion object {
-        const val INDEX_DUKPT_PIN = 3
         const val INDEX_WORKING_KEY = 10
         const val INDEX_MASTER_KEY = 10
+        const val MASTERCARD = "MasterCard"
     }
 }

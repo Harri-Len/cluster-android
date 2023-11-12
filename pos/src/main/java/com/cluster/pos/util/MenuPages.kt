@@ -191,7 +191,7 @@ private suspend fun printReceipt(trn: FinancialTransaction, activity: PosActivit
 
     if (trn.type == "BALANCE INQUIRY") {
         receipt.isCustomerCopy = true
-        if(Platform.deviceType == 7){
+        if(Platform.deviceType in setOf(7,9)){
             val printerStatus = activity.printer.check()
             if(printerStatus != PrinterStatus.READY){
                 activity.showError(printerStatus.message)
@@ -200,7 +200,7 @@ private suspend fun printReceipt(trn: FinancialTransaction, activity: PosActivit
             activity.printer.printAsync(printJob = receipt)
         } else {
             val printerStatus = activity.printer.print(receipt)
-            if (printerStatus != PrinterStatus.READY && Platform.deviceType != 7) {
+            if (printerStatus != PrinterStatus.READY && (Platform.deviceType !in setOf(7,9))) {
                 activity.showError(printerStatus.message)
             }
         }
@@ -210,7 +210,7 @@ private suspend fun printReceipt(trn: FinancialTransaction, activity: PosActivit
     receipt.isCustomerCopy = false
 
     run {
-        if(Platform.deviceType == 7){
+        if(Platform.deviceType in setOf(7,9)){
             val printerStatus = activity.printer.check()
             if(printerStatus != PrinterStatus.READY){
                 activity.showError(printerStatus.message)
@@ -238,9 +238,9 @@ private suspend fun printReceipt(trn: FinancialTransaction, activity: PosActivit
                 )
                 if (printCustomerCopy) {
                     receipt.isCustomerCopy = true
-                    val printerStatus = activity.printer.print(receipt)
-                    if (printerStatus != PrinterStatus.READY) {
-                        activity.showError(printerStatus.message)
+                    val printerStatusOther = activity.printer.print(receipt)
+                    if (printerStatusOther != PrinterStatus.READY) {
+                        activity.showError(printerStatusOther.message)
                     }
                 }
             }

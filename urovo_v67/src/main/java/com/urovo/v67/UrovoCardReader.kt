@@ -1,6 +1,7 @@
 package com.urovo.v67
 
 import android.device.IccManager
+import android.util.Log
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.pos.PosManager
 import com.cluster.pos.PosParameter
@@ -17,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
+import java.math.BigDecimal
 import java.util.Hashtable
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
@@ -89,12 +91,12 @@ class UrovoCardReader(
     }
     private fun startKernel(checkCardMode : ContantPara.CheckCardMode){
         val emvTransactionData = Hashtable<String, Any>()
-        val divideAmount = sessionData.amount / 100
+        val divideAmount = sessionData.amount / 100.0
         emvTransactionData.apply {
             put("checkCardMode", checkCardMode)
             put("currencyCode", "566")
             put("emvOption", ContantPara.EmvOption.START)
-            put("amount", divideAmount.toString())
+            put("amount", BigDecimal(divideAmount).stripTrailingZeros().toPlainString())
             put("checkCardTimeout", "30")
             put("transactionType", "00")
             put("FallbackSwitch", "0")

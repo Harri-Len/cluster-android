@@ -181,7 +181,7 @@ abstract class CTTransactionActivity : PosActivity() {
                         onSelectAccountType()
                     }
 
-                    if(Platform.deviceType != 7) {
+                    if(Platform.deviceType !in setOf(7,9)) {
                         if (cardEvent == CardReaderEvent.CHIP) {
                             mainScope.launch {
                                 posManager.cardReader.onRemoveCard { finish() }
@@ -249,7 +249,7 @@ abstract class CTTransactionActivity : PosActivity() {
                         return@launch
                     }
 
-                    if(Platform.deviceType != 7) {
+                    if(Platform.deviceType !in setOf(7,9)) {
                         if (cardData.pinBlock.isBlank()) {
                             dialogProvider.hideProgressBar()
                             renderTransactionFailure("Could not validate PIN")

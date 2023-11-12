@@ -9,6 +9,7 @@ import android.os.Environment
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.pos.printer.Alignment
 import com.cluster.pos.printer.ImageNode
+import com.cluster.pos.printer.ImageNodeBitMap
 import com.cluster.pos.printer.PosPrinter
 import com.cluster.pos.printer.PrintJob
 import com.cluster.pos.printer.PrintNode
@@ -64,7 +65,7 @@ class UrovoPrinter(override val context: Context, override val dialogProvider: D
             is TextNode -> {
                 val fontSize = when {
                     node.wordFont > 30 -> 2
-                    node.wordFont > 25 -> 2
+                    node.wordFont >= 25 -> 2
                     node.wordFont > 20 -> 1
                     node.wordFont > 14 -> 1
                     else -> 0
@@ -85,6 +86,12 @@ class UrovoPrinter(override val context: Context, override val dialogProvider: D
             }
             is WalkPaper -> {
                 walkPaper(node.walkPaperAfterPrint)
+            }
+            is ImageNodeBitMap -> {
+                format.putInt("align", node.align.asAlignEnum)
+                format.putInt("offset", 0)
+                format.putInt("height", 300)
+                imageNodeBit(format, node)
             }
         }
         printer.startPrint()
@@ -111,9 +118,8 @@ class UrovoPrinter(override val context: Context, override val dialogProvider: D
         printer.addImage(format, getBitmapBytes(bitMap))
     }
 
-    private fun imageNodeBit(format : Bundle, node: ImageNode){
-        val bitMap : Bitmap = BitmapFactory.decodeResource(context.resources, node.drawable)
-        printer.addImage(format, getBitmapBytes(bitMap))
+    private fun imageNodeBit(format : Bundle, node: ImageNodeBitMap){
+        printer.addImage(format, getBitmapBytes(node.bitMap))
     }
 
     private fun translateStatus(code: Int): PrinterStatus = when(code){
