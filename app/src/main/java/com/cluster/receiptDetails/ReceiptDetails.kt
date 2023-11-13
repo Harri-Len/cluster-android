@@ -1,72 +1,426 @@
 package com.cluster.receiptDetails
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.cluster.R
+import com.cluster.core.util.toCurrencyFormat
+import com.cluster.pos.Platform
+
+
+@Composable
+fun rowItem(
+    item : String,
+    itemValue : String
+){
+    Row(
+        modifier = Modifier
+            .padding(10.dp)
+            .fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ){
+        Text(
+            text=item,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Normal,
+            modifier = Modifier
+                .padding(start=10.dp)
+        )
+        Text(
+            text=itemValue,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Normal,
+            modifier = Modifier
+                .padding(end=10.dp),
+            color = colorResource(id = R.color.colorPrimary)
+        )
+    }
+}
+
 
 @Composable
 fun cashInReport(
-
+    custName : String,
+    phoneNum : String,
+    acctNum : String,
+    amount : String,
+    date : String,
+    print : () -> Unit,
+    share : () -> Unit,
 ){
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(10.dp)
+            .background(colorResource(id = R.color.BGLight))
+    ){
+        rowItem(item = "Customer Name", itemValue = custName)
+        rowItem(item = "Phone Number", itemValue = phoneNum)
+        rowItem(item = "Beneficiary Acc. No.", itemValue = acctNum)
+        rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
+        rowItem(item = "Date", itemValue = date)
+
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ){
+            if(Platform.hasPrinter) {
+                printButton {
+                    print()
+                }
+            }
+            if(!Platform.hasPrinter) {
+                shareButton {
+                    share()
+                }
+            }
+        }
+    }
 
 }
 
 @Composable
 fun transferReport(
-
+    sender : String,
+    amount : String,
+    accNum : String,
+    bank : String,
+    date : String,
+    time : String,
+    print : () -> Unit,
+    share : () -> Unit,
 ){
-
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(10.dp)
+            .background(colorResource(id = R.color.BGLight))
+    ){
+        rowItem(item = "Sender Name", itemValue = sender)
+        rowItem(item = "Amount Received", itemValue = amount?.toDouble().toCurrencyFormat())
+        rowItem(item = "PWT Acc. No.", itemValue = accNum)
+        rowItem(item = "Senders Bank", itemValue = bank)
+        rowItem(item = "Date", itemValue = date)
+        rowItem(item = "Time", itemValue = time)
+        Row(
+            modifier = Modifier
+                .padding(10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ){
+            if(Platform.hasPrinter) {
+                printButton {
+                    print()
+                }
+            }
+            if(!Platform.hasPrinter) {
+                shareButton {
+                    share()
+                }
+            }
+        }
+    }
 }
 
 @Composable
 fun cardTransferReport(
-
+    name : String,
+    accNum : String,
+    bank: String,
+    amountWithdrawn : String,
+    amountSent : String,
+    print : () -> Unit,
+    share: () -> Unit
 ){
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(10.dp)
+            .background(colorResource(id = R.color.BGLight))
+    ){
+        rowItem(item = "Beneficiary Name", itemValue = name)
+        rowItem(item = "Beneficiary Account No.", itemValue = accNum)
+        rowItem(item = "Beneficiary Bank", itemValue = bank)
+        rowItem(item = "Amount Withdrawn", itemValue = amountWithdrawn?.toDouble().toCurrencyFormat())
+        rowItem(item = "Amount Sent", itemValue = amountSent?.toDouble().toCurrencyFormat())
+        Row(
+            modifier = Modifier
+                .padding(top=30.dp, start=10.dp, end=10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ){
+            if(Platform.hasPrinter) {
+                printButton {
+                    print()
+                }
+            }
+            if(!Platform.hasPrinter){
+                shareButton {
+                    share()
+                }
+            }
+        }
+    }
 
 }
 
 @Composable
 fun commBankTransferReport(
-
+    acctNum: String,
+    amount: String,
+    phoneNum: String,
+    date: String,
+    print: () -> Unit,
+    share: () -> Unit
 ){
-
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(10.dp)
+            .background(colorResource(id = R.color.BGLight))
+    ){
+        rowItem(item = "Beneficiary Account No.", itemValue = acctNum)
+        rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
+        rowItem(item = "Phone Number", itemValue = phoneNum)
+        rowItem(item = "Date", itemValue = date)
+        Row(
+            modifier = Modifier
+                .padding(top=30.dp, start=10.dp, end=10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ){
+            if(Platform.hasPrinter) {
+                printButton {
+                    print()
+                }
+            }
+            if(!Platform.hasPrinter){
+                shareButton {
+                    share()
+                }
+            }
+        }
+    }
 }
 
 @Composable
 fun tokenWithdrawalReport(
-
-){
-
+    name : String,
+    phoneNum: String,
+    acctNum: String,
+    amount: String,
+    date: String,
+    print: () -> Unit,
+    share: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(10.dp)
+            .background(colorResource(id = R.color.BGLight))
+    ) {
+        rowItem(item = "Customer Name", itemValue = name)
+        rowItem(item = "Customer Phone Num", itemValue = phoneNum)
+        rowItem(item = "Customer Acc. Num", itemValue = acctNum)
+        rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
+        rowItem(item = "Date", itemValue = date)
+        Row(
+            modifier = Modifier
+                .padding(top=30.dp, start=10.dp, end=10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ){
+            if(Platform.hasPrinter) {
+                printButton {
+                    print()
+                }
+            }
+            if(!Platform.hasPrinter){
+                shareButton {
+                    share()
+                }
+            }
+        }
+    }
 }
 
 @Composable
 fun accountOpeningReport(
-
-){
-
+    name : String,
+    phoneNum: String,
+    date: String,
+    print: () -> Unit,
+    share: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(5.dp)
+            .background(colorResource(id = R.color.BGLight))
+    ) {
+        rowItem(item = "Customer Name", itemValue = name)
+        rowItem(item = "Customer Phone Num", itemValue = phoneNum)
+        rowItem(item = "Date", itemValue = date)
+        Row(
+            modifier = Modifier
+                .padding(top=30.dp, start=10.dp, end=10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ){
+            if(Platform.hasPrinter) {
+                printButton {
+                    print()
+                }
+            }
+            if(!Platform.hasPrinter){
+                shareButton {
+                    share()
+                }
+            }
+        }
+    }
 }
 
 @Composable
 fun localFundsTransferReport(
-
-){
-
+    beneficiaryAcctNum: String,
+    agentAcctNum : String,
+    amount: String,
+    date: String,
+    print : () -> Unit,
+    share : () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .padding(5.dp)
+            .fillMaxWidth()
+            .background(colorResource(id = R.color.BGLight))
+    ) {
+        rowItem(item = "Beneficiary Account No", itemValue = beneficiaryAcctNum)
+        rowItem(item = "Agent Account No.", itemValue = agentAcctNum)
+        rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
+        rowItem(item = "Date", itemValue = date)
+        Row(
+            modifier = Modifier
+                .padding(top=30.dp, start=10.dp, end=10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ){
+            if(Platform.hasPrinter) {
+                printButton {
+                    print()
+                }
+            }
+            if(!Platform.hasPrinter){
+                shareButton {
+                    share()
+                }
+            }
+        }
+    }
 }
 @Composable
 fun POSCashOutReport(
-
-){
-
+    terminalID : String,
+    tranAmount : String,
+    amtSettled : String,
+    dateSettled : String,
+    transactionDate : String,
+    print: () -> Unit,
+    share: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(10.dp)
+            .background(colorResource(id = R.color.BGLight))
+    ) {
+        rowItem(item = "Terminal ID", itemValue = terminalID)
+        rowItem(item = "Transaction Amount", itemValue = tranAmount)
+        rowItem(item = "Amount Settled", itemValue = amtSettled)
+        rowItem(item = "Date Settled", itemValue = dateSettled)
+        rowItem(item = "Date of Transaction", itemValue = transactionDate)
+        Row(
+            modifier = Modifier
+                .padding(top=30.dp, start=10.dp, end=10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ){
+            if(Platform.hasPrinter) {
+                printButton {
+                    print()
+                }
+            }
+            if(!Platform.hasPrinter){
+                shareButton {
+                    share()
+                }
+            }
+        }
+    }
 }
 
 @Composable
-fun airtimeRecharge(
-
-){
-
+fun airtimeAndBillsPayment(
+    custName: String,
+    phoneNum : String,
+    agentAcctNum: String,
+    product : String,
+    amount: String,
+    date : String,
+    time : String,
+    print: () -> Unit,
+    share: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(10.dp)
+            .background(colorResource(id = R.color.BGLight))
+    ) {
+        rowItem(item = "Customer Name", itemValue = custName)
+        rowItem(item = "Customer Phone No.", itemValue = phoneNum)
+        rowItem(item = "Agent Account No.", itemValue = agentAcctNum)
+        rowItem(item = "Product", itemValue = product)
+        rowItem(item = "Amount", itemValue = amount)
+        rowItem(item = "Date", itemValue = date)
+        rowItem(item = "Time", itemValue = time)
+        Row(
+            modifier = Modifier
+                .padding(top=30.dp, start=10.dp, end=10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ){
+            if(Platform.hasPrinter) {
+                printButton {
+                    print()
+                }
+            }
+            if(!Platform.hasPrinter){
+                shareButton {
+                    share()
+                }
+            }
+        }
+    }
 }
 
+@Preview
 @Composable
-fun billsPayment(
-
-){
-
+fun showRow(){
+//    cashInReport(custName = "Ifedayo Bolu", phoneNum = "", acctNum = "", amount = "", date = "")
 }

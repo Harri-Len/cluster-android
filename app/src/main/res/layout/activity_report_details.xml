@@ -90,7 +90,6 @@
     </LinearLayout>
 
     <LinearLayout
-        android:id="@+id/composeContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingStart="5dp"
@@ -101,32 +100,10 @@
         android:orientation="vertical">
 
         <androidx.compose.ui.platform.ComposeView
-            android:id="@+id/composeView"
+            android:id="@+id/composeContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_margin="15dp"
-            />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <androidx.compose.ui.platform.ComposeView
-                android:id="@+id/composeView2"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_margin="15dp"
-                />
-
-            <androidx.compose.ui.platform.ComposeView
-                android:id="@+id/compose_view"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_margin="15dp"
-                />
-
-        </LinearLayout>
+            android:layout_margin="5dp"/>
 
     </LinearLayout>
 

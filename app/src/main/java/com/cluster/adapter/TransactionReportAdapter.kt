@@ -68,6 +68,12 @@ class TransactionReportAdapter(
                 parent,
                 false
             )
+            8 -> DataBindingUtil.inflate(
+                LayoutInflater.from(parent.context),
+                R.layout.item_report_8,
+                parent,
+                false
+            )
             else -> DataBindingUtil.inflate(
                 LayoutInflater.from(parent.context),
                 R.layout.item_report_0,
@@ -83,7 +89,6 @@ class TransactionReportAdapter(
         return when (transactionType) {
             TransactionType.MiniStatement, TransactionType.KiaKiaToKiaKia -> 1
 
-            TransactionType.FundsTransferCommercialBank,
             TransactionType.KiaKiaToSterlingBank,
             TransactionType.KiaKiaToOtherBanks,
             TransactionType.LocalFundsTransfer -> 2
@@ -91,10 +96,13 @@ class TransactionReportAdapter(
             TransactionType.Registration -> 3
 
             TransactionType.CrossBankTokenWithdrawal,
-            TransactionType.BillsPayment,
+            TransactionType.FundsTransferCommercialBank,
             TransactionType.CashIn,
-            TransactionType.CashOut,
-            TransactionType.Recharge -> 4
+            TransactionType.CashOut, -> 4
+
+            TransactionType.BillsPayment,
+            TransactionType.Recharge, -> 8
+
 
             TransactionType.PINChange, TransactionType.PINReset -> 5
 
@@ -129,8 +137,8 @@ class TransactionReportAdapter(
                 }
 
                 is ItemReport2Binding -> {
-                    agentAccount.text = item.to
-                    custAccount.text = item.from
+                    agentAccount.text = item.from
+                    custAccount.text = item.to
                     amountTv.text = item.amount?.toCurrencyFormat()
                     dateTv.text = item.date?.replace("T", " ")
 
@@ -156,24 +164,31 @@ class TransactionReportAdapter(
 
                 is ItemReport4Binding -> {
                     fromTv.text = item.to
-                    productNameTv.text = item.productName
                     dateTv.text = item.date?.replace("T", " ")
                     amountTv.text = item.amount?.toCurrencyFormat()
                     customerPhoneNoTv.text = item.customerPhone
                     customerNameTv.text = item.customerName
                     customerPhone.text= "Phone No"
 
-                    if(item.productName == null){
-                        productName.text = ""
-                    }
 
 
-//                    if (Platform.hasPrinter) {
+//                    if (Platform.hasPrinter) {}
 //                        printReceiptButton.visibility = View.VISIBLE
 //                        printReceiptButton.setOnClickListener {
 //                            listener?.onClick(item, transactionType)
 //                        }
 //                    } else printReceiptButton.visibility = View.GONE
+                }
+
+                is ItemReport8Binding -> {
+                    fromTv.text = item.to
+                    productNameTv.text = item.productName
+                     dateTv.text = item.date?.replace("T", " ")
+                     amountTv.text = item.amount?.toCurrencyFormat()
+                     customerPhoneNoTv.text = item.customerPhone
+                     customerNameTv.text = item.customerName
+                     customerPhone.text= "Phone No"
+
                 }
 
                 is ItemReport5Binding -> {

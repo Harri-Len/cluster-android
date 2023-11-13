@@ -134,13 +134,13 @@
 
 
             <androidx.appcompat.widget.SearchView
+                android:id="@+id/search"
                 android:layout_width="0dp"
                 android:layout_weight="4"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
                 android:layout_margin="10dp"
                 android:paddingTop="2dp"
-                android:id="@+id/search"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"

@@ -9,9 +9,9 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.DatePicker
 import android.widget.LinearLayout
-import android.widget.SearchView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.widget.SearchView
 import androidx.compose.runtime.mutableStateOf
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.cluster.activity.ReportDetailsActivity
@@ -71,7 +71,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private val selectedDate = Calendar.getInstance()
     private var fromDateString =  mutableStateOf(startDate.toString())
     private var toDateString = mutableStateOf(endDate.toString())
-    private lateinit var searchView: SearchView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -188,31 +187,33 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
 
        mainScope.launch { fetchReport() }
 
-//        searchView.clearFocus()
-//
-//        searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener{
-//            override fun onQueryTextSubmit(query: String?): Boolean {
-//                searchView.clearFocus()
-//                return true
-//            }
-//            override fun onQueryTextChange(newText: String?): Boolean {
-////                searchList.clear()
-////                val searchText = newText!!.toLowerCase(Locale.getDefault())
-////                if (searchText.isNotEmpty()){
-////                    dataList.forEach{
-////                        if (it.dataTitle.toLowerCase(Locale.getDefault()).contains(searchText)) {
-////                            searchList.add(it)
-////                        }
-////                    }
-////                    recyclerView.adapter!!.notifyDataSetChanged()
-////                } else {
-////                    searchList.clear()
-////                    searchList.addAll(dataList)
-////                    recyclerView.adapter!!.notifyDataSetChanged()
-////                }
-//                return false
-//            }
-//        })
+      val searchView = findViewById<SearchView>(R.id.search)
+      searchView.clearFocus()
+
+        searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener{
+            override fun onQueryTextSubmit(query: String?): Boolean {
+                searchView.clearFocus()
+                return true
+            }
+            override fun onQueryTextChange(newText: String?): Boolean {
+                Toast.makeText(this@ReportActivity, newText,Toast.LENGTH_SHORT).show()
+//                searchList.clear()
+//                val searchText = newText!!.toLowerCase(Locale.getDefault())
+//                if (searchText.isNotEmpty()){
+//                    dataList.forEach{
+//                        if (it.dataTitle.toLowerCase(Locale.getDefault()).contains(searchText)) {
+//                            searchList.add(it)
+//                        }
+//                    }
+//                    recyclerView.adapter!!.notifyDataSetChanged()
+//                } else {
+//                    searchList.clear()
+//                    searchList.addAll(dataList)
+//                    recyclerView.adapter!!.notifyDataSetChanged()
+//                }
+                return false
+            }
+        })
     }
 
     private fun showDatePickerDialog(input : TextInputEditText) {
@@ -350,15 +351,16 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         if(selectedTransactionType == TransactionType.PayWithTransfer){
             pwtReportAdapter = PWTReportAdapter(emptyList()){
                 intent.putExtra("transactionType", selectedTransactionType.label)
+                intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
                 intent.putExtra("report_item", Json.encodeToString(PWTTransactionReportResponse.PayWithTransferReport.serializer(), it))
                 startActivity(intent)
             }
             binding.content.container.adapter = pwtReportAdapter
-            pwtReportAdapter.setOnPrintClickListener { item ->
-                mainScope.launch {
-                    printPayWithTransferReceipt(item)
-                }
-            }
+//            pwtReportAdapter.setOnPrintClickListener { item ->
+//                mainScope.launch {
+//                    printPayWithTransferReceipt(item)
+//                }
+//            }
         }
         else if (selectedTransactionType == TransactionType.POSCashOut) {
             posReportAdapter = PosReportAdapter(emptyList()){
@@ -367,11 +369,11 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 startActivity(intent)
             }
             binding.content.container.adapter = posReportAdapter
-            posReportAdapter.setOnPrintClickListener{item, type ->
-                mainScope.launch {
-                    printPosCashoutReceipt(item, type)
-                }
-            }
+//            posReportAdapter.setOnPrintClickListener{item, type ->
+//                mainScope.launch {
+//                    printPosCashoutReceipt(item, type)
+//                }
+//            }
         }
         else if(selectedTransactionType == TransactionType.CardTransfer){
             cardTransferAdapter = CardTransferAdapter(emptyList()){
@@ -380,11 +382,11 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 startActivity(intent)
             }
             binding.content.container.adapter = cardTransferAdapter
-            cardTransferAdapter.setOnPrintClickListener{ item ->
-                mainScope.launch {
-                    printCardTransferReceipt(item)
-                }
-            }
+//            cardTransferAdapter.setOnPrintClickListener{ item ->
+//                mainScope.launch {
+//                    printCardTransferReceipt(item)
+//                }
+//            }
         }
         else {
             transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType){
@@ -393,297 +395,11 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                  startActivity(intent)
             }
             binding.content.container.adapter = transactionAdapter
-            transactionAdapter.setOnPrintClickListener { item, type ->
-                mainScope.launch {
-                    printReceipt(item, type)
-                }
-            }
-        }
-    }
-
-    private suspend fun printCardTransferReceipt(item: CardTransferReportResponse.CardTransferReport){
-        val cardTransferReceipt = CardTransferReceipt(
-            transferAmount = item.transferAmount,
-            withdrawalAmount = item.withdrawalAmount,
-            feeAmount = item.feeAmount,
-            beneficiaryName = item.beneficiaryName,
-            beneficiaryAccount = item.beneficiaryAccount,
-            beneficiaryBank = item.beneficiaryBank,
-            transactionReference = item.transactionReference,
-            stan = item.stan,
-            maskedPan = item.maskedPan,
-            date = item.date
-        )
-
-        val responseCode =  when(selectedTransactionStatus.value) {
-            TransactionStatus.Successful -> "00"
-            TransactionStatus.Failed -> "06"
-            TransactionStatus.Pending -> "24"
-            TransactionStatus.NotFound -> "XX"
-            else -> {
-                "06"
-            }
-        }
-        posPrinter.print(
-            cardTransferReportReceipt(
-                context = this,
-                request = cardTransferReceipt,
-                isSuccessful = selectedTransactionStatus.value == TransactionStatus.Successful,
-                reason = selectedTransactionStatus.value.label,
-                responseCode = responseCode,
-                preferences = preferences
-            )
-        )
-    }
-
-    private suspend fun printPayWithTransferReceipt(item: PWTTransactionReportResponse.PayWithTransferReport){
-        val pwtReceiptRequest = PWTReceiptRequest(
-            virtualAccountNumber = item.virtualAccountNumber,
-            agentPhoneNumber = item.agentPhoneNumber,
-            agentCode = item.agentCode,
-            narration = item.narration,
-            customerAccountName = item.customerAccountName,
-            customerBankName = item.customerBankName,
-            amountReceived = item.amountReceived,
-            customerName = item.customerName,
-            agentAccount = item.agentAccount,
-            agentAccountName = item.agentAccountName,
-            date = item.date,
-            rrn = item.rrn,
-            expectedAmount = item.expectedAmount
-        )
-        val responseCode =  when(selectedTransactionStatus.value) {
-            TransactionStatus.Successful -> "00"
-            TransactionStatus.Failed -> "06"
-            TransactionStatus.Pending -> "24"
-            TransactionStatus.NotFound -> "XX"
-            else -> {
-                "06"
-            }
-        }
-
-        posPrinter.print(
-            payWithTransferReceipt(
-                context = this,
-                request = pwtReceiptRequest,
-                isSuccessful = selectedTransactionStatus.value == TransactionStatus.Successful,
-                reason = selectedTransactionStatus.value.label,
-                responseCode = responseCode,
-                preferences = preferences
-            )
-        )
-    }
-
-
-    private suspend fun printPosCashoutReceipt(item: PosTransactionReport.Report, type: TransactionType){
-        when(type) {
-            TransactionType.POSCashOut -> {
-                val posCashoutRequest = POSCashoutRequest(
-                    agentPhoneNumber = item.agentPhoneNumber,
-                    agentCode = localStorage.agent?.agentCode,
-                    amount = item.transactionAmount,
-                    transactionReference = item.transactionReference,
-                    deviceNumber = localStorage.deviceNumber,
-                    maskedPan = item.maskedPan,
-                    transactionStan = item.transactionStan,
-                    cardType = item.cardType,
-                    expiryDate = item.expiryDate,
-                    retrievalReferenceNumber = item.retrievalReferenceNumber,
-                    cardHolderName = item.cardHolderName,
-                )
-                posPrinter.print(
-                    posCashoutReceipt(
-                        context = this,
-                        request = posCashoutRequest,
-                        transactionDate = item.transactionDateTime?.toInstant(CREDIT_CLUB_DATE_PATTERN).toString().replace("T"," "),
-                        settlementDate = item.settlementDate?.toInstant(CREDIT_CLUB_DATE_PATTERN).toString().replace("T", " "),
-                        isSuccessful = selectedTransactionStatus.value == TransactionStatus.Successful,
-                        reason = selectedTransactionStatus.value.label,
-                        responseCode = item.responseCode,
-                        preferences = preferences
-                    )
-                )
-            }
-            else -> {}
-        }
-    }
-
-    private suspend fun printReceipt(item: TransactionReport.ReportItem, type: TransactionType) {
-        when (type) {
-            TransactionType.CollectionPayment -> {
-                dialogProvider.showProgressBar("Loading collection reference")
-                val (response, error) = safeRunIO {
-                    collectionsService.verifyCollectionPayment(
-                        localStorage.institutionCode,
-                        item.uniqueReference,
-                        null,
-                        null
-                    )
-                }
-                dialogProvider.hideProgressBar()
-
-                if (error != null) return dialogProvider.showError(error)
-                if (response == null) {
-                    return dialogProvider.showError("An error occurred. Please try again later")
-                }
-                response.date = item.date?.toInstant(CREDIT_CLUB_DATE_PATTERN)
-                val collectionReportRequest = CollectionReportRequest(
-                    deviceNumber = localStorage.deviceNumber,
-                    retrievalReferenceNumber = item.uniqueReference,
-                    customerName = item.customerName
-                )
-                posPrinter
-                    .print(
-                        collectionReportReceipt(
-                            context = this,
-                            response = response,
-                            request = collectionReportRequest,
-                            preferences = preferences
-                        )
-                    )
-            }
-            TransactionType.FundsTransferCommercialBank,
-            TransactionType.LocalFundsTransfer,
-            -> {
-                val fundsTransferRequest = FundsTransferRequest(
-                    agentPhoneNumber = localStorage.agentPhone,
-                    agentCode = localStorage.agent?.agentCode,
-                    institutionCode = localStorage.institutionCode,
-                    beneficiaryAccountName = item.customerName,
-                    beneficiaryAccountNumber = item.to,
-                    amountInNaira = item.amount ?: 0.0,
-                    externalTransactionReference = item.uniqueReference,
-                    retrievalReferenceNumber = item.uniqueReference,
-                    deviceNumber = localStorage.deviceNumber,
-                )
-                val receipt = fundsTransferReceipt(
-                    context = this,
-                    request = fundsTransferRequest,
-                    transactionDate = item.date?.replace("T", " ") ?: "",
-                    isSuccessful = selectedTransactionStatus.value == TransactionStatus.Successful,
-                    reason = selectedTransactionStatus.value.label,
-                    preferences = preferences
-                )
-                posPrinter.print(receipt)
-            }
-            TransactionType.BillsPayment,
-            TransactionType.Recharge,
-            -> {
-                val payBillRequest = PayBillRequest(
-                    agentPhoneNumber = localStorage.agentPhone,
-                    agentCode = localStorage.agent?.agentCode,
-                    institutionCode = localStorage.institutionCode,
-                    customerName = item.customerName,
-                    customerPhone = item.customerPhone,
-                    customerEmail = null,
-                    amount = item.amount.toString(),
-                    customerDepositSlipNumber = item.uniqueReference,
-                    retrievalReferenceNumber = item.uniqueReference,
-                    deviceNumber = localStorage.deviceNumber,
-                    geolocation = null,
-                    isRecharge = selectedTransactionType == TransactionType.Recharge,
-                    validationCode = null,
-                    agentPin = null,
-                    merchantBillerIdField = null,
-                    billerCategoryName = null,
-                    billerCategoryID = null,
-                    billItemID = null,
-                    customerId = null,
-                    accountNumber = null,
-                    billerName = null,
-                    paymentItemCode = null,
-                    paymentItemName = item.productName,
-                )
-                val response = PayBillResponse(
-                    isSuccessful = selectedTransactionStatus.value == TransactionStatus.Successful,
-                    responseMessage = selectedTransactionStatus.value.label,
-                )
-                posPrinter.print(
-                    billsPaymentReceipt(
-                        context = this,
-                        transactionDate = item.date?.replace("T", " ") ?: "",
-                        request = payBillRequest,
-                        response = response,
-                        preferences = preferences
-                    )
-                )
-            }
-            TransactionType.CashIn -> {
-                val depositRequest = DepositRequest(
-                    agentPhoneNumber = localStorage.agentPhone,
-                    institutionCode = localStorage.institutionCode,
-                    customerAccountNumber = item.to!!,
-                    amount = item.amount.toString(),
-                    uniqueReferenceID = item.uniqueReference,
-                    retrievalReferenceNumber = item.uniqueReference,
-                    deviceNumber = localStorage.deviceNumber,
-                )
-                posPrinter.print(
-                    depositReceipt(
-                        context = this,
-                        request = depositRequest,
-                        accountInfo = AccountInfo(
-                            accountName = item.customerName ?: "",
-                            number = item.to ?: "",
-                            phoneNumber = item.customerPhone,
-                            isSuccessful = true,
-                        ),
-                        isSuccessful = selectedTransactionStatus.value == TransactionStatus.Successful,
-                        reason = selectedTransactionStatus.value.label,
-                        transactionDate = item.date?.replace("T", " ") ?: "",
-                        preferences = preferences
-                    )
-                )
-            }
-            TransactionType.CashOut -> {
-                val withdrawalRequest = WithdrawalRequest(
-                    agentPhoneNumber = localStorage.agentPhone,
-                    institutionCode = localStorage.institutionCode,
-                    customerAccountNumber = item.to!!,
-                    amount = item.amount.toString(),
-                    retrievalReferenceNumber = item.uniqueReference,
-                    deviceNumber = localStorage.deviceNumber,
-                )
-                posPrinter.print(
-                    withdrawalReceipt(
-                        context = this,
-                        request = withdrawalRequest,
-                        accountInfo = AccountInfo(
-                            accountName = item.customerName ?: "",
-                            number = item.to ?: "",
-                            phoneNumber = item.customerPhone,
-                            isSuccessful = true,
-                        ),
-                        isSuccessful = selectedTransactionStatus.value == TransactionStatus.Successful,
-                        reason = selectedTransactionStatus.value.label,
-                        transactionDate = item.date?.replace("T", " ") ?: "",
-                        preferences = preferences
-                    )
-                )
-            }
-            TransactionType.CrossBankTokenWithdrawal -> {
-                val request = CrossBankRequest(
-                    agentPhoneNumber = localStorage.agentPhone,
-                    institutionCode = localStorage.institutionCode,
-                    customerAccountNumber = item.to ?: "",
-                    amount = item.amount.toString(),
-                    retrievalReferenceNumber = item.uniqueReference,
-                    deviceNumber = localStorage.deviceNumber,
-                )
-                posPrinter.print(
-                    crossBankTokenReceipt(
-                        context = this,
-                        request = request,
-                        transactionDate = item.date?.replace("T"," ") ?: "",
-                        isSuccessful = selectedTransactionStatus.value == TransactionStatus.Successful,
-                        reason = selectedTransactionStatus.value.label,
-                        customerName = item.customerName,
-                        preferences = preferences
-                    )
-                )
-            }
-            else -> {
-            }
+//            transactionAdapter.setOnPrintClickListener { item, type ->
+//                mainScope.launch {
+//                    printReceipt(item, type)
+//                }
+//            }
         }
     }
 }

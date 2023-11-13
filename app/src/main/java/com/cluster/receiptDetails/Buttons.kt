@@ -5,9 +5,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Button
+import androidx.compose.material.ButtonColors
+import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.Text
@@ -18,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -33,23 +38,23 @@ import com.cluster.R
 fun printButton(
     print : () -> Unit
 ){
-    Row(
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
+    Button(
         modifier = Modifier
-            .clickable{
-                print()
-            }
-            .background(colorResource(id = R.color.white))
             .padding(5.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .shadow(4.dp, shape = RoundedCornerShape(8.dp))
-    ){
+            .height(50.dp),
+        colors = ButtonDefaults.buttonColors(
+            backgroundColor = Color.White
+        ),
+        shape = RoundedCornerShape(8.dp),
+        onClick = {
+            print()
+        }) {
         Image(
-            painter = painterResource(id = R.drawable.bills_payment_icon),
+            painter = painterResource(id = R.drawable.print),
             contentDescription = null,
             modifier = Modifier,
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Crop,
+//            color = colorResource(id = R.color.colorPrimary)
         )
 
         Text(
@@ -65,32 +70,30 @@ fun printButton(
 fun shareButton(
     share : () -> Unit
 ){
-    Row(
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .background(colorResource(id = R.color.white))
-            .clickable{
-                share()
-            }
-            .padding(5.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .shadow(4.dp, shape = RoundedCornerShape(8.dp))
-    ){
-        Image(
-            painter = painterResource(id = R.drawable.bills_payment_icon),
-            contentDescription = null,
-            modifier = Modifier,
-            contentScale = ContentScale.Crop
-        )
-
-        Text(
-            modifier = Modifier.padding(5.dp),
+   Button(
+       modifier = Modifier
+           .padding(5.dp)
+           .height(50.dp),
+       shape = RoundedCornerShape(8.dp),
+       colors = ButtonDefaults.buttonColors(
+           backgroundColor = Color.White
+       ),
+       onClick = {
+       share()
+   }) {
+       Image(
+           painter = painterResource(id = R.drawable.ic_menu_share),
+           contentDescription = null,
+           modifier = Modifier,
+           contentScale = ContentScale.Crop
+       )
+       Text(
+           modifier = Modifier.padding(5.dp),
            text = "Share E-Receipt",
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Normal
-        )
-    }
+           fontSize = 10.sp,
+           fontWeight = FontWeight.Normal
+       )
+   }
 }
 
 @Preview
