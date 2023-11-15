@@ -55,5 +55,5 @@
     <string name="product_name_report">Product_name</string>
     <string name="bank">Bank</string>
     <string name="pwt_acc_no">PWT Acct.</string>
-    <string name="agent_acc_no_report">Agent Acc. No.</string>
+    <string name="agent_acc_no_report">Agent Acc.</string>
 </resources>

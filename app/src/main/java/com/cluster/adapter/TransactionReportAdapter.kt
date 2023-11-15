@@ -142,18 +142,6 @@ class TransactionReportAdapter(
                     amountTv.text = item.amount?.toCurrencyFormat()
                     dateTv.text = item.date?.replace("T", " ")
 
-
-//                    if ((transactionType == TransactionType.FundsTransferCommercialBank
-//                                || transactionType == TransactionType.LocalFundsTransfer)
-//                        && Platform.hasPrinter
-//                    ) {
-//                        printReceiptButton.visibility = View.VISIBLE
-//                        printReceiptButton.setOnClickListener {
-//                            listener?.onClick(item, transactionType)
-//                        }
-//                    } else {
-//                        printReceiptButton.visibility = View.GONE
-//                    }
                 }
 
                 is ItemReport3Binding -> {
@@ -170,14 +158,6 @@ class TransactionReportAdapter(
                     customerNameTv.text = item.customerName
                     customerPhone.text= "Phone No"
 
-
-
-//                    if (Platform.hasPrinter) {}
-//                        printReceiptButton.visibility = View.VISIBLE
-//                        printReceiptButton.setOnClickListener {
-//                            listener?.onClick(item, transactionType)
-//                        }
-//                    } else printReceiptButton.visibility = View.GONE
                 }
 
                 is ItemReport8Binding -> {

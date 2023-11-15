@@ -13,6 +13,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.SearchView
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.text.toLowerCase
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.cluster.activity.ReportDetailsActivity
 import com.cluster.adapter.CardTransferAdapter
@@ -54,8 +55,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private var startIndex = 0
     private val maxSize = 20
     private var totalCount = 0
-    private val posPrinter: PosPrinter by inject { parametersOf(this, dialogProvider) }
-    private val preferences by lazy { getSharedPreferences("JSON_STORAGE", 0) }
     private val transactionGroup = institutionConfig.transactionTypes
     private var selectedTransactionType = if(transactionGroup.isEmpty()) TransactionType.Nothing else transactionGroup.first()
     private var selectedTransactionStatus = mutableStateOf(TransactionStatus.Successful)
@@ -67,10 +66,11 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private var endDate = LocalDate.now()
     private var startDate = endDate.minusDays(0)
     private val reportService: ReportService by retrofitService()
-    private val collectionsService: CollectionsService by retrofitService()
     private val selectedDate = Calendar.getInstance()
     private var fromDateString =  mutableStateOf(startDate.toString())
     private var toDateString = mutableStateOf(endDate.toString())
+    private var searchText = mutableStateOf("")
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -192,25 +192,20 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
 
         searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener{
             override fun onQueryTextSubmit(query: String?): Boolean {
+                mainScope.launch {
+                    fetchReport()
+                }
                 searchView.clearFocus()
                 return true
             }
             override fun onQueryTextChange(newText: String?): Boolean {
-                Toast.makeText(this@ReportActivity, newText,Toast.LENGTH_SHORT).show()
-//                searchList.clear()
-//                val searchText = newText!!.toLowerCase(Locale.getDefault())
-//                if (searchText.isNotEmpty()){
-//                    dataList.forEach{
-//                        if (it.dataTitle.toLowerCase(Locale.getDefault()).contains(searchText)) {
-//                            searchList.add(it)
-//                        }
-//                    }
-//                    recyclerView.adapter!!.notifyDataSetChanged()
-//                } else {
-//                    searchList.clear()
-//                    searchList.addAll(dataList)
-//                    recyclerView.adapter!!.notifyDataSetChanged()
-//                }
+                searchText.value = newText!!.toLowerCase(Locale.getDefault())
+                if(searchText.value.isEmpty()){
+                    mainScope.launch {
+                        fetchReport()
+                        searchView.clearFocus()
+                    }
+                }
                 return false
             }
         })
@@ -233,7 +228,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.UK)
         input.setText(sdf.format(selectedDate.time))
     }
-
 
     private suspend fun fetchReport() {
         val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
@@ -265,7 +259,19 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
 
                 binding.content.totalCountContentTv.text = response.totalCount.toString()
                 binding.content.totalVolumeContentTv.text = response.totalAmount.toCurrencyFormat()
-                pwtReportAdapter.setData(response.payWithTransferReport?.toList())
+
+                if (searchText.value.isNotEmpty()){
+                    var data = response.payWithTransferReport?.toList()
+
+                    data = data?.filter {
+                        it.rrn!!.contains(searchText.value, ignoreCase = true) ||
+                                it.customerName!!.contains(searchText.value, ignoreCase = true)
+                    }
+                    pwtReportAdapter.setData(data)
+                }
+                else {
+                    pwtReportAdapter.setData(response.payWithTransferReport?.toList())
+                }
             }
 
             TransactionType.CardTransfer -> {
@@ -290,8 +296,18 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
 
                 binding.content.totalCountContentTv.text = response?.totalCount.toString()
                 binding.content.totalVolumeContentTv.text = "--"
-                cardTransferAdapter.setData(response?.cardTransferReport?.toList())
 
+                if (searchText.value.isNotEmpty()){
+                    var data = response?.cardTransferReport?.toList()
+                    data = data?.filter {
+                        it.transactionReference!!.contains(searchText.value, ignoreCase = true) ||
+                                it.beneficiaryName!!.contains(searchText.value, ignoreCase = true)
+                    }
+                    cardTransferAdapter.setData(data)
+                }
+                else {
+                    cardTransferAdapter.setData(response?.cardTransferReport?.toList())
+                }
             }
 
             TransactionType.POSCashOut -> {
@@ -317,7 +333,19 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
 
                 binding.content.totalCountContentTv.text = response.totalCount.toString()
                 binding.content.totalVolumeContentTv.text = response.totalAmount.toCurrencyFormat()
-                posReportAdapter.setData(response.reports?.toList())
+
+                if (searchText.value.isNotEmpty()){
+                    var data = response.reports?.toList()
+                    data = data?.filter {
+                        it.retrievalReferenceNumber!!.contains(searchText.value, ignoreCase = true) ||
+                                it.cardHolderName!!.contains(searchText.value, ignoreCase = true)
+                    }
+                    posReportAdapter.setData(data)
+                }
+                else {
+                    posReportAdapter.setData(response.reports?.toList())
+                }
+
             }
             else -> {
                 dialogProvider.showProgressBar("Getting transactions")
@@ -340,7 +368,18 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
 
                 binding.content.totalCountContentTv.text = response.totalCount.toString()
                 binding.content.totalVolumeContentTv.text = "--"
-                transactionAdapter.setData(response.reports?.toList())
+
+                if (searchText.value.isNotEmpty()){
+                 var data = response.reports?.toList()!!
+                   data = data.filter {
+                        it.uniqueReference.contains(searchText.value, ignoreCase = true) ||
+                                it.customerName!!.contains(searchText.value, ignoreCase = true)
+                    }
+                    transactionAdapter.setData(data)
+                }
+                else {
+                    transactionAdapter.setData(response.reports?.toList())
+                }
             }
         }
 
@@ -356,11 +395,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 startActivity(intent)
             }
             binding.content.container.adapter = pwtReportAdapter
-//            pwtReportAdapter.setOnPrintClickListener { item ->
-//                mainScope.launch {
-//                    printPayWithTransferReceipt(item)
-//                }
-//            }
         }
         else if (selectedTransactionType == TransactionType.POSCashOut) {
             posReportAdapter = PosReportAdapter(emptyList()){
@@ -369,11 +403,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 startActivity(intent)
             }
             binding.content.container.adapter = posReportAdapter
-//            posReportAdapter.setOnPrintClickListener{item, type ->
-//                mainScope.launch {
-//                    printPosCashoutReceipt(item, type)
-//                }
-//            }
         }
         else if(selectedTransactionType == TransactionType.CardTransfer){
             cardTransferAdapter = CardTransferAdapter(emptyList()){
@@ -382,11 +411,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 startActivity(intent)
             }
             binding.content.container.adapter = cardTransferAdapter
-//            cardTransferAdapter.setOnPrintClickListener{ item ->
-//                mainScope.launch {
-//                    printCardTransferReceipt(item)
-//                }
-//            }
         }
         else {
             transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType){
@@ -395,11 +419,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                  startActivity(intent)
             }
             binding.content.container.adapter = transactionAdapter
-//            transactionAdapter.setOnPrintClickListener { item, type ->
-//                mainScope.launch {
-//                    printReceipt(item, type)
-//                }
-//            }
         }
     }
 }

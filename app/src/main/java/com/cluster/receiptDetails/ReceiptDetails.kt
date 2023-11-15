@@ -59,6 +59,7 @@ fun cashInReport(
     acctNum : String,
     amount : String,
     date : String,
+    tranRef: String,
     print : () -> Unit,
     share : () -> Unit,
 ){
@@ -73,7 +74,7 @@ fun cashInReport(
         rowItem(item = "Beneficiary Acc. No.", itemValue = acctNum)
         rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
         rowItem(item = "Date", itemValue = date)
-
+        rowItem(item = "Transaction Ref.", itemValue = tranRef)
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -100,9 +101,9 @@ fun transferReport(
     accNum : String,
     bank : String,
     date : String,
-    time : String,
     print : () -> Unit,
     share : () -> Unit,
+    tranRef : String
 ){
     Column(
         modifier = Modifier
@@ -115,7 +116,7 @@ fun transferReport(
         rowItem(item = "PWT Acc. No.", itemValue = accNum)
         rowItem(item = "Senders Bank", itemValue = bank)
         rowItem(item = "Date", itemValue = date)
-        rowItem(item = "Time", itemValue = time)
+        rowItem(item = "Transaction Ref.", itemValue = tranRef)
         Row(
             modifier = Modifier
                 .padding(10.dp),
@@ -143,6 +144,7 @@ fun cardTransferReport(
     bank: String,
     amountWithdrawn : String,
     amountSent : String,
+    tranRef : String,
     print : () -> Unit,
     share: () -> Unit
 ){
@@ -157,6 +159,7 @@ fun cardTransferReport(
         rowItem(item = "Beneficiary Bank", itemValue = bank)
         rowItem(item = "Amount Withdrawn", itemValue = amountWithdrawn?.toDouble().toCurrencyFormat())
         rowItem(item = "Amount Sent", itemValue = amountSent?.toDouble().toCurrencyFormat())
+        rowItem(item = "Transaction Ref.", itemValue = tranRef)
         Row(
             modifier = Modifier
                 .padding(top=30.dp, start=10.dp, end=10.dp),
@@ -184,6 +187,7 @@ fun commBankTransferReport(
     amount: String,
     phoneNum: String,
     date: String,
+    tranRef: String,
     print: () -> Unit,
     share: () -> Unit
 ){
@@ -197,6 +201,7 @@ fun commBankTransferReport(
         rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
         rowItem(item = "Phone Number", itemValue = phoneNum)
         rowItem(item = "Date", itemValue = date)
+        rowItem(item = "Transaction Ref.", itemValue = tranRef)
         Row(
             modifier = Modifier
                 .padding(top=30.dp, start=10.dp, end=10.dp),
@@ -224,6 +229,7 @@ fun tokenWithdrawalReport(
     acctNum: String,
     amount: String,
     date: String,
+    tranRef: String,
     print: () -> Unit,
     share: () -> Unit
 ) {
@@ -238,6 +244,7 @@ fun tokenWithdrawalReport(
         rowItem(item = "Customer Acc. Num", itemValue = acctNum)
         rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
         rowItem(item = "Date", itemValue = date)
+        rowItem(item = "Transaction Ref.", itemValue = tranRef)
         Row(
             modifier = Modifier
                 .padding(top=30.dp, start=10.dp, end=10.dp),
@@ -263,6 +270,7 @@ fun accountOpeningReport(
     name : String,
     phoneNum: String,
     date: String,
+    tranRef: String,
     print: () -> Unit,
     share: () -> Unit
 ) {
@@ -275,6 +283,7 @@ fun accountOpeningReport(
         rowItem(item = "Customer Name", itemValue = name)
         rowItem(item = "Customer Phone Num", itemValue = phoneNum)
         rowItem(item = "Date", itemValue = date)
+        rowItem(item = "Transaction Ref.", itemValue = tranRef)
         Row(
             modifier = Modifier
                 .padding(top=30.dp, start=10.dp, end=10.dp),
@@ -301,6 +310,7 @@ fun localFundsTransferReport(
     agentAcctNum : String,
     amount: String,
     date: String,
+    tranRef: String,
     print : () -> Unit,
     share : () -> Unit,
 ) {
@@ -314,6 +324,7 @@ fun localFundsTransferReport(
         rowItem(item = "Agent Account No.", itemValue = agentAcctNum)
         rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
         rowItem(item = "Date", itemValue = date)
+        rowItem(item = "Transaction Ref.", itemValue = tranRef)
         Row(
             modifier = Modifier
                 .padding(top=30.dp, start=10.dp, end=10.dp),
@@ -340,6 +351,7 @@ fun POSCashOutReport(
     amtSettled : String,
     dateSettled : String,
     transactionDate : String,
+    tranRef: String,
     print: () -> Unit,
     share: () -> Unit
 ) {
@@ -354,6 +366,7 @@ fun POSCashOutReport(
         rowItem(item = "Amount Settled", itemValue = amtSettled)
         rowItem(item = "Date Settled", itemValue = dateSettled)
         rowItem(item = "Date of Transaction", itemValue = transactionDate)
+        rowItem(item = "Transaction Ref.", itemValue = tranRef)
         Row(
             modifier = Modifier
                 .padding(top=30.dp, start=10.dp, end=10.dp),
@@ -382,7 +395,7 @@ fun airtimeAndBillsPayment(
     product : String,
     amount: String,
     date : String,
-    time : String,
+    tranRef: String,
     print: () -> Unit,
     share: () -> Unit
 ) {
@@ -398,7 +411,7 @@ fun airtimeAndBillsPayment(
         rowItem(item = "Product", itemValue = product)
         rowItem(item = "Amount", itemValue = amount)
         rowItem(item = "Date", itemValue = date)
-        rowItem(item = "Time", itemValue = time)
+        rowItem(item = "Transaction Ref.", itemValue = tranRef)
         Row(
             modifier = Modifier
                 .padding(top=30.dp, start=10.dp, end=10.dp),
@@ -417,10 +430,4 @@ fun airtimeAndBillsPayment(
             }
         }
     }
-}
-
-@Preview
-@Composable
-fun showRow(){
-//    cashInReport(custName = "Ifedayo Bolu", phoneNum = "", acctNum = "", amount = "", date = "")
 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Button
@@ -50,11 +51,11 @@ fun printButton(
             print()
         }) {
         Image(
-            painter = painterResource(id = R.drawable.print),
+            painter = painterResource(id = R.drawable.printer),
             contentDescription = null,
-            modifier = Modifier,
+            modifier = Modifier
+                .size(20.dp, 20.dp) ,
             contentScale = ContentScale.Crop,
-//            color = colorResource(id = R.color.colorPrimary)
         )
 
         Text(
@@ -98,8 +99,8 @@ fun shareButton(
 
 @Preview
 @Composable
-fun showShareButton(){
-    shareButton {
+fun showButton(){
+    printButton {
 
     }
 }
