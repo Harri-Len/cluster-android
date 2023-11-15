@@ -7,12 +7,11 @@ import android.util.Log
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.core.os.bundleOf
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
 import com.cluster.*
 import com.cluster.R
-import com.cluster.adapter.TransactionReportAdapter
-import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.CoreDatabase
 import com.cluster.core.data.api.StaticService
 import com.cluster.core.data.api.retrofitService
@@ -117,7 +116,7 @@ fun CreditClubFragment.openPageById(id: Int) {
 
         R.id.agent_balance_enquiry_button -> {
             val staticService: StaticService by retrofitService()
-            mainScope.launch {
+            viewLifecycleOwner.lifecycleScope.launch {
                 val pin = dialogProvider.getPin("Agent PIN") ?: return@launch
                 if (pin.length != 4) {
                     dialogProvider.showError("Agent PIN must be 4 digits")
@@ -176,14 +175,13 @@ fun CreditClubFragment.openPageById(id: Int) {
 
         R.id.customer_balance_enquiry_button -> {
             ioScope.launch { logFunctionUsage(FunctionIds.CUSTOMER_BALANCE_ENQUIRY) }
-//                startActivity(AccountDetailsActivity::class.java)
             (requireActivity() as CreditClubActivity).requireAccountInfo(
                 options = listOf(
                     CustomerRequestOption.AccountNumber
                 )
             ) {
                 onSubmit { accountInfo ->
-                    mainScope.launch {
+                    viewLifecycleOwner.lifecycleScope.launch {
                         (requireActivity() as CreditClubActivity).customerBalanceEnquiry(accountInfo)
                     }
                 }
@@ -196,7 +194,9 @@ fun CreditClubFragment.openPageById(id: Int) {
 
         R.id.bvn_update_button -> startActivity(BVNUpdateActivity::class.java)
 
-        R.id.agent_mini_statement_button -> startActivity(MiniStatementActivity::class.java)
+        R.id.agent_mini_statement_button -> viewLifecycleOwner.lifecycleScope.launch {
+            startActivity(MiniStatementActivity::class.java)
+        }
 
         R.id.fn_hla_tagging -> startActivity(HlaTaggingActivity::class.java)
 

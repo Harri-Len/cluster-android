@@ -247,7 +247,7 @@ abstract class CardTransactionActivity : PosActivity() {
                     val route = getSupportedRoute(cardData.pan, viewModel.amount.value!!)
                     if (route == InvalidRemoteConnectionInfos) {
                         dialogProvider.hideProgressBar()
-                        renderTransactionFailure("No supported route for th is card/amount combination")
+                        renderTransactionFailure("No supported route for this card/amount combination")
                         return@launch
                     }
 
@@ -324,27 +324,27 @@ abstract class CardTransactionActivity : PosActivity() {
         }
 
         val requeryConfig = remoteConnectionInfo.retryConfigurations
-        val (response, error) = withContext(Dispatchers.IO) {
-            if (request.mti != "0200" || requeryConfig.isEmpty() || requeryConfig.any { it?.attempts!! < 1 }) {
-                return@withContext isoSocketHelper.send(request)
-            }
-
+        var (response, error) = withContext(Dispatchers.IO) {
             return@withContext isoSocketHelper.send(request)
         }
 
-        if((response == null || response.hasFailed ) && request.mti == "0200") {
+        if((response == null || response.hasFailed) && request.mti == "0200") {
             val (requeryResponse, errors) = withContext(Dispatchers.IO) {
                 handleRequeryRequest(
                     isoSocketHelper = isoSocketHelper,
                     retryConfiguration = requeryConfig,
-                    responseCode = response?.responseCode39,
+                    responseCode = response?.responseCode39 ?: "NULL",
                     request = request,
                 )
             }
             newResponse = requeryResponse
         }
 
-        //response = newResponse ?: response
+        response = when(RequeryTypeSingleton.getRequeryType()){
+            RetryFilter.REQUERY.type -> { newResponse }
+            RetryFilter.REVERSAL.type -> { response }
+            else -> { response }
+        }
 
         try {
             callHomeService.startCallHomeTimer()
@@ -354,7 +354,12 @@ abstract class CardTransactionActivity : PosActivity() {
             }
 
             if (response == null) {
-                showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, null)
+                showTransactionStatusPage(
+                    this@CardTransactionActivity,
+                    posTransaction,
+                    preferences,
+                    null
+                )
 
                 val receipt = posReceipt(
                     this@CardTransactionActivity,
@@ -404,7 +409,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 }
             }
 
-            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, newResponse ?: response)
+            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, response)
             val receipt = posReceipt(
                 this@CardTransactionActivity,
                 posTransaction = posTransaction,
@@ -413,11 +418,11 @@ abstract class CardTransactionActivity : PosActivity() {
             )
             printer.printAsync(receipt)
         } catch (ex: Exception) {
-            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, newResponse ?: response)
+            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, response)
             firebaseCrashlytics.recordException(ex)
             debugOnly { Log.e("CardTrans", ex.message, ex) }
             if (request.mti == "0200") {
-                handleRequeryRequest(requeryConfig, request, null, isoSocketHelper)
+                handleRequeryRequest(requeryConfig, request, "NULL", isoSocketHelper)
             }
         } finally {
             dialogProvider.hideProgressBar()
@@ -446,7 +451,7 @@ abstract class CardTransactionActivity : PosActivity() {
 
             if(requeryConfig?.type == RetryFilter.REQUERY.type){
                 for(attempt in 1 .. (requeryConfig.attempts + 1)){
-                    isRetry = splitTrigger(requeryConfig.trigger, responseCode.orEmpty()) && attempt > 1 == true
+                    isRetry = splitTrigger(requeryConfig.trigger, responseCode.orEmpty())
                     if(isRetry){
                         RequeryTypeSingleton.setRequeryType(RetryFilter.REQUERY.type)
                         val mti = requeryConfig.messageTypeIndicator.padStart(4, '0')
@@ -456,7 +461,32 @@ abstract class CardTransactionActivity : PosActivity() {
                     }
                     val newResult = isoSocketHelper.send(request, isRetry, timeout)
 
-                    result = newResult
+                    // Criteria for adopting new result
+                    if (
+                        result.data == null
+                        || result.data!!.responseCode39 != "00" // previous response code failed
+                        || request.retrievalReferenceNumber37 != result.data!!.retrievalReferenceNumber37 // previous response rrn mismatch
+                    ) {
+                        result = newResult
+                    }
+
+                    // Continue on error
+                    val responseMsg = result.data ?: continue
+
+                    // Continue on rrn mismatch
+                    if (request.retrievalReferenceNumber37 != responseMsg.retrievalReferenceNumber37) {
+                        continue
+                    }
+
+                    // Continue on "Issuer or switch" response
+                    if (responseMsg.responseCode39 == "91") {
+                        continue
+                    }
+
+                    // Exit loop on success
+                    if (result.error == null) {
+                        break
+                    }
                 }
             }
         }
@@ -465,11 +495,6 @@ abstract class CardTransactionActivity : PosActivity() {
     }
 
     private fun splitTrigger(trigger : String, responseCode : String) : Boolean {
-        if (responseCode == null) {
-            return trigger.split(",").any { it.equals("NULL", ignoreCase = true) }
-        }
-
-        // If responseCode is not null, return true if any part of trigger matches it ignoring case
         return trigger.split(",").any { it.equals(responseCode, ignoreCase = true) }
     }
 
