@@ -155,6 +155,11 @@ android {
             dimension "flavor"
             applicationId "com.creditclub.mfbgeneric"
         }
+
+        zikoramfb {
+            dimension "flavor"
+            applicationId "com.creditclub.zikoramfb"
+        }
     }
     sourceSets {
         main {
@@ -214,6 +219,8 @@ dependencies {
     mfbgenericImplementation(project(":nexgo"))
     pageImplementation(project(":nexgo"))
     pageImplementation(project(":horizonpay"))
+
+    zikoramfbImplementation(project(":urovo_v67"))
 
     implementation("androidx.activity:activity-ktx:${Versions.activityKtx}")
     implementation("androidx.legacy:legacy-support-v4:1.0.0")

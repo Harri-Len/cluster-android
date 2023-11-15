@@ -29,6 +29,7 @@ import com.cluster.pos.models.Reversal
 import com.cluster.pos.printer.PrinterStatus
 import com.cluster.pos.printer.posReceipt
 import com.cluster.pos.service.CallHomeService
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -41,7 +42,6 @@ import java.net.ConnectException
 import java.time.Instant
 import java.util.*
 import kotlin.concurrent.schedule
-
 
 enum class RetryFilter(val type : Int, val id : String){
     REVERSAL(0, "REVERSAL"),
@@ -168,7 +168,7 @@ abstract class CardTransactionActivity : PosActivity() {
                         onSelectAccountType()
                     }
 
-                    if(Platform.deviceType != 7) {
+                    if(Platform.deviceType !in setOf(7,9)) {
                         if (cardEvent == CardReaderEvent.CHIP) {
                             mainScope.launch {
                                 posManager.cardReader.onRemoveCard { finish() }
@@ -233,17 +233,17 @@ abstract class CardTransactionActivity : PosActivity() {
                     if (cardData.exp.substring(0, 4).toInt() < thisMonth) {
                         dialogProvider.hideProgressBar()
                         renderTransactionFailure("Invalid Card")
-
                         return@launch
                     }
 
-                    if(Platform.deviceType != 7) {
+                    if (Platform.deviceType !in setOf(7, 9)) {
                         if (cardData.pinBlock.isBlank()) {
                             dialogProvider.hideProgressBar()
                             renderTransactionFailure("Could not validate PIN")
                             return@launch
                         }
                     }
+
                     val route = getSupportedRoute(cardData.pan, viewModel.amount.value!!)
                     if (route == InvalidRemoteConnectionInfos) {
                         dialogProvider.hideProgressBar()
@@ -259,6 +259,8 @@ abstract class CardTransactionActivity : PosActivity() {
                 CardTransactionStatus.OfflinePinVerifyError -> renderTransactionFailure("Wrong PIN. Card Restricted")
                 CardTransactionStatus.CardRestricted -> renderTransactionFailure("Card Restricted")
                 CardTransactionStatus.CardExpired -> renderTransactionFailure("Card Expired")
+                CardTransactionStatus.CardRemoved -> renderTransactionFailure("Card has been removed")
+                CardTransactionStatus.CardRestrictedDukpt -> renderTransactionFailure("Online pin cards are restricted for this processor")
                 CardTransactionStatus.NoPin -> renderTransactionFailure("No PIN entered")
                 else -> renderTransactionFailure(EmvErrorMessage[cardData.ret])
             }
