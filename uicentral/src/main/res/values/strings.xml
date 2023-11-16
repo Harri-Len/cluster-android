@@ -13,12 +13,12 @@
     <string name="virtualAccount">Virtual Account</string>
     <string name="transferAmount">Transfer Amount</string>
     <string name="beneficiaryName">Beneficiary Name</string>
-    <string name="accountNumber">Account Number</string>
+    <string name="accountNumber">Acc. No.</string>
     <string name="withdrawalAmount">Withdrawal Amount</string>
     <string name="refresh">Refresh</string>
     <string name="phoneNo">Phone Number</string>
     <string name="customer_name">Customer Name</string>
-    <string name="customer_phone_number">Customer Phone Number</string>
+    <string name="customer_phone_number">Phone No</string>
     <string name="product">Product</string>
     <string name="title_activity_update">UpdateActivity</string>
     <string name="middle_name_hint">Enter middle name (optional)…</string>
@@ -47,4 +47,13 @@
     <string name="jumpBottom">Jump to bottom</string>
     <string name="author_me">me</string>
     <string name="receipt">Receipt</string>
+    <string name="acc_no">Acc. No</string>
+    <string name="agent_acc_no">Agent Acc. No.</string>
+    <string name="agent_account">agent_account</string>
+    <string name="cust_acct">cust_acct</string>
+    <string name="product_report">Product</string>
+    <string name="product_name_report">Product_name</string>
+    <string name="bank">Bank</string>
+    <string name="pwt_acc_no">PWT Acct.</string>
+    <string name="agent_acc_no_report">Agent Acc.</string>
 </resources>

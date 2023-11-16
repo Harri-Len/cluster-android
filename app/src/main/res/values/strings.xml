@@ -497,6 +497,10 @@
     <string name="login_pin">Login PIN</string>
     <string name="customer_token_name">Customer Name</string>
     <string name="token_verification_txt">Token Verification</string>
+    <string name="reportfilter">reportFilter</string>
+    <string name="from_date">From</string>
+    <string name="to_date">To</string>
+    <string name="apply_filter">Apply Filter</string>
     <string-array name="transaction_types">
         <item>CashIn</item>
         <item>CashOut</item>

@@ -11,7 +11,7 @@ import com.cluster.core.R
  */
 enum class TransactionStatus(
     val code: Int,
-    val label: String,
+    var label: String,
     @StringRes val labelRes: Int = R.string.please_replace
 ) {
     Pending(1, "Pending"),
