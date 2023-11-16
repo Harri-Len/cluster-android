@@ -267,6 +267,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                         it.rrn!!.contains(searchText.value, ignoreCase = true) ||
                                 it.customerName!!.contains(searchText.value, ignoreCase = true)
                     }
+                    binding.content.totalCountContentTv.text = data?.size.toString()
                     pwtReportAdapter.setData(data)
                 }
                 else {
@@ -303,6 +304,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                         it.transactionReference!!.contains(searchText.value, ignoreCase = true) ||
                                 it.beneficiaryName!!.contains(searchText.value, ignoreCase = true)
                     }
+                    binding.content.totalCountContentTv.text = data?.size.toString()
                     cardTransferAdapter.setData(data)
                 }
                 else {
@@ -340,6 +342,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                         it.retrievalReferenceNumber!!.contains(searchText.value, ignoreCase = true) ||
                                 it.cardHolderName!!.contains(searchText.value, ignoreCase = true)
                     }
+                    binding.content.totalCountContentTv.text = data?.size.toString()
                     posReportAdapter.setData(data)
                 }
                 else {
@@ -375,6 +378,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                         it.uniqueReference.contains(searchText.value, ignoreCase = true) ||
                                 it.customerName!!.contains(searchText.value, ignoreCase = true)
                     }
+                    binding.content.totalCountContentTv.text = data.size.toString()
                     transactionAdapter.setData(data)
                 }
                 else {
@@ -399,6 +403,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         else if (selectedTransactionType == TransactionType.POSCashOut) {
             posReportAdapter = PosReportAdapter(emptyList()){
                 intent.putExtra("transactionType", selectedTransactionType.label)
+                intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
                 intent.putExtra("report_item", Json.encodeToString(PosTransactionReport.Report.serializer(), it))
                 startActivity(intent)
             }
@@ -407,6 +412,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         else if(selectedTransactionType == TransactionType.CardTransfer){
             cardTransferAdapter = CardTransferAdapter(emptyList()){
                 intent.putExtra("transactionType", selectedTransactionType.label)
+                intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
                 intent.putExtra("report_item", Json.encodeToString(CardTransferReportResponse.CardTransferReport.serializer(), it))
                 startActivity(intent)
             }
@@ -415,6 +421,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         else {
             transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType){
                 intent.putExtra("transactionType", selectedTransactionType.label)
+                intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
                 intent.putExtra("report_item", Json.encodeToString(TransactionReport.ReportItem.serializer(), it))
                  startActivity(intent)
             }
