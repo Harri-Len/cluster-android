@@ -31,9 +31,6 @@ import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.util.CREDIT_CLUB_DATE_PATTERN
 import com.cluster.core.util.safeRunIO
 import com.cluster.core.util.toInstant
-import com.cluster.databinding.ActivityReportBinding
-import com.cluster.databinding.ActivityReportBindingImpl
-import com.cluster.pos.Platform
 import com.cluster.pos.printer.PosPrinter
 import com.cluster.receipt.billsPaymentReceipt
 import com.cluster.receipt.cardTransferReportReceipt
