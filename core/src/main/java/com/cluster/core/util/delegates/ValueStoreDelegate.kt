@@ -3,6 +3,7 @@ package com.cluster.core.util.delegates
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
+import android.util.Log
 import androidx.core.content.edit
 import com.cluster.core.bitmap.bitMapToString
 import com.cluster.core.bitmap.stringToBitMap
@@ -187,7 +188,10 @@ fun SharedPreferences.storeBitMap(bitmap: Bitmap, key: String?){
     edit { putString(key, encodedString) }
 }
 
-fun retrieveBitMap(key: String?, pref: SharedPreferences): Bitmap {
-    val encodedString = pref.getString(key, null)
-    return encodedString.let { stringToBitMap(encodedString!!) }
+fun retrieveBitMap(key: String?, pref: SharedPreferences, isRetryFail : Boolean = false): Bitmap {
+    var encodedString = pref.getString(key, null)
+    if(encodedString == null && isRetryFail){
+        encodedString = pref.getString("INSTITUTION_LOGO_BITMAP", null)
+    }
+    return stringToBitMap(encodedString.orEmpty())
 }

@@ -32,7 +32,7 @@ val defaultManagementData = object : PosParameter.ManagementData {
 }
 
 fun RemoteConnectionInfo.getParameter(context: Context): PosParameter {
-    if (this == InvalidRemoteConnectionInfo) return DummyPosParameter(context)
+    if (this == InvalidRemoteConnectionInfos) return DummyPosParameter(context)
 
     return ParameterService(context, this)
 }

@@ -5,10 +5,6 @@ import android.content.SharedPreferences
 import android.os.Looper
 import androidx.annotation.RawRes
 import androidx.core.content.edit
-import com.cluster.pos.data.PosDatabase
-import com.cluster.pos.extension.*
-import com.cluster.pos.models.IsoRequestLog
-import com.cluster.pos.util.*
 import com.cluster.core.CreditClubException
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.getEncryptedSharedPreferences
@@ -17,8 +13,12 @@ import com.cluster.core.util.delegates.defaultJson
 import com.cluster.core.util.delegates.stringStore
 import com.cluster.core.util.delegates.valueStore
 import com.cluster.pos.*
+import com.cluster.pos.data.PosDatabase
+import com.cluster.pos.extension.*
 import com.cluster.pos.extensions.hexBytes
-import com.cluster.pos.model.ConnectionInfo
+import com.cluster.pos.model.RoutingConnectionInfo
+import com.cluster.pos.models.IsoRequestLog
+import com.cluster.pos.util.*
 import com.cluster.pos.util.xor
 import com.cluster.pos.utils.asDesEdeKey
 import com.cluster.pos.utils.decrypt
@@ -42,7 +42,7 @@ import kotlin.reflect.KProperty
 class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : PosParameter,
     KoinComponent {
     private val prefs: SharedPreferences = run {
-        val suffix = "${posMode.host}:${posMode.port}"
+        val suffix = "${posMode.host}:${posMode.port.toInt()}"
         val suffixHash = suffix.toByteArray().sha256String
         context.getEncryptedSharedPreferences("pos_parameters_0:$suffixHash")
     }
@@ -261,7 +261,7 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
             agentCode = localStorage.agent?.agentCode ?: ""
             gpsCoordinates = localStorage.lastKnownLocation
             nodeName = posMode.nodeName
-            if (posMode is ConnectionInfo) {
+            if (posMode is RoutingConnectionInfo) {
                 connectionInfo = posMode
             }
         }

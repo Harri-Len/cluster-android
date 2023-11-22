@@ -17,6 +17,8 @@ interface DialogProvider {
 
     fun hideProgressBar()
 
+    fun cancelDialogProvider()
+
     fun showError(message: CharSequence?) = showError(message, null)
 
     fun showError(message: CharSequence?, block: DialogListenerBlock<*>?)

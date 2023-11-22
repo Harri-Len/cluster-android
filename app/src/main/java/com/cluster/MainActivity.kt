@@ -1,7 +1,6 @@
 package com.cluster
 
 import android.view.MenuItem
-import android.view.View
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.CreditClubFragment
 
@@ -15,14 +14,6 @@ class MainActivity : CreditClubActivity(R.layout.activity_main) {
             }
             else -> super.onOptionsItemSelected(item)
         }
-    }
-
-    fun onBackPressed(v: View?) {
-        onBackPressed()
-    }
-
-    fun goBack(v: View?) {
-        onBackPressed()
     }
 
     override fun onBackPressed() {

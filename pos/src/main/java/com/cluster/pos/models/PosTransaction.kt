@@ -5,7 +5,7 @@ import androidx.lifecycle.LiveData
 import androidx.room.*
 import com.cluster.core.data.InstantParceler
 import com.cluster.core.serializer.TimeInstantSerializer
-import com.cluster.pos.model.ConnectionInfo
+import com.cluster.pos.model.RoutingConnectionInfo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.parcelize.Parcelize
 import kotlinx.parcelize.TypeParceler
@@ -96,7 +96,7 @@ data class PosTransaction(
     var nodeName: String? = null,
 
     @kotlinx.serialization.Transient
-    var connectionInfo: ConnectionInfo? = null,
+    var connectionInfo: RoutingConnectionInfo? = null,
 
     @SerialName("IsSynced")
     var isSynced: Boolean = false,

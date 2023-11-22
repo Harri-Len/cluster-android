@@ -165,7 +165,7 @@ class NewWalletActivity : CreditClubActivity(R.layout.activity_open_account) {
             preferences = preferences
         )
 
-        if(Platform.deviceType == 7){
+        if(Platform.deviceType in setOf(7,9)){
             val printerStatus = printer.check()
             if(printerStatus != PrinterStatus.READY){
                 dialogProvider.showError(printerStatus.message)

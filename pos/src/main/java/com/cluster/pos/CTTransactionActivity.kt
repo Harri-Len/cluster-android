@@ -19,11 +19,12 @@ import com.cluster.pos.card.*
 import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.data.create
 import com.cluster.pos.extension.*
+import com.cluster.pos.helpers.CardPaymentAIDConverter
 import com.cluster.pos.helpers.IsoSocketHelper
-import com.cluster.pos.model.ConnectionInfo
-import com.cluster.pos.model.getSupportedRoute
+import com.cluster.pos.helpers.IsoSocketHelperSingleton
+import com.cluster.pos.model.RoutingConnectionInfo
+import com.cluster.pos.model.getCurrentlySupportedRoute
 import com.cluster.pos.models.CardTransferUpdateStatus
-import com.cluster.pos.models.FinancialTransaction
 import com.cluster.pos.models.PosTransaction
 import com.cluster.pos.models.Reversal
 import com.cluster.pos.printer.PrinterStatus
@@ -50,9 +51,10 @@ import kotlin.math.roundToInt
 @SuppressLint("Registered")
 abstract class CTTransactionActivity : PosActivity() {
     private val posManager : PosManager by inject { parametersOf(this) }
-    internal val sessionData : PosManager.SessionData get() = posManager.sessionData
+    private val sessionData : PosManager.SessionData get() = posManager.sessionData
     private val preferences by lazy{getSharedPreferences("JSON_STORAGE", 0)}
     internal val viewModel : CardTransferViewModel by viewModels()
+    private var newResponse : ISOMsg? = null
     abstract var transactionType: TransactionType
     private lateinit var cardData: CardData
     private var multiplyConstant : Double = 100.00
@@ -64,6 +66,7 @@ abstract class CTTransactionActivity : PosActivity() {
     private val retrievalReferenceNumber by lazy {
         localStorage.newTransactionReference()
     }
+    private var cardDataType : String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -125,7 +128,7 @@ abstract class CTTransactionActivity : PosActivity() {
             }
             else -> {
                 sessionData.getDukptConfig = { pan, amount ->
-                    posPreferences.binRoutes?.getSupportedRoute(pan, amount)?.dukptConfig
+                    posPreferences.binCardRoutes?.getCurrentlySupportedRoute(pan, amount)?.pinEncryption?.pinConfiguration
                 }
                 sessionData.getPosParameter = ::getPosParameter
                 onPosReady()
@@ -178,7 +181,7 @@ abstract class CTTransactionActivity : PosActivity() {
                         onSelectAccountType()
                     }
 
-                    if(Platform.deviceType != 7) {
+                    if(Platform.deviceType !in setOf(7,9)) {
                         if (cardEvent == CardReaderEvent.CHIP) {
                             mainScope.launch {
                                 posManager.cardReader.onRemoveCard { finish() }
@@ -196,7 +199,7 @@ abstract class CTTransactionActivity : PosActivity() {
         return roundedValue.toDouble()
     }
 
-    fun Double.roundTo2dp() =
+    private fun Double.roundTo2dp() =
         (this * 100.0).roundToInt()/100.0
 
     override fun onDestroy() {
@@ -212,7 +215,6 @@ abstract class CTTransactionActivity : PosActivity() {
     fun readCard() {
         stopTimer()
         posManager.sessionData.amount = viewModel.transferLongAmount.value!!
-        Log.d("CardTransferBug", "The amount passed to the device sdk is ${posManager.sessionData.amount}")
 
         val cardLimit: Double = localStorage.agent?.cardLimit ?: 50000.0
         if (cardLimit < posManager.sessionData.amount / viewModel.multiplicationConstant.value!!) {
@@ -247,7 +249,7 @@ abstract class CTTransactionActivity : PosActivity() {
                         return@launch
                     }
 
-                    if(Platform.deviceType != 7) {
+                    if(Platform.deviceType !in setOf(7,9)) {
                         if (cardData.pinBlock.isBlank()) {
                             dialogProvider.hideProgressBar()
                             renderTransactionFailure("Could not validate PIN")
@@ -256,7 +258,7 @@ abstract class CTTransactionActivity : PosActivity() {
                     }
 
                     val route = getSupportedRoute(cardData.pan, viewModel.transferAmount.value!!)
-                    if (route == InvalidRemoteConnectionInfo) {
+                    if (route == InvalidRemoteConnectionInfos) {
                         dialogProvider.hideProgressBar()
                         renderTransactionFailure("No supported route for this card/amount combination")
                         return@launch
@@ -282,42 +284,22 @@ abstract class CTTransactionActivity : PosActivity() {
         val beneficiaryAccountName = intent.getStringExtra("beneficiaryAccountName")
         val beneficiaryBankName = intent.getStringExtra("beneficiaryBankName")
         val narration = intent.getStringExtra("narration")
-        val transactionCharge = intent.getStringExtra("transactionCharge")
+        val transactionCharge = intent.getStringExtra("transactionCharge")?.toDouble()?.roundTo2dp().toString()
         val bankCode = intent.getStringExtra("bankCode")
         val agentPin = intent.getStringExtra("agentPin")
 
         val supportedRoute =
-            posPreferences.binRoutes?.getSupportedRoute(request.pan!!, viewModel.transferAmount.value!!)
+            posPreferences.binCardRoutes?.getCurrentlySupportedRoute(request.pan!!, viewModel.transferAmount.value!!)
         val remoteConnectionInfo = supportedRoute ?: config.remoteConnectionInfo
         posParameter = remoteConnectionInfo.getParameter(this@CTTransactionActivity)
 
         val serializer = Additional.serializer()
         val agent = localStorage.agent
-        var additional = Additional()
+        val additional = Additional()
         additional.agentCode = agent?.agentCode
         additional.terminalId = agent?.terminalID
 
-        val cardType = when (cardData.aid) {
-            "A0000000032020" -> "VISA"
-            "A0000000031010", "A0000000032010" -> "VISA Debit"
-            "A0000004540010" -> "Etranzact Genesis Card"
-            "A0000004540011" -> "Etranzact Genesis Card"
-            "A0000000042203" -> "MasterCard US"
-            "A0000000041010" -> "MasterCard"
-            "A0000000044010" -> "MasterCard"
-            "A0000000041030" -> "MasterCard"
-            "A0000000046000" -> "MasterCard Specific"
-            "A0000000043060" -> "MasterCard Specific"
-            "A0000000042010" -> "MasterCard Specific"
-            "A0000000043010" -> "MasterCard Specific"
-            "A0000000045010" -> "MasterCard Specific"
-            "A0000003710001" -> "InterSwitch Verve Card"
-            "A000000891010101" -> "Afrigo Debit"
-            "A000000891010102" -> "Afrigo Credit"
-            "A000000891010103" -> "Afrigo Prepaid"
-            "A000000891010104" -> "Afrigo Virtual"
-            else -> "Unknown Card"
-        }
+        this@CTTransactionActivity.cardDataType  = CardPaymentAIDConverter[cardData.aid] ?: "Unknown Card"
 
         val pan = request.pan
         val first6 = pan?.substring(0,6)
@@ -339,7 +321,7 @@ abstract class CTTransactionActivity : PosActivity() {
             feeSuspenseAccount = localStorage.agentPhone,
             additionalInformation = Json.encodeToString(serializer, additional),
             terminalID = agent?.terminalID,
-            fundsTransferDetails = FundsTransferDetails(
+            fundsTransferDetails = FundsTransferDetails (
                 beneficiaryAccountNumber = beneficiaryAccountNumber,
                 beneficiaryAccountName = beneficiaryAccountName,
                 nameEnquirySessionID = null,
@@ -349,13 +331,13 @@ abstract class CTTransactionActivity : PosActivity() {
                 isToRelatedCommercialBank = true,
                 transferAmount = transferAmount
             ),
-            cardWithdrawalDetails = CardWithdrawalDetails(
+            cardWithdrawalDetails = CardWithdrawalDetails (
                 withdrawalAmount = transferAmounts.toString(),
                 bankName = getString(R.string.pos_acquirer),
                 maskedPan = finalPanString,
                 transactionType = transactionType.toString(),
                 stan = request.stan11,
-                cardType = cardType,
+                cardType = cardDataType,
                 expiryDate = request.cardExpirationDate14,
                 responseCode = "XX",
                 appName = "${getString(R.string.app_name)} ${appConfig.versionName}",
@@ -397,7 +379,7 @@ abstract class CTTransactionActivity : PosActivity() {
     fun makeRequest(request: ISOMsg) = mainScope.launch {
         stopTimer()
         val supportedRoute =
-            posPreferences.binRoutes?.getSupportedRoute(request.pan!!, viewModel.transferAmount.value!!)
+            posPreferences.binCardRoutes?.getCurrentlySupportedRoute(request.pan!!, viewModel.transferAmount.value!!)
         val remoteConnectionInfo = supportedRoute ?: config.remoteConnectionInfo
         posParameter = remoteConnectionInfo.getParameter(this@CTTransactionActivity)
 
@@ -405,28 +387,6 @@ abstract class CTTransactionActivity : PosActivity() {
             applyManagementData(posParameter.managementData)
             acquiringInstIdCode32 = localStorage.institutionCode
             terminalId41 = config.terminalId
-        }
-
-        val cardType = when (cardData.aid) {
-            "A0000000032020" -> "VISA"
-            "A0000000031010", "A0000000032010" -> "VISA Debit"
-            "A0000004540010" -> "Etranzact Genesis Card"
-            "A0000004540011" -> "Etranzact Genesis Card"
-            "A0000000042203" -> "MasterCard US"
-            "A0000000041010" -> "MasterCard"
-            "A0000000044010" -> "MasterCard"
-            "A0000000041030" -> "MasterCard"
-            "A0000000046000" -> "MasterCard Specific"
-            "A0000000043060" -> "MasterCard Specific"
-            "A0000000042010" -> "MasterCard Specific"
-            "A0000000043010" -> "MasterCard Specific"
-            "A0000000045010" -> "MasterCard Specific"
-            "A0000003710001" -> "InterSwitch Verve Card"
-            "A000000891010101" -> "Afrigo Debit"
-            "A000000891010102" -> "Afrigo Credit"
-            "A000000891010103" -> "Afrigo Prepaid"
-            "A000000891010104" -> "Afrigo Virtual"
-            else -> "Unknown Card"
         }
 
         val isoSocketHelper = IsoSocketHelper(
@@ -444,7 +404,7 @@ abstract class CTTransactionActivity : PosActivity() {
             website = getString(R.string.institution_website),
             bankName = getString(R.string.pos_acquirer),
             cardHolder = cardData.holder,
-            cardType = cardType,
+            cardType = cardDataType,
             nodeName = remoteConnectionInfo.nodeName,
             responseCode = "XX",
             amountString = amount?.toCurrencyFormat() ?: "NGN0.00",
@@ -457,34 +417,47 @@ abstract class CTTransactionActivity : PosActivity() {
         dialogProvider.showProgressBar("Receiving...")
         callHomeService.stopCallHomeTimer()
 
-        val requeryConfig = remoteConnectionInfo.requeryConfig
-        val (response, error) = withContext(Dispatchers.IO) {
-            if (request.mti != "0200" || requeryConfig == null || requeryConfig.maxRetries < 1) {
+        val requeryConfig = remoteConnectionInfo.retryConfigurations
+        var (response, error) = withContext(Dispatchers.IO) {
+            if (request.mti != "0200" || requeryConfig.isEmpty() || requeryConfig.any { it?.attempts!! < 1 }) {
                 return@withContext isoSocketHelper.send(request)
             }
 
-            handleRetryableRequest(
-                requeryConfig = requeryConfig,
-                request = request,
-                isoSocketHelper = isoSocketHelper
-            )
+            return@withContext isoSocketHelper.send(request)
         }
 
-        val transferAmount = intent.getStringExtra("transferAmount")
-        val beneficiaryAccountNumber = intent.getStringExtra("beneficiaryAccountNumber")
-        val beneficiaryAccountName = intent.getStringExtra("beneficiaryAccountName")
-        val beneficiaryBankName = intent.getStringExtra("beneficiaryBankName")
-        val transferNarration = intent.getStringExtra("narration")
+        if((response == null || response.hasFailed ) && request.mti == "0200") {
+            val (requeryResponse, errors) = withContext(Dispatchers.IO) {
+                handleRequeryRequest(
+                    isoSocketHelper = isoSocketHelper,
+                    retryConfiguration = requeryConfig,
+                    responseCode = response?.responseCode39,
+                    request = request,
+                )
+            }
+            newResponse = requeryResponse
+        }
 
-        val newBeneficiaryAcctNumber = "" +
-                "${beneficiaryAccountNumber?.substring(0,5)}" +
-                "******${beneficiaryAccountNumber?.takeLast(3)}"
-        val cardTransferRequest = CardTransferReportRequest(
-            transferAmount = transferAmount,
-            beneficiaryName = beneficiaryAccountName,
-            beneficiaryAccountNumber = newBeneficiaryAcctNumber,
-            narration = transferNarration
-        )
+        response = when(RequeryTypeSingleton.getRequeryType()){
+            RetryFilter.REQUERY.type -> { newResponse }
+            RetryFilter.REVERSAL.type -> { response }
+            else -> { response }
+        }
+
+        val transferAmount = intent.getStringExtra("transferAmount").let { it ?: "" }
+        val beneficiaryAccountNumber = intent.getStringExtra("beneficiaryAccountNumber").let { it ?: "" }
+        val beneficiaryAccountName = intent.getStringExtra("beneficiaryAccountName").let { it ?: "" }
+        val beneficiaryBankName = intent.getStringExtra("beneficiaryBankName").let { it ?: "" }
+        val transferNarration = intent.getStringExtra("narration").let { it ?: "" }
+
+        val newBeneficiaryAcctNumber = maskBeneficiaryAccount(beneficiaryAccountNumber)
+        val cardTransferRequest =
+            CardTransferReportRequest(
+                transferAmount = transferAmount,
+                beneficiaryName = beneficiaryAccountName,
+                beneficiaryAccountNumber = newBeneficiaryAcctNumber,
+                narration = transferNarration
+            )
 
         try{
             callHomeService.startCallHomeTimer()
@@ -500,12 +473,8 @@ abstract class CTTransactionActivity : PosActivity() {
                         responseCode = "null"
                     )
                 }
-                showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName!!, preferences)
+                showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences, null)
 
-                // Routes currently only support either Requery or Reversal but not both
-                if (requeryConfig == null) {
-                    attemptReversal(isoSocketHelper, request)
-                }
                 val receipt = posCTReceipt(
                     this@CTTransactionActivity,
                     posTransaction = posTransaction,
@@ -542,8 +511,8 @@ abstract class CTTransactionActivity : PosActivity() {
             if(!response.isSuccessful){
                 withContext(Dispatchers.IO){
                     updateTransactionStatus(
-                        reference = viewModel.reference.value!!,
-                        responseCode = response.responseCode39!!
+                        reference = viewModel.reference.value.orEmpty(),
+                        responseCode = response.responseCode39.orEmpty()
                     )
                 }
             }
@@ -553,14 +522,14 @@ abstract class CTTransactionActivity : PosActivity() {
             if (response.isSuccessful) {
                 withContext(Dispatchers.IO){
                     updateTransactionStatus(
-                        reference = viewModel.reference.value!!,
-                        responseCode = response.responseCode39!!
+                        reference = viewModel.reference.value.orEmpty(),
+                        responseCode = response.responseCode39.orEmpty()
                     )
                 }
             }
             posTransaction.responseCode = response.responseCode39
 
-            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName!!, preferences)
+            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences, response)
             val receipt = posCTReceipt(
                 this@CTTransactionActivity,
                 posTransaction = posTransaction,
@@ -571,11 +540,11 @@ abstract class CTTransactionActivity : PosActivity() {
             )
             printer.printAsync(receipt)
         } catch (ex: Exception){
-            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName!!, preferences)
+            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences, response)
             firebaseCrashlytics.recordException(ex)
-            debugOnly { Log.e("CardTrans", ex.message, ex) }
+            debugOnly { Log.e("CardTransfer", ex.message, ex) }
             if (request.mti == "0200") {
-                attemptReversal(isoSocketHelper, request)
+                handleRequeryRequest(requeryConfig, request, null, isoSocketHelper)
             }
         } finally {
             dialogProvider.hideProgressBar()
@@ -613,62 +582,89 @@ abstract class CTTransactionActivity : PosActivity() {
         }
     }
 
-    private suspend fun handleRetryableRequest(
-        requeryConfig: RequeryConfig,
+    private suspend fun handleRequeryRequest(
+        retryConfiguration: List<RetryConfiguration?>,
         request: ISOMsg,
+        responseCode: String?,
         isoSocketHelper: IsoSocketHelper,
     ): SafeRunResult<ISOMsg> {
         var result = SafeRunResult<ISOMsg>(null)
-
-        for (attempt in 1..(requeryConfig.maxRetries + 1)) {
-            val isRetry = attempt > 1
-            if (isRetry) {
-                delay(20000)
-                request.mti =
-                    if (attempt > 2 && result.error !is ConnectException) "0221" else "0220"
-                runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
+        var isRetry: Boolean
+        var isReversal: Boolean
+        var timeout = 0
+        for (requeryConfig in retryConfiguration){
+            if(requeryConfig?.type == RetryFilter.REVERSAL.type){
+                isReversal = splitTrigger(requeryConfig.trigger, responseCode.orEmpty())
+                if(isReversal){
+                    RequeryTypeSingleton.setRequeryType(RetryFilter.REVERSAL.type)
+                    val newResult = attemptReversal(isoSocketHelper, request, requeryConfig.messageTypeIndicator)
+                    result = newResult
+                }
             }
 
-            val newResult = isoSocketHelper.send(request, isRetry)
+            if(requeryConfig?.type == RetryFilter.REQUERY.type){
+                for(attempt in 1 .. (requeryConfig.attempts + 1)){
+                    isRetry = splitTrigger(requeryConfig.trigger, responseCode.orEmpty()) && attempt > 1 == true
+                    if(isRetry){
+                        RequeryTypeSingleton.setRequeryType(RetryFilter.REQUERY.type)
+                        val mti = requeryConfig.messageTypeIndicator.padStart(4, '0')
+                        request.mti = if (attempt > 2 && result.error !is ConnectException) mti.plus(1) else mti
+                        timeout = requeryConfig.timeout
+                        runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
+                    }
+                    val newResult = isoSocketHelper.send(request, isRetry, timeout)
 
-            // Criteria for adopting new result
-            if (
-                result.data == null
-                || result.data!!.responseCode39 != "00" // previous response code failed
-                || request.retrievalReferenceNumber37 != result.data!!.retrievalReferenceNumber37 // previous response rrn mismatch
-            ) {
-                result = newResult
-            }
+                    // Criteria for adopting new result
+                    if (
+                        result.data == null
+                        || result.data!!.responseCode39 != "00" // previous response code failed
+                        || request.retrievalReferenceNumber37 != result.data!!.retrievalReferenceNumber37 // previous response rrn mismatch
+                    ) {
+                        result = newResult
+                    }
 
-            // Continue on error
-            val responseMsg = result.data ?: continue
+                    // Continue on error
+                    val responseMsg = result.data ?: continue
 
-            // Continue on rrn mismatch
-            if (request.retrievalReferenceNumber37 != responseMsg.retrievalReferenceNumber37) {
-                continue
-            }
+                    // Continue on rrn mismatch
+                    if (request.retrievalReferenceNumber37 != responseMsg.retrievalReferenceNumber37) {
+                        continue
+                    }
 
-            // Continue on "Issuer or switch" response
-            if (responseMsg.responseCode39 == "91") {
-                continue
-            }
+                    // Continue on "Issuer or switch" response
+                    if (responseMsg.responseCode39 == "91") {
+                        continue
+                    }
 
-            // Exit loop on success
-            if (result.error == null) {
-                break
+                    // Exit loop on success
+                    if (result.error == null) {
+                        break
+                    }
+                }
             }
         }
 
         return result
     }
 
-    private suspend fun attemptReversal(isoSocketHelper: IsoSocketHelper, request: ISOMsg) {
-        if (request.mti != "0200") {
-            return
+    private fun splitTrigger(trigger : String, responseCode : String) : Boolean {
+        if (responseCode == null) {
+            return trigger.split(",").any { it.equals("NULL", ignoreCase = true) }
+        }
+
+        // If responseCode is not null, return true if any part of trigger matches it ignoring case
+        return trigger.split(",").any { it.equals(responseCode, ignoreCase = true) }
+    }
+
+    private suspend fun attemptReversal(isoSocketHelper: IsoSocketHelper, request: ISOMsg, mti : String) : SafeRunResult<ISOMsg> {
+        var result = SafeRunResult<ISOMsg>(null)
+
+        if (transactionType != TransactionType.Purchase) {
+            return result
         }
 
         runOnUiThread {
-            dialogProvider.showProgressBar("Transmission Error \nReversing...")
+            dialogProvider.showProgressBar("Reversing...")
         }
 
         withContext(Dispatchers.IO) {
@@ -677,6 +673,7 @@ abstract class CTTransactionActivity : PosActivity() {
             val reversal = request.generateReversal(cardData).apply {
                 processingCode3 = processingCode("00")
                 messageReasonCode56 = "4021"
+                acquiringInstIdCode32 = localStorage.institutionCode
                 applyManagementData(isoSocketHelper.parameters.managementData)
             }
 
@@ -690,8 +687,10 @@ abstract class CTTransactionActivity : PosActivity() {
 
                 delay(1000)
 
-                reversal.mti = "0421"
+                reversal.mti = mti.padStart(4, '0')
             }
+
+            result = SafeRunResult(IsoSocketHelperSingleton.getResponse())
 
             if (!success) {
                 val reversalRecord = Reversal(
@@ -699,7 +698,7 @@ abstract class CTTransactionActivity : PosActivity() {
                     cardType = cardTransactionType(request).type,
                 ).apply {
                     nodeName = isoSocketHelper.remoteConnectionInfo.nodeName
-                    if (isoSocketHelper.remoteConnectionInfo is ConnectionInfo) {
+                    if (isoSocketHelper.remoteConnectionInfo is RoutingConnectionInfo) {
                         connectionInfo = isoSocketHelper.remoteConnectionInfo
                     }
                 }
@@ -710,6 +709,8 @@ abstract class CTTransactionActivity : PosActivity() {
         runOnUiThread {
             dialogProvider.hideProgressBar()
         }
+
+        return result
     }
 
 
@@ -752,8 +753,8 @@ abstract class CTTransactionActivity : PosActivity() {
     }
 
     private fun getSupportedRoute(pan: String, amount: Double): RemoteConnectionInfo {
-        val supportedRoute = posPreferences.binRoutes?.getSupportedRoute(pan, amount)
-        return supportedRoute ?: config.remoteConnectionInfo
+        val currentRoute = posPreferences.binCardRoutes?.getCurrentlySupportedRoute(pan, amount)
+        return currentRoute ?: config.remoteConnectionInfo
     }
 
     private fun finishWithError(message: String) {
@@ -771,5 +772,9 @@ abstract class CTTransactionActivity : PosActivity() {
                 finish()
             }
         }
+    }
+
+    private fun maskBeneficiaryAccount(beneficiaryAccountNumber: String?): String {
+        return "${beneficiaryAccountNumber?.substring(0, 5)}******${beneficiaryAccountNumber?.takeLast(3)}"
     }
 }

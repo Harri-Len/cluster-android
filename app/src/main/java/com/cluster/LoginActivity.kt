@@ -9,13 +9,12 @@ import android.util.Log
 import android.view.View
 import androidx.core.content.edit
 import androidx.databinding.library.BuildConfig
-import coil.Coil
+import coil.imageLoader
 import coil.request.ImageRequest
 import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.*
 import com.cluster.core.data.model.LoginRequest
 import com.cluster.core.data.model.SurveyQuestion
-import com.cluster.core.data.prefs.getEncryptedSharedPreferences
 import com.cluster.core.data.request.SubmitSurveyRequest
 import com.cluster.core.data.response.isSuccessful
 import com.cluster.core.ui.CreditClubActivity
@@ -25,16 +24,13 @@ import com.cluster.core.util.delegates.addItemToList
 import com.cluster.core.util.delegates.deleteArrayList
 import com.cluster.core.util.delegates.jsonStore
 import com.cluster.databinding.ActivityLoginBinding
-import com.cluster.pos.InvalidRemoteConnectionInfo
-import com.cluster.pos.Platform
-import com.cluster.pos.PosConfig
-import com.cluster.pos.PosManager
+import com.cluster.pos.*
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.data.PosDatabase
 import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.extension.posConfig
 import com.cluster.pos.extension.posParameter
-import com.cluster.pos.model.PosTenant
+import com.cluster.pos.model.NewPosTenant
 import com.cluster.ui.SurveyDialog
 import com.cluster.ui.dataBinding
 import kotlinx.coroutines.*
@@ -49,7 +45,7 @@ import java.util.*
 private const val PASSWORD_LENGTH = 6
 
 class LoginActivity : CreditClubActivity(R.layout.activity_login) {
-    private val posTenant: PosTenant by inject()
+    private val posTenant: NewPosTenant by inject()
     private val posPreferences: PosPreferences by inject()
     private val posManager : PosManager by inject { parametersOf(this) }
     private val jsonPrefs by lazy { getSharedPreferences("JSON_STORAGE", 0) }
@@ -61,12 +57,14 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     private val authService: AuthService by retrofitService()
     private val versionService: VersionService by retrofitService()
 
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             window.statusBarColor = getColor(R.color.colorLoginBg)
             window.navigationBarColor = getColor(R.color.colorLoginBg)
         }
+
         binding.versionTv.text = "Version ${packageInfo?.versionName}"
         debugOnly {
             binding.loginPhoneNumber.setText(localStorage.agentPhone)
@@ -76,9 +74,12 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
             binding.welcomeMessageTv.text = "Welcome back, $agentName"
         }
 
+
         binding.emailSignInButton.setOnClickListener {
             mainScope.launch { attemptLogin() }
         }
+
+
 
         mainScope.launch {
             getLatestVersion(
@@ -88,12 +89,10 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 localStorage = localStorage,
                 deviceType = Platform.deviceType,
             )
+
+
         }
         if (Platform.isPOS) {
-            mainScope.launch {
-                updateBinRoutes()
-                checkRequirements()
-            }
             if (Platform.deviceType == 7) {
                 ioScope.launch {
                     safeRunIO { posManager.loadEmv() }
@@ -175,24 +174,13 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         }
         localStorage.agentAccountNumber = null
         localStorage.agentBankName = null
+        localStorage.fTTransactionSettings = null
+        localStorage.isSubAgent = null
         localStorage.edit { remove("ACTIVATED") }
 
         val intent = Intent(this, AgentActivationActivity::class.java)
         startActivity(intent)
         finish()
-    }
-
-    private suspend fun updateBinRoutes() {
-        posPreferences.clearBinRoutes()
-        val (response) = safeRunIO {
-            posApiService.getBinRoutes(
-                localStorage.institutionCode,
-                localStorage.agentPhone
-            )
-        }
-        if (response?.isSuccessful() == true) {
-            posPreferences.binRoutes = response.data
-        }
     }
 
     private fun checkLocalSurveyQuestions() {
@@ -241,11 +229,10 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
 
             if (response.isSuccessful) {
                 data.forEach {
-                    Coil.enqueue(
-                        ImageRequest.Builder(this@LoginActivity)
-                            .data(it)
-                            .build()
-                    )
+                    val request = ImageRequest.Builder(this@LoginActivity)
+                        .data(it)
+                        .build()
+                    request.context.imageLoader.enqueue(request)
                 }
                 bannerImages = data
             }
@@ -379,24 +366,6 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         finish()
     }
 
-    private fun checkRequirements() {
-        if (!posPreferences.hasBinRoutes) {
-            return dialogProvider.confirm(
-                "We couldn't download some settings",
-                "Do you want to retry?"
-            ) {
-                onSubmit {
-                    if (it) {
-                        mainScope.launch {
-                            updateBinRoutes()
-                            checkRequirements()
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     private fun showError(message: String, viewId: Int) {
         dialogProvider.showError(message)
         findViewById<View>(viewId).requestFocus()
@@ -465,6 +434,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 localStorage.agentPhone
             )
         }
+        Log.v("Settings", "${localStorage.fTTransactionSettings}")
         dialogProvider.hideProgressBar()
 
         if (error != null) {
@@ -477,6 +447,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         }
 
         localStorage.agent = agent
+        localStorage.isSubAgent = agent.isSubAgent.toString()
         firebaseCrashlytics.setUserId(agent.agentCode ?: "0")
         firebaseCrashlytics.setCustomKey("agent_name", agent.agentName ?: "")
         firebaseCrashlytics.setCustomKey("agent_phone", agent.phoneNumber ?: "")
@@ -485,12 +456,12 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         if (Platform.isPOS) {
             val configHasChanged = posConfig.terminalId != agent.terminalID
             val defaultConnectionInfo = posTenant.infoList.find { it.id == agent.posMode }
-                ?: InvalidRemoteConnectionInfo
+                ?: InvalidRemoteConnectionInfos
             posConfig.remoteConnectionInfo = defaultConnectionInfo
             debug("default connection info is $defaultConnectionInfo")
             firebaseCrashlytics.setCustomKey("default_pos_mode", agent.posMode ?: "")
             firebaseCrashlytics.setCustomKey("pos_host", defaultConnectionInfo.host)
-            firebaseCrashlytics.setCustomKey("pos_port", "${defaultConnectionInfo.port}")
+            firebaseCrashlytics.setCustomKey("pos_port", defaultConnectionInfo.port)
 
             if (configHasChanged) {
                 val notificationCount = withContext(Dispatchers.IO) {

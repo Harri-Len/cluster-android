@@ -19,14 +19,13 @@ import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.fragment.findNavController
 import androidx.work.Constraints
-import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.bumptech.glide.Glide
 import com.cluster.R
@@ -38,6 +37,7 @@ import com.cluster.core.data.api.*
 import com.cluster.core.data.model.NotificationRequest
 import com.cluster.core.data.prefs.AppDataStorage
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.PAY_WITH_TRANSFER
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.ui.widget.DialogConfirmParams
 import com.cluster.core.ui.widget.DialogProvider
@@ -47,6 +47,8 @@ import com.cluster.core.util.delegates.storeBitMap
 import com.cluster.core.util.packageInfo
 import com.cluster.core.util.safeRunIO
 import com.cluster.pos.Platform
+import com.cluster.pos.api.PosApiService
+import com.cluster.pos.data.PosPreferences
 import com.cluster.screen.home.HomeScreen
 import com.cluster.subscriptionNavigation
 import com.cluster.ui.theme.CreditClubTheme
@@ -64,7 +66,6 @@ import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import java.io.File
 import java.util.concurrent.ExecutionException
-import java.util.concurrent.TimeUnit
 
 class HomeFragment : CreditClubFragment() {
     private val notificationViewModel: NotificationViewModel by activityViewModels()
@@ -73,6 +74,8 @@ class HomeFragment : CreditClubFragment() {
     private val subscriptionService: SubscriptionService by retrofitService()
     private val agentLoanService: AgentLoansService by retrofitService()
     private val payWithTransferService : PayWithTransferService by retrofitService()
+    private val posApiService : PosApiService by retrofitService()
+    private val posPreferences : PosPreferences by inject()
     private val preferences by lazy { context?.getSharedPreferences("JSON_STORAGE", 0) }
     private val appDataStorage: AppDataStorage by inject()
     private val expectedValidityPeriod = 5
@@ -85,12 +88,20 @@ class HomeFragment : CreditClubFragment() {
         super.onViewCreated(view, savedInstanceState)
         val getInstitutionFeatures = getArrayList("institution_features", preferences!!)
         getInstitutionFeatures?.let {
-            if(getInstitutionFeatures.contains("PWT")){
-                handlePWTWorker()
+            if(getInstitutionFeatures.contains(PAY_WITH_TRANSFER)){
+                viewLifecycleOwner.lifecycleScope.launchWhenStarted {
+                    handlePWTWorker()
+                }
             }
         }
 
-        mainScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
+            coroutineScope {
+                updateCardBinRoute()
+                checkRequirements()
+                storeInstitutionLogo()
+            }
+
             coroutineScope {
                 getNotifications(
                     notificationService = notificationService,
@@ -106,36 +117,9 @@ class HomeFragment : CreditClubFragment() {
                     agentLoansService = agentLoanService
                 )
             }
-            if (institutionConfig.categories.subscriptions) {
-                coroutineScope {
-                    appViewModel.loadSubscriptionData(
-                        subscriptionService = subscriptionService,
-                        localStorage = localStorage,
-                    )
-                }
-            }
-            if (localStorage.institutionLogo != null) {
-                coroutineScope {
-                    try {
-                        val institutionBitMap =
-                            withContext(Dispatchers.IO) {
-                                localStorage.institutionLogo.let {
-                                    Glide.with(requireContext()).asBitmap()
-                                        .load(it)
-                                        .submit(250, 250)
-                                        .get()
-                                }
-                            }
-                        preferences?.storeBitMap(institutionBitMap, "INSTITUTION_LOGO_BITMAP")
-                    } catch(e : ExecutionException){
-                        debug(e.message ?: "Glide execution exception")
-                        return@coroutineScope
-                    }
-                }
-            }
 
             getInstitutionFeatures?.let {
-                if(getInstitutionFeatures.contains("PWT")){
+                if(getInstitutionFeatures.contains(PAY_WITH_TRANSFER)){
                     coroutineScope {
                         val(response, error) = safeRunIO {
                             localStorage.authorizationToken.let {
@@ -165,7 +149,7 @@ class HomeFragment : CreditClubFragment() {
             appViewModel.agentLoan.value = localStorage.agentLoanEligibility
         }
 
-        mainScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             getValidityPeriod(appViewModel, localStorage, subscriptionService)
             validityPeriod = appViewModel.validityPeriodCheck.value
             daysToExpiry = appViewModel.daysToExpiry.value
@@ -209,7 +193,80 @@ class HomeFragment : CreditClubFragment() {
         )
     }
 
-    @OptIn(ExperimentalAnimatedInsets::class)
+    private suspend fun storeInstitutionLogo(){
+        if (localStorage.institutionLogo != null) {
+            coroutineScope {
+                try {
+                    val institutionBitMap =
+                        withContext(Dispatchers.IO) {
+                            localStorage.institutionLogo.let {
+                                Glide.with(requireContext()).asBitmap()
+                                    .load(it)
+                                    .submit(250, 250)
+                                    .get()
+                            }
+                        }
+                    preferences?.storeBitMap(institutionBitMap, "INSTITUTION_LOGO_BITMAP")
+                } catch(e : Exception){
+                    debug(e.message ?: "Glide execution exception")
+                    return@coroutineScope
+                }
+            }
+        }
+    }
+
+    private suspend fun updateCardBinRoute(){
+        try {
+            localStorage.authorizationToken?.let {
+                posPreferences.clearCardRoutes()
+                val (response, error) = safeRunIO {
+                    posApiService.getCardRoutes(
+                        authorization = "Bearer $it"
+                    )
+                }
+
+                if (response == null || error != null) {
+                    return
+                }
+
+                if (response.isSuccessful()) {
+                    posPreferences.binCardRoutes = response.data
+                }
+
+                firebaseAnalytics.logEvent("BinRouteDownload", Bundle().apply {
+                    putString("agent_code", localStorage.agent?.agentCode)
+                    putString("download_response", response.toString())
+                    putString("phone_number", localStorage.agentPhone)
+                })
+            }
+        } catch (e : Exception){
+            firebaseAnalytics.logEvent("BinRouteDownloadException", Bundle().apply {
+                putString("agent_code", localStorage.agent?.agentCode)
+                putString("download_exception", e.message)
+            })
+        }
+
+    }
+
+    private fun checkRequirements() {
+        if (!posPreferences.hasCardRoutes) {
+            return dialogProvider.confirm(
+                "We couldn't download some settings",
+                "Do you want to retry?"
+            ) {
+                onSubmit {
+                    if (it) {
+                        mainScope.launch {
+                            updateCardBinRoute()
+                            checkRequirements()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+//    @OptIn(ExperimentalAnimatedInsets::class)
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,

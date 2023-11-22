@@ -61,7 +61,7 @@ class KeyDownloadTest : PosParameter {
     override var emvAidList: JSONArray? = null
 
     init {
-        SocketJob.setTrustManagers(getTrustManagers())
+        //SocketJob.setTrustManagers(getTrustManagers())
     }
 
     @Test
