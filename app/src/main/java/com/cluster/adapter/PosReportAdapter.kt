@@ -33,32 +33,14 @@ class PosReportAdapter(override var values: List<PosTransactionReport.Report>, p
         with(holder.binding) {
             amountTv.text = transaction.transactionAmount.toString()
             customerNameTv.text = transaction.cardHolderName
-            dateTransactionTv.text = transaction.transactionDateTime
-            amountTv2.text = transaction.transactionAmount.toString()
-//            dateSettledTv.text = transaction.settlementDate
-//
-//            timeOccurredTv.text =
-//                transaction.dateLogged.toInstant(CREDIT_CLUB_DATE_PATTERN).timeAgo()
-//            stampDuty.text = "Additional ${transaction.stampDutyCharge.toCurrencyFormat()} deducted for stamp duty"
+            dateTransactionTv.text = transaction.transactionDateTime?.replace("T", " ")
+            amountTv2.text = transaction.amountCreditedToAgent.toString()
+
             if (transaction.settlementDate == null) {
                 dateSettledTv.text = "Unsettled"
-                dateSettledTv.setTextColor(
-                    dateSettledTv.context.resources.getColor(R.color.colorAccent)
-                )
             } else {
-                dateSettledTv.text = transaction.settlementDate
-//                    "Settled ${transaction.settlementDate?.toInstant(CREDIT_CLUB_DATE_PATTERN)?.timeAgo()} with NGN${transaction.amountCreditedToAgent}"
-                dateSettledTv.setTextColor(
-                    dateSettledTv.context.resources.getColor(R.color.green)
-                )
+                dateSettledTv.text = transaction.settlementDate?.replace("T", " ")
             }
-//            if (Platform.hasPrinter) {
-//                printReceiptButton.visibility = View.VISIBLE
-//                printReceiptButton.setOnClickListener{
-//                    listener?.onClick(transaction, TransactionType.POSCashOut)}
-//            } else {
-//                printReceiptButton.visibility = View.GONE
-//            }
             holder.itemView.setOnClickListener{
                 onItemClicked(transaction)
             }
