@@ -14,6 +14,8 @@ enum class CardTransactionStatus(val code: Int) {
     NoPin(-11),
     CardRestricted(-6),
     CardExpired(-7),
+    CardRemoved(-9),
+    CardRestrictedDukpt(-10),
     Error(-1);
 
     companion object {

@@ -45,6 +45,7 @@ import com.cluster.databinding.NotificationFragmentBinding
 import com.cluster.ui.dataBinding
 import com.cluster.ui.theme.CreditClubTheme
 import com.google.accompanist.insets.ProvideWindowInsets
+import com.google.firebase.analytics.FirebaseAnalytics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -142,15 +143,23 @@ class NotificationFragment : CreditClubFragment(R.layout.notification_fragment) 
         }
     }
 
-    private suspend fun retrieveNotificationImageById(imageUrl : String) : Bitmap? = withContext(Dispatchers.IO){
-        if(imageUrl.isNotBlank()){
-            return@withContext Glide.with(requireContext()).asBitmap()
-                .load(imageUrl)
-                .submit(300, 300)
-                .get()
+    private suspend fun retrieveNotificationImageById(imageUrl: String): Bitmap? = withContext(Dispatchers.IO) {
+        try {
+            if (imageUrl.isNotBlank()) {
+                return@withContext Glide.with(requireContext()).asBitmap()
+                    .load(imageUrl)
+                    .submit(300, 300)
+                    .get()
+            }
+        } catch (e: Exception) {
+            firebaseAnalytics.logEvent("RetrieveNotificationImageException", Bundle().apply {
+                firebaseAnalytics.setUserId(localStorage.agent!!.agentCode)
+                putString("ImageDownloadException", "Exception : ${e.printStackTrace()}")
+            })
         }
         return@withContext null
     }
+
 
     private suspend fun readNotification(notification: Notification){
         val agentPhone = localStorage.agentPhone
@@ -268,7 +277,7 @@ private fun NotificationItemPreview() {
                 agentPhoneNumber = "070990239488",
                 isActive = true,
                 isRead = true,
-                reference = "jfjfjg",
+                reference = "234APPZONEREF",
                 type = 1,
                 useCase = "PWT_Payment",
                 imageUrl = "https://clusterafrica.blob.core.windows.net/cluster-container/TestMFB-logo.jpg"
