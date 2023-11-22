@@ -24,7 +24,7 @@ data class ApiResponse<T>(
 ) {
     fun isSuccessful() = status == "00"
     fun isFailure() = status != "00"
-    fun isUssdSuccess() = code == "00"
+    fun isUssdSuccess() = code == "00" || status == "00"
 
     companion object {
         const val Success = "00"

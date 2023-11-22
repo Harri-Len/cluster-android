@@ -20,5 +20,8 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
--keep class !com.appzone.horizonpay.** {*;}
+-keep class !com.appzone.horizonpay.**, com.horizonpay.** { *; }
 -keepclassmembers class !com.appzone.horizonpay.printer.**,com.appzone.horizonpay.** {*;}
+-keep class **.R$* {
+    public static final int *;
+}

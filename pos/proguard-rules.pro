@@ -78,3 +78,7 @@
 -keepclasseswithmembers class com.cluster.pos.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+
+-keep class **.R$* {
+    public static final int *;
+}

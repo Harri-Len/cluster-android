@@ -37,6 +37,29 @@ inline fun AppButton(
 }
 
 @Composable
+inline fun DialogButton(
+    modifier: Modifier = Modifier,
+    noinline onClick: () -> Unit,
+    crossinline content: @Composable RowScope.() -> Unit
+) {
+    Button(
+        modifier = Modifier
+            .padding(16.dp)
+            .height(50.dp)
+            .fillMaxWidth()
+            .then(modifier),
+        shape = RoundedCornerShape(25.dp),
+        colors = ButtonDefaults.buttonColors(
+            backgroundColor = colorResource(R.color.colorAccent),
+            contentColor = colorResource(R.color.colorAccentContrast),
+        ),
+        onClick = onClick
+    ) {
+        content()
+    }
+}
+
+@Composable
 inline fun AppCTButton(
     modifier: Modifier = Modifier,
     noinline onClick: () -> Unit,

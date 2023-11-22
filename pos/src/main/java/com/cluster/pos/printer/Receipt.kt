@@ -3,6 +3,7 @@ package com.cluster.pos.printer
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
+import android.util.Log
 import com.cluster.core.data.api.AppConfig
 import com.cluster.core.data.model.CardTransferReportRequest
 import com.cluster.core.util.delegates.retrieveBitMap
@@ -51,7 +52,7 @@ class Receipt(val context: Context, val transaction: FinancialTransaction) :
     override val nodes: List<PrintNode>
         get() {
             val imageNode = if(context.localStorage.institutionLogo != null){
-                val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+                val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences, true)
                 LogoNodeBitmap(institutionLogo)
             } else {
                 LogoNode()
@@ -156,7 +157,7 @@ fun posReceipt(
 ) = printJob {
 
     if(context.localStorage.institutionLogo != null){
-        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences, true)
         logoUrl(institutionLogo)
     } else {
         logo()
@@ -248,7 +249,7 @@ fun posCTReceipt(
 ) = printJob {
 
     if(context.localStorage.institutionLogo != null){
-        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences)
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences, true)
         logoUrl(institutionLogo)
     } else {
         logo()

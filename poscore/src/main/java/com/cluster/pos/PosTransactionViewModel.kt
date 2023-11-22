@@ -30,5 +30,9 @@ class PosTransactionViewModel : ViewModel() {
 
     fun clearAmount() {
         amountString.value = "0"
+        longAmount.value = 0L
+        amount.value = 0.00
+        amountCurrencyFormat.value = "NGN0.00"
+        amountNumberFormat.value = "0.00"
     }
 }

@@ -7,7 +7,7 @@ import com.cluster.core.util.readRawJsonFile
 import com.cluster.pos.data.PosDatabase
 import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.helpers.IsoSocketHelper
-import com.cluster.pos.model.PosTenant
+import com.cluster.pos.model.NewPosTenant
 import com.cluster.pos.service.CallHomeService
 import com.cluster.pos.service.ConfigService
 import com.cluster.pos.work.CallHomeWorker
@@ -52,11 +52,17 @@ object Platform {
 
 val posModule = module {
     single {
-        androidContext().readRawJsonFile(R.raw.pos_tenant, PosTenant.serializer())
+        //androidContext().readRawJsonFile(R.raw.pos_tenant, PosTenant.serializer())
+        androidContext().readRawJsonFile(R.raw.new_pos_tenant, NewPosTenant.serializer())
     }
+//    single<RemoteConnectionInfo> {
+//        val infoList = get<PosTenant>().infoList
+//        if (infoList.isEmpty()) InvalidRemoteConnectionInfo
+//        else infoList[0]
+//    }
     single<RemoteConnectionInfo> {
-        val infoList = get<PosTenant>().infoList
-        if (infoList.isEmpty()) InvalidRemoteConnectionInfo
+        val infoList = get<NewPosTenant>().infoList
+        if (infoList.isEmpty()) InvalidRemoteConnectionInfos
         else infoList[0]
     }
     single { ConfigService(androidContext()) }.bind(PosConfig::class)

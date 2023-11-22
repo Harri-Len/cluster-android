@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#F96308</color>
+    <color name="colorPrimaryTransparent">#F4945A</color>
+    <color name="colorPrimaryDark">#BA5723</color>
+    <color name="colorAccent">#DFA226</color>
+    <color name="colorAccentDark">#8B6518</color>
+    <color name="colorAccentTransparent">#DDDFA226</color>
+    <color name="fundsTransferSameBankTint">#0000</color>
+    <color name="navHeaderLogoTint">#0000</color>
+    <color name="colorSplashBg">#FFF</color>
+    <color name="menuBackground">#114f3272</color>
+    <color name="colorOnSecondary">#0D0D0D</color>
+    <color name="unreadColor">#DDDFA226</color>
+</resources>

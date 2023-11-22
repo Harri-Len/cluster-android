@@ -13,7 +13,7 @@ import com.cluster.pos.util.AppConstants
 import com.cluster.pos.widget.Dialogs
 import com.cluster.core.ui.widget.DialogOptionItem
 import com.cluster.core.util.debugOnly
-import com.cluster.pos.model.PosTenant
+import com.cluster.pos.model.NewPosTenant
 import com.cluster.ui.dataBinding
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -22,7 +22,7 @@ import org.koin.android.ext.android.inject
 class TerminalOptionsActivity : PosActivity(R.layout.activity_network_parameters),
     View.OnClickListener {
     private val binding: ActivityNetworkParametersBinding by dataBinding()
-    private val posTenant: PosTenant by inject()
+    private val posTenant: NewPosTenant by inject()
     private val callHomeService: CallHomeService by inject()
 
     override fun onClick(v: View?) {
@@ -153,7 +153,7 @@ class TerminalOptionsActivity : PosActivity(R.layout.activity_network_parameters
             }
         }
 
-        if (config.remoteConnectionInfo == InvalidRemoteConnectionInfo) {
+        if (config.remoteConnectionInfo == InvalidRemoteConnectionInfos) {
             binding.posModeItem.root.visibility = View.GONE
         }
 

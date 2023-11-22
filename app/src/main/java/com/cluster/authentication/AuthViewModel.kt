@@ -1,0 +1,189 @@
+package com.cluster.authentication
+
+import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.ViewModel
+import com.cluster.core.data.model.AdditionalInformation
+import com.cluster.core.data.model.AgentSettingsRequests
+import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.ui.widget.DialogProvider
+
+
+class AuthViewModel() : ViewModel() {
+    val isOtpDialogOpen = mutableStateOf(false)
+    private val otpToken = mutableStateOf("")
+    private val finalCallToken = mutableStateOf("")
+
+
+    suspend fun getFTTwoFAStatus(
+        localStorage: LocalStorage,
+        authRepo: AuthenticationServiceRepository,
+        dialogProvider: DialogProvider,
+    ) : Boolean {
+        val (response, error) =  authRepo.getAgentSettings(
+            agentCode = localStorage.agent?.agentCode!!,
+            authorization =  "Bearer ${localStorage.authorizationToken}",
+        )
+
+        if (error != null || response == null){
+            dialogProvider.showError("Could not retrieve agent settings")
+        }
+        if (response?.isUssdSuccess() == true){
+            val value = response.data?.find { it["Code"] == "LFT"}?.value.toString().split(",")
+            if (value.isNotEmpty() && value.size == 2){
+                localStorage.fTTransactionSettings =  "true"
+            }
+            if (value.isNotEmpty() && value.size == 1){
+                localStorage.fTTransactionSettings =  "false"
+            }
+
+        }
+        else {
+            dialogProvider.showErrorAndWait(response?.message ?: "No 2FA Settings for this agent")
+        }
+        return localStorage.fTTransactionSettings.toBoolean()
+    }
+
+    suspend fun performValidateOTP(
+        dialogProvider: DialogProvider,
+        operationCode: String,
+        correlationId: String,
+        otpToken : String,
+        otpString: String,
+        authRepo: AuthenticationServiceRepository,
+        onSuccess: () -> Unit
+    ) : String {
+        isOtpDialogOpen.value = false
+        dialogProvider.showProgressBar("Validating OTP")
+        val (response, error) = authRepo.authenticate(
+            authorization = "Bearer $otpToken",
+            operationCode = operationCode,
+            correlationId = correlationId,
+            agentSettings = AgentSettingsRequests(type = "OTP", value = otpString)
+        )
+        dialogProvider.hideProgressBar()
+
+        if (error != null) {
+            dialogProvider.showError(error.message!!)
+            return ""
+        }
+
+        if (response == null) {
+            dialogProvider.showErrorAndWait("Could not send request")
+            return ""
+        }
+
+        if (response.isUssdSuccess()) {
+            finalCallToken.value  = response.data?.token.toString()
+            onSuccess()
+        } else {
+            dialogProvider.showErrorAndWait(response.message ?: "OTP incorrect, please wait for 30secs and retry")
+        }
+        return finalCallToken.value
+    }
+
+    suspend fun performResendOTP(
+        localStorage: LocalStorage,
+        dialogProvider: DialogProvider,
+        operationCode: String,
+        pin: String,
+        authRepo: AuthenticationServiceRepository,
+        payload : String,
+        correlationId: String
+    ) : String {
+        isOtpDialogOpen.value = false
+
+        dialogProvider.showProgressBar("Resending..")
+        val (response, error) = authRepo.authenticate(
+            authorization = "Bearer ${localStorage.authorizationToken}",
+            operationCode = operationCode,
+            agentSettings = AgentSettingsRequests(
+                type = "TransactionPin",
+                value = pin,
+                AdditionalInformation(
+                    payload = payload
+                )
+            ),
+            correlationId = correlationId
+        )
+
+        dialogProvider.hideProgressBar()
+
+        if (error != null) {
+            dialogProvider.showError(error.message!!)
+            return ""
+        }
+        if (response == null) {
+            dialogProvider.showErrorAndWait("Could not send request")
+            return ""
+        }
+        if (response.isUssdSuccess()) {
+            if (response.data?.next == "OTP") {
+                otpToken.value = response.data?.token.toString()
+                isOtpDialogOpen.value = true
+            }
+            return otpToken.value
+        }
+        if (!response.isUssdSuccess()) {
+            dialogProvider.showErrorAndWait(
+                response.message ?: "Unable to Send request"
+            )
+        }
+        return otpToken.value
+    }
+
+
+    suspend fun validateAgentPin(
+        localStorage: LocalStorage,
+        dialogProvider: DialogProvider,
+        payload : String,
+        operationCode : String,
+        onSuccess: () -> Unit,
+        pin : String,
+        authRepo: AuthenticationServiceRepository,
+        correlationId: String
+    ) : Pair<String, String> {
+
+        dialogProvider.showProgressBar("Validating Agent Pin")
+        val (response, error) = authRepo.authenticate(
+            authorization = "Bearer ${localStorage.authorizationToken}",
+            operationCode = operationCode,
+            agentSettings = AgentSettingsRequests(
+                type = "TransactionPin",
+                value = pin,
+                AdditionalInformation(
+                    payload = payload
+                )
+            ),
+            correlationId = correlationId
+        )
+
+        dialogProvider.hideProgressBar()
+
+        if (error != null) {
+            dialogProvider.showError(error.message!!)
+            return Pair("", "")
+        }
+
+        if (response == null) {
+            dialogProvider.showErrorAndWait("Could not send request")
+            return Pair("", "")
+        }
+
+        if (response.isUssdSuccess()) {
+            if (response.data?.next == "OTP") {
+                otpToken.value = response.data?.token.toString()
+                isOtpDialogOpen.value = true
+            }
+            if (response.data?.next == null){
+                finalCallToken.value = response.data?.token.toString()
+                onSuccess()
+            }
+        } else {
+            dialogProvider.showErrorAndWait(response.message ?: "Agent transaction pin incorrect")
+        }
+        return Pair(otpToken.value, finalCallToken.value)
+    }
+
+
+}
+

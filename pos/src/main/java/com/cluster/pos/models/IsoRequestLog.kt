@@ -3,7 +3,8 @@ package com.cluster.pos.models
 import androidx.lifecycle.LiveData
 import androidx.room.*
 import com.cluster.core.serializer.TimeInstantSerializer
-import com.cluster.pos.model.ConnectionInfo
+import com.cluster.pos.RemoteConnectionInfo
+import com.cluster.pos.model.RoutingConnectionInfo
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.Instant
@@ -60,7 +61,7 @@ class IsoRequestLog {
     var nodeName: String? = null
 
     @kotlinx.serialization.Transient
-    var connectionInfo: ConnectionInfo? = null
+    var connectionInfo: RoutingConnectionInfo? = null
 
     var duration: Long = 0
 }

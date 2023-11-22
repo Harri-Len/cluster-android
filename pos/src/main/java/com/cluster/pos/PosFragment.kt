@@ -16,15 +16,12 @@ abstract class PosFragment(layout: Int) : CreditClubFragment(layout) {
     val posDatabase: PosDatabase by inject()
     val printer: PosPrinter by inject { parametersOf(requireActivity(), dialogProvider) }
 
-    protected lateinit var firebaseAnalytics: FirebaseAnalytics
-        private set
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        firebaseAnalytics = FirebaseAnalytics.getInstance(requireContext())
+        //firebaseAnalytics = FirebaseAnalytics.getInstance(requireContext())
         val remoteConnectionInfo = config.remoteConnectionInfo
         firebaseAnalytics.setUserProperty("default_pos_mode", localStorage.agent?.posMode)
         firebaseAnalytics.setUserProperty("pos_ip", remoteConnectionInfo.host)
-        firebaseAnalytics.setUserProperty("pos_port", "${remoteConnectionInfo.port}")
+        firebaseAnalytics.setUserProperty("pos_port", remoteConnectionInfo.port)
     }
 }
