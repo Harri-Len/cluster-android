@@ -181,7 +181,7 @@ abstract class CTTransactionActivity : PosActivity() {
                         onSelectAccountType()
                     }
 
-                    if(Platform.deviceType != 7) {
+                    if(Platform.deviceType !in setOf(7,9)) {
                         if (cardEvent == CardReaderEvent.CHIP) {
                             mainScope.launch {
                                 posManager.cardReader.onRemoveCard { finish() }
@@ -249,7 +249,7 @@ abstract class CTTransactionActivity : PosActivity() {
                         return@launch
                     }
 
-                    if(Platform.deviceType != 7) {
+                    if(Platform.deviceType !in setOf(7,9)) {
                         if (cardData.pinBlock.isBlank()) {
                             dialogProvider.hideProgressBar()
                             renderTransactionFailure("Could not validate PIN")
@@ -418,7 +418,7 @@ abstract class CTTransactionActivity : PosActivity() {
         callHomeService.stopCallHomeTimer()
 
         val requeryConfig = remoteConnectionInfo.retryConfigurations
-        val (response, error) = withContext(Dispatchers.IO) {
+        var (response, error) = withContext(Dispatchers.IO) {
             if (request.mti != "0200" || requeryConfig.isEmpty() || requeryConfig.any { it?.attempts!! < 1 }) {
                 return@withContext isoSocketHelper.send(request)
             }
@@ -436,6 +436,12 @@ abstract class CTTransactionActivity : PosActivity() {
                 )
             }
             newResponse = requeryResponse
+        }
+
+        response = when(RequeryTypeSingleton.getRequeryType()){
+            RetryFilter.REQUERY.type -> { newResponse }
+            RetryFilter.REVERSAL.type -> { response }
+            else -> { response }
         }
 
         val transferAmount = intent.getStringExtra("transferAmount").let { it ?: "" }
@@ -523,7 +529,7 @@ abstract class CTTransactionActivity : PosActivity() {
             }
             posTransaction.responseCode = response.responseCode39
 
-            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences, newResponse ?: response)
+            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences, response)
             val receipt = posCTReceipt(
                 this@CTTransactionActivity,
                 posTransaction = posTransaction,
@@ -534,7 +540,7 @@ abstract class CTTransactionActivity : PosActivity() {
             )
             printer.printAsync(receipt)
         } catch (ex: Exception){
-            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences, newResponse ?: response)
+            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences, response)
             firebaseCrashlytics.recordException(ex)
             debugOnly { Log.e("CardTransfer", ex.message, ex) }
             if (request.mti == "0200") {
@@ -608,7 +614,32 @@ abstract class CTTransactionActivity : PosActivity() {
                     }
                     val newResult = isoSocketHelper.send(request, isRetry, timeout)
 
-                    result = newResult
+                    // Criteria for adopting new result
+                    if (
+                        result.data == null
+                        || result.data!!.responseCode39 != "00" // previous response code failed
+                        || request.retrievalReferenceNumber37 != result.data!!.retrievalReferenceNumber37 // previous response rrn mismatch
+                    ) {
+                        result = newResult
+                    }
+
+                    // Continue on error
+                    val responseMsg = result.data ?: continue
+
+                    // Continue on rrn mismatch
+                    if (request.retrievalReferenceNumber37 != responseMsg.retrievalReferenceNumber37) {
+                        continue
+                    }
+
+                    // Continue on "Issuer or switch" response
+                    if (responseMsg.responseCode39 == "91") {
+                        continue
+                    }
+
+                    // Exit loop on success
+                    if (result.error == null) {
+                        break
+                    }
                 }
             }
         }

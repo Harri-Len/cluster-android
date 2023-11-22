@@ -14,6 +14,7 @@ include(":dspread")
 include(":nexgo", ":nexgo_smartpos_sdk")
 include(":telpo")
 include(":horizonpay")
+include(":urovo_v67", "urovosdkLibs-v67")
 
 buildCache {
     local {

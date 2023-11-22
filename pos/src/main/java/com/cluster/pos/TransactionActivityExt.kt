@@ -194,7 +194,7 @@ internal fun CardTransactionActivity.showTransactionStatusPage(
         }
         (response?.responseCode39 != "00" && retryType != null) || (response?.responseCode39 == "00" && retryType != null) -> {
             binding.requeryTypeMessage.visibility = View.VISIBLE
-            binding.requeryTypeMessage.text = if (retryType == RetryFilter.REVERSAL.type) RetryFilter.REVERSAL.id else RetryFilter.REQUERY.id
+            binding.requeryTypeMessage.text = if (retryType == RetryFilter.REVERSAL.type) RetryFilter.REVERSAL.id else ""
             binding.message.text = isoResponseMessage(response?.responseCode39)
             binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
             ImageViewCompat.setImageTintList(
@@ -280,7 +280,7 @@ internal fun CTTransactionActivity.showTransactionStatusPage(
         }
         (response?.responseCode39 != "00" && retryType != null) || (response?.responseCode39 == "00" && retryType != null) -> {
             binding.requeryTypeMessage.visibility = View.VISIBLE
-            binding.requeryTypeMessage.text = if (retryType == RetryFilter.REVERSAL.type) RetryFilter.REVERSAL.id else RetryFilter.REQUERY.id
+            binding.requeryTypeMessage.text = if (retryType == RetryFilter.REVERSAL.type) RetryFilter.REVERSAL.id else ""
             binding.message.text = isoResponseMessage(response?.responseCode39)
             binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
             ImageViewCompat.setImageTintList(
