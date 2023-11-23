@@ -67,14 +67,19 @@ fun cashInReport(
         modifier = Modifier
             .fillMaxWidth()
             .padding(10.dp)
-            .background(colorResource(id = R.color.BGLight))
-    ){
-        rowItem(item = "Customer Name", itemValue = custName)
-        rowItem(item = "Phone Number", itemValue = phoneNum)
-        rowItem(item = "Beneficiary Acc. No.", itemValue = acctNum)
-        rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
-        rowItem(item = "Date", itemValue = date)
-        rowItem(item = "Transaction Ref.", itemValue = tranRef)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colorResource(id = R.color.BGLight))
+        ){
+            rowItem(item = "Customer Name", itemValue = custName)
+            rowItem(item = "Phone Number", itemValue = phoneNum)
+            rowItem(item = "Beneficiary Acc. No.", itemValue = acctNum)
+            rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
+            rowItem(item = "Date", itemValue = date)
+            rowItem(item = "Transaction Ref.", itemValue = tranRef)
+        }
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -109,26 +114,31 @@ fun transferReport(
         modifier = Modifier
             .fillMaxWidth()
             .padding(10.dp)
-            .background(colorResource(id = R.color.BGLight))
-    ){
-        rowItem(item = "Sender Name", itemValue = sender)
-        rowItem(item = "Amount Received", itemValue = amount?.toDouble().toCurrencyFormat())
-        rowItem(item = "PWT Acc. No.", itemValue = accNum)
-        rowItem(item = "Senders Bank", itemValue = bank)
-        rowItem(item = "Date", itemValue = date)
-        rowItem(item = "Transaction Ref.", itemValue = tranRef)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colorResource(id = R.color.BGLight))
+        ) {
+            rowItem(item = "Sender Name", itemValue = sender)
+            rowItem(item = "Amount Received", itemValue = amount?.toDouble().toCurrencyFormat())
+            rowItem(item = "PWT Acc. No.", itemValue = accNum)
+            rowItem(item = "Senders Bank", itemValue = bank)
+            rowItem(item = "Date", itemValue = date)
+            rowItem(item = "Transaction Ref.", itemValue = tranRef)
+        }
         Row(
             modifier = Modifier
                 .padding(10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
-        ){
-            if(Platform.hasPrinter) {
+        ) {
+            if (Platform.hasPrinter) {
                 printButton {
                     print()
                 }
             }
-            if(!Platform.hasPrinter) {
+            if (!Platform.hasPrinter) {
                 shareButton {
                     share()
                 }
@@ -152,33 +162,40 @@ fun cardTransferReport(
         modifier = Modifier
             .fillMaxWidth()
             .padding(10.dp)
-            .background(colorResource(id = R.color.BGLight))
-    ){
-        rowItem(item = "Beneficiary Name", itemValue = name)
-        rowItem(item = "Beneficiary Account No.", itemValue = accNum)
-        rowItem(item = "Beneficiary Bank", itemValue = bank)
-        rowItem(item = "Amount Withdrawn", itemValue = amountWithdrawn?.toDouble().toCurrencyFormat())
-        rowItem(item = "Amount Sent", itemValue = amountSent?.toDouble().toCurrencyFormat())
-        rowItem(item = "Transaction Ref.", itemValue = tranRef)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colorResource(id = R.color.BGLight))
+        ) {
+            rowItem(item = "Beneficiary Name", itemValue = name)
+            rowItem(item = "Beneficiary Account No.", itemValue = accNum)
+            rowItem(item = "Beneficiary Bank", itemValue = bank)
+            rowItem(
+                item = "Amount Withdrawn",
+                itemValue = amountWithdrawn?.toDouble().toCurrencyFormat()
+            )
+            rowItem(item = "Amount Sent", itemValue = amountSent?.toDouble().toCurrencyFormat())
+            rowItem(item = "Transaction Ref.", itemValue = tranRef)
+        }
         Row(
             modifier = Modifier
-                .padding(top=30.dp, start=10.dp, end=10.dp),
+                .padding(top = 30.dp, start = 10.dp, end = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
-        ){
-            if(Platform.hasPrinter) {
+        ) {
+            if (Platform.hasPrinter) {
                 printButton {
                     print()
                 }
             }
-            if(!Platform.hasPrinter){
+            if (!Platform.hasPrinter) {
                 shareButton {
                     share()
                 }
             }
         }
     }
-
 }
 
 @Composable
@@ -190,30 +207,35 @@ fun commBankTransferReport(
     tranRef: String,
     print: () -> Unit,
     share: () -> Unit
-){
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(10.dp)
-            .background(colorResource(id = R.color.BGLight))
-    ){
-        rowItem(item = "Beneficiary Account No.", itemValue = acctNum)
-        rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
-        rowItem(item = "Phone Number", itemValue = phoneNum)
-        rowItem(item = "Date", itemValue = date)
-        rowItem(item = "Transaction Ref.", itemValue = tranRef)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colorResource(id = R.color.BGLight))
+        ) {
+            rowItem(item = "Beneficiary Account No.", itemValue = acctNum)
+            rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
+            rowItem(item = "Phone Number", itemValue = phoneNum)
+            rowItem(item = "Date", itemValue = date)
+            rowItem(item = "Transaction Ref.", itemValue = tranRef)
+        }
         Row(
             modifier = Modifier
-                .padding(top=30.dp, start=10.dp, end=10.dp),
+                .padding(top = 30.dp, start = 10.dp, end = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
-        ){
-            if(Platform.hasPrinter) {
+        ) {
+            if (Platform.hasPrinter) {
                 printButton {
                     print()
                 }
             }
-            if(!Platform.hasPrinter){
+            if (!Platform.hasPrinter) {
                 shareButton {
                     share()
                 }
@@ -237,26 +259,31 @@ fun tokenWithdrawalReport(
         modifier = Modifier
             .fillMaxWidth()
             .padding(10.dp)
-            .background(colorResource(id = R.color.BGLight))
     ) {
-        rowItem(item = "Customer Name", itemValue = name)
-        rowItem(item = "Customer Phone Num", itemValue = phoneNum)
-        rowItem(item = "Customer Acc. Num", itemValue = acctNum)
-        rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
-        rowItem(item = "Date", itemValue = date)
-        rowItem(item = "Transaction Ref.", itemValue = tranRef)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colorResource(id = R.color.BGLight))
+        ) {
+            rowItem(item = "Customer Name", itemValue = name)
+            rowItem(item = "Customer Phone Num", itemValue = phoneNum)
+            rowItem(item = "Customer Acc. Num", itemValue = acctNum)
+            rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
+            rowItem(item = "Date", itemValue = date)
+            rowItem(item = "Transaction Ref.", itemValue = tranRef)
+        }
         Row(
             modifier = Modifier
-                .padding(top=30.dp, start=10.dp, end=10.dp),
+                .padding(top = 30.dp, start = 10.dp, end = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
-        ){
-            if(Platform.hasPrinter) {
+        ) {
+            if (Platform.hasPrinter) {
                 printButton {
                     print()
                 }
             }
-            if(!Platform.hasPrinter){
+            if (!Platform.hasPrinter) {
                 shareButton {
                     share()
                 }
@@ -271,31 +298,35 @@ fun accountOpeningReport(
     phoneNum: String,
     date: String,
     tranRef: String,
-    print: () -> Unit,
     share: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(5.dp)
-            .background(colorResource(id = R.color.BGLight))
+            .padding(10.dp)
     ) {
-        rowItem(item = "Customer Name", itemValue = name)
-        rowItem(item = "Customer Phone Num", itemValue = phoneNum)
-        rowItem(item = "Date", itemValue = date)
-        rowItem(item = "Transaction Ref.", itemValue = tranRef)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colorResource(id = R.color.BGLight))
+        ) {
+            rowItem(item = "Customer Name", itemValue = name)
+            rowItem(item = "Customer Phone Num", itemValue = phoneNum)
+            rowItem(item = "Date", itemValue = date)
+            rowItem(item = "Transaction Ref.", itemValue = tranRef)
+        }
         Row(
             modifier = Modifier
-                .padding(top=30.dp, start=10.dp, end=10.dp),
+                .padding(top = 30.dp, start = 10.dp, end = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
-        ){
-            if(Platform.hasPrinter) {
-                printButton {
-                    print()
-                }
+        ) {
+            if (Platform.hasPrinter) {
+//                printButton {
+//                    print()
+//                }
             }
-            if(!Platform.hasPrinter){
+            if (!Platform.hasPrinter) {
                 shareButton {
                     share()
                 }
@@ -316,27 +347,32 @@ fun localFundsTransferReport(
 ) {
     Column(
         modifier = Modifier
-            .padding(5.dp)
             .fillMaxWidth()
-            .background(colorResource(id = R.color.BGLight))
+            .padding(10.dp)
     ) {
-        rowItem(item = "Beneficiary Account No", itemValue = beneficiaryAcctNum)
-        rowItem(item = "Agent Account No.", itemValue = agentAcctNum)
-        rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
-        rowItem(item = "Date", itemValue = date)
-        rowItem(item = "Transaction Ref.", itemValue = tranRef)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colorResource(id = R.color.BGLight))
+        ) {
+            rowItem(item = "Beneficiary Account No", itemValue = beneficiaryAcctNum)
+            rowItem(item = "Agent Account No.", itemValue = agentAcctNum)
+            rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
+            rowItem(item = "Date", itemValue = date)
+            rowItem(item = "Transaction Ref.", itemValue = tranRef)
+        }
         Row(
             modifier = Modifier
-                .padding(top=30.dp, start=10.dp, end=10.dp),
+                .padding(top = 30.dp, start = 10.dp, end = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
-        ){
-            if(Platform.hasPrinter) {
+        ) {
+            if (Platform.hasPrinter) {
                 printButton {
                     print()
                 }
             }
-            if(!Platform.hasPrinter){
+            if (!Platform.hasPrinter) {
                 shareButton {
                     share()
                 }
@@ -359,26 +395,31 @@ fun POSCashOutReport(
         modifier = Modifier
             .fillMaxWidth()
             .padding(10.dp)
-            .background(colorResource(id = R.color.BGLight))
     ) {
-        rowItem(item = "Terminal ID", itemValue = terminalID)
-        rowItem(item = "Transaction Amount", itemValue = tranAmount)
-        rowItem(item = "Amount Settled", itemValue = amtSettled)
-        rowItem(item = "Date Settled", itemValue = dateSettled)
-        rowItem(item = "Date of Transaction", itemValue = transactionDate)
-        rowItem(item = "Transaction Ref.", itemValue = tranRef)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colorResource(id = R.color.BGLight))
+        ) {
+            rowItem(item = "Terminal ID", itemValue = terminalID)
+            rowItem(item = "Transaction Amount", itemValue = tranAmount)
+            rowItem(item = "Amount Settled", itemValue = amtSettled)
+            rowItem(item = "Date Settled", itemValue = dateSettled)
+            rowItem(item = "Date of Transaction", itemValue = transactionDate)
+            rowItem(item = "Transaction Ref.", itemValue = tranRef)
+        }
         Row(
             modifier = Modifier
-                .padding(top=30.dp, start=10.dp, end=10.dp),
+                .padding(top = 30.dp, start = 10.dp, end = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
-        ){
-            if(Platform.hasPrinter) {
+        ) {
+            if (Platform.hasPrinter) {
                 printButton {
                     print()
                 }
             }
-            if(!Platform.hasPrinter){
+            if (!Platform.hasPrinter) {
                 shareButton {
                     share()
                 }
@@ -403,27 +444,32 @@ fun airtimeAndBillsPayment(
         modifier = Modifier
             .fillMaxWidth()
             .padding(10.dp)
-            .background(colorResource(id = R.color.BGLight))
     ) {
-        rowItem(item = "Customer Name", itemValue = custName)
-        rowItem(item = "Customer Phone No.", itemValue = phoneNum)
-        rowItem(item = "Agent Account No.", itemValue = agentAcctNum)
-        rowItem(item = "Product", itemValue = product)
-        rowItem(item = "Amount", itemValue = amount)
-        rowItem(item = "Date", itemValue = date)
-        rowItem(item = "Transaction Ref.", itemValue = tranRef)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colorResource(id = R.color.BGLight))
+        ) {
+            rowItem(item = "Customer Name", itemValue = custName)
+            rowItem(item = "Customer Phone No.", itemValue = phoneNum)
+            rowItem(item = "Agent Account No.", itemValue = agentAcctNum)
+            rowItem(item = "Product", itemValue = product)
+            rowItem(item = "Amount", itemValue = amount)
+            rowItem(item = "Date", itemValue = date)
+            rowItem(item = "Transaction Ref.", itemValue = tranRef)
+        }
         Row(
             modifier = Modifier
-                .padding(top=30.dp, start=10.dp, end=10.dp),
+                .padding(top = 30.dp, start = 10.dp, end = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
-        ){
-            if(Platform.hasPrinter) {
+        ) {
+            if (Platform.hasPrinter) {
                 printButton {
                     print()
                 }
             }
-            if(!Platform.hasPrinter){
+            if (!Platform.hasPrinter) {
                 shareButton {
                     share()
                 }

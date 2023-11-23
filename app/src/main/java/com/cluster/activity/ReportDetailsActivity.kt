@@ -96,7 +96,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     }
                     transferReport(sender = reportItem?.customerName ?: "",
                         amount = reportItem?.amountReceived.toString() ?: "",
-                        accNum = reportItem?.agentAccount ?: "",
+                        accNum = reportItem?.virtualAccountNumber ?: "",
                         bank = reportItem?.customerBankName ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         tranRef = reportItem?.rrn ?: ""
@@ -127,7 +127,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         agentAcctNum = reportItem?.from ?: "",
                         amount = reportItem?.amount.toString() ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
-                        tranRef = reportItem?.uniqueReference.toString() ?: "",
+                        tranRef = reportItem?.uniqueReference ?: "",
                         print = {
                             mainScope.launch {
                                 printReceipt(reportItem!!, TransactionType.LocalFundsTransfer)
@@ -137,14 +137,17 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                             mainScope.launch {
                                 val exportIntent = Intent(Intent.ACTION_SEND)
                                 exportIntent.type = "text/plain"
-                                exportIntent.apply {
-                                    putExtra(Intent.EXTRA_TITLE, "Funds Transfer Receipt")
-                                    putExtra("Beneficiary Account Number", reportItem?.to ?: "")
-                                    putExtra("Agent Account Number", reportItem?.from ?: "")
-                                    putExtra("Amount", reportItem?.amount.toString() ?: "")
-                                    putExtra("Date", reportItem?.date?.replace("T", " ") ?: "")
-                                    putExtra("Transaction Reference", reportItem?.uniqueReference.toString() ?: "")
-                                }
+                                val receiptContent = """
+                                    Funds Transfer Receipt
+                            
+                                    Beneficiary Account Number: ${reportItem?.to ?: ""}
+                                    Agent Account Number: ${reportItem?.from ?: ""}
+                                    Amount: ${reportItem?.amount ?: ""}
+                                    Date: ${reportItem?.date?.replace("T", " ") ?: ""}
+                                    Transaction Reference: ${reportItem?.uniqueReference ?: ""}
+                                """.trimIndent()
+
+                                exportIntent.putExtra(Intent.EXTRA_TEXT, receiptContent)
                                 startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
                             }
                         }
@@ -156,7 +159,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     }
                     cashInReport(custName = reportItem?.customerName ?: "",
                         phoneNum = reportItem?.customerPhone ?: "",
-                        acctNum = reportItem?.from ?: "", amount = reportItem?.amount.toString() ?: "",
+                        acctNum = reportItem?.to ?: "", amount = reportItem?.amount.toString() ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         tranRef = reportItem?.uniqueReference ?: "",
                         print = {
@@ -165,20 +168,25 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                             }
                         },
                         share = {
-                            mainScope.launch {
-                                val exportIntent = Intent(Intent.ACTION_SEND)
-                                exportIntent.type = "text/plain"
-                                exportIntent.apply {
-                                    putExtra(Intent.EXTRA_TITLE, "Cash In Receipt")
-                                    putExtra("Customer Name", reportItem?.customerName ?: "")
-                                    putExtra("Phone Number", reportItem?.customerPhone ?: "")
-                                    putExtra("Account Number", reportItem?.from ?: "")
-                                    putExtra("Amount", reportItem?.amount.toString() ?: "")
-                                    putExtra("Date", reportItem?.date?.replace("T", " ") ?: "")
-                                    putExtra("Transaction Reference", reportItem?.uniqueReference.toString() ?: "")
-                                }
-                                startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
-                            }
+                      mainScope.launch {
+                            val exportIntent = Intent(Intent.ACTION_SEND)
+                            exportIntent.type = "text/plain"
+
+                            val receiptContent = """
+                                Cash In Receipt
+                        
+                                Customer Name: ${reportItem?.customerName ?: ""}
+                                Phone Number: ${reportItem?.customerPhone ?: ""}
+                                Account Number: ${reportItem?.from ?: ""}
+                                Amount: ${reportItem?.amount ?: ""}
+                                Date: ${reportItem?.date?.replace("T", " ") ?: ""}
+                                Transaction Reference: ${reportItem?.uniqueReference ?: ""}
+                            """.trimIndent()
+
+                            exportIntent.putExtra(Intent.EXTRA_TEXT, receiptContent)
+                            startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
+                        }
+
                         }
                     )
                 }
@@ -202,18 +210,23 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                             mainScope.launch {
                                 val exportIntent = Intent(Intent.ACTION_SEND)
                                 exportIntent.type = "text/plain"
-                                exportIntent.apply {
-                                    putExtra(Intent.EXTRA_TITLE, "Card Transfer Receipt")
-                                    putExtra("Name", reportItem?.beneficiaryName ?: "")
-                                    putExtra("Account Number", reportItem?.beneficiaryAccount ?: "")
-                                    putExtra("Bank", reportItem?.beneficiaryBank ?: "")
-                                    putExtra("Withdrawal Amount", reportItem?.withdrawalAmount.toString() ?: "")
-                                    putExtra("Transfer Amount", reportItem?.transferAmount.toString() ?: "")
-                                    putExtra("Date", reportItem?.date ?: "")
-                                    putExtra("Transaction Reference", reportItem?.transactionReference ?: "")
-                                }
+
+                                val receiptContent = """
+                                    Card Transfer Receipt
+                            
+                                    Name: ${reportItem?.beneficiaryName ?: ""}
+                                    Account Number: ${reportItem?.beneficiaryAccount ?: ""}
+                                    Bank: ${reportItem?.beneficiaryBank ?: ""}
+                                    Withdrawal Amount: ${reportItem?.withdrawalAmount ?: ""}
+                                    Transfer Amount: ${reportItem?.transferAmount ?: ""}
+                                    Date: ${reportItem?.date ?: ""}
+                                    Transaction Reference: ${reportItem?.transactionReference ?: ""}
+                                """.trimIndent()
+
+                                exportIntent.putExtra(Intent.EXTRA_TEXT, receiptContent)
                                 startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
                             }
+
                         }
                     )
                 }
@@ -235,19 +248,24 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         mainScope.launch {
                             val exportIntent = Intent(Intent.ACTION_SEND)
                             exportIntent.type = "text/plain"
-                            exportIntent.apply {
-                                putExtra(Intent.EXTRA_TITLE, "Funds Transfer Receipt")
-                                putExtra("Account Number", reportItem?.to ?: "")
-                                putExtra("Phone Number", reportItem?.customerPhone ?: "")
-                                putExtra("Amount", reportItem?.amount.toString() ?: "")
-                                putExtra("Date", reportItem?.date?.replace("T", " ") ?: "")
-                                putExtra("Transaction Reference", reportItem?.uniqueReference.toString() ?: "")
-                            }
+
+                            val receiptContent = """
+                            Funds Transfer Receipt
+                        
+                            Account Number: ${reportItem?.to ?: ""}
+                            Phone Number: ${reportItem?.customerPhone ?: ""}
+                            Amount: ${reportItem?.amount ?: ""}
+                            Date: ${reportItem?.date?.replace("T", " ") ?: ""}
+                            Transaction Reference: ${reportItem?.uniqueReference ?: ""}
+                        """.trimIndent()
+
+                            exportIntent.putExtra(Intent.EXTRA_TEXT, receiptContent)
                             startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
                         }
+
                     }
                 }
-                TransactionType.CrossBankTokenWithdrawal.label -> {
+                TransactionType.CashOut.label -> {
                     val reportItem = reportItemJson?.let {
                         Json.decodeFromString<TransactionReport.ReportItem>(it)
                     }
@@ -266,17 +284,22 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         mainScope.launch {
                             val exportIntent = Intent(Intent.ACTION_SEND)
                             exportIntent.type = "text/plain"
-                            exportIntent.apply {
-                                putExtra(Intent.EXTRA_TITLE, "Token Withdrawal Receipt")
-                                putExtra("Name", reportItem?.customerName ?: "")
-                                putExtra("Phone Number", reportItem?.customerPhone ?: "")
-                                putExtra("Account Number", reportItem?.from ?: "")
-                                putExtra("Amount", reportItem?.amount.toString() ?: "")
-                                putExtra("Date", reportItem?.date?.replace("T", " ") ?: "")
-                                putExtra("Transaction Reference", reportItem?.uniqueReference.toString() ?: "")
-                            }
+
+                            val receiptContent = """
+                                    Token Withdrawal Receipt
+                            
+                                    Name: ${reportItem?.customerName ?: ""}
+                                    Phone Number: ${reportItem?.customerPhone ?: ""}
+                                    Account Number: ${reportItem?.from ?: ""}
+                                    Amount: ${reportItem?.amount ?: ""}
+                                    Date: ${reportItem?.date?.replace("T", " ") ?: ""}
+                                    Transaction Reference: ${reportItem?.uniqueReference ?: ""}
+                                """.trimIndent()
+
+                            exportIntent.putExtra(Intent.EXTRA_TEXT, receiptContent)
                             startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
                         }
+
                     }
                 }
                 TransactionType.POSCashOut.label -> {
@@ -284,11 +307,11 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         Json.decodeFromString<PosTransactionReport.Report>(it)
                     }
                     POSCashOutReport(
-                        terminalID = reportItem?.cardHolderName ?: "",
+                        terminalID = reportItem?.id.toString() ?: "",
                         tranAmount = reportItem?.transactionAmount.toString() ?: "",
                         amtSettled = reportItem?.amountCreditedToAgent.toString() ?: "",
-                        dateSettled = reportItem?.settlementDate?.replace("T", " ") ?: "",
-                        transactionDate = reportItem?.transactionDateTime?.replace("T", " ") ?: "",
+                        dateSettled = reportItem?.settlementDate?.toInstant(CREDIT_CLUB_DATE_PATTERN).toString().replace("T"," ") ?: "",
+                        transactionDate = reportItem?.transactionDateTime?.toInstant(CREDIT_CLUB_DATE_PATTERN).toString().replace("T"," ") ?: "",
                         tranRef = reportItem?.retrievalReferenceNumber ?: "",
                         print = {
                             mainScope.launch {
@@ -297,15 +320,19 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         }) {
                         val exportIntent = Intent(Intent.ACTION_SEND)
                         exportIntent.type = "text/plain"
-                        exportIntent.apply {
-                            putExtra(Intent.EXTRA_TITLE, "POS Cash Out Receipt")
-                            putExtra("Terminal ID", reportItem?.cardHolderName ?: "")
-                            putExtra("Transaction Amount", reportItem?.transactionAmount.toString() ?: "")
-                            putExtra("Amount Settled", reportItem?.amountCreditedToAgent.toString() ?: "")
-                            putExtra("Date Settled", reportItem?.settlementDate?.replace("T", " ") ?: "")
-                            putExtra("Transaction Date", reportItem?.transactionDateTime?.replace("T", " ") ?: "")
-                            putExtra("Transaction Reference", reportItem?.retrievalReferenceNumber ?: "")
-                        }
+
+                        val receiptContent = """
+                            POS Cash Out Receipt
+                        
+                            Terminal ID: ${reportItem?.id ?: ""}
+                            Transaction Amount: ${reportItem?.transactionAmount ?: ""}
+                            Amount Settled: ${reportItem?.amountCreditedToAgent ?: ""}
+                            Date Settled: ${reportItem?.settlementDate?.replace("T", " ") ?: ""}
+                            Transaction Date: ${reportItem?.transactionDateTime?.replace("T", " ") ?: ""}
+                            Transaction Reference: ${reportItem?.retrievalReferenceNumber ?: ""}
+                        """.trimIndent()
+
+                        exportIntent.putExtra(Intent.EXTRA_TEXT, receiptContent)
                         startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
                     }
                 }
@@ -317,20 +344,64 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         phoneNum = reportItem?.customerPhone ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         tranRef = reportItem?.uniqueReference ?: "",
+//                        print = {
+//                            mainScope.launch {
+//                                printReceipt(reportItem!!, TransactionType.Registration) }
+//                            dialogProvider.showError("Registration Receipt ")
+//                        }
+                    ) {
+                        val exportIntent = Intent(Intent.ACTION_SEND)
+                        exportIntent.type = "text/plain"
+
+                        val receiptContent = """
+                                Registration Receipt
+                            
+                                Name: ${reportItem?.customerName ?: ""}
+                                Phone Number: ${reportItem?.customerPhone ?: ""}
+                                Date: ${reportItem?.date?.replace("T", " ") ?: ""}
+                                Transaction Reference: ${reportItem?.uniqueReference ?: ""}
+                            """.trimIndent()
+
+                        exportIntent.putExtra(Intent.EXTRA_TEXT, receiptContent)
+                        startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
+
+                    }
+                }
+                TransactionType.Recharge.label -> {
+                    val reportItem = reportItemJson?.let {
+                        Json.decodeFromString<TransactionReport.ReportItem>(it)
+                    }
+                    airtimeAndBillsPayment(
+                        custName = reportItem?.customerName ?: "",
+                        phoneNum = reportItem?.customerPhone ?: "",
+                        agentAcctNum = reportItem?.to ?: "",
+                        product = reportItem?.productName ?: "",
+                        amount = reportItem?.amount.toString() ?: "",
+                        date = reportItem?.date?.replace("T", " ") ?: "",
+                        tranRef = reportItem?.uniqueReference ?: "",
                         print = {
                             mainScope.launch {
-                                printReceipt(reportItem!!, TransactionType.Registration) }
+                                printReceipt(reportItem!!, TransactionType.BillsPayment)
+                            }
                         }) {
                         val exportIntent = Intent(Intent.ACTION_SEND)
                         exportIntent.type = "text/plain"
-                        exportIntent.apply {
-                            putExtra(Intent.EXTRA_TITLE, "Registration Receipt")
-                            putExtra("Name", reportItem?.customerName ?: "")
-                            putExtra("Phone Number", reportItem?.customerPhone ?: "")
-                            putExtra("Date", reportItem?.date?.replace("T", " ") ?: "")
-                            putExtra("Transaction Reference", reportItem?.uniqueReference.toString() ?: "")
-                        }
+
+                        val receiptContent = """
+                            Token Withdrawal Receipt
+                        
+                            Customer Name: ${reportItem?.customerName ?: ""}
+                            Phone Number: ${reportItem?.customerPhone ?: ""}
+                            Agent Account Number: ${reportItem?.to ?: ""}
+                            Product: ${reportItem?.productName ?: ""}
+                            Amount: ${reportItem?.amount.toString() ?: ""}
+                            Date: ${reportItem?.date?.replace("T", " ") ?: ""}
+                            Transaction Reference: ${reportItem?.uniqueReference ?: ""}
+                        """.trimIndent()
+
+                        exportIntent.putExtra(Intent.EXTRA_TEXT, receiptContent)
                         startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
+
                     }
                 }
                 TransactionType.BillsPayment.label -> {
@@ -352,17 +423,22 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         }) {
                         val exportIntent = Intent(Intent.ACTION_SEND)
                         exportIntent.type = "text/plain"
-                        exportIntent.apply {
-                            putExtra(Intent.EXTRA_TITLE, "Token Withdrawal Receipt")
-                            putExtra("Customer Name", reportItem?.customerName ?: "")
-                            putExtra("Phone Number", reportItem?.customerPhone ?: "")
-                            putExtra("Agent Account Number", reportItem?.to ?: "")
-                            putExtra("Product", reportItem?.productName ?: "")
-                            putExtra("Amount", reportItem?.amount.toString() ?: "")
-                            putExtra("Date", reportItem?.date?.replace("T", " ") ?: "")
-                            putExtra("Transaction Reference", reportItem?.uniqueReference.toString() ?: "")
-                        }
+
+                        val receiptContent = """
+                                Bills Payment Receipt
+                            
+                                Customer Name: ${reportItem?.customerName ?: ""}
+                                Phone Number: ${reportItem?.customerPhone ?: ""}
+                                Agent Account Number: ${reportItem?.to ?: ""}
+                                Product: ${reportItem?.productName ?: ""}
+                                Amount: ${reportItem?.amount ?: ""}
+                                Date: ${reportItem?.date?.replace("T", " ") ?: ""}
+                                Transaction Reference: ${reportItem?.uniqueReference ?: ""}
+                            """.trimIndent()
+
+                        exportIntent.putExtra(Intent.EXTRA_TEXT, receiptContent)
                         startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
+
                     }
                 }
 
@@ -648,6 +724,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                 )
             }
             else -> {
+
             }
         }
     }
