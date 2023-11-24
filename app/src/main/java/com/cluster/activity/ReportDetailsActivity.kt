@@ -1,12 +1,18 @@
 package com.cluster.activity
 
 import android.content.Intent
+import android.graphics.pdf.PdfDocument
+import android.net.Uri
+import android.os.Build
 import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
+import android.os.Environment
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
+import androidx.core.content.FileProvider
 import com.cluster.R
 import com.cluster.core.data.api.CollectionsService
 import com.cluster.core.data.api.retrofitService
@@ -47,17 +53,17 @@ import com.cluster.receiptDetails.airtimeAndBillsPayment
 import com.cluster.receiptDetails.cardTransferReport
 import com.cluster.receiptDetails.cashInReport
 import com.cluster.receiptDetails.commBankTransferReport
+import com.cluster.receiptDetails.createReceipt
 import com.cluster.receiptDetails.localFundsTransferReport
-import com.cluster.receiptDetails.printButton
-import com.cluster.receiptDetails.shareButton
 import com.cluster.receiptDetails.tokenWithdrawalReport
 import com.cluster.receiptDetails.transferReport
-import com.cluster.ui.dataBinding
 import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import org.koin.android.ext.android.inject
 import org.koin.core.parameter.parametersOf
+
+
 
 class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_details) {
     private val posPrinter: PosPrinter by inject { parametersOf(this, dialogProvider) }
@@ -105,18 +111,20 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                 printPayWithTransferReceipt(reportItem!!)
                             }
                         }, share ={
-                            val exportIntent = Intent(Intent.ACTION_SEND)
-                            exportIntent.type = "text/plain"
-                            exportIntent.apply {
-                                putExtra(Intent.EXTRA_TITLE, "Pay With Transfer Receipt")
-                                putExtra("Sender", reportItem?.customerName ?: "")
-                                putExtra("Amount", reportItem?.amountReceived.toString() ?: "")
-                                putExtra("Bank", reportItem?.customerBankName ?: "")
-                                putExtra("Date", reportItem?.date?.replace("T", " ") ?: "")
-                                putExtra("Transaction Reference", reportItem?.rrn ?: "")
+                            mainScope.launch {
+                                val receiptContent = """
+                          
+                                Sender: ${reportItem?.customerName ?: ""}
+                                Amount: ${reportItem?.amountReceived ?: ""}
+                                Bank: ${reportItem?.customerBankName ?: ""}
+                                Date: ${reportItem?.date?.replace("T", " ") ?: ""}
+                                Transaction Reference: ${reportItem?.rrn ?: ""}
+                            """.trimIndent()
+
+                                shareReceipt(receiptContent, "Pay With Transfer Receipt")
                             }
-                            startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
-                        })
+                        }
+                    )
                 }
                 TransactionType.LocalFundsTransfer.label -> {
                     val reportItem = reportItemJson?.let {
@@ -135,11 +143,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         },
                         share = {
                             mainScope.launch {
-                                val exportIntent = Intent(Intent.ACTION_SEND)
-                                exportIntent.type = "text/plain"
                                 val receiptContent = """
-                                    Funds Transfer Receipt
-                            
+   
                                     Beneficiary Account Number: ${reportItem?.to ?: ""}
                                     Agent Account Number: ${reportItem?.from ?: ""}
                                     Amount: ${reportItem?.amount ?: ""}
@@ -147,9 +152,9 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                     Transaction Reference: ${reportItem?.uniqueReference ?: ""}
                                 """.trimIndent()
 
-                                exportIntent.putExtra(Intent.EXTRA_TEXT, receiptContent)
-                                startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
+                                shareReceipt(receiptContent, "Funds Transfer Receipt")
                             }
+
                         }
                     )
                 }
@@ -169,12 +174,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         },
                         share = {
                       mainScope.launch {
-                            val exportIntent = Intent(Intent.ACTION_SEND)
-                            exportIntent.type = "text/plain"
-
-                            val receiptContent = """
-                                Cash In Receipt
-                        
+                              val receiptContent = """
+                              
                                 Customer Name: ${reportItem?.customerName ?: ""}
                                 Phone Number: ${reportItem?.customerPhone ?: ""}
                                 Account Number: ${reportItem?.from ?: ""}
@@ -183,9 +184,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                 Transaction Reference: ${reportItem?.uniqueReference ?: ""}
                             """.trimIndent()
 
-                            exportIntent.putExtra(Intent.EXTRA_TEXT, receiptContent)
-                            startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
-                        }
+                          shareReceipt(receiptContent, "Cash In Receipt")
+                          }
 
                         }
                     )
@@ -208,12 +208,9 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         },
                         share = {
                             mainScope.launch {
-                                val exportIntent = Intent(Intent.ACTION_SEND)
-                                exportIntent.type = "text/plain"
 
                                 val receiptContent = """
-                                    Card Transfer Receipt
-                            
+                                  
                                     Name: ${reportItem?.beneficiaryName ?: ""}
                                     Account Number: ${reportItem?.beneficiaryAccount ?: ""}
                                     Bank: ${reportItem?.beneficiaryBank ?: ""}
@@ -223,8 +220,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                     Transaction Reference: ${reportItem?.transactionReference ?: ""}
                                 """.trimIndent()
 
-                                exportIntent.putExtra(Intent.EXTRA_TEXT, receiptContent)
-                                startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
+                                shareReceipt(receiptContent, " Card Transfer Receipt")
                             }
 
                         }
@@ -246,11 +242,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                             }
                         }) {
                         mainScope.launch {
-                            val exportIntent = Intent(Intent.ACTION_SEND)
-                            exportIntent.type = "text/plain"
 
                             val receiptContent = """
-                            Funds Transfer Receipt
                         
                             Account Number: ${reportItem?.to ?: ""}
                             Phone Number: ${reportItem?.customerPhone ?: ""}
@@ -259,8 +252,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                             Transaction Reference: ${reportItem?.uniqueReference ?: ""}
                         """.trimIndent()
 
-                            exportIntent.putExtra(Intent.EXTRA_TEXT, receiptContent)
-                            startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
+                          shareReceipt(receiptContent, "Funds Transfer Receipt")
                         }
 
                     }
@@ -282,11 +274,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                             }
                         }) {
                         mainScope.launch {
-                            val exportIntent = Intent(Intent.ACTION_SEND)
-                            exportIntent.type = "text/plain"
 
                             val receiptContent = """
-                                    Token Withdrawal Receipt
                             
                                     Name: ${reportItem?.customerName ?: ""}
                                     Phone Number: ${reportItem?.customerPhone ?: ""}
@@ -296,8 +285,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                     Transaction Reference: ${reportItem?.uniqueReference ?: ""}
                                 """.trimIndent()
 
-                            exportIntent.putExtra(Intent.EXTRA_TEXT, receiptContent)
-                            startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
+                            shareReceipt(receiptContent, "Token Withdrawal Receipt")
                         }
 
                     }
@@ -318,11 +306,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                 printPosCashoutReceipt(reportItem!!, TransactionType.POSCashOut)
                             }
                         }) {
-                        val exportIntent = Intent(Intent.ACTION_SEND)
-                        exportIntent.type = "text/plain"
-
-                        val receiptContent = """
-                            POS Cash Out Receipt
+                        mainScope.launch {
+                            val receiptContent = """
                         
                             Terminal ID: ${reportItem?.id ?: ""}
                             Transaction Amount: ${reportItem?.transactionAmount ?: ""}
@@ -332,8 +317,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                             Transaction Reference: ${reportItem?.retrievalReferenceNumber ?: ""}
                         """.trimIndent()
 
-                        exportIntent.putExtra(Intent.EXTRA_TEXT, receiptContent)
-                        startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
+                        shareReceipt(receiptContent, "POS Cash Out Receipt")
+                        }
                     }
                 }
                 TransactionType.Registration.label -> {
@@ -350,20 +335,16 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
 //                            dialogProvider.showError("Registration Receipt ")
 //                        }
                     ) {
-                        val exportIntent = Intent(Intent.ACTION_SEND)
-                        exportIntent.type = "text/plain"
-
-                        val receiptContent = """
-                                Registration Receipt
-                            
+                        mainScope.launch{
+                            val receiptContent = """
+                                
                                 Name: ${reportItem?.customerName ?: ""}
                                 Phone Number: ${reportItem?.customerPhone ?: ""}
                                 Date: ${reportItem?.date?.replace("T", " ") ?: ""}
                                 Transaction Reference: ${reportItem?.uniqueReference ?: ""}
                             """.trimIndent()
-
-                        exportIntent.putExtra(Intent.EXTRA_TEXT, receiptContent)
-                        startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
+                            shareReceipt(receiptContent, "Registration Receipt")
+                        }
 
                     }
                 }
@@ -384,11 +365,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                 printReceipt(reportItem!!, TransactionType.BillsPayment)
                             }
                         }) {
-                        val exportIntent = Intent(Intent.ACTION_SEND)
-                        exportIntent.type = "text/plain"
-
-                        val receiptContent = """
-                            Token Withdrawal Receipt
+                        mainScope.launch {
+                            val receiptContent = """ 
                         
                             Customer Name: ${reportItem?.customerName ?: ""}
                             Phone Number: ${reportItem?.customerPhone ?: ""}
@@ -399,8 +377,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                             Transaction Reference: ${reportItem?.uniqueReference ?: ""}
                         """.trimIndent()
 
-                        exportIntent.putExtra(Intent.EXTRA_TEXT, receiptContent)
-                        startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
+                            shareReceipt(receiptContent, "Token Withdrawal Receipt")
+                        }
 
                     }
                 }
@@ -421,11 +399,9 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                 printReceipt(reportItem!!, TransactionType.BillsPayment)
                             }
                         }) {
-                        val exportIntent = Intent(Intent.ACTION_SEND)
-                        exportIntent.type = "text/plain"
 
-                        val receiptContent = """
-                                Bills Payment Receipt
+                        mainScope.launch {
+                            val receiptContent = """
                             
                                 Customer Name: ${reportItem?.customerName ?: ""}
                                 Phone Number: ${reportItem?.customerPhone ?: ""}
@@ -436,8 +412,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                 Transaction Reference: ${reportItem?.uniqueReference ?: ""}
                             """.trimIndent()
 
-                        exportIntent.putExtra(Intent.EXTRA_TEXT, receiptContent)
-                        startActivity(Intent.createChooser(exportIntent, "Send Receipt"))
+                            shareReceipt(receiptContent, "Bills Payment Receipt")
+                        }
 
                     }
                 }
@@ -729,5 +705,33 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
         }
     }
 
+    private fun shareReceipt(
+        receiptContent : String,
+        title : String
+    ){
+        val file = createReceipt(title, receiptContent)
+
+        val exportIntent: Intent = Intent().apply {
+            action = Intent.ACTION_SEND
+            type = "application/pdf"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                val uri = FileProvider.getUriForFile(
+                    applicationContext,
+                    appConfig.fileProviderAuthority,
+                    file,
+                )
+                putExtra(Intent.EXTRA_STREAM, uri)
+            } else {
+                putExtra(Intent.EXTRA_STREAM, Uri.fromFile(file))
+            }
+        }
+        startActivity(
+            Intent.createChooser(
+                exportIntent,
+                resources.getText(R.string.share_receipt_to)
+            )
+        )
+    }
 
 }
