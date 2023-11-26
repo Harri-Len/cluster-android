@@ -213,7 +213,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     }
                     cardTransferReport(
                         name = reportItem?.beneficiaryName ?: "",
-                        accNum = reportItem?.beneficiaryAccount ?: "",
+                        accNum = reportItem?.beneficiaryAccount.mask(4, 2) ?: "",
                         bank = reportItem?.beneficiaryBank ?: "",
                         amountWithdrawn = reportItem?.withdrawalAmount.toString() ?: "",
                         amountSent = reportItem?.transferAmount.toString() ?: "",
