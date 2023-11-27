@@ -298,7 +298,6 @@ fun accountOpeningReport(
     phoneNum: String,
     date: String,
     tranRef: String,
-    share: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -314,23 +313,6 @@ fun accountOpeningReport(
             rowItem(item = "Customer Phone Num", itemValue = phoneNum)
             rowItem(item = "Date", itemValue = date)
             rowItem(item = "Transaction Ref.", itemValue = tranRef)
-        }
-        Row(
-            modifier = Modifier
-                .padding(top = 30.dp, start = 10.dp, end = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (Platform.hasPrinter) {
-//                printButton {
-//                    print()
-//                }
-            }
-            if (!Platform.hasPrinter) {
-                shareButton {
-                    share()
-                }
-            }
         }
     }
 }

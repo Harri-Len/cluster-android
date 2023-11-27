@@ -163,7 +163,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         binding.content.composeView2.setContent {
             if(selectedTransactionStatus.value.label != "Default"){
                 Tag(value = selectedTransactionStatus.value.label) {
-                   selectedTransactionStatus.value.label = TransactionStatus.Successful.label
                 }
             }
         }

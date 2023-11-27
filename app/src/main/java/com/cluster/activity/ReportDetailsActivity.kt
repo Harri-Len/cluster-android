@@ -121,12 +121,17 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                 val receiptContent = """
                                  Agent Code: ${localStorage.agent?.agentCode}
                                  Agent Phone: ${localStorage.agentPhone}
+                                 Agent Name: ${localStorage.agent?.agentName}
                                  --------------------------------
-                                 Customer Name: ${reportItem?.customerName ?: ""}
-                                 Amount: NGN${reportItem?.amountReceived ?: ""}
-                                 Customer Bank: ${reportItem?.customerBankName ?: ""}
+                                 Amount Expected: NGN${reportItem?.expectedAmount ?: ""}
+                                 Amount Received: NGN${reportItem?.amountReceived ?: ""}
+                                 
                                  Date: ${reportItem?.date?.replace("T", " ") ?: ""}
+                                 Agent Account : ${reportItem?.virtualAccountNumber}
+                                 Customer Bank Name: ${reportItem?.customerBankName ?: ""}
+                                 Customer Name: ${reportItem?.customerName ?: ""} 
                                  Transaction Reference: ${reportItem?.rrn ?: ""}
+                                 Narration : ${reportItem?.narration ?: ""}
                                 
                            
                             """.trimIndent()
@@ -157,11 +162,10 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                   Agent Code: ${localStorage.agent?.agentCode}
                                   Agent Phone: ${localStorage.agentPhone}
                                   --------------------------------
-                                  Beneficiary Account Number: ${reportItem?.to ?: ""}
-                                  Agent Account Number: ${reportItem?.from.mask(4, 2) ?: ""}
                                   Amount: NGN${reportItem?.amount ?: ""}
-                                  Date: ${reportItem?.date?.replace("T", " ") ?: ""}
-                                  Transaction Reference: ${reportItem?.uniqueReference ?: ""}
+                                  Beneficiary : ${reportItem?.customerName ?: ""}
+                                  Transaction Date: ${reportItem?.date?.replace("T", " ") ?: ""}
+                                  RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}
                                     
                                    
                                 """.trimIndent()
@@ -193,12 +197,12 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                 Agent Code: ${localStorage.agent?.agentCode}
                                 Agent Phone: ${localStorage.agentPhone}
                                 --------------------------------
-                                Customer Name: ${reportItem?.customerName ?: ""}
-                                Customer Phone Number: ${reportItem?.customerPhone ?: ""}
-                                Agent Account Number: ${reportItem?.from.mask(4, 2) ?: ""}
                                 Amount: NGN${reportItem?.amount ?: ""}
-                                Date: ${reportItem?.date?.replace("T", " ") ?: ""}
-                                Transaction Reference: ${reportItem?.uniqueReference ?: ""}
+                                Customer Account: ${reportItem?.from.mask(4,2) ?: ""}
+                                Customer Name: ${reportItem?.customerName ?: ""}
+                                
+                                Transaction Date: ${reportItem?.date?.replace("T", " ") ?: ""}
+                                RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}
                             """.trimIndent()
 
                           shareReceipt(receiptContent, "Cash In Receipt")
@@ -230,12 +234,14 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                    Agent Code: ${localStorage.agent?.agentCode}
                                    Agent Phone: ${localStorage.agentPhone}
                                    --------------------------------
-                                   Customer Name: ${reportItem?.beneficiaryName ?: ""}
-                                   Customer Account Number: ${reportItem?.beneficiaryAccount.mask(4, 2) ?: ""}
-                                   Customer Bank: ${reportItem?.beneficiaryBank ?: ""}
-                                   Withdrawal Amount: NGN${reportItem?.withdrawalAmount ?: ""}
                                    Transfer Amount: NGN${reportItem?.transferAmount ?: ""}
-                                   Date: ${reportItem?.date ?: ""}
+                                   Withdrawal Amount: NGN${reportItem?.withdrawalAmount ?: ""}
+                                   Beneficiary Name: ${reportItem?.beneficiaryName ?: ""}
+                                   Beneficiary Account Number: ${reportItem?.beneficiaryAccount.mask(4, 2) ?: ""}
+                                   Beneficiary Bank: ${reportItem?.beneficiaryBank ?: ""}
+                                   Masked Pan : ${reportItem?.maskedPan ?: ""}
+                                   Transaction Date: ${reportItem?.date ?: ""}
+                                   STAN : ${reportItem?.stan ?: ""}
                                    Transaction Reference: ${reportItem?.transactionReference ?: ""}
                                 """.trimIndent()
 
@@ -266,11 +272,10 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                            Agent Code: ${localStorage.agent?.agentCode}
                            Agent Phone: ${localStorage.agentPhone}
                            --------------------------------
-                           Customer Account Number: ${reportItem?.to.mask(4, 2) ?: ""}
-                           Customer Phone Number: ${reportItem?.customerPhone ?: ""}
                            Amount: NGN${reportItem?.amount ?: ""}
-                           Date: ${reportItem?.date?.replace("T", " ") ?: ""}
-                           Transaction Reference: ${reportItem?.uniqueReference ?: ""}
+                           Beneficiary : ${reportItem?.customerName ?: ""}
+                           Transaction Date: ${reportItem?.date?.replace("T", " ") ?: ""}
+                           RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}
                         """.trimIndent()
 
                           shareReceipt(receiptContent, "Funds Transfer Receipt")
@@ -300,12 +305,12 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                  Agent Code: ${localStorage.agent?.agentCode}
                                  Agent Phone: ${localStorage.agentPhone}
                                  --------------------------------
-                                 Customer Name: ${reportItem?.customerName ?: ""}
-                                 Customer Phone Number: ${reportItem?.customerPhone ?: ""}
-                                 Customer Account Number: ${reportItem?.from.mask(4, 2) ?: ""}
                                  Amount: NGN${reportItem?.amount ?: ""}
+                                 Customer Account Number: ${reportItem?.from.mask(4, 2) ?: ""}
+                                 Customer Name : ${reportItem?.customerName}
+                                 
+                                 RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}
                                  Date: ${reportItem?.date?.replace("T", " ") ?: ""}
-                                 Transaction Reference: ${reportItem?.uniqueReference ?: ""}
                                 """.trimIndent()
 
                             shareReceipt(receiptContent, "Token Withdrawal Receipt")
@@ -334,12 +339,16 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                            Agent Code: ${localStorage.agent?.agentCode}
                            Agent Phone: ${localStorage.agentPhone}
                            --------------------------------
-                           Terminal ID: ${reportItem?.transactionReference?.take(8) ?: ""}
-                           Transaction Amount: ${reportItem?.transactionAmount ?: ""}
-                           Amount Settled: NGN${reportItem?.amountCreditedToAgent ?: ""}
+                           Amount : ${reportItem?.transactionAmount ?: ""}
+                           Transaction Reference: ${reportItem?.transactionReference ?: ""}
                            Date Settled: ${reportItem?.settlementDate?.replace("T", " ") ?: ""}
                            Transaction Date: ${reportItem?.transactionDateTime?.replace("T", " ") ?: ""}
-                           Transaction Reference: ${reportItem?.retrievalReferenceNumber ?: ""}
+                           Masked Pan : ${reportItem?.maskedPan ?: ""}
+                           Transaction Stan : ${reportItem?.transactionStan}
+                           Card Type : ${reportItem?.cardType ?: ""}
+                           Expiry Date : ${reportItem?.expiryDate ?: ""}
+                           CardHolder Name : ${reportItem?.cardHolderName ?: ""}
+                           RRN : ${reportItem?.retrievalReferenceNumber ?: ""}
                         """.trimIndent()
 
                         shareReceipt(receiptContent, "POS Cash Out Receipt")
@@ -354,21 +363,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         phoneNum = reportItem?.customerPhone ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         tranRef = reportItem?.uniqueReference ?: "",
-                    ) {
-                        mainScope.launch{
-                            val receiptContent = """
-                              Agent Code: ${localStorage.agent?.agentCode}
-                              Agent Phone: ${localStorage.agentPhone}
-                              --------------------------------
-                              Customer Name: ${reportItem?.customerName ?: ""}
-                              Customer Phone Number: ${reportItem?.customerPhone ?: ""}
-                              Date: ${reportItem?.date?.replace("T", " ") ?: ""}
-                              Transaction Reference: ${reportItem?.uniqueReference ?: ""}
-                            """.trimIndent()
-                            shareReceipt(receiptContent, "Registration Receipt")
-                        }
-
-                    }
+                    )
                 }
                 TransactionType.Recharge.label -> {
                     val reportItem = reportItemJson?.let {
@@ -392,13 +387,13 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                           Agent Code: ${localStorage.agent?.agentCode}
                           Agent Phone: ${localStorage.agentPhone}
                           --------------------------------
-                          Customer Name: ${reportItem?.customerName ?: ""}
-                          Customer Phone Number: ${reportItem?.customerPhone ?: ""}
-                          Agent Account Number: ${reportItem?.to.mask(4, 2) ?: ""}
-                          Product: ${reportItem?.productName ?: ""}
                           Amount: NGN${reportItem?.amount.toString() ?: ""}
+                          Payment Item: ${reportItem?.productName ?: ""}
+                          Payment Item Code: ${reportItem?.productCode ?: ""}
                           Date: ${reportItem?.date?.replace("T", " ") ?: ""}
-                          Transaction Reference: ${reportItem?.uniqueReference ?: ""}
+                          Customer Account: ${reportItem?.from.mask(4,2) ?: ""}
+                          Customer Name: ${reportItem?.customerName ?: ""}
+                          RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}
                         """.trimIndent()
 
                             shareReceipt(receiptContent, "Recharge Receipt")
@@ -426,16 +421,16 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
 
                         mainScope.launch {
                             val receiptContent = """
-                               Agent Code: ${localStorage.agent?.agentCode}
-                               Agent Phone: ${localStorage.agentPhone}
-                               --------------------------------
-                               Customer Name: ${reportItem?.customerName ?: ""}
-                               Customer Phone Number: ${reportItem?.customerPhone ?: ""}
-                               Agent Account Number: ${reportItem?.to.mask(4, 2) ?: ""}
-                               Product: ${reportItem?.productName ?: ""}
-                               Amount: NGN${reportItem?.amount ?: ""}
-                               Date: ${reportItem?.date?.replace("T", " ") ?: ""}
-                               Transaction Reference: ${reportItem?.uniqueReference ?: ""}
+                              Agent Code: ${localStorage.agent?.agentCode}
+                              Agent Phone: ${localStorage.agentPhone}
+                              --------------------------------
+                              Amount: NGN${reportItem?.amount.toString() ?: ""}
+                              Payment Item: ${reportItem?.productName ?: ""}
+                              Payment Item Code: ${reportItem?.productCode ?: ""}
+                              Date: ${reportItem?.date?.replace("T", " ") ?: ""}
+                              Customer Account: ${reportItem?.from.mask(4,2) ?: ""}
+                              Customer Name: ${reportItem?.customerName ?: ""}
+                              RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}
                             """.trimIndent()
 
                             shareReceipt(receiptContent, "Bills Payment Receipt")
@@ -741,7 +736,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
         } else {
             BitmapFactory.decodeResource(resources, R.drawable.cc_printer_logo)
         }
-        val file = createReceipt(title, receiptContent, this.getString(R.string.institution_name), institutionLogo,
+        val file = createReceipt(title, receiptContent, localStorage.institutionName.toString(), institutionLogo,
             receiptTranStatus(
                 reason = "Transaction $selectedTransactionStatus",
             ), footer = receiptFooter(this) )
