@@ -70,6 +70,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
+                        android:textStyle="bold"
                         android:text="NGN2,000"
                         android:textColor="@color/brightGreen"
                         android:textSize="14sp" />
@@ -82,7 +83,7 @@
                         android:layout_weight="2"
                         android:text="Settled at ..."
                         android:textColor="#333"
-                        android:layout_marginEnd="12dp"
+                        android:layout_marginEnd="8dp"
                         android:gravity="end"
                         android:textSize="14sp" />
                     <ImageView
@@ -120,6 +121,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="5dp"
                     android:text="NGN2,000"
+                    android:textStyle="bold"
                     android:textColor="@color/brightGreen"
                     android:textSize="14sp" />
 

@@ -38,8 +38,9 @@ fun rowItem(
             fontSize = 13.sp,
             fontWeight = FontWeight.Normal,
             modifier = Modifier
-                .padding(start=10.dp)
+                .padding(start=10.dp, end=10.dp)
         )
+        Spacer(modifier = Modifier.width(20.dp))
         Text(
             text=itemValue,
             fontSize = 13.sp,

@@ -205,7 +205,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                 RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}
                             """.trimIndent()
 
-                          shareReceipt(receiptContent, "Cash In Receipt")
+                          shareReceipt(receiptContent, "Deposit Receipt")
                           }
 
                         }
@@ -315,7 +315,6 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
 
                             shareReceipt(receiptContent, "Token Withdrawal Receipt")
                         }
-
                     }
                 }
                 TransactionType.POSCashOut.label -> {
