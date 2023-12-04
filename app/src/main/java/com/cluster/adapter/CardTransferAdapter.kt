@@ -35,9 +35,6 @@ class CardTransferAdapter(override var values : List<CardTransferReportResponse.
             dateTv.text = transactions.date?.format("dd-MM-yyyy hh:mm:ss")
             bankTv.text = transactions.beneficiaryBank
             accountNum.text = "Acc. No."
-//            printReceiptButton.setOnClickListener{
-//                listener?.onClick(transactions)
-//            }
         }
         holder.itemView.setOnClickListener{
             onItemClicked(transactions)

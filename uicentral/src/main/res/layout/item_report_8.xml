@@ -5,9 +5,9 @@
         android:orientation="vertical"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingLeft="16dp"
+        android:paddingLeft="12dp"
         app:cardCornerRadius="10dp"
-        android:paddingRight="16dp"
+        android:paddingRight="12dp"
         android:paddingTop="5dp"
         android:paddingBottom="5dp"
         android:layout_margin="5dp"
@@ -17,8 +17,8 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingLeft="10dp"
-            android:paddingRight="10dp"
+            android:paddingLeft="6dp"
+            android:paddingRight="6dp"
             android:paddingTop="5dp"
             android:paddingBottom="5dp"
             android:orientation="vertical"
@@ -45,10 +45,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/amount"
-                    android:layout_marginEnd="20dp"
+                    android:layout_marginEnd="22dp"
                     android:textSize="14sp"
                     android:gravity="right"
-                    android:textColor="@color/green"
+                    android:textColor="@color/brightGreen"
                     android:textStyle="bold"
                     android:layout_weight="2" />
             </LinearLayout>
@@ -70,14 +70,16 @@
                         android:text="@string/agent_acc_no_report"
                         android:gravity="start"
                         android:textSize="@dimen/small_sized_text"
+                        android:layout_marginTop="2dp"
                         android:textStyle="normal"
-                        android:layout_marginEnd="5dp"
+                        android:layout_marginEnd="4dp"
                         android:layout_marginBottom="5dp"/>
 
                     <TextView
                         android:id="@+id/from_tv"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
                         android:text="@string/to"
                         android:textSize="@dimen/small_sized_text"
                         android:gravity="start"
@@ -97,18 +99,16 @@
                         android:layout_height="wrap_content"
                         android:text="@string/date"
                         android:gravity="end"
-                        android:layout_marginEnd="-3dp"
+                        android:layout_marginTop="2dp"
                         android:layout_marginStart="10dp"
                         android:textSize="@dimen/small_sized_text" />
 
                     <ImageView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginLeft="5dp"
                         android:layout_gravity="end"
-                        android:layout_marginEnd="-10dp"
-                        android:src="@drawable/ic_chevron_right_black_24dp"
-                        />
+                        android:padding="0dp"
+                        android:src="@drawable/ic_chevron_right_black_24dp" />
                 </LinearLayout>
 
 
@@ -129,7 +129,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:gravity="center"
-                        android:layout_marginEnd="5dp"
+                        android:layout_marginEnd="4dp"
                         android:text="@string/customer_phone_number"
                         android:textSize="@dimen/small_sized_text"
                         />
@@ -148,7 +148,7 @@
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    android:layout_weight="1.2"
                     android:layout_marginEnd="10dp"
                     android:gravity="end"
                     android:orientation="horizontal">
@@ -157,8 +157,8 @@
                         android:id="@+id/product_name"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:layout_marginEnd="5dp"
+                        android:layout_marginEnd="4dp"
+                        android:gravity="end"
                         android:text="@string/product_report"
                         android:textSize="@dimen/small_sized_text"
                         />
@@ -168,10 +168,11 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/product_name_report"
-                        android:gravity="center"
                         android:textSize="@dimen/small_sized_text"
-                        android:layout_marginEnd="10dp"
+                        android:gravity="end"
+                        android:layout_marginEnd="12dp"
                         android:textStyle="bold"
+                        android:textAlignment="textEnd"
                         android:layout_marginBottom="2dp"/>
                 </LinearLayout>
 

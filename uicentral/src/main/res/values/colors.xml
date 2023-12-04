@@ -16,6 +16,7 @@
     <color name="actionBarColor">#CCC</color>
     <color name="darkGrey">#CED1D4</color>
     <color name="green">#2ECC71</color>
+    <color name="brightGreen">#00FF00</color>
     <color name="blue">#08237e</color>
     <color name="darkBlue">#054296</color>
     <color name="darkBlue2">#052296</color>

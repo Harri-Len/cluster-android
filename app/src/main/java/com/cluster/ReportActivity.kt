@@ -4,6 +4,7 @@ import android.app.DatePickerDialog
 import android.app.Dialog
 import android.content.Intent
 import android.os.Bundle
+import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -162,7 +163,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         binding.content.composeView2.setContent {
             if(selectedTransactionStatus.value.label != "Default"){
                 Tag(value = selectedTransactionStatus.value.label) {
-                   selectedTransactionStatus.value.label = TransactionStatus.Successful.label
                 }
             }
         }
@@ -216,7 +216,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         val month = selectedDate.get(Calendar.MONTH)
         val day = selectedDate.get(Calendar.DAY_OF_MONTH)
 
-        val datePickerDialog = DatePickerDialog(this, { _: DatePicker, year, month, dayOfMonth ->
+        val datePickerDialog = DatePickerDialog( ContextThemeWrapper(this, R.style.DatePickerDialogTheme),
+            { _: DatePicker, year, month, dayOfMonth ->
             selectedDate.set(year, month, dayOfMonth)
             updateDateInput(input)
         }, year, month, day)
