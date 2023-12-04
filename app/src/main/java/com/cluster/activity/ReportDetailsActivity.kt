@@ -338,7 +338,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                            Agent Code: ${localStorage.agent?.agentCode}
                            Agent Phone: ${localStorage.agentPhone}
                            --------------------------------
-                           Amount : ${reportItem?.transactionAmount ?: ""}
+                           Amount : NGN${reportItem?.transactionAmount ?: ""}
                            Transaction Reference: ${reportItem?.transactionReference ?: ""}
                            Date Settled: ${reportItem?.settlementDate?.replace("T", " ") ?: ""}
                            Transaction Date: ${reportItem?.transactionDateTime?.replace("T", " ") ?: ""}

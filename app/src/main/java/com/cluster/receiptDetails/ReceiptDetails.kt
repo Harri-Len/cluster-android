@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,6 +38,7 @@ fun rowItem(
             text=item,
             fontSize = 13.sp,
             fontWeight = FontWeight.Normal,
+            textAlign = TextAlign.Start,
             modifier = Modifier
                 .padding(start=10.dp, end=10.dp)
         )
@@ -45,8 +47,10 @@ fun rowItem(
             text=itemValue,
             fontSize = 13.sp,
             fontWeight = FontWeight.Normal,
+            textAlign = TextAlign.End,
             modifier = Modifier
-                .padding(end=10.dp),
+                .padding(end=10.dp)
+            ,
             color = colorResource(id = R.color.colorPrimary)
         )
     }
@@ -460,3 +464,11 @@ fun airtimeAndBillsPayment(
         }
     }
 }
+@Preview
+@Composable
+fun showReport(
+
+){
+  rowItem(item = "This is a lengthy text to test ", itemValue = "BENJAMIN JEGEDE AYOBAMI")
+}
+
