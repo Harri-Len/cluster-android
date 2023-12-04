@@ -13,14 +13,11 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.READ_PROFILE" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
-
-    <!--uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" /-->
-
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" /> <!-- uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" / -->
     <uses-feature android:name="android.hardware.location.gps" />
 
     <application
-        android:name="com.cluster.ClusterApplication"
+        android:name=".ClusterApplication"
         android:allowBackup="false"
         android:extractNativeLibs="true"
         android:icon="@mipmap/ic_launcher"
@@ -32,30 +29,35 @@
         tools:replace="extractNativeLibs"
         tools:targetApi="n">
         <activity
-            android:name="com.cluster.MainActivity"
+            android:name=".activity.ReportDetailsActivity"
+            android:label="ReportDetails"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:exported="false" />
+        <activity
+            android:name=".MainActivity"
             android:icon="@mipmap/ic_launcher"
             android:theme="@style/AppTheme.NoActionBar" />
         <activity
-            android:name="com.cluster.FaqActivity"
+            android:name=".FaqActivity"
             android:label="@string/title_activity_faq"
             android:theme="@style/AppTheme.NoActionBar" />
         <activity
-            android:name="com.cluster.BannerActivity"
-            android:parentActivityName="com.cluster.LoginActivity"
+            android:name=".BannerActivity"
+            android:parentActivityName=".LoginActivity"
             android:theme="@style/AppTheme.NoActionBar">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
                 android:value="com.cluster.LoginActivity" />
         </activity>
         <activity
-            android:name="com.cluster.HlaTaggingActivity"
+            android:name=".HlaTaggingActivity"
             android:label="@string/title_activity_hla_tagging"
             android:theme="@style/AppTheme.NoActionBar" />
         <activity
-            android:name="com.cluster.CaseLogActivity"
+            android:name=".CaseLogActivity"
             android:theme="@style/AppTheme.NoActionBar" />
         <activity
-            android:name="com.cluster.SplashScreenActivity"
+            android:name=".SplashScreenActivity"
             android:exported="true"
             android:theme="@style/AppTheme.NoActionBar">
             <intent-filter>
@@ -65,232 +67,228 @@
             </intent-filter>
         </activity>
         <activity
-            android:name="com.cluster.ReportActivity"
+            android:name=".ReportActivity"
             android:exported="false"
             android:label="@string/reports"
-            android:parentActivityName="com.cluster.MainActivity"
+            android:parentActivityName=".MainActivity"
             android:theme="@style/AppTheme.NoActionBar">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
                 android:value="com.cluster.MainActivity" />
         </activity>
         <activity
-            android:name="com.cluster.DepositActivity"
+            android:name=".DepositActivity"
             android:exported="false"
             android:label="Cash Deposit"
-            android:parentActivityName="com.cluster.MainActivity">
+            android:parentActivityName=".MainActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
                 android:value="com.cluster.MainActivity" />
         </activity>
         <activity
-            android:name="com.cluster.WithdrawActivity"
+            android:name=".WithdrawActivity"
             android:exported="false"
             android:label="Cash Withdrawal"
-            android:parentActivityName="com.cluster.MainActivity">
+            android:parentActivityName=".MainActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
                 android:value="com.cluster.MainActivity" />
         </activity>
         <activity
-            android:name="com.cluster.CreditClubLoanRequestActivity"
+            android:name=".CreditClubLoanRequestActivity"
             android:exported="false"
             android:label="@string/title_activity_loan_request"
-            android:parentActivityName="com.cluster.MainActivity">
+            android:parentActivityName=".MainActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
                 android:value="com.cluster.MainActivity" />
         </activity>
-
         <activity
-            android:name="com.cluster.ForgotLoginPinActivity"
+            android:name=".ForgotLoginPinActivity"
             android:exported="false"
-            android:theme="@style/AppTheme.NoActionBar"
-            android:label="@string/agentSetup" />
-
+            android:label="@string/agentSetup"
+            android:theme="@style/AppTheme.NoActionBar" />
         <activity
-            android:name="com.cluster.LoginActivity"
+            android:name=".LoginActivity"
             android:exported="false"
             android:label="@string/title_activity_login"
             android:theme="@style/AppTheme.NoActionBar"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
-            android:name="com.cluster.AgentActivationActivity"
+            android:name=".AgentActivationActivity"
             android:exported="false"
-            android:theme="@style/AppTheme.NoActionBar"
-            android:label="@string/agentSetup" />
-
+            android:label="@string/agentSetup"
+            android:theme="@style/AppTheme.NoActionBar" />
         <activity
-            android:name="com.cluster.BVNUpdateActivity"
+            android:name=".BVNUpdateActivity"
             android:exported="false"
             android:label="@string/title_activity_bvnUpdate"
-            android:parentActivityName="com.cluster.MainActivity">
+            android:parentActivityName=".MainActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
                 android:value="com.cluster.MainActivity" />
         </activity>
         <activity
-            android:name="com.cluster.activity.UpdateActivity"
+            android:name=".activity.UpdateActivity"
             android:exported="false"
             android:label="@string/update"
             android:theme="@style/AppTheme.NoActionBar" />
         <activity
-            android:name="com.cluster.activity.ReceiptActivity"
+            android:name=".activity.ReceiptActivity"
             android:exported="false"
             android:label="@string/receipt"
             android:theme="@style/AppTheme.NoActionBar" />
         <activity
-            android:name="com.cluster.CustomerRequestOpenAccountActivity"
+            android:name=".CustomerRequestOpenAccountActivity"
             android:exported="false"
             android:label="@string/title_activity_open_account"
-            android:parentActivityName="com.cluster.MainActivity">
+            android:parentActivityName=".MainActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
                 android:value="com.cluster.MainActivity" />
         </activity>
         <activity
-            android:name="com.cluster.ChangeCustomerPinActivity"
+            android:name=".ChangeCustomerPinActivity"
             android:exported="false"
             android:label="@string/change_customer_pin"
-            android:parentActivityName="com.cluster.MainActivity" />
+            android:parentActivityName=".MainActivity" />
         <activity
-            android:name="com.cluster.OnlineActivity"
+            android:name=".OnlineActivity"
             android:exported="false"
             android:label="@string/online_functions"
-            android:parentActivityName="com.cluster.MainActivity">
-
+            android:parentActivityName=".MainActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
                 android:value="com.cluster.MainActivity" />
         </activity>
         <activity
-            android:name="com.cluster.MiniStatementActivity"
+            android:name=".MiniStatementActivity"
             android:exported="false"
             android:label="@string/title_activity_basic_mini_statement"
-            android:parentActivityName="com.cluster.MainActivity"
+            android:parentActivityName=".MainActivity"
             android:theme="@style/AppTheme.NoActionBar">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
                 android:value="com.cluster.MainActivity" />
         </activity>
         <activity
-            android:name="com.cluster.CommissionsActivity"
+            android:name=".CommissionsActivity"
             android:exported="false"
             android:label="@string/title_activity_commissions_statement"
-            android:parentActivityName="com.cluster.MainActivity"
+            android:parentActivityName=".MainActivity"
             android:theme="@style/AppTheme.NoActionBar">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
                 android:value="com.cluster.MainActivity" />
         </activity>
         <activity
-            android:name="com.cluster.NewWalletActivity"
+            android:name=".NewWalletActivity"
             android:exported="false"
             android:label="@string/title_activity_new_wallet"
-            android:parentActivityName="com.cluster.MainActivity">
+            android:parentActivityName=".MainActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
                 android:value="com.cluster.MainActivity" />
         </activity>
         <activity
-            android:name="com.cluster.pos.TerminalOptionsActivity"
+            android:name=".pos.TerminalOptionsActivity"
             android:exported="false"
             android:label="Terminal Options" />
         <activity
-            android:name="com.cluster.pos.MenuActivity"
+            android:name=".pos.MenuActivity"
             android:configChanges="orientation|keyboardHidden"
             android:exported="false"
             android:launchMode="singleTask"
             android:theme="@style/AppTheme.NoActionBar"
             android:windowSoftInputMode="adjustUnspecified|stateHidden" />
         <activity
-            android:name="com.cluster.pos.CardWithdrawalActivity"
+            android:name=".pos.CardWithdrawalActivity"
             android:configChanges="orientation|keyboardHidden"
             android:exported="false"
             android:label="Make Payment"
             android:launchMode="singleTask"
-            android:parentActivityName="com.cluster.MainActivity"
+            android:parentActivityName=".MainActivity"
             android:theme="@style/AppTheme.NoActionBar"
             android:windowSoftInputMode="adjustUnspecified|stateHidden"
             tools:replace="android:parentActivityName" />
         <activity
-            android:name="com.cluster.pos.ReversalActivity"
+            android:name=".pos.ReversalActivity"
             android:configChanges="orientation|keyboardHidden"
             android:exported="false"
             android:label="Reversal"
             android:launchMode="singleTask"
-            android:parentActivityName="com.cluster.pos.ReversalActivity"
+            android:parentActivityName=".pos.ReversalActivity"
             android:theme="@style/AppTheme.NoActionBar"
             android:windowSoftInputMode="adjustUnspecified|stateHidden"
             tools:replace="android:parentActivityName" />
         <activity
-            android:name="com.cluster.pos.BalanceInquiryActivity"
+            android:name=".pos.BalanceInquiryActivity"
             android:configChanges="orientation|keyboardHidden"
             android:exported="false"
             android:label="Balance Inquiry"
             android:launchMode="singleTask"
-            android:parentActivityName="com.cluster.MainActivity"
+            android:parentActivityName=".MainActivity"
             android:theme="@style/AppTheme.NoActionBar"
             android:windowSoftInputMode="adjustUnspecified|stateHidden"
             tools:replace="android:parentActivityName" />
         <activity
-            android:name="com.cluster.pos.RefundActivity"
+            android:name=".pos.RefundActivity"
             android:configChanges="orientation|keyboardHidden"
             android:exported="false"
             android:label="Refund"
             android:launchMode="singleTask"
-            android:parentActivityName="com.cluster.MainActivity"
+            android:parentActivityName=".MainActivity"
             android:theme="@style/AppTheme.NoActionBar"
             android:windowSoftInputMode="adjustUnspecified|stateHidden"
             tools:replace="android:parentActivityName" />
         <activity
-            android:name="com.cluster.pos.SalesCompleteActivity"
+            android:name=".pos.SalesCompleteActivity"
             android:configChanges="orientation|keyboardHidden"
             android:exported="false"
             android:label="Sales Completion"
             android:launchMode="singleTask"
-            android:parentActivityName="com.cluster.MainActivity"
+            android:parentActivityName=".MainActivity"
             android:theme="@style/AppTheme.NoActionBar"
             android:windowSoftInputMode="adjustUnspecified|stateHidden"
             tools:replace="android:parentActivityName" />
         <activity
-            android:name="com.cluster.pos.PreAuthActivity"
+            android:name=".pos.PreAuthActivity"
             android:configChanges="orientation|keyboardHidden"
             android:exported="false"
             android:label="Pre Auth"
             android:launchMode="singleTask"
-            android:parentActivityName="com.cluster.MainActivity"
+            android:parentActivityName=".MainActivity"
             android:theme="@style/AppTheme.NoActionBar"
             android:windowSoftInputMode="adjustUnspecified|stateHidden"
             tools:replace="android:parentActivityName" />
         <activity
-            android:name="com.cluster.pos.CashBackActivity"
+            android:name=".pos.CashBackActivity"
             android:configChanges="orientation|keyboardHidden"
             android:exported="false"
             android:label="Cash Back"
             android:launchMode="singleTask"
-            android:parentActivityName="com.cluster.MainActivity"
+            android:parentActivityName=".MainActivity"
             android:theme="@style/AppTheme.NoActionBar"
             android:windowSoftInputMode="adjustUnspecified|stateHidden"
             tools:replace="android:parentActivityName" />
         <activity
-            android:name="com.cluster.pos.CashAdvanceActivity"
+            android:name=".pos.CashAdvanceActivity"
             android:configChanges="orientation|keyboardHidden"
             android:exported="false"
             android:label="Cash Advance"
             android:launchMode="singleTask"
-            android:parentActivityName="com.cluster.MainActivity"
+            android:parentActivityName=".MainActivity"
             android:theme="@style/AppTheme.NoActionBar"
             android:windowSoftInputMode="adjustUnspecified|stateHidden"
             tools:replace="android:parentActivityName" />
         <activity
-            android:name="com.cluster.pos.UnsettledTransactionsActivity"
+            android:name=".pos.UnsettledTransactionsActivity"
             android:exported="false"
             android:label="Pending Confirmations"
-            android:parentActivityName="com.cluster.MainActivity"
+            android:parentActivityName=".MainActivity"
             tools:replace="android:parentActivityName" />
         <activity
-            android:name="com.cluster.pos.ReprintMenuActivity"
+            android:name=".pos.ReprintMenuActivity"
             android:exported="false"
             android:launchMode="singleTask"
             android:theme="@style/AppTheme.NoActionBar" />
@@ -309,13 +307,13 @@
             android:authorities="${applicationId}.androidx-startup"
             android:exported="false"
             tools:node="merge">
+
             <!-- If you are using androidx.startup to initialize other components -->
             <meta-data
                 android:name="androidx.work.WorkManagerInitializer"
                 android:value="androidx.startup"
                 tools:node="remove" />
         </provider>
-
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"

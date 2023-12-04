@@ -14,7 +14,7 @@ import com.cluster.ui.databinding.ItemPosCashoutBinding
  * Created by Emmanuel Nosakhare <enosakhare@appzonegroup.com> on 25/09/2019.
  * Appzone Ltd
  */
-class PosReportAdapter(override var values: List<PosTransactionReport.Report>) :
+class PosReportAdapter(override var values: List<PosTransactionReport.Report>, private val onItemClicked: (PosTransactionReport.Report) -> Unit) :
     SimpleBindingAdapter<PosTransactionReport.Report, ItemPosCashoutBinding>(R.layout.item_pos_cashout) {
 
     private var listener: OnPrintClickListener? = null
@@ -32,28 +32,17 @@ class PosReportAdapter(override var values: List<PosTransactionReport.Report>) :
 
         with(holder.binding) {
             amountTv.text = transaction.transactionAmount.toString()
-            customerNameTv.text = transaction.transactionReference
-            timeOccurredTv.text =
-                transaction.dateLogged.toInstant(CREDIT_CLUB_DATE_PATTERN).timeAgo()
-            stampDuty.text = "Additional ${transaction.stampDutyCharge.toCurrencyFormat()} deducted for stamp duty"
+            customerNameTv.text = transaction.cardHolderName
+            dateTransactionTv.text = transaction.transactionDateTime?.replace("T", " ")
+            amountTv2.text = transaction.amountCreditedToAgent.toString()
+
             if (transaction.settlementDate == null) {
                 dateSettledTv.text = "Unsettled"
-                dateSettledTv.setTextColor(
-                    dateSettledTv.context.resources.getColor(R.color.colorAccent)
-                )
             } else {
-                dateSettledTv.text =
-                    "Settled ${transaction.settlementDate?.toInstant(CREDIT_CLUB_DATE_PATTERN)?.timeAgo()} with NGN${transaction.amountCreditedToAgent}"
-                dateSettledTv.setTextColor(
-                    dateSettledTv.context.resources.getColor(R.color.green)
-                )
+                dateSettledTv.text = transaction.settlementDate?.replace("T", " ")
             }
-            if (Platform.hasPrinter) {
-                printReceiptButton.visibility = View.VISIBLE
-                printReceiptButton.setOnClickListener{
-                    listener?.onClick(transaction, TransactionType.POSCashOut)}
-            } else {
-                printReceiptButton.visibility = View.GONE
+            holder.itemView.setOnClickListener{
+                onItemClicked(transaction)
             }
         }
     }

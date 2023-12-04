@@ -1,4 +1,5 @@
 import com.cluster.buildsrc.Versions
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 apply plugin: "com.android.application"
 apply plugin: "kotlin-android"
@@ -181,10 +182,10 @@ android {
         jvmTarget = JavaVersion.VERSION_11.toString()
         useIR = true
     }
-    tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).all {
+    tasks.withType(KotlinCompile).configureEach {
         kotlinOptions {
             jvmTarget = JavaVersion.VERSION_11.toString()
-            useIR = true
+           useIR = true
         }
     }
     composeOptions {
@@ -284,6 +285,10 @@ dependencies {
 
     // Dynamic Feature Module Support
     implementation("androidx.navigation:navigation-dynamic-features-fragment:${Versions.navigation}")
+
+    //ItextPDF
+    implementation ("com.itextpdf:itextpdf:5.5.13.1")
+
 
     // Testing Navigation
     androidTestImplementation("androidx.navigation:navigation-testing:${Versions.navigation}")
