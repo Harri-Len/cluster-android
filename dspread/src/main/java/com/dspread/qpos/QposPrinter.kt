@@ -73,13 +73,13 @@ class QposPrinter(
         val hdpi = resolution!!.horizontalDpi
         val vdpi = resolution.verticalDpi
 
-        val pageWidth = 100
+        val pageWidth = 150
         val document = PdfDocument()
-        val pageInfo = PageInfo.Builder(pageWidth, 170, 1).create()
+        val pageInfo = PageInfo.Builder(pageWidth, 250, 1).create()
 
         val page = document.startPage(pageInfo)
-        val x = 10F
-        var y = 25F
+        val x = 15F
+        var y = 35F
         val paint = Paint()
         val canvas = page.canvas
         canvas.scale(90f / hdpi, 90f / vdpi)

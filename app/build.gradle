@@ -155,6 +155,10 @@ android {
             dimension "flavor"
             applicationId "com.creditclub.mfbgeneric"
         }
+        mfbgenericmpos {
+            dimension "flavor"
+            applicationId "com.creditclub.mfbgenericmpos"
+        }
 
         zikoramfb {
             dimension "flavor"
@@ -217,6 +221,7 @@ dependencies {
     mfbgenericImplementation(project(":horizonpay"))
     mfbgenericImplementation(project(":telpo"))
     mfbgenericImplementation(project(":nexgo"))
+    mfbgenericmposImplementation(project(":dspread"))
     pageImplementation(project(":nexgo"))
     pageImplementation(project(":horizonpay"))
 
