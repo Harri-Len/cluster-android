@@ -146,7 +146,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         Json.decodeFromString<TransactionReport.ReportItem>(it)
                     }
                     localFundsTransferReport(
-                        beneficiaryAcctNum = reportItem?.to ?: "",
+                        beneficiaryAcctNum = reportItem?.to.mask(4,2) ?: "",
                         agentAcctNum = reportItem?.from ?: "",
                         amount = reportItem?.amount.toString() ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",

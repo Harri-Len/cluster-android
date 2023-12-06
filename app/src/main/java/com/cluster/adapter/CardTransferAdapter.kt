@@ -33,7 +33,7 @@ class CardTransferAdapter(override var values : List<CardTransferReportResponse.
             transferAmountTv.text = transactions.transferAmount.toCurrencyFormat()
             withdrawalAmountTv.text = transactions.withdrawalAmount.toCurrencyFormat()
             dateTv.text = transactions.date?.format("dd-MM-yyyy hh:mm:ss")
-            bankTv.text = transactions.beneficiaryBank
+//            bankTv.text = transactions.beneficiaryBank
             accountNum.text = "Acc. No."
         }
         holder.itemView.setOnClickListener{
