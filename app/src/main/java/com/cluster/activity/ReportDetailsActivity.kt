@@ -146,7 +146,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         Json.decodeFromString<TransactionReport.ReportItem>(it)
                     }
                     localFundsTransferReport(
-                        beneficiaryAcctNum = reportItem?.to.mask(4,2) ?: "",
+                        beneficiaryAcctNum = reportItem?.to ?: "",
                         agentAcctNum = reportItem?.from ?: "",
                         amount = reportItem?.amount.toString() ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
@@ -163,11 +163,11 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                   Agent Phone: ${localStorage.agentPhone}
                                   --------------------------------
                                   Amount: NGN${reportItem?.amount ?: ""}
-                                  Beneficiary : ${reportItem?.customerName ?: ""}
+                                  Beneficiary : "${reportItem?.customerName} ${reportItem?.to}"
                                   Transaction Date: ${reportItem?.date?.replace("T", " ") ?: ""}
                                   RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}
                                     
-                                   
+                                  
                                 """.trimIndent()
 
 
@@ -217,7 +217,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     }
                     cardTransferReport(
                         name = reportItem?.beneficiaryName ?: "",
-                        accNum = reportItem?.beneficiaryAccount.mask(4, 2) ?: "",
+                        accNum = reportItem?.beneficiaryAccount ?: "",
                         bank = reportItem?.beneficiaryBank ?: "",
                         amountWithdrawn = reportItem?.withdrawalAmount.toString() ?: "",
                         amountSent = reportItem?.transferAmount.toString() ?: "",
@@ -273,7 +273,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                            Agent Phone: ${localStorage.agentPhone}
                            --------------------------------
                            Amount: NGN${reportItem?.amount ?: ""}
-                           Beneficiary : ${reportItem?.customerName ?: ""}
+                           Beneficiary : "${reportItem?.customerName} ${reportItem?.to}"
                            Transaction Date: ${reportItem?.date?.replace("T", " ") ?: ""}
                            RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}
                         """.trimIndent()
