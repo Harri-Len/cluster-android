@@ -34,7 +34,7 @@ class PosReportAdapter(override var values: List<PosTransactionReport.Report>, p
             amountTv.text = transaction.transactionAmount.toString()
             customerNameTv.text = transaction.cardHolderName
             dateTransactionTv.text = transaction.transactionDateTime?.replace("T", " ")
-            amountTv2.text = transaction.amountCreditedToAgent.toString()
+            amountTv2.text = transaction.amountCreditedToAgent.toCurrencyFormat()
 
             if (transaction.settlementDate == null) {
                 dateSettledTv.text = "Unsettled"
