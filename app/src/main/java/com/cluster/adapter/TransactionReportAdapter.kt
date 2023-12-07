@@ -138,7 +138,7 @@ class TransactionReportAdapter(
 
                 is ItemReport2Binding -> {
                     agentAccount.text = item.from
-                    custAccount.text = item.to.mask(4,2)
+                    custAccount.text = item.to
                     amountTv.text = item.amount?.toCurrencyFormat()
                     dateTv.text = item.date?.replace("T", " ")
 
