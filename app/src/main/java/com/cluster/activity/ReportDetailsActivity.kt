@@ -184,7 +184,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     }
                     cashInReport(custName = reportItem?.customerName ?: "",
                         phoneNum = reportItem?.customerPhone ?: "",
-                        acctNum = reportItem?.from ?: "", amount = reportItem?.amount?.toCurrencyFormat() ?: "",
+                        acctNum = reportItem?.to ?: "", amount = reportItem?.amount?.toCurrencyFormat() ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         tranRef = reportItem?.uniqueReference ?: "",
                         print = {
@@ -199,7 +199,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                 Agent Phone: ${localStorage.agentPhone}
                                 --------------------------------
                                 Amount: ${reportItem?.amount?.toCurrencyFormat() ?: ""}
-                                Customer Account: ${reportItem?.from.mask(4,2) ?: ""}
+                                Customer Account: ${reportItem?.to.mask(4,2) ?: ""}
                                 Customer Name: ${reportItem?.customerName ?: ""}
                                 
                                 Transaction Date: ${reportItem?.date?.replace("T", " ") ?: ""}
@@ -291,7 +291,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     tokenWithdrawalReport(
                         name = reportItem?.customerName ?: "",
                         phoneNum = reportItem?.customerPhone ?: "",
-                        acctNum = reportItem?.from ?: "",
+                        acctNum = reportItem?.to ?: "",
                         amount = reportItem?.amount?.toCurrencyFormat() ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         tranRef = reportItem?.uniqueReference ?: "",
@@ -307,7 +307,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                  Agent Phone: ${localStorage.agentPhone}
                                  --------------------------------
                                  Amount: ${reportItem?.amount?.toCurrencyFormat() ?: ""}
-                                 Customer Account Number: ${reportItem?.from.mask(4, 2) ?: ""}
+                                 Customer Account Number: ${reportItem?.to.mask(4, 2) ?: ""}
                                  Customer Name : ${reportItem?.customerName}
                                  
                                  RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}

@@ -19,7 +19,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cluster.R
-import com.cluster.core.util.toCurrencyFormat
 import com.cluster.pos.Platform
 
 
@@ -81,7 +80,7 @@ fun cashInReport(
             rowItem(item = "Customer Name", itemValue = custName)
             rowItem(item = "Phone Number", itemValue = phoneNum)
             rowItem(item = "Beneficiary Acc. No.", itemValue = acctNum)
-            rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
+            rowItem(item = "Amount", itemValue = amount)
             rowItem(item = "Date", itemValue = date)
             rowItem(item = "Transaction Ref.", itemValue = tranRef)
         }
@@ -126,7 +125,7 @@ fun transferReport(
                 .background(colorResource(id = R.color.BGLight))
         ) {
             rowItem(item = "Sender Name", itemValue = sender)
-            rowItem(item = "Amount Received", itemValue = amount?.toDouble().toCurrencyFormat())
+            rowItem(item = "Amount Received", itemValue = amount)
             rowItem(item = "PWT Acc. No.", itemValue = accNum)
             rowItem(item = "Senders Bank", itemValue = bank)
             rowItem(item = "Date", itemValue = date)
@@ -178,9 +177,9 @@ fun cardTransferReport(
             rowItem(item = "Beneficiary Bank", itemValue = bank)
             rowItem(
                 item = "Amount Withdrawn",
-                itemValue = amountWithdrawn?.toDouble().toCurrencyFormat()
+                itemValue = amountWithdrawn
             )
-            rowItem(item = "Amount Sent", itemValue = amountSent?.toDouble().toCurrencyFormat())
+            rowItem(item = "Amount Sent", itemValue = amountSent)
             rowItem(item = "Transaction Ref.", itemValue = tranRef)
         }
         Row(
@@ -224,7 +223,7 @@ fun commBankTransferReport(
                 .background(colorResource(id = R.color.BGLight))
         ) {
             rowItem(item = "Beneficiary Account No.", itemValue = acctNum)
-            rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
+            rowItem(item = "Amount", itemValue = amount)
             rowItem(item = "Phone Number", itemValue = phoneNum)
             rowItem(item = "Date", itemValue = date)
             rowItem(item = "Transaction Ref.", itemValue = tranRef)
@@ -273,7 +272,7 @@ fun tokenWithdrawalReport(
             rowItem(item = "Customer Name", itemValue = name)
             rowItem(item = "Customer Phone Num", itemValue = phoneNum)
             rowItem(item = "Customer Acc. Num", itemValue = acctNum)
-            rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
+            rowItem(item = "Amount", itemValue = amount)
             rowItem(item = "Date", itemValue = date)
             rowItem(item = "Transaction Ref.", itemValue = tranRef)
         }
@@ -344,7 +343,7 @@ fun localFundsTransferReport(
         ) {
             rowItem(item = "Beneficiary Account No", itemValue = beneficiaryAcctNum)
             rowItem(item = "Agent Account No.", itemValue = agentAcctNum)
-            rowItem(item = "Amount", itemValue = amount?.toDouble().toCurrencyFormat())
+            rowItem(item = "Amount", itemValue = amount)
             rowItem(item = "Date", itemValue = date)
             rowItem(item = "Transaction Ref.", itemValue = tranRef)
         }

@@ -105,41 +105,20 @@
             android:orientation="horizontal"
             android:layout_marginBottom="10dp"
             android:layout_marginTop="10dp"
+            android:paddingEnd="8dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/toolbarBackground"
             app:layout_constraintBottom_toBottomOf="@id/composeContainer"
             >
-<!--            <com.google.android.material.textfield.TextInputLayout-->
-<!--                android:id="@+id/searchBarLayout"-->
-<!--                android:layout_width="0dp"-->
-<!--                android:layout_weight="4"-->
-<!--                android:layout_height="wrap_content"-->
-<!--                android:layout_marginStart="10dp"-->
-<!--                android:hint="Search"-->
-<!--                >-->
-
-<!--                <com.google.android.material.textfield.TextInputEditText-->
-<!--                    android:id="@+id/searchBar_report"-->
-<!--                    android:layout_width="match_parent"-->
-<!--                    android:layout_height="wrap_content"-->
-<!--                    android:drawablePadding="8dp"-->
-<!--                    android:paddingStart="8dp"-->
-<!--                    android:paddingEnd="8dp"-->
-<!--                    android:singleLine="true"-->
-<!--                    android:inputType="text"-->
-<!--                    android:imeOptions="actionSearch" />-->
-
-<!--            </com.google.android.material.textfield.TextInputLayout>-->
-
 
             <androidx.appcompat.widget.SearchView
                 android:id="@+id/search"
                 android:layout_width="0dp"
-                android:layout_weight="4"
+                android:layout_weight="3.5"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
-                android:layout_margin="10dp"
+                android:layout_margin="8dp"
                 android:paddingTop="2dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -156,12 +135,12 @@
                 android:id="@+id/filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:layout_weight="0.6"
                 android:layout_marginTop="10dp"
                 android:paddingStart="-5dp"
                 android:paddingEnd="-5dp"
                 android:paddingTop="14dp"
-                android:paddingBottom="15dp"
+                android:paddingBottom="13dp"
                 android:background="@drawable/bordered_background"
                 android:src="@drawable/funnel_black"
                 android:contentDescription="@string/reportfilter" />

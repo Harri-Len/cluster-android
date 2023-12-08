@@ -31,7 +31,7 @@ class PosReportAdapter(override var values: List<PosTransactionReport.Report>, p
         val transaction = values[position]
 
         with(holder.binding) {
-            amountTv.text = transaction.transactionAmount.toString()
+            amountTv.text = transaction.transactionAmount.toCurrencyFormat()
             customerNameTv.text = transaction.cardHolderName
             dateTransactionTv.text = transaction.transactionDateTime?.replace("T", " ")
             amountTv2.text = transaction.amountCreditedToAgent.toCurrencyFormat()
