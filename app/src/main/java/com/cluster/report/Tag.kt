@@ -32,8 +32,8 @@ fun Tag(
        horizontalArrangement = Arrangement.Center,
        verticalAlignment = Alignment.CenterVertically,
        modifier = Modifier
-           .padding(5.dp)
-           .clip(RoundedCornerShape(5.dp))
+           .padding(top = 10.dp, start = 20.dp, bottom = 10.dp, end = 20.dp)
+           .clip(RoundedCornerShape(30.dp))
            .background(colorResource(id = R.color.colorPrimaryTransparent))
    ) {
        Text(text = value,
@@ -54,4 +54,12 @@ fun Tag(
            }
        )
    }
+}
+
+@Preview
+@Composable
+fun showPreview(){
+Tag(value = "Date") {
+    
+}
 }

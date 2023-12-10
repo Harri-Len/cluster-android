@@ -85,7 +85,7 @@ fun cashInReport(
             rowItem(item = "Transaction Ref.", itemValue = tranRef)
         }
         Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ){
             if(Platform.hasPrinter) {
@@ -134,7 +134,7 @@ fun transferReport(
         Row(
             modifier = Modifier
                 .padding(10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (Platform.hasPrinter) {
@@ -185,7 +185,7 @@ fun cardTransferReport(
         Row(
             modifier = Modifier
                 .padding(top = 30.dp, start = 10.dp, end = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (Platform.hasPrinter) {
@@ -231,7 +231,7 @@ fun commBankTransferReport(
         Row(
             modifier = Modifier
                 .padding(top = 30.dp, start = 10.dp, end = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (Platform.hasPrinter) {
@@ -279,7 +279,7 @@ fun tokenWithdrawalReport(
         Row(
             modifier = Modifier
                 .padding(top = 30.dp, start = 10.dp, end = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (Platform.hasPrinter) {
@@ -350,7 +350,7 @@ fun localFundsTransferReport(
         Row(
             modifier = Modifier
                 .padding(top = 30.dp, start = 10.dp, end = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (Platform.hasPrinter) {
@@ -397,7 +397,7 @@ fun POSCashOutReport(
         Row(
             modifier = Modifier
                 .padding(top = 30.dp, start = 10.dp, end = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (Platform.hasPrinter) {
@@ -447,7 +447,7 @@ fun airtimeAndBillsPayment(
         Row(
             modifier = Modifier
                 .padding(top = 30.dp, start = 10.dp, end = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (Platform.hasPrinter) {
