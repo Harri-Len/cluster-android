@@ -125,7 +125,7 @@ fun ProfileScreen(
             if(returnedList.contains(PAY_WITH_TRANSFER)){
                 item {
                     Text(
-                        text = localStorage.agentAccountNumber?.let { "Transfer A/C: $it, ${localStorage.agentBankName}" } ?: "No account available",
+                        text = localStorage.agentAccountNumber?.let { "PWT Account: $it, ${localStorage.agentBankName}" } ?: "Transfer Account not created",
                         modifier = Modifier
                             .padding(bottom = 5.dp)
                             .fillMaxSize(),
