@@ -3,8 +3,10 @@ package com.cluster.report
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Button
 import androidx.compose.material.Icon
@@ -33,9 +35,11 @@ fun Tag(
        verticalAlignment = Alignment.CenterVertically,
        modifier = Modifier
            .padding(5.dp)
-           .clip(RoundedCornerShape(5.dp))
+           .clip(RoundedCornerShape(30.dp))
            .background(colorResource(id = R.color.colorPrimaryTransparent))
    ) {
+       Spacer(modifier = Modifier
+           .width(5.dp))
        Text(text = value,
            color = colorResource(id = R.color.BGLight),
             modifier =  Modifier
@@ -53,5 +57,15 @@ fun Tag(
                )
            }
        )
+       Spacer(modifier = Modifier
+           .width(5.dp))
    }
+}
+
+@Preview
+@Composable
+fun showPreview(){
+Tag(value = "Date") {
+    
+}
 }

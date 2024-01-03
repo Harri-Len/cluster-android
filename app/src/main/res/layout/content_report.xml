@@ -83,11 +83,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
+                android:layout_marginEnd="5dp"
                 android:text="Unknown report"
                 android:textAllCaps="true"
                 android:textColor="@color/white"
                 android:textSize="16sp"
-                android:layout_marginEnd="5dp"
                 android:textStyle="bold" />
 
             <ImageView
@@ -102,69 +102,50 @@
             android:id="@+id/search_bar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="10dp"
             android:layout_marginTop="10dp"
+            android:layout_marginBottom="10dp"
+            android:orientation="horizontal"
+            android:paddingEnd="8dp"
+            app:layout_constraintBottom_toBottomOf="@id/composeContainer"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/toolbarBackground"
-            app:layout_constraintBottom_toBottomOf="@id/composeContainer"
-            >
-<!--            <com.google.android.material.textfield.TextInputLayout-->
-<!--                android:id="@+id/searchBarLayout"-->
-<!--                android:layout_width="0dp"-->
-<!--                android:layout_weight="4"-->
-<!--                android:layout_height="wrap_content"-->
-<!--                android:layout_marginStart="10dp"-->
-<!--                android:hint="Search"-->
-<!--                >-->
-
-<!--                <com.google.android.material.textfield.TextInputEditText-->
-<!--                    android:id="@+id/searchBar_report"-->
-<!--                    android:layout_width="match_parent"-->
-<!--                    android:layout_height="wrap_content"-->
-<!--                    android:drawablePadding="8dp"-->
-<!--                    android:paddingStart="8dp"-->
-<!--                    android:paddingEnd="8dp"-->
-<!--                    android:singleLine="true"-->
-<!--                    android:inputType="text"-->
-<!--                    android:imeOptions="actionSearch" />-->
-
-<!--            </com.google.android.material.textfield.TextInputLayout>-->
-
+            app:layout_constraintTop_toBottomOf="@id/toolbarBackground">
 
             <androidx.appcompat.widget.SearchView
                 android:id="@+id/search"
                 android:layout_width="0dp"
-                android:layout_weight="4"
-                android:layout_height="wrap_content"
+                android:layout_height="45dp"
+                android:layout_gravity="center"
                 android:layout_marginStart="10dp"
-                android:layout_margin="10dp"
-                android:paddingTop="2dp"
+                android:layout_marginTop="8dp"
+                android:layout_weight="3"
+                android:background="@drawable/bordered_background"
+                android:gravity="center"
+                android:paddingTop="8dp"
+                android:paddingStart="5dp"
+                app:iconifiedByDefault="false"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
-                app:iconifiedByDefault="false"
-                app:searchHintIcon="@null"
-                app:queryHint="Search"
                 app:queryBackground="@null"
-                android:background="@drawable/bordered_background"
                 android:focusable="false"
-                app:searchIcon="@drawable/ic_baseline_search_24" />
+                app:searchIcon="@null"
+                app:queryHint="Search"
+                app:closeIcon="@drawable/outline_clear_24"
+                tools:ignore="RtlSymmetry" />
 
             <ImageView
                 android:id="@+id/filter"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginTop="10dp"
-                android:paddingStart="-5dp"
-                android:paddingEnd="-5dp"
-                android:paddingTop="14dp"
-                android:paddingBottom="15dp"
+                android:layout_width="50dp"
+                android:layout_height="45dp"
+                android:layout_gravity="center"
+                android:layout_marginTop="8dp"
                 android:background="@drawable/bordered_background"
-                android:src="@drawable/funnel_black"
-                android:contentDescription="@string/reportfilter" />
+                android:contentDescription="@string/reportfilter"
+                android:padding="8dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:src="@drawable/circum_filter" />
 
         </LinearLayout>
 
@@ -172,25 +153,24 @@
             android:id="@+id/composeContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:orientation="horizontal"
             android:paddingStart="5dp"
             android:paddingEnd="5dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/search_bar"
-            android:orientation="horizontal">
+            app:layout_constraintTop_toBottomOf="@id/search_bar">
 
             <androidx.compose.ui.platform.ComposeView
                 android:id="@+id/composeView"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_margin="5dp"
-                />
+                android:layout_margin="5dp" />
+
             <androidx.compose.ui.platform.ComposeView
                 android:id="@+id/composeView2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_margin="5dp"
-                />
+                android:layout_margin="5dp" />
 
         </LinearLayout>
 
@@ -199,13 +179,16 @@
             android:id="@+id/card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="15dp"
+            android:layout_marginTop="5dp"
+            android:layout_marginEnd="15dp"
+            android:layout_marginBottom="15dp"
+            app:cardBackgroundColor="@android:color/white"
             app:cardCornerRadius="8dp"
             app:cardElevation="4dp"
-            android:layout_margin="15dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/composeContainer"
-            app:cardBackgroundColor="@android:color/white">
+            app:layout_constraintTop_toBottomOf="@id/composeContainer">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -213,82 +196,82 @@
                 android:gravity="center"
                 android:orientation="horizontal">
 
-            <LinearLayout
-                android:id="@+id/totalCountLayout"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                app:layout_constraintBottom_toTopOf="@id/spacer"
-                app:layout_constraintEnd_toStartOf="@id/agrSeparatorView"
-                app:layout_constraintHorizontal_weight="1"
-                app:layout_constraintStart_toStartOf="parent">
-
-                <TextView
-                    android:id="@+id/totalCountLabelTv"
+                <LinearLayout
+                    android:id="@+id/totalCountLayout"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="12dp"
-                    android:text="Total Count"
-                    android:textAllCaps="true"
-                    android:textColor="#881C1B1B" />
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    app:layout_constraintBottom_toTopOf="@id/spacer"
+                    app:layout_constraintEnd_toStartOf="@id/agrSeparatorView"
+                    app:layout_constraintHorizontal_weight="1"
+                    app:layout_constraintStart_toStartOf="parent">
 
-                <TextView
-                    android:id="@+id/totalCountContentTv"
+                    <TextView
+                        android:id="@+id/totalCountLabelTv"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="12dp"
+                        android:text="Total Count"
+                        android:textAllCaps="true"
+                        android:textColor="#881C1B1B" />
+
+                    <TextView
+                        android:id="@+id/totalCountContentTv"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:paddingBottom="15dp"
+                        android:text="0"
+                        android:textColor="@color/black"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <View
+                    android:id="@+id/agrSeparatorView"
+                    android:layout_width="1dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginTop="7dp"
+                    android:layout_marginBottom="7dp"
+                    android:background="#2000"
+                    app:layout_constraintBottom_toBottomOf="@id/totalCountLayout"
+                    app:layout_constraintBottom_toTopOf="@id/spacer"
+                    app:layout_constraintEnd_toStartOf="@id/totalVolumeLayout"
+                    app:layout_constraintStart_toEndOf="@id/totalCountLayout"
+                    app:layout_constraintTop_toTopOf="@id/totalCountLayout" />
+
+                <LinearLayout
+                    android:id="@+id/totalVolumeLayout"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal"
-                    android:paddingBottom="15dp"
-                    android:text="0"
-                    android:textColor="@color/black"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    app:layout_constraintBottom_toTopOf="@id/spacer"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintHorizontal_weight="1"
+                    app:layout_constraintStart_toEndOf="@id/agrSeparatorView">
 
-            <View
-                android:id="@+id/agrSeparatorView"
-                android:layout_width="1dp"
-                android:layout_height="match_parent"
-                android:background="#2000"
-                android:layout_marginTop="7dp"
-                android:layout_marginBottom="7dp"
-                app:layout_constraintBottom_toBottomOf="@id/totalCountLayout"
-                app:layout_constraintBottom_toTopOf="@id/spacer"
-                app:layout_constraintEnd_toStartOf="@id/totalVolumeLayout"
-                app:layout_constraintStart_toEndOf="@id/totalCountLayout"
-                app:layout_constraintTop_toTopOf="@id/totalCountLayout" />
+                    <TextView
+                        android:id="@+id/totalVolumeLabelTv"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="12dp"
+                        android:text="Total Volume"
+                        android:textAllCaps="true"
+                        android:textColor="#881C1B1B" />
 
-            <LinearLayout
-                android:id="@+id/totalVolumeLayout"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                app:layout_constraintBottom_toTopOf="@id/spacer"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintHorizontal_weight="1"
-                app:layout_constraintStart_toEndOf="@id/agrSeparatorView">
-
-                <TextView
-                    android:id="@+id/totalVolumeLabelTv"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="12dp"
-                    android:text="Total Volume"
-                    android:textAllCaps="true"
-                    android:textColor="#881C1B1B" />
-
-                <TextView
-                    android:id="@+id/totalVolumeContentTv"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal"
-                    android:paddingBottom="15dp"
-                    android:text="0"
-                    android:textColor="@color/black"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                    <TextView
+                        android:id="@+id/totalVolumeContentTv"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:paddingBottom="15dp"
+                        android:text="0"
+                        android:textColor="@color/black"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
@@ -298,12 +281,12 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginStart="10dp"
+            android:layout_marginTop="15dp"
             android:layout_marginEnd="10dp"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/card"
-            app:layout_constraintBottom_toBottomOf="parent"
-            />
+            app:layout_constraintTop_toBottomOf="@id/card" />
 
 
     </androidx.constraintlayout.widget.ConstraintLayout>
