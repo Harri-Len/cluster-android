@@ -146,7 +146,7 @@ class TransactionReportAdapter(
 
                 is ItemReport3Binding -> {
                     dateTv.text = item.date?.replace("T", " ")
-                    phoneNoTv.text = item.fromPhoneNumber
+                    phoneNoTv.text = item.customerPhone
                     customerNameTv.text = item.customerName
                 }
 
@@ -161,7 +161,7 @@ class TransactionReportAdapter(
                 }
 
                 is ItemReport8Binding -> {
-                    fromTv.text = item.to
+//                    fromTv.text = item.to
                     productNameTv.text = item.productName
                      dateTv.text = item.date?.replace("T", " ")
                      amountTv.text = item.amount?.toCurrencyFormat()

@@ -41,6 +41,7 @@ import com.cluster.core.util.delegates.retrieveBitMap
 import com.cluster.core.util.localStorage
 import com.cluster.core.util.mask
 import com.cluster.core.util.safeRunIO
+import com.cluster.core.util.toCurrencyFormat
 import com.cluster.core.util.toInstant
 import com.cluster.pos.printer.PosPrinter
 import com.cluster.receipt.billsPaymentReceipt
@@ -107,7 +108,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         Json.decodeFromString<PWTTransactionReportResponse.PayWithTransferReport>(it)
                     }
                     transferReport(sender = reportItem?.customerName ?: "",
-                        amount = reportItem?.amountReceived.toString() ?: "",
+                        amount = reportItem?.amountReceived?.toCurrencyFormat() ?: "",
                         accNum = reportItem?.virtualAccountNumber ?: "",
                         bank = reportItem?.customerBankName ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
@@ -123,8 +124,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                  Agent Phone: ${localStorage.agentPhone}
                                  Agent Name: ${localStorage.agent?.agentName}
                                  --------------------------------
-                                 Amount Expected: NGN${reportItem?.expectedAmount ?: ""}
-                                 Amount Received: NGN${reportItem?.amountReceived ?: ""}
+                                 Amount Expected: ${reportItem?.expectedAmount?.toCurrencyFormat() ?: ""}
+                                 Amount Received: ${reportItem?.amountReceived?.toCurrencyFormat() ?: ""}
                                  
                                  Date: ${reportItem?.date?.replace("T", " ") ?: ""}
                                  Agent Account : ${reportItem?.virtualAccountNumber}
@@ -148,7 +149,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     localFundsTransferReport(
                         beneficiaryAcctNum = reportItem?.to ?: "",
                         agentAcctNum = reportItem?.from ?: "",
-                        amount = reportItem?.amount.toString() ?: "",
+                        amount = reportItem?.amount?.toCurrencyFormat() ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         tranRef = reportItem?.uniqueReference ?: "",
                         print = {
@@ -162,12 +163,12 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                   Agent Code: ${localStorage.agent?.agentCode}
                                   Agent Phone: ${localStorage.agentPhone}
                                   --------------------------------
-                                  Amount: NGN${reportItem?.amount ?: ""}
-                                  Beneficiary : ${reportItem?.customerName ?: ""}
+                                  Amount: ${reportItem?.amount?.toCurrencyFormat() ?: ""}
+                                  Beneficiary : ${reportItem?.customerName} ${reportItem?.to.mask(4,2)}
                                   Transaction Date: ${reportItem?.date?.replace("T", " ") ?: ""}
                                   RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}
                                     
-                                   
+                                  
                                 """.trimIndent()
 
 
@@ -183,7 +184,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     }
                     cashInReport(custName = reportItem?.customerName ?: "",
                         phoneNum = reportItem?.customerPhone ?: "",
-                        acctNum = reportItem?.to ?: "", amount = reportItem?.amount.toString() ?: "",
+                        acctNum = reportItem?.to ?: "", amount = reportItem?.amount?.toCurrencyFormat() ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         tranRef = reportItem?.uniqueReference ?: "",
                         print = {
@@ -197,8 +198,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                 Agent Code: ${localStorage.agent?.agentCode}
                                 Agent Phone: ${localStorage.agentPhone}
                                 --------------------------------
-                                Amount: NGN${reportItem?.amount ?: ""}
-                                Customer Account: ${reportItem?.from.mask(4,2) ?: ""}
+                                Amount: ${reportItem?.amount?.toCurrencyFormat() ?: ""}
+                                Customer Account: ${reportItem?.to.mask(4,2) ?: ""}
                                 Customer Name: ${reportItem?.customerName ?: ""}
                                 
                                 Transaction Date: ${reportItem?.date?.replace("T", " ") ?: ""}
@@ -217,10 +218,10 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     }
                     cardTransferReport(
                         name = reportItem?.beneficiaryName ?: "",
-                        accNum = reportItem?.beneficiaryAccount.mask(4, 2) ?: "",
+                        accNum = reportItem?.beneficiaryAccount ?: "",
                         bank = reportItem?.beneficiaryBank ?: "",
-                        amountWithdrawn = reportItem?.withdrawalAmount.toString() ?: "",
-                        amountSent = reportItem?.transferAmount.toString() ?: "",
+                        amountWithdrawn = reportItem?.withdrawalAmount?.toCurrencyFormat() ?: "",
+                        amountSent = reportItem?.transferAmount?.toCurrencyFormat() ?: "",
                         tranRef = reportItem?.transactionReference ?: "",
                         print = {
                             mainScope.launch {
@@ -234,8 +235,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                    Agent Code: ${localStorage.agent?.agentCode}
                                    Agent Phone: ${localStorage.agentPhone}
                                    --------------------------------
-                                   Transfer Amount: NGN${reportItem?.transferAmount ?: ""}
-                                   Withdrawal Amount: NGN${reportItem?.withdrawalAmount ?: ""}
+                                   Transfer Amount: ${reportItem?.transferAmount?.toCurrencyFormat() ?: ""}
+                                   Withdrawal Amount: ${reportItem?.withdrawalAmount?.toCurrencyFormat() ?: ""}
                                    Beneficiary Name: ${reportItem?.beneficiaryName ?: ""}
                                    Beneficiary Account Number: ${reportItem?.beneficiaryAccount.mask(4, 2) ?: ""}
                                    Beneficiary Bank: ${reportItem?.beneficiaryBank ?: ""}
@@ -257,7 +258,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     }
                     commBankTransferReport(
                         acctNum = reportItem?.to ?: "",
-                        amount = reportItem?.amount.toString() ?: "",
+                        amount = reportItem?.amount?.toCurrencyFormat() ?: "",
                         phoneNum = reportItem?.customerPhone ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         tranRef = reportItem?.uniqueReference ?: "",
@@ -272,8 +273,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                            Agent Code: ${localStorage.agent?.agentCode}
                            Agent Phone: ${localStorage.agentPhone}
                            --------------------------------
-                           Amount: NGN${reportItem?.amount ?: ""}
-                           Beneficiary : ${reportItem?.customerName ?: ""}
+                           Amount: ${reportItem?.amount?.toCurrencyFormat() ?: ""}
+                           Beneficiary : ${reportItem?.customerName} ${reportItem?.to.mask(4,2)}
                            Transaction Date: ${reportItem?.date?.replace("T", " ") ?: ""}
                            RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}
                         """.trimIndent()
@@ -291,7 +292,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         name = reportItem?.customerName ?: "",
                         phoneNum = reportItem?.customerPhone ?: "",
                         acctNum = reportItem?.to ?: "",
-                        amount = reportItem?.amount.toString() ?: "",
+                        amount = reportItem?.amount?.toCurrencyFormat() ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         tranRef = reportItem?.uniqueReference ?: "",
                         print = {
@@ -305,8 +306,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                  Agent Code: ${localStorage.agent?.agentCode}
                                  Agent Phone: ${localStorage.agentPhone}
                                  --------------------------------
-                                 Amount: NGN${reportItem?.amount ?: ""}
-                                 Customer Account Number: ${reportItem?.from.mask(4, 2) ?: ""}
+                                 Amount: ${reportItem?.amount?.toCurrencyFormat() ?: ""}
+                                 Customer Account Number: ${reportItem?.to.mask(4, 2) ?: ""}
                                  Customer Name : ${reportItem?.customerName}
                                  
                                  RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}
@@ -323,8 +324,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     }
                     POSCashOutReport(
                         terminalID = reportItem?.transactionReference?.take(8) ?: "",
-                        tranAmount = reportItem?.transactionAmount.toString() ?: "",
-                        amtSettled = reportItem?.amountCreditedToAgent.toString() ?: "",
+                        tranAmount = reportItem?.transactionAmount?.toCurrencyFormat() ?: "",
+                        amtSettled = reportItem?.amountCreditedToAgent?.toCurrencyFormat() ?: "",
                         dateSettled = reportItem?.settlementDate?.replace("T"," ") ?: "",
                         transactionDate = reportItem?.transactionDateTime?.replace("T"," ") ?: "",
                         tranRef = reportItem?.retrievalReferenceNumber ?: "",
@@ -338,7 +339,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                            Agent Code: ${localStorage.agent?.agentCode}
                            Agent Phone: ${localStorage.agentPhone}
                            --------------------------------
-                           Amount : NGN${reportItem?.transactionAmount ?: ""}
+                           Amount : ${reportItem?.transactionAmount?.toCurrencyFormat() ?: ""}
                            Transaction Reference: ${reportItem?.transactionReference ?: ""}
                            Date Settled: ${reportItem?.settlementDate?.replace("T", " ") ?: ""}
                            Transaction Date: ${reportItem?.transactionDateTime?.replace("T", " ") ?: ""}
@@ -373,7 +374,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         phoneNum = reportItem?.customerPhone ?: "",
                         agentAcctNum = reportItem?.to ?: "",
                         product = reportItem?.productName ?: "",
-                        amount = reportItem?.amount.toString() ?: "",
+                        amount = reportItem?.amount?.toCurrencyFormat() ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         tranRef = reportItem?.uniqueReference ?: "",
                         print = {
@@ -386,7 +387,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                           Agent Code: ${localStorage.agent?.agentCode}
                           Agent Phone: ${localStorage.agentPhone}
                           --------------------------------
-                          Amount: NGN${reportItem?.amount.toString() ?: ""}
+                          Amount: ${reportItem?.amount?.toCurrencyFormat() ?: ""}
                           Payment Item: ${reportItem?.productName ?: ""}
                           Payment Item Code: ${reportItem?.productCode ?: ""}
                           Date: ${reportItem?.date?.replace("T", " ") ?: ""}
@@ -409,7 +410,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         phoneNum = reportItem?.customerPhone ?: "",
                         agentAcctNum = reportItem?.to ?: "",
                         product = reportItem?.productName ?: "",
-                        amount = reportItem?.amount.toString() ?: "",
+                        amount = reportItem?.amount?.toCurrencyFormat()?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         tranRef = reportItem?.uniqueReference ?: "",
                         print = {
@@ -423,7 +424,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                               Agent Code: ${localStorage.agent?.agentCode}
                               Agent Phone: ${localStorage.agentPhone}
                               --------------------------------
-                              Amount: NGN${reportItem?.amount.toString() ?: ""}
+                              Amount: ${reportItem?.amount?.toCurrencyFormat() ?: ""}
                               Payment Item: ${reportItem?.productName ?: ""}
                               Payment Item Code: ${reportItem?.productCode ?: ""}
                               Date: ${reportItem?.date?.replace("T", " ") ?: ""}

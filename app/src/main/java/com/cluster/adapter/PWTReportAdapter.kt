@@ -28,9 +28,6 @@ class PWTReportAdapter(override var values: List<PWTTransactionReportResponse.Pa
             customerNameTv.text = transaction.customerName
             virtualAccountTv.text = transaction.virtualAccountNumber
             dateTv.text = transaction.date?.replace("T", " ")
-//            printReceiptButton.setOnClickListener{
-//                listener?.onClick(transaction)
-//            }
             bankTv.text = transaction.customerBankName
         }
         holder.itemView.setOnClickListener{

@@ -7,6 +7,7 @@
         android:top="4dp"
         android:bottom="4dp">
         <shape android:shape="rectangle">
+            <corners android:radius="5dp" />
             <stroke
                 android:width="2dp"
             android:color="#A9A9A9" />
