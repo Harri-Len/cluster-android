@@ -434,7 +434,6 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 localStorage.agentPhone
             )
         }
-        Log.v("Settings", "${localStorage.fTTransactionSettings}")
         dialogProvider.hideProgressBar()
 
         if (error != null) {

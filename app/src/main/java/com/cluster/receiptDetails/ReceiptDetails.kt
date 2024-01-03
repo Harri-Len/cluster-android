@@ -113,6 +113,9 @@ fun transferReport(
     accNum : String,
     bank : String,
     date : String,
+    amountSettled : String,
+    settlementStatus : String,
+    senderAcctNo : String,
     print : () -> Unit,
     share : () -> Unit,
     tranRef : String
@@ -128,10 +131,13 @@ fun transferReport(
                 .fillMaxWidth()
                 .background(colorResource(id = R.color.BGLight))
         ) {
-            rowItem(item = "Sender Name", itemValue = sender)
+            rowItem(item = "Customer Name", itemValue = sender)
             rowItem(item = "Amount Received", itemValue = amount)
             rowItem(item = "PWT Acc. No.", itemValue = accNum)
             rowItem(item = "Senders Bank", itemValue = bank)
+            rowItem(item = "Amount Settled", itemValue = amountSettled)
+            rowItem(item = "Settlement Status", itemValue = settlementStatus)
+            rowItem(item = "Sender Account No.", itemValue = senderAcctNo)
             rowItem(item = "Date", itemValue = date)
             rowItem(item = "Transaction Ref.", itemValue = tranRef)
         }
