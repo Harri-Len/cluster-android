@@ -66,9 +66,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         }
 
         binding.versionTv.text = "Version ${packageInfo?.versionName}"
-        debugOnly {
-            binding.loginPhoneNumber.setText(localStorage.agentPhone)
-        }
+        binding.loginPhoneNumber.setText(localStorage.agentPhone)
         val agentName = localStorage.agent?.agentName
         if (agentName != null) {
             binding.welcomeMessageTv.text = "Welcome back, $agentName"
