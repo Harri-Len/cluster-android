@@ -62,6 +62,13 @@ android {
             keyPassword "android"
             storePassword "android"
         }
+
+        release {
+            storeFile file('../android_keystore/CreditClubManaged_Keystore.jks')
+            storePassword 'appzone'
+            keyAlias 'creditclub'
+            keyPassword 'appzone'
+        }
     }
 
     buildTypes {
@@ -73,6 +80,7 @@ android {
             buildConfigField("String", "NOTIFICATION_TOKEN", "\"C175CFBE-E036-487B-9CC5-D8DFD2199989\"")
             buildConfigField("String", "TRUESTORE_PASS", "\"P@55w0rd123\"")
             manifestPlaceholders = [usesCleartextTraffic: "false"]
+            signingConfig signingConfigs.release
         }
 
         staging {

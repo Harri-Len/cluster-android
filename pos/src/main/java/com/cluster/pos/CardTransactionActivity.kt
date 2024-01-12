@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.viewModels
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.util.*
@@ -130,15 +131,6 @@ abstract class CardTransactionActivity : PosActivity() {
             posManager.loadEmv()
             delay(1000)
             dialogProvider.hideProgressBar()
-
-            if (Platform.hasPrinter) {
-                val printerStatus = withContext(Dispatchers.Default) { printer.check() }
-                if (printerStatus != PrinterStatus.READY) {
-                    dialogProvider.showErrorAndWait(printerStatus.message)
-                    finish()
-                    return@launch
-                }
-            }
 
             when (val cardEvent = posManager.cardReader.waitForCard()) {
                 CardReaderEvent.REMOVED, CardReaderEvent.CANCELLED -> {
@@ -363,13 +355,21 @@ abstract class CardTransactionActivity : PosActivity() {
                     null
                 )
 
-                val receipt = posReceipt(
-                    this@CardTransactionActivity,
-                    posTransaction = posTransaction,
-                    isCustomerCopy = true,
-                    preferences = preferences
-                )
-                printer.printAsync(receipt)
+                if (Platform.hasPrinter) {
+                    val printerStatus = withContext(Dispatchers.Default) { printer.check() }
+                    if (printerStatus != PrinterStatus.READY) {
+                        dialogProvider.showErrorAndWait(printerStatus.message)
+                        return@launch
+                    } else {
+                        val receipt = posReceipt(
+                            this@CardTransactionActivity,
+                            posTransaction = posTransaction,
+                            isCustomerCopy = true,
+                            preferences = preferences
+                        )
+                        printer.printAsync(receipt)
+                    }
+                }
                 return@launch
             }
 
@@ -412,13 +412,22 @@ abstract class CardTransactionActivity : PosActivity() {
             }
 
             showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, response)
-            val receipt = posReceipt(
-                this@CardTransactionActivity,
-                posTransaction = posTransaction,
-                isCustomerCopy = true,
-                preferences = preferences
-            )
-            printer.printAsync(receipt)
+
+            if (Platform.hasPrinter) {
+                val printerStatus = withContext(Dispatchers.Default) { printer.check() }
+                if (printerStatus != PrinterStatus.READY) {
+                    dialogProvider.showErrorAndWait(printerStatus.message)
+                    return@launch
+                } else {
+                    val receipt = posReceipt(
+                        this@CardTransactionActivity,
+                        posTransaction = posTransaction,
+                        isCustomerCopy = true,
+                        preferences = preferences
+                    )
+                    printer.printAsync(receipt)
+                }
+            }
         } catch (ex: Exception) {
             showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, response)
             firebaseCrashlytics.recordException(ex)
