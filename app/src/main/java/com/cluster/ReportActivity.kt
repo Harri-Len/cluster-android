@@ -82,8 +82,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         val reportTypeOptions = transactionGroup.map { DialogOptionItem(it.label) }
         val transactionStatusOptions = TransactionStatus.values().map { DialogOptionItem(it.label) }
 
-        transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType){
-        }
+        transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType){}
 
 
         binding.content.reportTypeLayout.setOnClickListener {
@@ -167,8 +166,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 }
             }
         }
-
-
 
         binding.content.refreshButton.setOnClickListener {
             if (fromDateString.value.isEmpty()){
@@ -352,6 +349,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 }
 
             }
+
             else -> {
                 dialogProvider.showProgressBar("Getting transactions")
                 val (response, error) = safeRunIO {

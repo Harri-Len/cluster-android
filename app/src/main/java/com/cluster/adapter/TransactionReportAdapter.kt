@@ -139,7 +139,7 @@ class TransactionReportAdapter(
                 is ItemReport2Binding -> {
                     agentAccount.text = item.from
                     custAccount.text = item.to
-                    amountTv.text = item.amount?.toCurrencyFormat()
+                    amountTv.text = item.amount.toCurrencyFormat()
                     dateTv.text = item.date?.replace("T", " ")
 
                 }
@@ -153,10 +153,10 @@ class TransactionReportAdapter(
                 is ItemReport4Binding -> {
                     fromTv.text = item.to
                     dateTv.text = item.date?.replace("T", " ")
-                    amountTv.text = item.amount?.toCurrencyFormat()
-                    customerPhoneNoTv.text = item.customerPhone
+                    amountTv.text = item.amount.toCurrencyFormat()
+                    customerPhoneNoTv.text = item.fromPhoneNumber
                     customerNameTv.text = item.customerName
-                    customerPhone.text= "Phone No"
+                    customerPhone.text = "Phone No"
 
                 }
 
@@ -164,9 +164,9 @@ class TransactionReportAdapter(
 //                    fromTv.text = item.to
                     productNameTv.text = item.productName
                      dateTv.text = item.date?.replace("T", " ")
-                     amountTv.text = item.amount?.toCurrencyFormat()
+                     amountTv.text = item.amount.toCurrencyFormat()
                      customerPhoneNoTv.text = item.customerPhone
-                     customerNameTv.text = item.customerName
+                     customerNameTv.text = (item.customerName.takeIf { it!!.isNotEmpty() } ?: transactionType.label.uppercase())
                      customerPhone.text= "Phone No"
 
                 }
@@ -179,7 +179,7 @@ class TransactionReportAdapter(
                 }
 
                 is ItemReport7Binding -> {
-                    amountTv.text = item.amount?.toCurrencyFormat()
+                    amountTv.text = item.amount.toCurrencyFormat()
                     idTv.text = item.id.toString()
                     dateTv.text = item.date?.replace("T", " ")
                     phoneNoTv.text = item.fromPhoneNumber
@@ -196,7 +196,7 @@ class TransactionReportAdapter(
                     timeOccurredTv.text = item.date?.toInstant()?.toString("dd/MM/uuuu")
                     customerNameTv.text = item.customerName
                     phoneNoTv.text = item.customerPhone
-                    amountTv.text = item.amount?.toCurrencyFormat()
+                    amountTv.text = item.amount.toCurrencyFormat()
                 }
             }
         }
