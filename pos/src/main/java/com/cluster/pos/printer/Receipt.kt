@@ -204,7 +204,9 @@ fun posReceipt(
     )
     text(
         text = """AMOUNT: ${posTransaction.amount}
-            |RRN: ${posTransaction.retrievalReferenceNumber}""".trimMargin()
+            |RRN: ${posTransaction.retrievalReferenceNumber}""".trimMargin(),
+        fontSize = 25,
+        isBold = true
     )
 
     val isSuccessful = posTransaction.responseCode == "00"
@@ -302,7 +304,9 @@ fun posCTReceipt(
 
     text(
         text = """TRANSFER AMOUNT: ${cardTransferReportRequest.transferAmount?.toDouble()?.toCurrencyFormat()}
-            |RRN: ${posTransaction.retrievalReferenceNumber}""".trimMargin()
+            |RRN: ${posTransaction.retrievalReferenceNumber}""".trimMargin(),
+        fontSize = 25,
+        isBold = true
     )
 
     text(
