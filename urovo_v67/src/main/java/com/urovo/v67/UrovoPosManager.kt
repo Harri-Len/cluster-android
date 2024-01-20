@@ -90,7 +90,6 @@ class UrovoPosManager(
             aidBean.setTargetPercebtage(jsonObject.targetPercentageDomestic27)
             aidBean.setMaximumTargetPercent(jsonObject.maxTargetDomestic25)
 
-
             EmvUtils.updateAIDForContact(aidBean)
         }
     }
