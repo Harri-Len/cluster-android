@@ -33,6 +33,7 @@ import com.cluster.core.data.request.FundsTransferRequest
 import com.cluster.core.data.request.POSCashoutRequest
 import com.cluster.core.data.request.PWTReceiptRequest
 import com.cluster.core.data.request.WithdrawalRequest
+import com.cluster.core.type.PWTTransactionStatus
 import com.cluster.core.type.TransactionStatus
 import com.cluster.core.type.TransactionType
 import com.cluster.core.ui.CreditClubActivity
@@ -108,10 +109,13 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         Json.decodeFromString<PWTTransactionReportResponse.PayWithTransferReport>(it)
                     }
                     transferReport(sender = reportItem?.customerName ?: "",
-                        amount = reportItem?.amountReceived?.toCurrencyFormat() ?: "",
+                        amount = reportItem?.expectedAmount?.toCurrencyFormat() ?: "",
                         accNum = reportItem?.virtualAccountNumber ?: "",
                         bank = reportItem?.customerBankName ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
+                        amountSettled = reportItem?.amountReceived?.toCurrencyFormat() ?: "",
+                        settlementStatus = PWTTransactionStatus.find(reportItem?.status ?: 1).label,
+                        senderAcctNo = reportItem?.customerAccountNumber ?: "",
                         tranRef = reportItem?.rrn ?: ""
                     , print = {
                             mainScope.launch {
