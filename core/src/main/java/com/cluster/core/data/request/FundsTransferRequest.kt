@@ -207,6 +207,8 @@ data class CardTransferReceipt(
     var stan : String? = null,
     @SerialName("MaskedPAN")
     var maskedPan : String? = null,
+    @SerialName("TransferStatus")
+    var transferStatus : String? = null,
     @SerialName("Date")
     @Serializable(with = TimeInstantSerializer::class)
     var date: Instant? = null

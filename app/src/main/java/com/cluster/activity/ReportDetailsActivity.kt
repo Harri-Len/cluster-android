@@ -226,6 +226,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         bank = reportItem?.beneficiaryBank ?: "",
                         amountWithdrawn = reportItem?.withdrawalAmount?.toCurrencyFormat() ?: "",
                         amountSent = reportItem?.transferAmount?.toCurrencyFormat() ?: "",
+                        transferStatus = reportItem?.transferStatus.orEmpty(),
                         tranRef = reportItem?.transactionReference ?: "",
                         print = {
                             mainScope.launch {
@@ -241,13 +242,14 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                    --------------------------------
                                    Transfer Amount: ${reportItem?.transferAmount?.toCurrencyFormat() ?: ""}
                                    Withdrawal Amount: ${reportItem?.withdrawalAmount?.toCurrencyFormat() ?: ""}
-                                   Beneficiary Name: ${reportItem?.beneficiaryName ?: ""}
-                                   Beneficiary Account Number: ${reportItem?.beneficiaryAccount.mask(4, 2) ?: ""}
-                                   Beneficiary Bank: ${reportItem?.beneficiaryBank ?: ""}
-                                   Masked Pan : ${reportItem?.maskedPan ?: ""}
+                                   Beneficiary Name: ${reportItem?.beneficiaryName.orEmpty()}
+                                   Beneficiary Account Number: ${reportItem?.beneficiaryAccount.mask(4, 2)}
+                                   Beneficiary Bank: ${reportItem?.beneficiaryBank.orEmpty()}
+                                   Masked Pan : ${reportItem?.maskedPan.orEmpty()}
                                    Transaction Date: ${reportItem?.date ?: ""}
-                                   STAN : ${reportItem?.stan ?: ""}
-                                   Transaction Reference: ${reportItem?.transactionReference ?: ""}
+                                   STAN : ${reportItem?.stan.orEmpty()}
+                                   Transfer Status : ${reportItem?.transferStatus.orEmpty()}
+                                   Transaction Reference: ${reportItem?.transactionReference.orEmpty()}
                                 """.trimIndent()
 
                                 shareReceipt(receiptContent, " Card Transfer Receipt")
@@ -495,6 +497,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
             transactionReference = item.transactionReference,
             stan = item.stan,
             maskedPan = item.maskedPan,
+            transferStatus = item.transferStatus,
             date = item.date
         )
 

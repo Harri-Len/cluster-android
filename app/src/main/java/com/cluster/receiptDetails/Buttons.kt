@@ -50,7 +50,7 @@ fun printButton(
 
         Text(
             modifier = Modifier.padding(5.dp),
-            text = "Print E-Receipt",
+            text = "Print Receipt",
             fontSize = 10.sp,
             fontWeight = FontWeight.Normal
         )

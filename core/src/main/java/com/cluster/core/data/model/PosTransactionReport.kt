@@ -170,6 +170,9 @@ class CardTransferReportResponse{
         @SerialName("STAN")
         var stan : String? = null
 
+        @SerialName("TransferStatus")
+        var transferStatus : String? = null
+
         @SerialName("MaskedPAN")
         var maskedPan : String? = null
 
