@@ -70,7 +70,7 @@ suspend fun printEOD(
         }
 
         text.apply {
-            append("\nTime    ${trn.createdAt.format("dd/MM/yyyy hh:mm", "+0100")}")
+            append("\nTime    ${trn.createdAt.format("dd/MM/yyyy hh:mm a", "+0100")}")
             append("\nType    ${trn.type}")
             append("\nPAN     ${trn.pan}")
             append("\nAmount  ${transactionAmount.toCurrencyFormat()}")

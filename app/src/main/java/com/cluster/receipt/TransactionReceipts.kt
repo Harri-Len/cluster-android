@@ -523,6 +523,7 @@ fun cardTransferReportReceipt(
         |Masked Pan : ${request.maskedPan}
         |Transaction Date: ${request.date?.format("dd-MM-yyyy hh:mm:ss:SSS")}
         |STAN: ${request.stan}
+        |Transfer Status : ${request.transferStatus}
         |Reference: ${request.transactionReference}
         """.trimMargin()
     )

@@ -168,6 +168,7 @@ fun cardTransferReport(
     bank: String,
     amountWithdrawn : String,
     amountSent : String,
+    transferStatus : String,
     tranRef : String,
     print : () -> Unit,
     share: () -> Unit
@@ -191,6 +192,7 @@ fun cardTransferReport(
                 itemValue = amountWithdrawn
             )
             rowItem(item = "Amount Sent", itemValue = amountSent)
+            rowItem(item = "Transfer Status", itemValue = transferStatus)
             rowItem(item = "Transaction Ref.", itemValue = tranRef)
         }
         Row(

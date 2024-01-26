@@ -32,7 +32,8 @@ class CardTransferAdapter(override var values : List<CardTransferReportResponse.
             accountNumberTv.text = transactions.beneficiaryAccount
             transferAmountTv.text = transactions.transferAmount.toCurrencyFormat()
             withdrawalAmountTv.text = transactions.withdrawalAmount.toCurrencyFormat()
-            dateTv.text = transactions.date?.format("dd-MM-yyyy hh:mm:ss")
+            dateTv.text = transactions.date?.format("dd-MM-yyyy hh:mm:ss a")
+            transferStatusTv.text = transactions.transferStatus.orEmpty()
 //            bankTv.text = transactions.beneficiaryBank
             accountNum.text = "Acc. No."
         }
