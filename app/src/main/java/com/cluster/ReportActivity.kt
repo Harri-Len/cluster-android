@@ -63,7 +63,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private lateinit var transactionAdapter : TransactionReportAdapter
     private var posReportAdapter = PosReportAdapter(emptyList()){}
     private var pwtReportAdapter = PWTReportAdapter(emptyList()){}
-    private var cardTransferAdapter = CardTransferAdapter(emptyList()){}
+    private var cardTransferAdapter = CardTransferAdapter(this@ReportActivity, emptyList()){}
 
     private var endDate = LocalDate.now()
     private var startDate = endDate.minusDays(0)
@@ -410,7 +410,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             binding.content.container.adapter = posReportAdapter
         }
         else if(selectedTransactionType == TransactionType.CardTransfer){
-            cardTransferAdapter = CardTransferAdapter(emptyList()){
+            cardTransferAdapter = CardTransferAdapter(this@ReportActivity, emptyList()){
                 intent.putExtra("transactionType", selectedTransactionType.label)
                 intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
                 intent.putExtra("report_item", Json.encodeToString(CardTransferReportResponse.CardTransferReport.serializer(), it))
