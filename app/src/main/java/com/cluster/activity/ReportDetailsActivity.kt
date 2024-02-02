@@ -3,16 +3,11 @@ package com.cluster.activity
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Build
-import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
-import android.os.Environment
 import android.widget.ImageView
 import android.widget.TextView
-import android.widget.Toast
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.FileProvider
 import com.cluster.R
@@ -39,7 +34,6 @@ import com.cluster.core.type.TransactionType
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.util.CREDIT_CLUB_DATE_PATTERN
 import com.cluster.core.util.delegates.retrieveBitMap
-import com.cluster.core.util.localStorage
 import com.cluster.core.util.mask
 import com.cluster.core.util.safeRunIO
 import com.cluster.core.util.toCurrencyFormat
@@ -62,10 +56,10 @@ import com.cluster.receiptDetails.cashInReport
 import com.cluster.receiptDetails.commBankTransferReport
 import com.cluster.receiptDetails.createReceipt
 import com.cluster.receiptDetails.localFundsTransferReport
+import com.cluster.receiptDetails.payWithTransferReport
 import com.cluster.receiptDetails.receiptFooter
 import com.cluster.receiptDetails.receiptTranStatus
 import com.cluster.receiptDetails.tokenWithdrawalReport
-import com.cluster.receiptDetails.transferReport
 import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
@@ -108,7 +102,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     val reportItem = reportItemJson?.let {
                         Json.decodeFromString<PWTTransactionReportResponse.PayWithTransferReport>(it)
                     }
-                    transferReport(sender = reportItem?.customerName ?: "",
+                    payWithTransferReport(
+                        sender = reportItem?.customerName ?: "",
                         amount = reportItem?.expectedAmount?.toCurrencyFormat() ?: "",
                         accNum = reportItem?.virtualAccountNumber ?: "",
                         bank = reportItem?.customerBankName ?: "",
@@ -116,12 +111,13 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         amountSettled = reportItem?.amountReceived?.toCurrencyFormat() ?: "",
                         settlementStatus = PWTTransactionStatus.find(reportItem?.status ?: 1).label,
                         senderAcctNo = reportItem?.customerAccountNumber ?: "",
-                        tranRef = reportItem?.rrn ?: ""
-                    , print = {
+                        tranRef = reportItem?.rrn.orEmpty(),
+                        print = {
                             mainScope.launch {
                                 printPayWithTransferReceipt(reportItem!!)
                             }
-                        }, share ={
+                        },
+                        share = {
                             mainScope.launch {
                                 val receiptContent = """
                                  Agent Code: ${localStorage.agent?.agentCode}
@@ -137,8 +133,6 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                  Customer Name: ${reportItem?.customerName ?: ""} 
                                  Transaction Reference: ${reportItem?.rrn ?: ""}
                                  Narration : ${reportItem?.narration ?: ""}
-                                
-                           
                             """.trimIndent()
 
                                 shareReceipt(receiptContent, "Pay With Transfer Receipt")
@@ -167,7 +161,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                   Agent Code: ${localStorage.agent?.agentCode}
                                   Agent Phone: ${localStorage.agentPhone}
                                   --------------------------------
-                                  Amount: ${reportItem?.amount?.toCurrencyFormat() ?: ""}
+                                  Amount: ${reportItem?.amount?.toCurrencyFormat().orEmpty()}
                                   Beneficiary : ${reportItem?.customerName} ${reportItem?.to.mask(4,2)}
                                   Transaction Date: ${reportItem?.date?.replace("T", " ") ?: ""}
                                   RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}

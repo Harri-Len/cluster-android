@@ -107,7 +107,7 @@ fun cashInReport(
 }
 
 @Composable
-fun transferReport(
+fun payWithTransferReport(
     sender : String,
     amount : String,
     accNum : String,
@@ -187,10 +187,7 @@ fun cardTransferReport(
             rowItem(item = "Beneficiary Name", itemValue = name)
             rowItem(item = "Beneficiary Account No.", itemValue = accNum)
             rowItem(item = "Beneficiary Bank", itemValue = bank)
-            rowItem(
-                item = "Amount Withdrawn",
-                itemValue = amountWithdrawn
-            )
+            rowItem(item = "Amount Withdrawn", itemValue = amountWithdrawn)
             rowItem(item = "Amount Sent", itemValue = amountSent)
             rowItem(item = "Transfer Status", itemValue = transferStatus)
             rowItem(item = "Transaction Ref.", itemValue = tranRef)
