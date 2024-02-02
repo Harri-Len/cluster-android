@@ -11,40 +11,38 @@ import android.view.WindowManager
 import android.widget.DatePicker
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.widget.SearchView
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.text.toLowerCase
-import androidx.core.view.ViewCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.cluster.activity.ReportDetailsActivity
 import com.cluster.adapter.CardTransferAdapter
 import com.cluster.adapter.PWTReportAdapter
+import com.cluster.adapter.PosReportAdapter
 import com.cluster.adapter.TransactionReportAdapter
-import com.cluster.databinding.ActivityReportBinding
-import com.cluster.receipt.*
-import com.cluster.core.data.api.CollectionsService
 import com.cluster.core.data.api.ReportService
 import com.cluster.core.data.api.retrofitService
-import com.cluster.core.data.model.*
-import com.cluster.core.data.request.*
+import com.cluster.core.data.model.CardTransferReportResponse
+import com.cluster.core.data.model.PWTTransactionReportResponse
+import com.cluster.core.data.model.PosTransactionReport
+import com.cluster.core.data.model.TransactionReport
+import com.cluster.core.data.request.CTTransactionReportRequest
+import com.cluster.core.data.request.POSTransactionReportRequest
+import com.cluster.core.data.request.PWTTransactionReportRequest
 import com.cluster.core.type.TransactionStatus
 import com.cluster.core.type.TransactionType
 import com.cluster.core.ui.CreditClubActivity
-import com.cluster.core.ui.widget.DateInputParams
 import com.cluster.core.ui.widget.DialogOptionItem
-import com.cluster.core.util.*
-import com.cluster.pos.printer.PosPrinter
-import com.cluster.adapter.PosReportAdapter
+import com.cluster.core.util.safeRunIO
+import com.cluster.core.util.showInternalError
+import com.cluster.core.util.toCurrencyFormat
+import com.cluster.databinding.ActivityReportBinding
 import com.cluster.report.Tag
-import com.cluster.ui.ReceiptDialog
+import com.cluster.report.TagStatus
 import com.cluster.ui.dataBinding
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
-import org.koin.android.ext.android.inject
-import org.koin.core.parameter.parametersOf
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.Period
@@ -162,7 +160,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
 
         binding.content.composeView2.setContent {
             if(selectedTransactionStatus.value.label != "Default"){
-                Tag(value = selectedTransactionStatus.value.label) {
+                TagStatus(value = selectedTransactionStatus.value.label) {
+                    binding.content.composeView2.visibility = View.GONE
                 }
             }
         }
