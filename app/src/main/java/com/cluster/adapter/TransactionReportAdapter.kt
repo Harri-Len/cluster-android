@@ -141,7 +141,7 @@ class TransactionReportAdapter(
                     custAccount.text = item.to
                     amountTv.text = item.amount.toCurrencyFormat()
                     dateTv.text = item.date?.replace("T", " ")
-
+                    beneficiaryBankTv.text = item.beneficiaryBank?.takeIf { it.isNotEmpty() }
                 }
 
                 is ItemReport3Binding -> {
@@ -156,19 +156,21 @@ class TransactionReportAdapter(
                     amountTv.text = item.amount.toCurrencyFormat()
                     customerPhoneNoTv.text = item.fromPhoneNumber
                     customerNameTv.text = item.customerName
+                    item.beneficiaryBank?.let {
+                        beneficiaryBankLayout.visibility = View.VISIBLE
+                        beneficiaryBankTv.text = it
+                    }
                     customerPhone.text = "Phone No"
 
                 }
 
                 is ItemReport8Binding -> {
-//                    fromTv.text = item.to
                     productNameTv.text = item.productName
                      dateTv.text = item.date?.replace("T", " ")
                      amountTv.text = item.amount.toCurrencyFormat()
                      customerPhoneNoTv.text = item.customerPhone
-                     customerNameTv.text = (item.customerName.takeIf { it!!.isNotEmpty() } ?: transactionType.label.uppercase())
+                     customerNameTv.text = (item.customerName?.takeIf { it.isNotEmpty() } ?: transactionType.label.uppercase())
                      customerPhone.text= "Phone No"
-
                 }
 
                 is ItemReport5Binding -> {

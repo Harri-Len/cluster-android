@@ -49,6 +49,9 @@ data class TransactionReport(
         @SerialName("FromPhoneNumber")
         val fromPhoneNumber: String? = null,
 
+        @SerialName("BeneficiaryBank")
+        val beneficiaryBank: String? = null,
+
         @SerialName("EncryptedPIN")
         val encryptedPIN: String? = null,
 

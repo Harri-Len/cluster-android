@@ -123,7 +123,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                  Agent Code: ${localStorage.agent?.agentCode}
                                  Agent Phone: ${localStorage.agentPhone}
                                  Agent Name: ${localStorage.agent?.agentName}
-                                 --------------------------------
+                                 ---------------------------------------
                                  Amount Expected: ${reportItem?.expectedAmount?.toCurrencyFormat() ?: ""}
                                  Amount Received: ${reportItem?.amountReceived?.toCurrencyFormat() ?: ""}
                                  
@@ -145,11 +145,12 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         Json.decodeFromString<TransactionReport.ReportItem>(it)
                     }
                     localFundsTransferReport(
-                        beneficiaryAcctNum = reportItem?.to ?: "",
-                        agentAcctNum = reportItem?.from ?: "",
-                        amount = reportItem?.amount?.toCurrencyFormat() ?: "",
-                        date = reportItem?.date?.replace("T", " ") ?: "",
-                        tranRef = reportItem?.uniqueReference ?: "",
+                        beneficiaryAcctNum = reportItem?.to.orEmpty(),
+                        beneficiaryBankName = reportItem?.beneficiaryBank.orEmpty(),
+                        agentAcctNum = reportItem?.from.orEmpty(),
+                        amount = reportItem?.amount?.toCurrencyFormat().orEmpty(),
+                        date = reportItem?.date?.replace("T", " ").orEmpty(),
+                        tranRef = reportItem?.uniqueReference.orEmpty(),
                         print = {
                             mainScope.launch {
                                 printReceipt(reportItem!!, TransactionType.LocalFundsTransfer)
@@ -163,12 +164,10 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                   --------------------------------
                                   Amount: ${reportItem?.amount?.toCurrencyFormat().orEmpty()}
                                   Beneficiary : ${reportItem?.customerName} ${reportItem?.to.mask(4,2)}
+                                  Beneficiary Bank : ${reportItem?.beneficiaryBank}
                                   Transaction Date: ${reportItem?.date?.replace("T", " ") ?: ""}
                                   RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}
-                                    
-                                  
                                 """.trimIndent()
-
 
                                 shareReceipt(receiptContent, "Funds Transfer Receipt")
                             }
@@ -257,11 +256,12 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         Json.decodeFromString<TransactionReport.ReportItem>(it)
                     }
                     commBankTransferReport(
-                        acctNum = reportItem?.to ?: "",
-                        amount = reportItem?.amount?.toCurrencyFormat() ?: "",
-                        phoneNum = reportItem?.customerPhone ?: "",
-                        date = reportItem?.date?.replace("T", " ") ?: "",
-                        tranRef = reportItem?.uniqueReference ?: "",
+                        acctNum = reportItem?.to.orEmpty(),
+                        amount = reportItem?.amount?.toCurrencyFormat().orEmpty(),
+                        phoneNum = reportItem?.customerPhone.orEmpty(),
+                        date = reportItem?.date?.replace("T", " ").orEmpty(),
+                        tranRef = reportItem?.uniqueReference.orEmpty(),
+                        beneficiaryBankName = reportItem?.beneficiaryBank.orEmpty(),
                         print = {
                             mainScope.launch {
                                 printReceipt(reportItem!!, TransactionType.FundsTransferCommercialBank)
@@ -275,6 +275,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                            --------------------------------
                            Amount: ${reportItem?.amount?.toCurrencyFormat() ?: ""}
                            Beneficiary : ${reportItem?.customerName} ${reportItem?.to.mask(4,2)}
+                           Beneficiary Bank : ${reportItem?.beneficiaryBank}
                            Transaction Date: ${reportItem?.date?.replace("T", " ") ?: ""}
                            RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}
                         """.trimIndent()
@@ -590,6 +591,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     institutionCode = localStorage.institutionCode,
                     beneficiaryAccountName = item.customerName,
                     beneficiaryAccountNumber = item.to,
+                    beneficiaryBank = item.beneficiaryBank,
                     amountInNaira = item.amount ?: 0.0,
                     externalTransactionReference = item.uniqueReference,
                     retrievalReferenceNumber = item.uniqueReference,

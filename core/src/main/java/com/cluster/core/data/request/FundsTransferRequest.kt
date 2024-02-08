@@ -16,6 +16,9 @@ data class FundsTransferRequest(
     @SerialName("BeneficiaryAccountName")
     val beneficiaryAccountName: String? = null,
 
+    @SerialName("BeneficiaryBank")
+    val beneficiaryBank: String? = null,
+
     @SerialName("BeneficiaryBVN")
     val beneficiaryBVN: String? = null,
 

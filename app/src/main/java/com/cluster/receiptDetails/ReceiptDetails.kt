@@ -217,6 +217,7 @@ fun commBankTransferReport(
     acctNum: String,
     amount: String,
     phoneNum: String,
+    beneficiaryBankName: String,
     date: String,
     tranRef: String,
     print: () -> Unit,
@@ -234,6 +235,7 @@ fun commBankTransferReport(
                 .background(colorResource(id = R.color.BGLight))
         ) {
             rowItem(item = "Beneficiary Account No.", itemValue = acctNum)
+            rowItem(item = "Beneficiary Bank", itemValue = beneficiaryBankName)
             rowItem(item = "Amount", itemValue = amount)
             rowItem(item = "Phone Number", itemValue = phoneNum)
             rowItem(item = "Date", itemValue = date)
@@ -337,6 +339,7 @@ fun accountOpeningReport(
 @Composable
 fun localFundsTransferReport(
     beneficiaryAcctNum: String,
+    beneficiaryBankName: String,
     agentAcctNum : String,
     amount: String,
     date: String,
@@ -356,6 +359,7 @@ fun localFundsTransferReport(
                 .background(colorResource(id = R.color.BGLight))
         ) {
             rowItem(item = "Beneficiary Account No", itemValue = beneficiaryAcctNum)
+            rowItem(item = "Beneficiary Bank", itemValue = beneficiaryBankName)
             rowItem(item = "Agent Account No.", itemValue = agentAcctNum)
             rowItem(item = "Amount", itemValue = amount)
             rowItem(item = "Date", itemValue = date)

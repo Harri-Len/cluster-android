@@ -620,9 +620,10 @@ fun fundsTransferReceipt(
         """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${request.agentPhoneNumber}
-        |--------------------------
+        |-----------------------------------------
         |Amount NGN${request.amountInNaira}
         |Beneficiary: $beneficiary
+        |Beneficiary Bank : ${request.beneficiaryBank}
         |Transaction Date: $transactionDate
         |Narration: ${request.narration}
         |RRN: ${request.deviceNumber}${request.retrievalReferenceNumber}""".trimMargin()
