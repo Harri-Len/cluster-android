@@ -623,7 +623,7 @@ fun fundsTransferReceipt(
         |-----------------------------------------
         |Amount NGN${request.amountInNaira}
         |Beneficiary: $beneficiary
-        |Beneficiary Bank : ${request.beneficiaryBank}
+        |Beneficiary Bank : ${request.beneficiaryBankName}
         |Transaction Date: $transactionDate
         |Narration: ${request.narration}
         |RRN: ${request.deviceNumber}${request.retrievalReferenceNumber}""".trimMargin()
