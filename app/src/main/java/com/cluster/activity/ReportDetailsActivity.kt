@@ -591,7 +591,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     institutionCode = localStorage.institutionCode,
                     beneficiaryAccountName = item.customerName,
                     beneficiaryAccountNumber = item.to,
-                    beneficiaryBank = item.beneficiaryBank,
+                    beneficiaryBankName = item.beneficiaryBank,
                     amountInNaira = item.amount ?: 0.0,
                     externalTransactionReference = item.uniqueReference,
                     retrievalReferenceNumber = item.uniqueReference,
