@@ -19,15 +19,16 @@ app:cardElevation="5dp"
         android:layout_height="wrap_content"
         android:background="#fff"
         android:orientation="vertical"
-        android:paddingLeft="2dp"
-        android:paddingTop="6dp"
-        android:paddingRight="2dp"
-        android:paddingBottom="6dp"
+        android:paddingLeft="10dp"
+        android:paddingRight="10dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
         >
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_margin="2dp"
             android:orientation="horizontal">
             <TextView
                 android:id="@+id/agent_account_num"
@@ -36,10 +37,9 @@ app:cardElevation="5dp"
                 android:text="@string/agent_acc_no"
                 android:gravity="start"
                 android:textSize="@dimen/small_sized_text"
-                android:layout_marginStart="5dp"
+                android:layout_marginBottom="5dp"
                 android:textStyle="normal"
-                android:layout_marginEnd="5dp"
-                android:layout_marginBottom="5dp"/>
+                android:layout_marginEnd="5dp"/>
 
             <TextView
                 android:id="@+id/agent_account"
@@ -52,32 +52,22 @@ app:cardElevation="5dp"
 
             <TextView
                 android:id="@+id/amount_tv"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:text="@string/amount"
-                android:gravity="end"
-                android:textStyle="bold"
+                android:layout_marginEnd="22dp"
+                android:textSize="14sp"
+                android:gravity="right"
                 android:textColor="@color/brightGreen"
-                android:textSize="@dimen/small_sized_text" />
-
-            <ImageView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="0dp"
-                android:layout_marginTop="15dp"
-                android:clickable="true"
-                android:src="@drawable/ic_chevron_right_black_24dp"
-                />
+                android:textStyle="bold"
+                android:layout_weight="2" />
 
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="5dp"
-            android:layout_marginEnd="5dp"
-            android:layout_marginTop="-10dp"
+            android:layout_margin="2dp"
             android:orientation="horizontal">
             <TextView
                 android:id="@+id/cust_account_num"
@@ -99,15 +89,63 @@ app:cardElevation="5dp"
                 android:gravity="start"
                 android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/date_tv"
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginEnd="18dp"
                 android:gravity="end"
-                android:text="@string/date"
-                android:textSize="@dimen/small_sized_text" />
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/date_tv"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/date"
+                    android:gravity="end"
+                    android:textSize="@dimen/small_sized_text" />
+
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:layout_marginEnd="-5dp"
+                    android:layout_marginTop="-2.2dp"
+                    android:src="@drawable/ic_chevron_right_black_24dp"
+                    />
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_margin="2dp"
+            android:orientation="horizontal">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="horizontal">
+                <TextView
+                    android:id="@+id/beneficiaryBank"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:layout_marginEnd="5dp"
+                    android:text="@string/bank"
+                    android:textSize="@dimen/small_sized_text"
+                    />
+
+                <TextView
+                    android:id="@+id/beneficiaryBank_tv"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/bank"
+                    android:gravity="center"
+                    android:textSize="@dimen/small_sized_text"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="2dp"/>
+            </LinearLayout>
 
         </LinearLayout>
 
