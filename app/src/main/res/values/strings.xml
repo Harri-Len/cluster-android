@@ -503,6 +503,8 @@
     <string name="apply_filter">Apply Filter</string>
     <string name="total_volume">Total Volume</string>
     <string name="total_count">Total Count</string>
+    <string name="mini_statement">Mini Statement</string>
+    <string name="date_filter">Date filter</string>
     <string-array name="transaction_types">
         <item>CashIn</item>
         <item>CashOut</item>

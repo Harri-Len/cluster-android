@@ -43,50 +43,50 @@ class MiniStatementActivity : CreditClubActivity(R.layout.activity_mini_statemen
                     }
                 }
 
-                setSupportActionBar(binding.toolbar)
+                //setSupportActionBar(binding.toolbar)
                 supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
                 val today = LocalDate.now()
                 val threeMonthsAgo = today.minusMonths(2)
 
-                binding.content.endDateContentTv.text = endDate.toString("uuuu-MM-dd")
-                binding.content.startDateContentTv.text = startDate.toString("uuuu-MM-dd")
+                //binding.content.endDateContentTv.text = endDate.toString("uuuu-MM-dd")
+                //binding.content.startDateContentTv.text = startDate.toString("uuuu-MM-dd")
 
-                binding.refreshButton.setOnClickListener {
+                binding.content.refreshButton.setOnClickListener {
                     mainScope.launch { fetchMiniStatement() }
                 }
 
-                binding.content.startDateLayout.setOnClickListener {
-                    val params = DateInputParams(
-                        "Select start date",
-                        maxDate = today,
-                        minDate = threeMonthsAgo
-                    )
-                    dialogProvider.showDateInput(params) {
-                        onSubmit { date ->
-                            startDate = date
-                            binding.content.startDateContentTv.text =
-                                date.toString("uuuu-MM-dd")
-                            mainScope.launch { fetchMiniStatement() }
-                        }
-                    }
-                }
+//                binding.content.startDateLayout.setOnClickListener {
+//                    val params = DateInputParams(
+//                        "Select start date",
+//                        maxDate = today,
+//                        minDate = threeMonthsAgo
+//                    )
+//                    dialogProvider.showDateInput(params) {
+//                        onSubmit { date ->
+//                            startDate = date
+//                            binding.content.startDateContentTv.text =
+//                                date.toString("uuuu-MM-dd")
+//                            mainScope.launch { fetchMiniStatement() }
+//                        }
+//                    }
+//                }
 
-                binding.content.endDateLayout.setOnClickListener {
-                    dialogProvider.showDateInput(
-                        DateInputParams(
-                            "Select end date",
-                            maxDate = today,
-                            minDate = threeMonthsAgo
-                        )
-                    ) {
-                        onSubmit { date ->
-                            endDate = date
-                            binding.content.endDateContentTv.text = date.toString("uuuu-MM-dd")
-                            mainScope.launch { fetchMiniStatement() }
-                        }
-                    }
-                }
+//                binding.content.endDateLayout.setOnClickListener {
+//                    dialogProvider.showDateInput(
+//                        DateInputParams(
+//                            "Select end date",
+//                            maxDate = today,
+//                            minDate = threeMonthsAgo
+//                        )
+//                    ) {
+//                        onSubmit { date ->
+//                            endDate = date
+//                            binding.content.endDateContentTv.text = date.toString("uuuu-MM-dd")
+//                            mainScope.launch { fetchMiniStatement() }
+//                        }
+//                    }
+//                }
 
                 binding.content.container.layoutManager =
                     LinearLayoutManager(this@MiniStatementActivity)
@@ -112,8 +112,8 @@ class MiniStatementActivity : CreditClubActivity(R.layout.activity_mini_statemen
 
         val request = MiniStatementRequest(
             agentPhoneNumber = localStorage.agentPhone,
-            startDate = binding.content.startDateContentTv.text.toString(),
-            endDate = binding.content.endDateContentTv.text.toString(),
+            startDate = "",
+            endDate = "",
             geoLocation = localStorage.lastKnownLocation,
             transactionCount = 20,
             institutionCode = localStorage.institutionCode,

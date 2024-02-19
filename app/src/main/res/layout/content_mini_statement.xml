@@ -11,94 +11,165 @@
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <View
+            android:id="@+id/toolbarBackground"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
+            android:layout_height="60dp"
             android:background="@color/colorPrimary"
-            app:layout_constraintBottom_toBottomOf="@id/dateSeparatorView" />
+            app:layout_constraintBottom_toTopOf="@id/search_bar"
+            app:layout_constraintTop_toTopOf="parent" />
 
-        <LinearLayout
-            android:id="@+id/startDateLayout"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
+        <ImageView
+            android:id="@+id/home"
+            android:layout_width="60dp"
+            android:layout_height="0dp"
             android:background="@drawable/bg_clickable_primary"
-            android:orientation="vertical"
-            app:layout_constraintEnd_toStartOf="@id/dateSeparatorView"
-            app:layout_constraintHorizontal_weight="1"
+            android:padding="17dp"
+            android:src="@drawable/ic_arrow_back_black_24dp"
+            app:layout_constraintBottom_toBottomOf="@id/toolbarBackground"
+            app:layout_constraintEnd_toStartOf="@id/reportTypeSeparatorView1"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
-
-            <TextView
-                android:id="@+id/startDateLabelTv"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="10dp"
-                android:text="Start Date"
-                android:textAllCaps="true"
-                android:textColor="#8fff" />
-
-            <TextView
-                android:id="@+id/startDateContentTv"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:paddingBottom="10dp"
-                android:text="0000-00-00"
-                android:textAllCaps="true"
-                android:textColor="@color/white"
-                android:textStyle="bold" />
-        </LinearLayout>
+            app:layout_constraintTop_toTopOf="parent"
+            app:tint="@color/white" />
 
         <View
-            android:id="@+id/dateSeparatorView"
+            android:id="@+id/reportTypeSeparatorView1"
             android:layout_width="1dp"
             android:layout_height="0dp"
             android:background="#2000"
-            app:layout_constraintBottom_toBottomOf="@id/startDateLayout"
-            app:layout_constraintEnd_toStartOf="@id/endDateLayout"
-            app:layout_constraintStart_toEndOf="@id/startDateLayout"
+            android:visibility="invisible"
+            app:layout_constraintBottom_toBottomOf="@id/toolbarBackground"
+            app:layout_constraintEnd_toStartOf="@id/miniStatementTitleLayout"
+            app:layout_constraintStart_toEndOf="@id/home"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <LinearLayout
-            android:id="@+id/endDateLayout"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
+        <View
+            android:id="@+id/reportTypeSeparatorView2"
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:background="#2000"
+            android:visibility="invisible"
+            app:layout_constraintBottom_toBottomOf="@id/toolbarBackground"
+            app:layout_constraintEnd_toStartOf="@id/refreshButton"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <ImageView
+            android:id="@+id/refreshButton"
+            android:layout_width="60dp"
+            android:layout_height="0dp"
             android:background="@drawable/bg_clickable_primary"
-            android:orientation="vertical"
+            android:padding="17dp"
+            android:src="@drawable/ic_refresh_black_24dp"
+            app:layout_constraintBottom_toBottomOf="@id/toolbarBackground"
             app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:tint="@color/white" />
+
+        <LinearLayout
+            android:id="@+id/miniStatementTitleLayout"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginVertical="10dp"
+            android:backgroundTint="@color/colorPrimaryDark"
+            android:gravity="left"
+            android:orientation="horizontal"
+            app:layout_constraintBottom_toBottomOf="@id/toolbarBackground"
+            app:layout_constraintEnd_toStartOf="@id/reportTypeSeparatorView2"
             app:layout_constraintHorizontal_weight="1"
-            app:layout_constraintStart_toEndOf="@id/dateSeparatorView"
+            app:layout_constraintStart_toEndOf="@id/reportTypeSeparatorView1"
             app:layout_constraintTop_toTopOf="parent">
 
             <TextView
-                android:id="@+id/endDateLabelTv"
+                android:id="@+id/miniStatementTitleTv"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="10dp"
-                android:text="End Date"
-                android:textAllCaps="true"
-                android:textColor="#8fff" />
-
-            <TextView
-                android:id="@+id/endDateContentTv"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:paddingBottom="10dp"
-                android:text="0000-00-00"
+                android:layout_gravity="center"
+                android:layout_marginEnd="5dp"
+                android:text="@string/mini_statement"
+                android:textAllCaps="false"
                 android:textColor="@color/white"
+                android:textSize="20sp"
                 android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/search_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:orientation="horizontal"
+            app:layout_constraintBottom_toBottomOf="@id/composeContainer"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/toolbarBackground">
+
+            <androidx.appcompat.widget.SearchView
+                android:id="@+id/search"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_gravity="center"
+                android:layout_marginStart="10dp"
+                android:layout_marginTop="8dp"
+                android:layout_weight="3"
+                android:background="@drawable/bordered_background"
+                android:gravity="center"
+                android:paddingTop="8dp"
+                app:iconifiedByDefault="false"
+                app:queryBackground="@null"
+                android:focusable="false"
+                app:searchIcon="@null"
+                app:queryHint="Search"
+                app:closeIcon="@drawable/outline_clear_24"/>
+
+            <ImageView
+                android:id="@+id/filter"
+                android:layout_width="50dp"
+                android:layout_height="50dp"
+                android:layout_gravity="center"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="10dp"
+                android:background="@drawable/bordered_background"
+                android:contentDescription="@string/date_filter"
+                android:padding="8dp"
+                android:src="@drawable/filter" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/composeContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginEnd="10dp"
+            android:layout_marginStart="10dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/search_bar">
+
+            <androidx.compose.ui.platform.ComposeView
+                android:id="@+id/composeView"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_margin="5dp" />
+
+            <androidx.compose.ui.platform.ComposeView
+                android:id="@+id/composeView2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_margin="5dp" />
+
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/container"
             android:layout_width="match_parent"
             android:layout_height="0dp"
+            android:layout_marginStart="10dp"
+            android:layout_marginTop="15dp"
+            android:layout_marginEnd="10dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/dateSeparatorView" />
+            app:layout_constraintTop_toBottomOf="@id/search_bar" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>
