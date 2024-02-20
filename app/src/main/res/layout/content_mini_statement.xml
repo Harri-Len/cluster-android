@@ -15,7 +15,7 @@
             android:layout_width="match_parent"
             android:layout_height="60dp"
             android:background="@color/colorPrimary"
-            app:layout_constraintBottom_toTopOf="@id/search_bar"
+            app:layout_constraintBottom_toTopOf="@id/date_picker_tv"
             app:layout_constraintTop_toTopOf="parent" />
 
         <ImageView
@@ -92,84 +92,78 @@
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/search_bar"
+            android:id="@+id/date_picker_tv"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="10dp"
             android:orientation="horizontal"
-            app:layout_constraintBottom_toBottomOf="@id/composeContainer"
+            app:layout_constraintBottom_toBottomOf="@id/container"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/toolbarBackground">
 
-            <androidx.appcompat.widget.SearchView
-                android:id="@+id/search"
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
                 android:layout_width="0dp"
-                android:layout_height="50dp"
-                android:layout_gravity="center"
-                android:layout_marginStart="10dp"
-                android:layout_marginTop="8dp"
-                android:layout_weight="3"
-                android:background="@drawable/bordered_background"
-                android:gravity="center"
-                android:paddingTop="8dp"
-                app:iconifiedByDefault="false"
-                app:queryBackground="@null"
-                android:focusable="false"
-                app:searchIcon="@null"
-                app:queryHint="Search"
-                app:closeIcon="@drawable/outline_clear_24"/>
-
-            <ImageView
-                android:id="@+id/filter"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:layout_gravity="center"
-                android:layout_marginTop="8dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/bordered_background"
-                android:contentDescription="@string/date_filter"
-                android:padding="8dp"
-                android:src="@drawable/filter" />
-
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/composeContainer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginEnd="10dp"
-            android:layout_marginStart="10dp"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/search_bar">
-
-            <androidx.compose.ui.platform.ComposeView
-                android:id="@+id/composeView"
-                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_margin="5dp" />
+                android:layout_margin="10dp"
+                android:layout_weight="1"
+                android:clickable="false"
+                android:hint="@string/from_date"
+                app:endIconCheckable="false"
+                app:endIconDrawable="@drawable/baseline_calendar_month_24"
+                app:endIconMode="custom"
+                app:boxCornerRadiusBottomEnd="5dp"
+                app:boxCornerRadiusBottomStart="5dp"
+                app:boxCornerRadiusTopEnd="5dp"
+                app:boxCornerRadiusTopStart="5dp"
+                app:endIconTint="@color/veryLightGrey"
+                app:endIconTintMode="screen">
 
-            <androidx.compose.ui.platform.ComposeView
-                android:id="@+id/composeView2"
-                android:layout_width="wrap_content"
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/from_date"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="true" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_margin="5dp" />
+                android:layout_weight="1"
+                android:hint="@string/to_date"
+                android:layout_margin="10dp"
+                app:boxCornerRadiusBottomEnd="5dp"
+                app:boxCornerRadiusBottomStart="5dp"
+                app:boxCornerRadiusTopEnd="5dp"
+                app:boxCornerRadiusTopStart="5dp"
+                app:endIconCheckable="false"
+                app:endIconDrawable="@drawable/baseline_calendar_month_24"
+                app:endIconMode="custom"
+                app:endIconTint="@color/veryLightGrey"
+                app:endIconTintMode="screen">
 
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/to_date"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="true"/>
+            </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/container"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginStart="10dp"
-            android:layout_marginTop="15dp"
-            android:layout_marginEnd="10dp"
+            tools:listitem="@layout/item_mini_statement"
             app:layout_constraintBottom_toBottomOf="parent"
+            tools:itemCount="5"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/search_bar" />
+            app:layout_constraintTop_toBottomOf="@id/date_picker_tv" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>
