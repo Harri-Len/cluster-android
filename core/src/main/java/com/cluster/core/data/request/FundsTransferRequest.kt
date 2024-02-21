@@ -16,6 +16,9 @@ data class FundsTransferRequest(
     @SerialName("BeneficiaryAccountName")
     val beneficiaryAccountName: String? = null,
 
+    @SerialName("BeneficiaryBank")
+    val beneficiaryBank: String? = null,
+
     @SerialName("BeneficiaryBVN")
     val beneficiaryBVN: String? = null,
 
@@ -207,6 +210,8 @@ data class CardTransferReceipt(
     var stan : String? = null,
     @SerialName("MaskedPAN")
     var maskedPan : String? = null,
+    @SerialName("TransferStatus")
+    var transferStatus : String? = null,
     @SerialName("Date")
     @Serializable(with = TimeInstantSerializer::class)
     var date: Instant? = null

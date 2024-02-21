@@ -26,6 +26,7 @@ import com.cluster.pos.models.PosTransaction
 import com.cluster.pos.printer.PrinterStatus
 import com.cluster.pos.printer.posCTReceipt
 import com.cluster.pos.printer.posReceipt
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -222,23 +223,45 @@ internal fun CardTransactionActivity.showTransactionStatusPage(
     }
 
     binding.printMerchantCopy.setOnClickListener {
-        val receipt = posReceipt(
-            context = context,
-            posTransaction = posTransaction,
-            isCustomerCopy = false,
-            preferences = preferences
-        )
-        printer.printAsync(receipt)
+
+        mainScope.launch {
+            if (Platform.hasPrinter) {
+                val printerStatus =  withContext(Dispatchers.IO){ printer.check()}
+                if (printerStatus != PrinterStatus.READY) {
+                    dialogProvider.showErrorAndWait(printerStatus.message)
+                    return@launch
+                } else {
+                    val receipt = posReceipt(
+                        context = context,
+                        posTransaction = posTransaction,
+                        isCustomerCopy = false,
+                        preferences = preferences
+                    )
+                    printer.printAsync(receipt)
+                }
+            }
+        }
     }
 
     binding.printCustomerCopy.setOnClickListener {
-        val receipt = posReceipt(
-            context = context,
-            posTransaction = posTransaction,
-            isCustomerCopy = true,
-            preferences = preferences
-        )
-        printer.printAsync(receipt)
+
+        mainScope.launch {
+            if (Platform.hasPrinter) {
+                val printerStatus =  withContext(Dispatchers.IO){ printer.check()}
+                if (printerStatus != PrinterStatus.READY) {
+                    dialogProvider.showErrorAndWait(printerStatus.message)
+                    return@launch
+                } else {
+                    val receipt = posReceipt(
+                        context = context,
+                        posTransaction = posTransaction,
+                        isCustomerCopy = true,
+                        preferences = preferences
+                    )
+                    printer.printAsync(receipt)
+                }
+            }
+        }
     }
 
     val closeListener = View.OnClickListener {
@@ -308,27 +331,49 @@ internal fun CTTransactionActivity.showTransactionStatusPage(
     }
 
     binding.printMerchantCopy.setOnClickListener {
-        val receipt = posCTReceipt(
-            context = context,
-            posTransaction = posTransaction,
-            isCustomerCopy = false,
-            bankName = bankName,
-            cardTransferReportRequest = cardTransferReportRequest,
-            preferences = preferences
-        )
-        printer.printAsync(receipt)
+
+        mainScope.launch {
+            if (Platform.hasPrinter) {
+                val printerStatus =  withContext(Dispatchers.IO){ printer.check()}
+                if (printerStatus != PrinterStatus.READY) {
+                    dialogProvider.showErrorAndWait(printerStatus.message)
+                    return@launch
+                } else {
+                    val receipt = posCTReceipt(
+                        context = context,
+                        posTransaction = posTransaction,
+                        isCustomerCopy = false,
+                        bankName = bankName,
+                        cardTransferReportRequest = cardTransferReportRequest,
+                        preferences = preferences
+                    )
+                    printer.printAsync(receipt)
+                }
+            }
+        }
     }
 
     binding.printCustomerCopy.setOnClickListener {
-        val receipt = posCTReceipt(
-            context = context,
-            posTransaction = posTransaction,
-            isCustomerCopy = true,
-            bankName = bankName,
-            cardTransferReportRequest = cardTransferReportRequest,
-            preferences = preferences
-        )
-        printer.printAsync(receipt)
+
+        mainScope.launch {
+            if (Platform.hasPrinter) {
+                val printerStatus =  withContext(Dispatchers.IO){ printer.check()}
+                if (printerStatus != PrinterStatus.READY) {
+                    dialogProvider.showErrorAndWait(printerStatus.message)
+                    return@launch
+                } else {
+                    val receipt = posCTReceipt(
+                        context = context,
+                        posTransaction = posTransaction,
+                        isCustomerCopy = true,
+                        bankName = bankName,
+                        cardTransferReportRequest = cardTransferReportRequest,
+                        preferences = preferences
+                    )
+                    printer.printAsync(receipt)
+                }
+            }
+        }
     }
 
     val closeListener = View.OnClickListener {
@@ -353,14 +398,6 @@ internal inline fun CardTransactionActivity.showReferencePage(
     crossinline block: (FinancialTransaction) -> Unit
 ) {
     mainScope.launch {
-        if (Platform.hasPrinter) {
-            val printerStatus = withContext(Dispatchers.IO) { printer.check() }
-            if (printerStatus != PrinterStatus.READY) {
-                dialogProvider.showErrorAndWait(printerStatus.message)
-                finish()
-                return@launch
-            }
-        }
 
         val binding = DataBindingUtil.setContentView<PageInputRrnBinding>(
             this@showReferencePage,

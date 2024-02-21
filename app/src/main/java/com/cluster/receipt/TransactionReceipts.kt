@@ -523,6 +523,7 @@ fun cardTransferReportReceipt(
         |Masked Pan : ${request.maskedPan}
         |Transaction Date: ${request.date?.format("dd-MM-yyyy hh:mm:ss:SSS")}
         |STAN: ${request.stan}
+        |Transfer Status : ${request.transferStatus}
         |Reference: ${request.transactionReference}
         """.trimMargin()
     )
@@ -619,9 +620,10 @@ fun fundsTransferReceipt(
         """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${request.agentPhoneNumber}
-        |--------------------------
+        |-----------------------------------------
         |Amount NGN${request.amountInNaira}
         |Beneficiary: $beneficiary
+        |Beneficiary Bank : ${request.beneficiaryBankName}
         |Transaction Date: $transactionDate
         |Narration: ${request.narration}
         |RRN: ${request.deviceNumber}${request.retrievalReferenceNumber}""".trimMargin()

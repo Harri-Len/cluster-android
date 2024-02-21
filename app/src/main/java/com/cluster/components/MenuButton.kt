@@ -110,7 +110,7 @@ fun SmallMenuButton(
             Text(
                 text = text.uppercase(Locale.ROOT),
                 style = MaterialTheme.typography.button,
-                fontSize = 12.sp,
+                fontSize = 11.sp,
                 color = colorResource(R.color.menuButtonTextColor),
                 textAlign = TextAlign.Center,
                 maxLines = 2,

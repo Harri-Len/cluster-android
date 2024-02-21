@@ -1,5 +1,6 @@
 package com.cluster.adapter
 
+import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -21,7 +22,8 @@ import com.cluster.ui.databinding.ItemReport1Binding as ItemReport1Binding1
  */
 class TransactionReportAdapter(
     override var values: List<TransactionReport.ReportItem>,
-    private val transactionType: TransactionType
+    private val transactionType: TransactionType,
+    private val onItemClicked: (TransactionReport.ReportItem) -> Unit
 ) :
     SimpleAdapter<TransactionReportAdapter.ViewHolder, TransactionReport.ReportItem>() {
 
@@ -66,6 +68,12 @@ class TransactionReportAdapter(
                 parent,
                 false
             )
+            8 -> DataBindingUtil.inflate(
+                LayoutInflater.from(parent.context),
+                R.layout.item_report_8,
+                parent,
+                false
+            )
             else -> DataBindingUtil.inflate(
                 LayoutInflater.from(parent.context),
                 R.layout.item_report_0,
@@ -81,7 +89,6 @@ class TransactionReportAdapter(
         return when (transactionType) {
             TransactionType.MiniStatement, TransactionType.KiaKiaToKiaKia -> 1
 
-            TransactionType.FundsTransferCommercialBank,
             TransactionType.KiaKiaToSterlingBank,
             TransactionType.KiaKiaToOtherBanks,
             TransactionType.LocalFundsTransfer -> 2
@@ -89,10 +96,13 @@ class TransactionReportAdapter(
             TransactionType.Registration -> 3
 
             TransactionType.CrossBankTokenWithdrawal,
-            TransactionType.BillsPayment,
+            TransactionType.FundsTransferCommercialBank,
             TransactionType.CashIn,
-            TransactionType.CashOut,
-            TransactionType.Recharge -> 4
+            TransactionType.CashOut, -> 4
+
+            TransactionType.BillsPayment,
+            TransactionType.Recharge, -> 8
+
 
             TransactionType.PINChange, TransactionType.PINReset -> 5
 
@@ -108,6 +118,7 @@ class TransactionReportAdapter(
         this.listener = listener
     }
 
+    @SuppressLint("SetTextI18n")
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = values[position]
 
@@ -126,46 +137,40 @@ class TransactionReportAdapter(
                 }
 
                 is ItemReport2Binding -> {
-                    fromTv.text = item.to
-                    amountTv.text = item.amount?.toCurrencyFormat()
+                    agentAccount.text = item.from
+                    custAccount.text = item.to
+                    amountTv.text = item.amount.toCurrencyFormat()
                     dateTv.text = item.date?.replace("T", " ")
-                    phoneNoTv.text = item.fromPhoneNumber
-
-                    if ((transactionType == TransactionType.FundsTransferCommercialBank
-                                || transactionType == TransactionType.LocalFundsTransfer)
-                        && Platform.hasPrinter
-                    ) {
-                        printReceiptButton.visibility = View.VISIBLE
-                        printReceiptButton.setOnClickListener {
-                            listener?.onClick(item, transactionType)
-                        }
-                    } else {
-                        printReceiptButton.visibility = View.GONE
-                    }
+                    beneficiaryBankTv.text = item.beneficiaryBank?.takeIf { it.isNotEmpty() }
                 }
 
                 is ItemReport3Binding -> {
-                    fromTv.text = item.to
-                    amountTv.text = item.amount?.toCurrencyFormat()
                     dateTv.text = item.date?.replace("T", " ")
-                    phoneNoTv.text = item.fromPhoneNumber
+                    phoneNoTv.text = item.customerPhone
                     customerNameTv.text = item.customerName
                 }
 
                 is ItemReport4Binding -> {
                     fromTv.text = item.to
-                    productNameTv.text = item.productName
                     dateTv.text = item.date?.replace("T", " ")
-                    amountTv.text = item.amount?.toCurrencyFormat()
-                    customerPhoneNoTv.text = item.customerPhone
+                    amountTv.text = item.amount.toCurrencyFormat()
+                    customerPhoneNoTv.text = item.fromPhoneNumber
                     customerNameTv.text = item.customerName
+                    item.beneficiaryBank?.let {
+                        beneficiaryBankLayout.visibility = View.VISIBLE
+                        beneficiaryBankTv.text = it
+                    }
+                    customerPhone.text = "Phone No"
 
-                    if (Platform.hasPrinter) {
-                        printReceiptButton.visibility = View.VISIBLE
-                        printReceiptButton.setOnClickListener {
-                            listener?.onClick(item, transactionType)
-                        }
-                    } else printReceiptButton.visibility = View.GONE
+                }
+
+                is ItemReport8Binding -> {
+                    productNameTv.text = item.productName
+                     dateTv.text = item.date?.replace("T", " ")
+                     amountTv.text = item.amount.toCurrencyFormat()
+                     customerPhoneNoTv.text = item.customerPhone
+                     customerNameTv.text = (item.customerName?.takeIf { it.isNotEmpty() } ?: transactionType.label.uppercase())
+                     customerPhone.text= "Phone No"
                 }
 
                 is ItemReport5Binding -> {
@@ -176,7 +181,7 @@ class TransactionReportAdapter(
                 }
 
                 is ItemReport7Binding -> {
-                    amountTv.text = item.amount?.toCurrencyFormat()
+                    amountTv.text = item.amount.toCurrencyFormat()
                     idTv.text = item.id.toString()
                     dateTv.text = item.date?.replace("T", " ")
                     phoneNoTv.text = item.fromPhoneNumber
@@ -193,9 +198,12 @@ class TransactionReportAdapter(
                     timeOccurredTv.text = item.date?.toInstant()?.toString("dd/MM/uuuu")
                     customerNameTv.text = item.customerName
                     phoneNoTv.text = item.customerPhone
-                    amountTv.text = item.amount?.toCurrencyFormat()
+                    amountTv.text = item.amount.toCurrencyFormat()
                 }
             }
+        }
+        holder.itemView.setOnClickListener{
+            onItemClicked(item)
         }
     }
 
@@ -204,4 +212,7 @@ class TransactionReportAdapter(
     fun interface OnPrintClickListener {
         fun onClick(item: TransactionReport.ReportItem, type: TransactionType)
     }
+
 }
+
+
