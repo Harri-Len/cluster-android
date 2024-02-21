@@ -3,6 +3,7 @@
     <string name="institution_name">Page</string>
     <string name="ota_app_name">Page</string>
     <string name="funds_transfer_same_bank">Page</string>
+    <string name="institution_website">https://www.pagefinancials.com/</string>
     <string-array name="transaction_types">
         <item>CashIn</item>
         <item>CashOut</item>

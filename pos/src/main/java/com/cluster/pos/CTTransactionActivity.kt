@@ -74,6 +74,7 @@ abstract class CTTransactionActivity : PosActivity() {
 
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
 
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -142,15 +143,6 @@ abstract class CTTransactionActivity : PosActivity() {
             posManager.loadEmv()
             delay(1000)
             dialogProvider.hideProgressBar()
-
-            if (Platform.hasPrinter) {
-                val printerStatus = withContext(Dispatchers.Default) { printer.check() }
-                if (printerStatus != PrinterStatus.READY) {
-                    dialogProvider.showErrorAndWait(printerStatus.message)
-                    finish()
-                    return@launch
-                }
-            }
 
             when (val cardEvent = posManager.cardReader.waitForCard()) {
                 CardReaderEvent.REMOVED, CardReaderEvent.CANCELLED -> {
@@ -475,16 +467,23 @@ abstract class CTTransactionActivity : PosActivity() {
                 }
                 showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences, null)
 
-                val receipt = posCTReceipt(
-                    this@CTTransactionActivity,
-                    posTransaction = posTransaction,
-                    isCustomerCopy = true,
-                    bankName = beneficiaryBankName,
-                    cardTransferReportRequest = cardTransferRequest,
-                    preferences = preferences
-                )
-                printer.printAsync(receipt)
-
+                if (Platform.hasPrinter) {
+                    val printerStatus = withContext(Dispatchers.Default) { printer.check() }
+                    if (printerStatus != PrinterStatus.READY) {
+                        dialogProvider.showErrorAndWait(printerStatus.message)
+                        return@launch
+                    } else {
+                        val receipt = posCTReceipt(
+                            this@CTTransactionActivity,
+                            posTransaction = posTransaction,
+                            isCustomerCopy = true,
+                            bankName = beneficiaryBankName,
+                            cardTransferReportRequest = cardTransferRequest,
+                            preferences = preferences
+                        )
+                        printer.printAsync(receipt)
+                    }
+                }
                 return@launch
             }
 
@@ -530,15 +529,24 @@ abstract class CTTransactionActivity : PosActivity() {
             posTransaction.responseCode = response.responseCode39
 
             showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences, response)
-            val receipt = posCTReceipt(
-                this@CTTransactionActivity,
-                posTransaction = posTransaction,
-                isCustomerCopy = true,
-                bankName = beneficiaryBankName,
-                cardTransferReportRequest = cardTransferRequest,
-                preferences = preferences
-            )
-            printer.printAsync(receipt)
+
+            if (Platform.hasPrinter) {
+                val printerStatus = withContext(Dispatchers.Default) { printer.check() }
+                if (printerStatus != PrinterStatus.READY) {
+                    dialogProvider.showErrorAndWait(printerStatus.message)
+                    return@launch
+                } else {
+                    val receipt = posCTReceipt(
+                        this@CTTransactionActivity,
+                        posTransaction = posTransaction,
+                        isCustomerCopy = true,
+                        bankName = beneficiaryBankName,
+                        cardTransferReportRequest = cardTransferRequest,
+                        preferences = preferences
+                    )
+                    printer.printAsync(receipt)
+                }
+            }
         } catch (ex: Exception){
             showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences, response)
             firebaseCrashlytics.recordException(ex)

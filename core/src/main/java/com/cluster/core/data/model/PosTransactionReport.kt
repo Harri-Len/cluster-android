@@ -115,6 +115,10 @@ class PWTTransactionReportResponse{
         var customerAccountName : String = ""
         @SerialName("CustomerBankName")
         val customerBankName: String? = ""
+        @SerialName("CustomerAccountNumber")
+        var customerAccountNumber : String = ""
+        @SerialName("Status")
+        var status : Int? = 1
         @SerialName("AmountReceived")
         var amountReceived: Double = 0.00
         @SerialName("CustomerName")
@@ -165,6 +169,9 @@ class CardTransferReportResponse{
 
         @SerialName("STAN")
         var stan : String? = null
+
+        @SerialName("TransferStatus")
+        var transferStatus : String? = null
 
         @SerialName("MaskedPAN")
         var maskedPan : String? = null

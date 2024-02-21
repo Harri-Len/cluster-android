@@ -24,6 +24,7 @@ import com.cluster.viewmodel.AppViewModel
 import com.google.firebase.analytics.FirebaseAnalytics
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import java.lang.NullPointerException
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 

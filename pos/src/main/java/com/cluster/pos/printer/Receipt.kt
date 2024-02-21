@@ -78,7 +78,7 @@ Agent Name: ${context.localStorage.agent?.agentName}
 Agent Code: ${context.localStorage.agent?.agentCode}
 TID: $terminalId
 
-${transaction.createdAt.format("dd/MM/yyyy hh:mm", "+0100")}
+${transaction.createdAt.format("dd/MM/yyyy hh:mm a", "+0100")}
 
 $cardType
 Card: ${transaction.pan}
@@ -185,7 +185,7 @@ fun posReceipt(
             |Agent Code: ${posTransaction.agentCode}
             |TID: ${posTransaction.terminalId}
             |
-            |${posTransaction.dateTime?.format("dd/MM/yyyy hh:mm", "+0100")}
+            |${posTransaction.dateTime?.format("dd/MM/yyyy hh:mm a", "+0100")}
             |
             |${posTransaction.cardType}
             |Card: ${posTransaction.pan}
@@ -195,7 +195,8 @@ fun posReceipt(
             |EXP:${posTransaction.expiryDate}
             |Acquirer: ${posTransaction.bankName}
             |PTSP:${posTransaction.ptsp}
-            |Verification Mode: PIN""".trimMargin()
+            |Verification Mode: PIN""".trimMargin(),
+        fontSize = 20
     )
     text(
         text = posTransaction.transactionType!!,
@@ -204,7 +205,9 @@ fun posReceipt(
     )
     text(
         text = """AMOUNT: ${posTransaction.amount}
-            |RRN: ${posTransaction.retrievalReferenceNumber}""".trimMargin()
+            |RRN: ${posTransaction.retrievalReferenceNumber}""".trimMargin(),
+        fontSize = 25,
+        isBold = true
     )
 
     val isSuccessful = posTransaction.responseCode == "00"
@@ -282,7 +285,7 @@ fun posCTReceipt(
             |Agent Code: ${posTransaction.agentCode}
             |TID: ${posTransaction.terminalId}
             |
-            |${posTransaction.dateTime?.format("dd/MM/yyyy hh:mm", "+0100")}
+            |${posTransaction.dateTime?.format("dd/MM/yyyy hh:mm a", "+0100")}
             |
             |${posTransaction.cardType}
             |Card: ${posTransaction.pan}
@@ -297,16 +300,21 @@ fun posCTReceipt(
             |Beneficiary Name: ${cardTransferReportRequest.beneficiaryName}
             |Bank: $bankName
             |Beneficiary Account Number: ${cardTransferReportRequest.beneficiaryAccountNumber}
-            |Narration: ${cardTransferReportRequest.narration}""".trimMargin()
+            |Narration: ${cardTransferReportRequest.narration}""".trimMargin(),
+        fontSize = 20
     )
 
     text(
         text = """TRANSFER AMOUNT: ${cardTransferReportRequest.transferAmount?.toDouble()?.toCurrencyFormat()}
-            |RRN: ${posTransaction.retrievalReferenceNumber}""".trimMargin()
+            |RRN: ${posTransaction.retrievalReferenceNumber}""".trimMargin(),
+        fontSize = 25,
+        isBold = true
     )
 
     text(
-        text = """TOTAL AMOUNT: ${posTransaction.amount}""".trimMargin()
+        text = """TOTAL AMOUNT: ${posTransaction.amount}""".trimMargin(),
+        fontSize = 25,
+        isBold = true
     )
 
     val isSuccessful = posTransaction.responseCode == "00"

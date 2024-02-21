@@ -13,6 +13,7 @@
     <color name="actionBarColor">#CCC</color>
     <color name="darkGrey">#CED1D4</color>
     <color name="green">#2ECC71</color>
+    <color name="statusPendingText">#2744FF</color>
     <color name="blue">@color/colorPrimary</color>
     <color name="darkGray">#51585c</color>
     <color name="selectorColor">@color/colorAccent</color>
