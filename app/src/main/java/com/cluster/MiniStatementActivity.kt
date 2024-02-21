@@ -55,7 +55,7 @@ class MiniStatementActivity : CreditClubActivity(R.layout.activity_mini_statemen
 
                 supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-                handleFilterButtonClick()
+                handleDateFilterButtonClick()
 
                 binding.content.refreshButton.setOnClickListener {
                     mainScope.launch { fetchMiniStatement() }
@@ -76,7 +76,7 @@ class MiniStatementActivity : CreditClubActivity(R.layout.activity_mini_statemen
         }
     }
 
-    private fun handleFilterButtonClick(){
+    private fun handleDateFilterButtonClick(){
         binding.content.fromDate.setText(composeStartDate.value)
         binding.content.toDate.setText(composeCurrentDate.value)
         binding.content.fromDate.setOnClickListener{
@@ -112,60 +112,6 @@ class MiniStatementActivity : CreditClubActivity(R.layout.activity_mini_statemen
                 }
             }
         }
-
-//        binding.content.filter.setOnClickListener {
-//            val dialog = Dialog(this)
-//            dialog.setContentView(R.layout.mini_statement_date_range_dialog)
-//            val contentView = dialog.findViewById<View>(R.id.rootview)
-//            val layoutParams = contentView.layoutParams as ViewGroup.MarginLayoutParams
-//            dialog.window?.setBackgroundDrawableResource(R.drawable.rounded_corners)
-//            dialog.window?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
-//            layoutParams.setMargins(16, 16, 16, 16)
-//            contentView.layoutParams =  layoutParams
-//
-//            dialog.show()
-//
-//            val fromDate = dialog.findViewById<TextInputEditText?>(R.id.from_date)
-//            fromDate.setText(composeStartDate.value)
-//            val endDate = dialog.findViewById<TextInputEditText?>(R.id.to_date)
-//            endDate.setText(composeCurrentDate.value)
-//            val filterButton = dialog.findViewById<MaterialButton?>(R.id.applyFilter)
-//
-//            fromDate.setOnClickListener {
-//                val params = DateInputParams(
-//                    "Select start date",
-//                    maxDate = currentDate,
-//                    minDate = currentDate.minusMonths(2)
-//                )
-//                dialogProvider.showDateInput(params) {
-//                    onSubmit { date ->
-//                        startDate = date
-//                        fromDate.setText(date.toString("uuuu-MM-dd"))
-//                    }
-//                }
-//            }
-//
-//            endDate.setOnClickListener {
-//                val params = DateInputParams(
-//                    "Select end date",
-//                    maxDate = currentDate,
-//                    minDate = currentDate.minusMonths(2)
-//                )
-//                dialogProvider.showDateInput(params) {
-//                    onSubmit { date ->
-//                        currentDate = date
-//                        endDate.setText(date.toString("uuuu-MM-dd"))
-//                    }
-//                }
-//            }
-//
-//            filterButton.setOnClickListener {
-//                composeStartDate.value = (fromDate.text.takeIf { it!!.isNotEmpty() }?.toString() ?: startDate).toString()
-//                composeCurrentDate.value = (endDate.text.takeIf { it!!.isNotEmpty() }?.toString() ?: currentDate).toString()
-//                dialog.dismiss()
-//                mainScope.launch { fetchMiniStatement() }
-//            }
-//        }
     }
 
     private suspend fun fetchMiniStatement(closeOnFail: Boolean = false) {
