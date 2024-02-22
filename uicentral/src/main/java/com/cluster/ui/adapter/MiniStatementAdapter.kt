@@ -4,6 +4,7 @@ import android.content.Context
 import com.cluster.core.data.model.MiniStatementTransaction
 import com.cluster.core.ui.SimpleBindingAdapter
 import com.cluster.core.util.CREDIT_CLUB_DATE_PATTERN
+import com.cluster.core.util.toCurrencyFormat
 import com.cluster.core.util.toInstant
 import com.cluster.core.util.toString
 import com.cluster.ui.R
