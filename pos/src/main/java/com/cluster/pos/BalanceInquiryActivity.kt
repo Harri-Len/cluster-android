@@ -5,6 +5,8 @@ import com.cluster.pos.card.TransactionType
 import com.cluster.pos.card.applyCardData
 import com.cluster.pos.extension.init
 import com.cluster.pos.extension.processingCode3
+import com.cluster.pos.extension.retrievalReferenceNumber37
+import com.cluster.pos.extension.stan11
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.jpos.iso.ISOMsg
@@ -17,6 +19,13 @@ class BalanceInquiryActivity : CardTransactionActivity() {
     }
 
     override fun onReadCard(cardData: CardData) {
+        val initiateRequest = ISOMsg().apply {
+            applyCardData(cardData)
+        }
+        initiateTransaction(initiateRequest)
+    }
+
+    override fun onInitiateTransaction(cardData: CardData, stan: String, rrn: String) {
         mainScope.launch(Dispatchers.Main) {
             dialogProvider.showProgressBar("Receiving...")
 
@@ -25,6 +34,8 @@ class BalanceInquiryActivity : CardTransactionActivity() {
                 mti = "0100"
                 processingCode3 = processingCode("31")
                 applyCardData(cardData)
+                stan11 = stan
+                retrievalReferenceNumber37 = rrn
             }
 
             makeRequest(request)

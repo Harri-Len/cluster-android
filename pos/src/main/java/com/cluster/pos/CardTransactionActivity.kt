@@ -12,6 +12,8 @@ import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.viewModels
 import com.cluster.core.data.api.retrofitService
+import com.cluster.core.data.response.PosNotificationModelResponse
+import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.*
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.card.*
@@ -24,17 +26,25 @@ import com.cluster.pos.helpers.IsoSocketHelperSingleton
 import com.cluster.pos.model.RoutingConnectionInfo
 import com.cluster.pos.model.getCurrentlySupportedRoute
 import com.cluster.pos.models.FinancialTransaction
+import com.cluster.pos.models.Institution
+import com.cluster.pos.models.MetaData
 import com.cluster.pos.models.PosNotification
+import com.cluster.pos.models.PosNotificationModel
 import com.cluster.pos.models.PosTransaction
 import com.cluster.pos.models.Reversal
+import com.cluster.pos.models.TerminalInformation
+import com.cluster.pos.models.Transaction
 import com.cluster.pos.printer.PrinterStatus
 import com.cluster.pos.printer.posReceipt
 import com.cluster.pos.service.CallHomeService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import org.jpos.iso.ISOMsg
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
@@ -92,6 +102,8 @@ abstract class CardTransactionActivity : PosActivity() {
     }
 
     abstract fun onPosReady()
+
+    abstract fun onInitiateTransaction(cardData: CardData, stan: String, rrn: String)
 
     private fun checkParameters() {
         val noKeysPresent = posParameter.pinKey.isEmpty()
@@ -268,6 +280,76 @@ abstract class CardTransactionActivity : PosActivity() {
         return currentRoute ?: config.remoteConnectionInfo
     }
 
+    fun initiateTransaction(request: ISOMsg) = mainScope.launch {
+        val supportedRoute = posPreferences.binCardRoutes?.getCurrentlySupportedRoute(request.pan!!, viewModel.amount.value!!)
+        val remoteConnectionInfo = supportedRoute ?: config.remoteConnectionInfo
+        posParameter = remoteConnectionInfo.getParameter(this@CardTransactionActivity)
+
+        val initiateNotificationRequest = PosNotificationModel(
+            agentCode = localStorage.agent?.agentCode,
+            metadata = MetaData(
+                appName = "${getString(R.string.app_name)} ${appConfig.versionName}",
+                nodeName = remoteConnectionInfo.nodeName,
+                ptsp = getString(R.string.ptsp_name)
+            ),
+            terminalInfo = TerminalInformation(
+                terminalId = localStorage.agent?.terminalID,
+                terminalMode = "POSVAS"
+            ),
+            institution = Institution(
+                code = request.acquiringInstIdCode32,
+                bankName = getString(R.string.pos_acquirer),
+                website = getString(R.string.institution_website)
+            ),
+            transaction = Transaction(
+                transactionType = transactionType.toString(),
+                responseCode = null,
+                stan = request.stan11,
+                retrievalReferenceNumber = request.retrievalReferenceNumber37,
+                reference = "${request.processingCode3}${request.retrievalReferenceNumber37}",
+                amount = request.transactionAmount4?.toDoubleOrNull()?.div(100),
+                currency = "NGN",
+                dateTimeOfTransaction = Instant.now().format(CREDIT_CLUB_REQUEST_DATE_PATTERN),
+                merchantDetails = posParameter.managementData.cardAcceptorLocation,
+                merchantID = posParameter.managementData.cardAcceptorId
+            ),
+            cardData = com.cluster.pos.models.CardData(
+                scheme = CardPaymentAIDConverter[cardData.aid] ?: "Unknown Card",
+                expiryDate = cardData.exp,
+                cardHolderName = cardData.holder,
+                maskedPan = cardData.pan.mask(6,4)
+            )
+        )
+
+        dialogProvider.showProgressBar("Initiating transaction..")
+        val(response, error) = executePosNotificationTransaction(
+            fetcher = { posApiService.initiateCardWithdrawalNotification(
+                request = initiateNotificationRequest,
+                authToken = "Bearer ${localStorage.authorizationToken}"
+            ) },
+            reFetcher = { posApiService.initiateCardWithdrawalNotification(
+                request = initiateNotificationRequest,
+                authToken = "Bearer ${localStorage.authorizationToken}"
+            ) },
+            dialogProvider = dialogProvider,
+        )
+
+        if (error != null) {
+            return@launch dialogProvider.showError(error, finishOnClose)
+        }
+
+        if(response == null){
+            return@launch dialogProvider.showError("No response from server", finishOnClose)
+        }
+
+        if(!response.isSuccessful){
+            dialogProvider.showError(response.message, finishOnClose)
+            return@launch
+        }
+
+        onInitiateTransaction(cardData = cardData, stan = request.stan11.toString(), rrn = request.retrievalReferenceNumber37.toString())
+    }
+
     fun makeRequest(request: ISOMsg) = mainScope.launch {
         stopTimer()
 
@@ -399,6 +481,13 @@ abstract class CardTransactionActivity : PosActivity() {
                 }
             }
 
+            withContext(Dispatchers.IO) {
+                handleSettlement(
+                    remoteConnectionInfo = remoteConnectionInfo,
+                    transaction = transaction
+                )
+            }
+
             if (response.isSuccessful) {
                 handleSettlement(
                     remoteConnectionInfo = remoteConnectionInfo,
@@ -520,21 +609,41 @@ abstract class CardTransactionActivity : PosActivity() {
             TransactionType.PreAuth,
             TransactionType.SalesComplete,
             -> {
-                val posNotification = PosNotification.create(transaction)
-                posNotification.terminalId = config.terminalId
-                posNotification.nodeName = remoteConnectionInfo.nodeName
+                val posNotification = PosNotificationModel.create(transaction, localStorage)
+                posNotification.metadata?.appName = "${getString(R.string.app_name)} ${appConfig.versionName}"
+                posNotification.metadata?.nodeName = remoteConnectionInfo.nodeName
+                posNotification.metadata?.ptsp = getString(R.string.ptsp_name)
+                posNotification.terminalInfo?.terminalId = config.terminalId
+                posNotification.institution?.bankName = getString(R.string.pos_acquirer)
+                posNotification.institution?.website = getString(R.string.institution_website)
+                posNotification.transaction?.merchantDetails = posParameter.managementData.cardAcceptorLocation
+                posNotification.transaction?.merchantID = posParameter.managementData.cardAcceptorId
+                posNotification.cardData?.expiryDate = cardData.exp
+
                 if (remoteConnectionInfo is RoutingConnectionInfo) {
                     posNotification.connectionInfo = remoteConnectionInfo
                 }
-                withContext(Dispatchers.IO) {
-                    posDatabase.posNotificationDao().save(posNotification)
+                var(response, error) = safeRunIO {
+                    posApiService.initiateCardWithdrawalNotification(
+                        request = posNotification,
+                        authToken = "Bearer ${localStorage.authorizationToken}"
+                    )
                 }
-                posApiService.logPosNotification(
-                    posDatabase,
-                    appConfig,
-                    posConfig,
-                    posNotification
-                )
+
+                if(error.isInternalServerError()){
+                    response = posApiService.initiateCardWithdrawalNotification(
+                        request = posNotification,
+                        authToken = "Bearer ${localStorage.authorizationToken}"
+                    )
+                }
+
+                response ?: return
+
+                if(response.isSuccessful){
+                    debugOnly {
+                        debug("Transaction updated successfully")
+                    }
+                }
             }
             else -> {
 
@@ -598,6 +707,57 @@ abstract class CardTransactionActivity : PosActivity() {
 
         return result
     }
+
+    private suspend inline fun <T : PosNotificationModelResponse> executePosNotificationTransaction(
+        crossinline fetcher: suspend () -> T?,
+        crossinline reFetcher: suspend () -> T?,
+        dialogProvider: DialogProvider,
+    ): SafeRunResult<T?> = coroutineScope {
+        var result: SafeRunResult<T?>
+        var tryCount = 0
+
+        transactionLoop@ while (true) {
+            result = if (tryCount == 0) {
+                dialogProvider.showProgressBar("Initiating Transaction..")
+                safeRunIO(block = fetcher)
+            } else {
+                dialogProvider.showProgressBar("Retrying....(count = $tryCount)") {
+                    onClose {
+                        dialogProvider.hideProgressBar()
+                        this@coroutineScope.cancel()
+                    }
+                }
+                safeRunIO(block = reFetcher)
+            }
+            tryCount++
+            val response = result.data
+
+            if (result.isFailure) {
+                val error = result.error!!
+                if (error.isTimeout() || error.isInternalServerError()) {
+                    tryCount++
+                    continue@transactionLoop
+                }
+
+                break@transactionLoop
+            }
+
+            if (response != null) {
+                when {
+                    response.isSuccessful -> {
+                        break@transactionLoop
+                    }
+                    response.code != "00" -> {
+                        break@transactionLoop
+                    }
+                }
+            }
+        }
+        dialogProvider.hideProgressBar()
+
+        return@coroutineScope result
+    }
+
 
     fun processingCode(code: String) = "$code${viewModel.accountType.value?.code ?: "00"}00"
 
