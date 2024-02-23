@@ -46,7 +46,7 @@ data class PosNotificationModel(
                 ),
                 terminalInfo = TerminalInformation(
                     terminalId = localStorage.agent?.terminalID,
-                    terminalMode = "POSVAS"
+                    terminalMode = localStorage.agent?.posMode
                 ),
                 institution = Institution(
                     code = trn.isoMsg.acquiringInstIdCode32

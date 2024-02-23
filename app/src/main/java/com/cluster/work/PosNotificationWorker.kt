@@ -5,16 +5,13 @@ import android.os.Bundle
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.cluster.core.data.CreditClubMiddleWareAPI
-import com.cluster.core.data.api.AppConfig
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.util.CREDIT_CLUB_REQUEST_DATE_PATTERN
 import com.cluster.core.util.safeRunSuspend
 import com.cluster.core.util.toInstant
-import com.cluster.pos.PosConfig
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.data.PosDatabase
 import com.cluster.pos.model.newNibssNodeNameSet
-import com.cluster.pos.models.PosNotification
 import com.cluster.pos.models.mapper.convertToPosNotificationModel
 import com.google.firebase.analytics.FirebaseAnalytics
 import kotlinx.coroutines.Dispatchers

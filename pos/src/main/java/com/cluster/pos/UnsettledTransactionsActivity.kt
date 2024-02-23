@@ -30,6 +30,8 @@ import com.cluster.core.data.api.retrofitService
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.util.safeRunIO
 import com.cluster.pos.api.PosApiService
+import com.cluster.pos.models.SinglePosNotification
+import com.cluster.pos.models.mapper.convertToPosNotificationModel
 import com.cluster.ui.theme.CreditClubTheme
 import com.google.accompanist.insets.ProvideWindowInsets
 import kotlinx.coroutines.launch
@@ -37,7 +39,6 @@ import org.koin.android.ext.android.inject
 
 class UnsettledTransactionsActivity : CreditClubActivity() {
     private val viewModel: NotificationViewModel by viewModels()
-    private val config: PosConfig by inject()
     private val posApiService: PosApiService by retrofitService()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,7 +54,7 @@ class UnsettledTransactionsActivity : CreditClubActivity() {
 
     @Composable
     private fun UnsettledTransactionsContent() {
-        val unsettledTransactions = remember { viewModel.notificationDao.allAsync() }
+        val unsettledTransactions = remember { viewModel.singlePosNotificationDao.allAsync() }
         val transactions = unsettledTransactions.collectAsState(emptyList())
         LazyColumn(
             modifier = Modifier.background(MaterialTheme.colors.surface),
@@ -67,27 +68,26 @@ class UnsettledTransactionsActivity : CreditClubActivity() {
         }
     }
 
-    private fun onSettle(posNotification: PosNotification) {
+    private fun onSettle(posNotification: SinglePosNotification) {
         mainScope.launch { settleTransaction(posNotification) }
     }
 
-    private suspend fun settleTransaction(notification: PosNotification) {
+    private suspend fun settleTransaction(notification: SinglePosNotification) {
         dialogProvider.showProgressBar(getString(R.string.settling))
         val (response, error) = safeRunIO {
-            posApiService.posCashOutNotification(
-                notification,
-                "iRestrict ${appConfig.posNotificationToken}",
-                notification.terminalId ?: config.terminalId
+            posApiService.initiateCardWithdrawalNotification(
+                notification.convertToPosNotificationModel(),
+                "Bearer ${localStorage.authorizationToken}"
             )
         }
 
         if (error != null) return dialogProvider.showError(error)
 
-        if (!response?.billerReference.isNullOrBlank()) safeRunIO {
+        if (response!!.isSuccessful) safeRunIO {
             viewModel.deleteNotification(notification)
         } else {
             return dialogProvider.showError(
-                response?.message ?: getString(R.string.a_network_error_occurred)
+                response.message ?: getString(R.string.a_network_error_occurred)
             )
         }
         dialogProvider.hideProgressBar()
@@ -104,22 +104,22 @@ class UnsettledTransactionsActivity : CreditClubActivity() {
 
 @Composable
 private inline fun TransactionItem(
-    transaction: PosNotification,
-    crossinline onSettle: (PosNotification) -> Unit
+    transaction: SinglePosNotification,
+    crossinline onSettle: (SinglePosNotification) -> Unit
 ) {
     val amount = remember { CurrencyFormatter.format(transaction.amount?.times(100).toString()) }
     val captionColor = MaterialTheme.colors.onSurface.copy(alpha = 0.52f)
     Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "${transaction.maskedPAN}, ${transaction.customerName}",
+                text = "${transaction.maskedPan}, ${transaction.cardHolderName}",
                 style = MaterialTheme.typography.subtitle1,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 10.dp)
             )
             Text(
-                text = "${transaction.paymentDate} \u2022 ${transaction.reference}",
+                text = "${transaction.dateTimeOfTransaction} \u2022 ${transaction.reference}",
                 style = MaterialTheme.typography.caption,
                 color = captionColor,
             )
@@ -141,5 +141,12 @@ private inline fun TransactionItem(
 @Preview
 @Composable
 private fun TransactionItemPreview() {
-    TransactionItem(transaction = PosNotification(), onSettle = {})
+    TransactionItem(transaction = SinglePosNotification(
+        maskedPan = "523453****1702",
+        cardHolderName = "IFEDAYO/ADEKOYA",
+        reference = "0234776277728",
+        dateTimeOfTransaction = "2024-02-23T12:23:092Z"
+    ),
+        onSettle = {}
+    )
 }

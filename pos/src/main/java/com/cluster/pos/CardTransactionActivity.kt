@@ -38,6 +38,7 @@ import com.cluster.pos.models.mapper.singlePosNotificationMapper
 import com.cluster.pos.printer.PrinterStatus
 import com.cluster.pos.printer.posReceipt
 import com.cluster.pos.service.CallHomeService
+import com.cluster.pos.util.executePosNotificationTransaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
@@ -293,11 +294,11 @@ abstract class CardTransactionActivity : PosActivity() {
             ),
             terminalInfo = TerminalInformation(
                 terminalId = localStorage.agent?.terminalID,
-                terminalMode = "POSVAS"
+                terminalMode = localStorage.agent?.posMode
             ),
             institution = Institution(
                 code = request.acquiringInstIdCode32,
-                bankName = getString(R.string.pos_acquirer),
+                bankName = localStorage.institutionName,
                 website = getString(R.string.institution_website)
             ),
             transaction = Transaction(
@@ -608,7 +609,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 val posNotification = PosNotificationModel.create(transaction, localStorage)
                 posNotification.metadata?.appName = "${getString(R.string.app_name)} ${appConfig.versionName}"
                 posNotification.metadata?.ptsp = getString(R.string.ptsp_name)
-                posNotification.institution?.bankName = getString(R.string.pos_acquirer)
+                posNotification.institution?.bankName = localStorage.institutionName
                 posNotification.institution?.website = getString(R.string.institution_website)
                 posNotification.transaction?.merchantDetails = posParameter.managementData.cardAcceptorLocation
                 posNotification.transaction?.merchantID = posParameter.managementData.cardAcceptorId
@@ -709,61 +710,6 @@ abstract class CardTransactionActivity : PosActivity() {
         }
 
         return result
-    }
-
-    private suspend inline fun <T : PosNotificationModelResponse> executePosNotificationTransaction(
-        crossinline fetcher: suspend () -> T?,
-        crossinline reFetcher: suspend () -> T?,
-        isSettlementTime : Boolean = false,
-        dialogProvider: DialogProvider,
-    ): SafeRunResult<T?> = coroutineScope {
-        var result: SafeRunResult<T?>
-        var tryCount = 0
-
-        transactionLoop@ while (true) {
-            result = if (tryCount == 0) {
-                if(!isSettlementTime) {
-                    dialogProvider.showProgressBar("Initiating Transaction..")
-                }
-                safeRunIO(block = fetcher)
-            } else {
-                if(!isSettlementTime) {
-                    dialogProvider.showProgressBar("Retrying....(count = $tryCount)") {
-                        onClose {
-                            dialogProvider.hideProgressBar()
-                            this@coroutineScope.cancel()
-                        }
-                    }
-                }
-                safeRunIO(block = reFetcher)
-            }
-            tryCount++
-            val response = result.data
-
-            if (result.isFailure) {
-                val error = result.error
-                if (error.isTimeout() || error.isInternalServerError()) {
-                    tryCount++
-                    continue@transactionLoop
-                }
-
-                break@transactionLoop
-            }
-
-            if (response != null) {
-                when {
-                    response.isSuccessful -> {
-                        break@transactionLoop
-                    }
-                    response.code != "00" -> {
-                        break@transactionLoop
-                    }
-                }
-            }
-        }
-        dialogProvider.hideProgressBar()
-
-        return@coroutineScope result
     }
 
     fun processingCode(code: String) = "$code${viewModel.accountType.value?.code ?: "00"}00"
