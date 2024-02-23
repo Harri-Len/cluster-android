@@ -31,6 +31,7 @@ import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.extension.posConfig
 import com.cluster.pos.extension.posParameter
 import com.cluster.pos.model.NewPosTenant
+import com.cluster.pos.models.mapper.convertToPosNotificationModel
 import com.cluster.ui.SurveyDialog
 import com.cluster.ui.dataBinding
 import kotlinx.coroutines.*
@@ -159,13 +160,13 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
             dialogProvider.hideProgressBar()
 
             val notificationCount = withContext(Dispatchers.IO) {
-                posDatabase.posNotificationDao().count()
+                posDatabase.singlePosNotificationDao().count()
             }
             if (notificationCount > 0) {
                 dialogProvider.showErrorAndWait(
                     "Hmm. \n" +
                             "There are pending cashout settlement requests \n" +
-                            "Kindly contact your administrator"
+                            "Kindly contact your administrator."
                 )
                 return
             }
@@ -370,22 +371,19 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     }
 
     private suspend fun settle() = withContext(Dispatchers.IO) {
-        val appConfig: AppConfig by inject()
-        val configService: PosConfig by inject()
-        val posNotificationDao = posDatabase.posNotificationDao()
+        val posNotificationDao = posDatabase.singlePosNotificationDao()
         val posApiService: PosApiService by retrofitService(TRANSACTIONS_CLIENT)
 
         val jobs = posNotificationDao.all().map { notification ->
             async {
                 val (response) = safeRunSuspend {
-                    posApiService.posCashOutNotification(
-                        notification,
-                        "iRestrict ${appConfig.posNotificationToken}",
-                        notification.terminalId ?: configService.terminalId
+                    posApiService.initiateCardWithdrawalNotification(
+                        notification.convertToPosNotificationModel(),
+                        "Bearer ${localStorage.authorizationToken}"
                     )
                 }
 
-                if (!response?.billerReference.isNullOrBlank()) {
+                if (response!!.isSuccessful) {
                     posNotificationDao.delete(notification)
                 }
             }

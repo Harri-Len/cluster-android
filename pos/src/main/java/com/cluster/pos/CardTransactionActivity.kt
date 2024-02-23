@@ -9,8 +9,8 @@ import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.view.WindowManager
-import android.widget.Toast
 import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.response.PosNotificationModelResponse
 import com.cluster.core.ui.widget.DialogProvider
@@ -28,23 +28,22 @@ import com.cluster.pos.model.getCurrentlySupportedRoute
 import com.cluster.pos.models.FinancialTransaction
 import com.cluster.pos.models.Institution
 import com.cluster.pos.models.MetaData
-import com.cluster.pos.models.PosNotification
 import com.cluster.pos.models.PosNotificationModel
 import com.cluster.pos.models.PosTransaction
 import com.cluster.pos.models.Reversal
 import com.cluster.pos.models.TerminalInformation
 import com.cluster.pos.models.Transaction
+import com.cluster.pos.models.TransactionCardData
+import com.cluster.pos.models.mapper.singlePosNotificationMapper
 import com.cluster.pos.printer.PrinterStatus
 import com.cluster.pos.printer.posReceipt
 import com.cluster.pos.service.CallHomeService
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
 import org.jpos.iso.ISOMsg
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
@@ -313,7 +312,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 merchantDetails = posParameter.managementData.cardAcceptorLocation,
                 merchantID = posParameter.managementData.cardAcceptorId
             ),
-            cardData = com.cluster.pos.models.CardData(
+            cardData = TransactionCardData(
                 scheme = CardPaymentAIDConverter[cardData.aid] ?: "Unknown Card",
                 expiryDate = cardData.exp,
                 cardHolderName = cardData.holder,
@@ -331,6 +330,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 request = initiateNotificationRequest,
                 authToken = "Bearer ${localStorage.authorizationToken}"
             ) },
+            isSettlementTime = false,
             dialogProvider = dialogProvider,
         )
 
@@ -405,7 +405,7 @@ abstract class CardTransactionActivity : PosActivity() {
         }
 
         if((response == null || response.hasFailed) && request.mti == "0200") {
-            val (requeryResponse, errors) = withContext(Dispatchers.IO) {
+            val (requeryResponse) = withContext(Dispatchers.IO) {
                 handleRequeryRequest(
                     isoSocketHelper = isoSocketHelper,
                     retryConfiguration = requeryConfig,
@@ -481,23 +481,19 @@ abstract class CardTransactionActivity : PosActivity() {
                 }
             }
 
-            withContext(Dispatchers.IO) {
-                handleSettlement(
-                    remoteConnectionInfo = remoteConnectionInfo,
-                    transaction = transaction
-                )
-            }
-
             if (response.isSuccessful) {
-                handleSettlement(
-                    remoteConnectionInfo = remoteConnectionInfo,
-                    transaction = transaction,
-                )
                 if (transactionType == TransactionType.Balance) {
                     val additionalAmount = response.additionalAmounts54?.substring(8,20)
                     val amountDouble = additionalAmount?.toDoubleOrNull()?.div(100)
                     posTransaction.amount = amountDouble?.toCurrencyFormat() ?: "NGN0.00"
                 }
+            }
+
+            withContext(Dispatchers.IO) {
+                handleSettlement(
+                    remoteConnectionInfo = remoteConnectionInfo,
+                    transaction = transaction
+                )
             }
 
             showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, response)
@@ -611,37 +607,44 @@ abstract class CardTransactionActivity : PosActivity() {
             -> {
                 val posNotification = PosNotificationModel.create(transaction, localStorage)
                 posNotification.metadata?.appName = "${getString(R.string.app_name)} ${appConfig.versionName}"
-                posNotification.metadata?.nodeName = remoteConnectionInfo.nodeName
                 posNotification.metadata?.ptsp = getString(R.string.ptsp_name)
-                posNotification.terminalInfo?.terminalId = config.terminalId
                 posNotification.institution?.bankName = getString(R.string.pos_acquirer)
                 posNotification.institution?.website = getString(R.string.institution_website)
                 posNotification.transaction?.merchantDetails = posParameter.managementData.cardAcceptorLocation
                 posNotification.transaction?.merchantID = posParameter.managementData.cardAcceptorId
                 posNotification.cardData?.expiryDate = cardData.exp
+                val authorizationTokenOnLogin = localStorage.authorizationToken
 
                 if (remoteConnectionInfo is RoutingConnectionInfo) {
                     posNotification.connectionInfo = remoteConnectionInfo
                 }
-                var(response, error) = safeRunIO {
-                    posApiService.initiateCardWithdrawalNotification(
-                        request = posNotification,
-                        authToken = "Bearer ${localStorage.authorizationToken}"
-                    )
+
+                val singlePosNotification = posNotification.singlePosNotificationMapper()
+                withContext(Dispatchers.IO){
+                    posDatabase.singlePosNotificationDao().save(singlePosNotification)
                 }
 
-                if(error.isInternalServerError()){
-                    response = posApiService.initiateCardWithdrawalNotification(
+                val(response) = executePosNotificationTransaction(
+                    fetcher = { posApiService.initiateCardWithdrawalNotification(
                         request = posNotification,
-                        authToken = "Bearer ${localStorage.authorizationToken}"
-                    )
-                }
+                        authToken = "Bearer $authorizationTokenOnLogin"
+                    ) },
+                    reFetcher = { posApiService.initiateCardWithdrawalNotification(
+                        request = posNotification,
+                        authToken = "Bearer $authorizationTokenOnLogin"
+                    ) },
+                    isSettlementTime = true,
+                    dialogProvider = dialogProvider,
+                )
 
                 response ?: return
 
                 if(response.isSuccessful){
+                    withContext(Dispatchers.IO){
+                        posDatabase.singlePosNotificationDao().delete(singlePosNotification.id)
+                    }
                     debugOnly {
-                        debug("Transaction updated successfully")
+                        debug("CHECKPOINT : Transaction updated successfully")
                     }
                 }
             }
@@ -711,6 +714,7 @@ abstract class CardTransactionActivity : PosActivity() {
     private suspend inline fun <T : PosNotificationModelResponse> executePosNotificationTransaction(
         crossinline fetcher: suspend () -> T?,
         crossinline reFetcher: suspend () -> T?,
+        isSettlementTime : Boolean = false,
         dialogProvider: DialogProvider,
     ): SafeRunResult<T?> = coroutineScope {
         var result: SafeRunResult<T?>
@@ -718,13 +722,17 @@ abstract class CardTransactionActivity : PosActivity() {
 
         transactionLoop@ while (true) {
             result = if (tryCount == 0) {
-                dialogProvider.showProgressBar("Initiating Transaction..")
+                if(!isSettlementTime) {
+                    dialogProvider.showProgressBar("Initiating Transaction..")
+                }
                 safeRunIO(block = fetcher)
             } else {
-                dialogProvider.showProgressBar("Retrying....(count = $tryCount)") {
-                    onClose {
-                        dialogProvider.hideProgressBar()
-                        this@coroutineScope.cancel()
+                if(!isSettlementTime) {
+                    dialogProvider.showProgressBar("Retrying....(count = $tryCount)") {
+                        onClose {
+                            dialogProvider.hideProgressBar()
+                            this@coroutineScope.cancel()
+                        }
                     }
                 }
                 safeRunIO(block = reFetcher)
@@ -733,7 +741,7 @@ abstract class CardTransactionActivity : PosActivity() {
             val response = result.data
 
             if (result.isFailure) {
-                val error = result.error!!
+                val error = result.error
                 if (error.isTimeout() || error.isInternalServerError()) {
                     tryCount++
                     continue@transactionLoop
@@ -757,7 +765,6 @@ abstract class CardTransactionActivity : PosActivity() {
 
         return@coroutineScope result
     }
-
 
     fun processingCode(code: String) = "$code${viewModel.accountType.value?.code ?: "00"}00"
 

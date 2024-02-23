@@ -4,7 +4,6 @@ import android.content.Intent
 import com.cluster.activity.ReceiptActivity
 import com.cluster.core.data.model.PendingTransaction
 import com.cluster.core.data.response.BackendResponse
-import com.cluster.core.data.response.PosNotificationModelResponse
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.SafeRunResult

@@ -78,3 +78,37 @@ val MIGRATION_13_14 = object : Migration(13, 14) {
                 "`responseCode` TEXT NOT NULL," + "PRIMARY KEY(`id`))")
     }
 }
+
+val MIGRATION_14_15 = object : Migration(14, 15) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("CREATE TABLE IF NOT EXISTS `SinglePosNotification` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`nodeName` TEXT, " +
+                "`code` TEXT, " +
+                "`scheme` TEXT, " +
+                "`agentCode` TEXT, " +
+                "`terminalMode` TEXT, " +
+                "`bankName` TEXT, " +
+                "`terminalId` TEXT, " +
+                "`retrievalReferenceNumber` TEXT, " +
+                "`responseCode` TEXT, " +
+                "`reference` TEXT, " +
+                "`expiryDate` TEXT, " +
+                "`ptsp` TEXT, " +
+                "`currency` TEXT, " +
+                "`connectionInfo` TEXT, " +
+                "`website` TEXT, " +
+                "`amount` REAL, " +
+                "`maskedPan` TEXT, " +
+                "`cardHolderName` TEXT, " +
+                "`appName` TEXT, " +
+                "`merchantDetails` TEXT, " +
+                "`transactionType` TEXT, " +
+                "`merchantID` TEXT, " +
+                "`stan` TEXT, " +
+                "`dateTimeOfTransaction` TEXT" +
+                ")"
+        )
+    }
+}
+

@@ -52,14 +52,8 @@ object Platform {
 
 val posModule = module {
     single {
-        //androidContext().readRawJsonFile(R.raw.pos_tenant, PosTenant.serializer())
         androidContext().readRawJsonFile(R.raw.new_pos_tenant, NewPosTenant.serializer())
     }
-//    single<RemoteConnectionInfo> {
-//        val infoList = get<PosTenant>().infoList
-//        if (infoList.isEmpty()) InvalidRemoteConnectionInfo
-//        else infoList[0]
-//    }
     single<RemoteConnectionInfo> {
         val infoList = get<NewPosTenant>().infoList
         if (infoList.isEmpty()) InvalidRemoteConnectionInfos

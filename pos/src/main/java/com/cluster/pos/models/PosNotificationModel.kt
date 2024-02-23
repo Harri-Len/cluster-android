@@ -18,7 +18,7 @@ data class PosNotificationModel(
     val agentCode : String? = null,
 
     @SerialName("MetaData")
-    val metadata: MetaData? = null,
+    var metadata: MetaData? = null,
 
     @SerialName("Terminal")
     val terminalInfo : TerminalInformation? = null,
@@ -30,18 +30,20 @@ data class PosNotificationModel(
     val transaction : Transaction? = null,
 
     @SerialName("Card")
-    val cardData: CardData? = null,
+    val cardData: TransactionCardData? = null,
 
     @kotlinx.serialization.Transient
     var connectionInfo: RoutingConnectionInfo? = null,
 ){
 
     companion object {
-        private const val PAYMENT_DATE_PATTERN = "dd-MM-yyyy hh:mm:ss"
         fun create(trn: FinancialTransaction, localStorage : LocalStorage): PosNotificationModel {
             val transactionReference = trn.isoMsg.retrievalReferenceNumber37
             return PosNotificationModel(
                 agentCode = localStorage.agent?.agentCode,
+                metadata = MetaData(
+                    nodeName = trn.nodeName
+                ),
                 terminalInfo = TerminalInformation(
                     terminalId = localStorage.agent?.terminalID,
                     terminalMode = "POSVAS"
@@ -59,7 +61,7 @@ data class PosNotificationModel(
                     currency = "NGN",
                     dateTimeOfTransaction = trn.createdAt.format(CREDIT_CLUB_REQUEST_DATE_PATTERN)
                 ),
-                cardData = CardData(
+                cardData = TransactionCardData(
                     scheme = trn.cardType,
                     cardHolderName = trn.cardHolder,
                     maskedPan = trn.pan
@@ -136,7 +138,7 @@ data class Transaction(
 )
 
 @Serializable
-data class CardData(
+data class TransactionCardData(
     @SerialName("Scheme")
     var scheme : String? = null,
 
