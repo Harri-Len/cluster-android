@@ -19,10 +19,7 @@ class BalanceInquiryActivity : CardTransactionActivity() {
     }
 
     override fun onReadCard(cardData: CardData) {
-        val initiateRequest = ISOMsg().apply {
-            applyCardData(cardData)
-        }
-        initiateTransaction(initiateRequest)
+        onInitiateTransaction(cardData = cardData, stan = "", rrn = "")
     }
 
     override fun onInitiateTransaction(cardData: CardData, stan: String, rrn: String) {
@@ -34,8 +31,6 @@ class BalanceInquiryActivity : CardTransactionActivity() {
                 mti = "0100"
                 processingCode3 = processingCode("31")
                 applyCardData(cardData)
-                stan11 = stan
-                retrievalReferenceNumber37 = rrn
             }
 
             makeRequest(request)

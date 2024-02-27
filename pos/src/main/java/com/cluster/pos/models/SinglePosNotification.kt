@@ -98,7 +98,7 @@ interface SinglePosNotificationDao {
     fun saveAll(SinglePosNotifications: List<SinglePosNotification>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun save(SinglePosNotification: SinglePosNotification)
+    fun save(SinglePosNotification: SinglePosNotification) : Long
 
     @Update
     fun update(SinglePosNotification: SinglePosNotification)
@@ -112,7 +112,7 @@ interface SinglePosNotificationDao {
     @Query("Delete from SinglePosNotification where id >= :start AND ID <= :end")
     fun deleteRange(start: Int, end: Int)
 
-    @Query("Delete from SinglePosNotification where id = :id")
+    @Query("DELETE from SinglePosNotification where id = :id")
     fun delete(id: Int)
 
     @Query("SELECT * FROM SinglePosNotification")

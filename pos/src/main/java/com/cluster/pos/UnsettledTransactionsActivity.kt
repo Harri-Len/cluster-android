@@ -23,19 +23,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.cluster.pos.models.PosNotification
-import com.cluster.pos.models.view.NotificationViewModel
-import com.cluster.pos.util.CurrencyFormatter
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.util.safeRunIO
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.models.SinglePosNotification
 import com.cluster.pos.models.mapper.convertToPosNotificationModel
+import com.cluster.pos.models.view.NotificationViewModel
+import com.cluster.pos.util.CurrencyFormatter
 import com.cluster.ui.theme.CreditClubTheme
 import com.google.accompanist.insets.ProvideWindowInsets
 import kotlinx.coroutines.launch
-import org.koin.android.ext.android.inject
 
 class UnsettledTransactionsActivity : CreditClubActivity() {
     private val viewModel: NotificationViewModel by viewModels()
@@ -83,11 +81,11 @@ class UnsettledTransactionsActivity : CreditClubActivity() {
 
         if (error != null) return dialogProvider.showError(error)
 
-        if (response!!.isSuccessful) safeRunIO {
+        if (response?.isSuccessful == true) safeRunIO {
             viewModel.deleteNotification(notification)
         } else {
             return dialogProvider.showError(
-                response.message ?: getString(R.string.a_network_error_occurred)
+                response?.message ?: getString(R.string.a_network_error_occurred)
             )
         }
         dialogProvider.hideProgressBar()

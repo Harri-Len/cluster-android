@@ -13,6 +13,7 @@ import com.cluster.pos.api.PosApiService
 import com.cluster.pos.data.PosDatabase
 import com.cluster.pos.model.newNibssNodeNameSet
 import com.cluster.pos.models.mapper.convertToPosNotificationModel
+import com.cluster.pos.util.executePosNotificationTransaction
 import com.google.firebase.analytics.FirebaseAnalytics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -53,14 +54,24 @@ class PosNotificationWorker(
                         notification.nodeName = null
                     }
                     async {
-                        val (response) = safeRunSuspend {
-                            posApiService.initiateCardWithdrawalNotification(
-                                request = notification.convertToPosNotificationModel(),
-                                authToken = "Bearer ${localStorage.authorizationToken}"
+                        val (response) = executePosNotificationTransaction (
+                                fetcher = {
+                                    posApiService.initiateCardWithdrawalNotification(
+                                        request = notification.convertToPosNotificationModel(),
+                                        authToken = "Bearer ${localStorage.authorizationToken}"
+                                    )
+                                },
+                                reFetcher = {
+                                    posApiService.initiateCardWithdrawalNotification(
+                                        request = notification.convertToPosNotificationModel(),
+                                        authToken = "Bearer ${localStorage.authorizationToken}"
+                                    )
+                                },
+                                isSettlementTime = true,
+                                dialogProvider = null
                             )
-                        }
 
-                        if (response!!.isSuccessful) {
+                        if (response?.isSuccessful == true) {
                             singlePosNotificationDao.delete(notification)
                         }
 

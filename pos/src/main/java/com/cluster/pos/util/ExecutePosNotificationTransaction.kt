@@ -12,21 +12,21 @@ import kotlinx.coroutines.coroutineScope
 suspend inline fun <T : PosNotificationModelResponse> executePosNotificationTransaction(
     crossinline fetcher: suspend () -> T?,
     crossinline reFetcher: suspend () -> T?,
-    isSettlementTime : Boolean = false,
-    dialogProvider: DialogProvider,
+    isSettlementTime: Boolean = false,
+    dialogProvider: DialogProvider?,
     ): SafeRunResult<T?> = coroutineScope {
-        var result: SafeRunResult<T?>
+        var result: SafeRunResult<T?> = SafeRunResult(Exception("Result not initialized"))
         var tryCount = 0
 
-        transactionLoop@ while (true) {
+        transactionLoop@ while (tryCount < 3) {
             result = if (tryCount == 0) {
                 if(!isSettlementTime) {
-                    dialogProvider.showProgressBar("Initiating Transaction..")
+                    dialogProvider?.showProgressBar("Initiating Transaction..")
                 }
                 safeRunIO(block = fetcher)
             } else {
                 if(!isSettlementTime) {
-                    dialogProvider.showProgressBar("Retrying....(count = $tryCount)") {
+                    dialogProvider?.showProgressBar("Retrying....(count = $tryCount)") {
                         onClose {
                             dialogProvider.hideProgressBar()
                             this@coroutineScope.cancel()
@@ -44,13 +44,12 @@ suspend inline fun <T : PosNotificationModelResponse> executePosNotificationTran
                     tryCount++
                     continue@transactionLoop
                 }
-
                 break@transactionLoop
             }
 
             if (response != null) {
                 when {
-                    response.isSuccessful -> {
+                    response.isSuccessful == true -> {
                         break@transactionLoop
                     }
                     response.code != "00" -> {
@@ -59,7 +58,7 @@ suspend inline fun <T : PosNotificationModelResponse> executePosNotificationTran
                 }
             }
         }
-        dialogProvider.hideProgressBar()
+        dialogProvider?.hideProgressBar()
 
         return@coroutineScope result
     }

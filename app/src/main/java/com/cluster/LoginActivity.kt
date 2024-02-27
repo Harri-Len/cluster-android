@@ -32,6 +32,7 @@ import com.cluster.pos.extension.posConfig
 import com.cluster.pos.extension.posParameter
 import com.cluster.pos.model.NewPosTenant
 import com.cluster.pos.models.mapper.convertToPosNotificationModel
+import com.cluster.pos.util.executePosNotificationTransaction
 import com.cluster.ui.SurveyDialog
 import com.cluster.ui.dataBinding
 import kotlinx.coroutines.*
@@ -376,15 +377,27 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
 
         val jobs = posNotificationDao.all().map { notification ->
             async {
-                val (response) = safeRunSuspend {
-                    posApiService.initiateCardWithdrawalNotification(
-                        notification.convertToPosNotificationModel(),
-                        "Bearer ${localStorage.authorizationToken}"
-                    )
-                }
+                val (response) = executePosNotificationTransaction(
+                    fetcher = {
+                        posApiService.initiateCardWithdrawalNotification(
+                            notification.convertToPosNotificationModel(),
+                            "Bearer ${localStorage.authorizationToken}"
+                        )
+                    },
+                    reFetcher = {
+                        posApiService.initiateCardWithdrawalNotification(
+                            notification.convertToPosNotificationModel(),
+                            "Bearer ${localStorage.authorizationToken}"
+                        )
+                    },
+                    isSettlementTime = true,
+                    dialogProvider = dialogProvider
+                )
 
-                if (response!!.isSuccessful) {
-                    posNotificationDao.delete(notification)
+                if (response?.isSuccessful == true) {
+                    withContext(Dispatchers.IO){
+                        posNotificationDao.delete(notification)
+                    }
                 }
             }
         }

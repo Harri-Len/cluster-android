@@ -10,10 +10,7 @@ import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.viewModels
-import androidx.lifecycle.lifecycleScope
 import com.cluster.core.data.api.retrofitService
-import com.cluster.core.data.response.PosNotificationModelResponse
-import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.*
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.card.*
@@ -40,8 +37,6 @@ import com.cluster.pos.printer.posReceipt
 import com.cluster.pos.service.CallHomeService
 import com.cluster.pos.util.executePosNotificationTransaction
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -284,6 +279,9 @@ abstract class CardTransactionActivity : PosActivity() {
         val supportedRoute = posPreferences.binCardRoutes?.getCurrentlySupportedRoute(request.pan!!, viewModel.amount.value!!)
         val remoteConnectionInfo = supportedRoute ?: config.remoteConnectionInfo
         posParameter = remoteConnectionInfo.getParameter(this@CardTransactionActivity)
+        request.apply {
+            acquiringInstIdCode32 = localStorage.institutionCode
+        }
 
         val initiateNotificationRequest = PosNotificationModel(
             agentCode = localStorage.agent?.agentCode,
@@ -306,7 +304,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 responseCode = null,
                 stan = request.stan11,
                 retrievalReferenceNumber = request.retrievalReferenceNumber37,
-                reference = "${request.processingCode3}${request.retrievalReferenceNumber37}",
+                reference = "${request.processingCode3}-${request.retrievalReferenceNumber37}",
                 amount = request.transactionAmount4?.toDoubleOrNull()?.div(100),
                 currency = "NGN",
                 dateTimeOfTransaction = Instant.now().format(CREDIT_CLUB_REQUEST_DATE_PATTERN),
@@ -343,7 +341,7 @@ abstract class CardTransactionActivity : PosActivity() {
             return@launch dialogProvider.showError("No response from server", finishOnClose)
         }
 
-        if(!response.isSuccessful){
+        if(!response.isSuccessful!!){
             dialogProvider.showError(response.message, finishOnClose)
             return@launch
         }
@@ -622,7 +620,8 @@ abstract class CardTransactionActivity : PosActivity() {
 
                 val singlePosNotification = posNotification.singlePosNotificationMapper()
                 withContext(Dispatchers.IO){
-                    posDatabase.singlePosNotificationDao().save(singlePosNotification)
+                    val singlePosNotificationId = posDatabase.singlePosNotificationDao().save(singlePosNotification)
+                    singlePosNotification.apply { id = singlePosNotificationId.toInt() }
                 }
 
                 val(response) = executePosNotificationTransaction(
@@ -640,8 +639,8 @@ abstract class CardTransactionActivity : PosActivity() {
 
                 response ?: return
 
-                if(response.isSuccessful){
-                    withContext(Dispatchers.IO){
+                if(response.isSuccessful == true){
+                    withContext(Dispatchers.IO) {
                         posDatabase.singlePosNotificationDao().delete(singlePosNotification.id)
                     }
                     debugOnly {

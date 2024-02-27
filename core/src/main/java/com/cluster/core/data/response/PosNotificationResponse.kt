@@ -24,7 +24,7 @@ open class PosNotificationModelResponse(
     var message: String? = null,
 
     @SerialName("IsSuccessful")
-    var isSuccessful: Boolean = false,
+    var isSuccessful: Boolean? = false,
 
     @SerialName("Status")
     var status: Int? = null

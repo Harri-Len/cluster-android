@@ -3,11 +3,7 @@ package com.cluster.pos.models
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.util.CREDIT_CLUB_REQUEST_DATE_PATTERN
 import com.cluster.core.util.format
-import com.cluster.pos.extension.acquiringInstIdCode32
-import com.cluster.pos.extension.responseCode39
-import com.cluster.pos.extension.retrievalReferenceNumber37
-import com.cluster.pos.extension.stan11
-import com.cluster.pos.extension.transactionAmount4
+import com.cluster.pos.extension.*
 import com.cluster.pos.model.RoutingConnectionInfo
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -49,14 +45,14 @@ data class PosNotificationModel(
                     terminalMode = localStorage.agent?.posMode
                 ),
                 institution = Institution(
-                    code = trn.isoMsg.acquiringInstIdCode32
+                    code = localStorage.institutionCode
                 ),
                 transaction = Transaction(
                     transactionType = trn.type,
                     responseCode = trn.isoMsg.responseCode39,
                     stan = trn.isoMsg.stan11,
                     retrievalReferenceNumber = trn.isoMsg.retrievalReferenceNumber37,
-                    reference = "${trn.type}-$transactionReference",
+                    reference = "${trn.isoMsg.processingCode3}-$transactionReference",
                     amount = trn.isoMsg.transactionAmount4?.toDouble()?.div(100),
                     currency = "NGN",
                     dateTimeOfTransaction = trn.createdAt.format(CREDIT_CLUB_REQUEST_DATE_PATTERN)
