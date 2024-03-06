@@ -14,3 +14,18 @@ data class PosNotificationResponse(
     @SerialName("BillerReference")
     var billerReference: String? = null
 )
+
+@Serializable
+open class PosNotificationModelResponse(
+    @SerialName("Code")
+    var code: String? = null,
+
+    @SerialName("Message")
+    var message: String? = null,
+
+    @SerialName("IsSuccessful")
+    var isSuccessful: Boolean? = false,
+
+    @SerialName("Status")
+    var status: Int? = null
+)

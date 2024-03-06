@@ -5,6 +5,8 @@ import com.cluster.pos.card.TransactionType
 import com.cluster.pos.card.applyCardData
 import com.cluster.pos.extension.additionalAmounts54
 import com.cluster.pos.extension.processingCode3
+import com.cluster.pos.extension.retrievalReferenceNumber37
+import com.cluster.pos.extension.stan11
 import com.cluster.pos.util.ISO87Packager
 import org.jpos.iso.ISOMsg
 
@@ -17,7 +19,7 @@ class CashBackActivity : CardTransactionActivity() {
         requestCard()
     }
 
-    override fun onReadCard(cardData: CardData) {
+    override fun onInitiateTransaction(cardData: CardData, stan: String, rrn: String) {
         val accountTypeCode = viewModel.accountType.value?.code ?: "00"
         val currencyCode = posParameter.managementData.currencyCode
         val paddedCashBack = cashBackAmount.padStart(12, '0')
@@ -28,9 +30,18 @@ class CashBackActivity : CardTransactionActivity() {
             processingCode3 = processingCode("09")
             applyCardData(cardData)
             additionalAmounts54 = "${accountTypeCode}00${currencyCode}D${paddedCashBack}"
+            stan11 = stan
+            retrievalReferenceNumber37 = rrn
         }
 
         makeRequest(request)
+    }
+
+    override fun onReadCard(cardData: CardData) {
+        val initiateRequest = ISOMsg().apply {
+            applyCardData(cardData)
+        }
+        initiateTransaction(initiateRequest)
     }
 
     override fun onSelectAccountType() {

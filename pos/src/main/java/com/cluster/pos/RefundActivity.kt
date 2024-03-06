@@ -14,28 +14,35 @@ class RefundActivity : CardTransactionActivity() {
         showReferencePage("Refund")
     }
 
-    override fun onReadCard(cardData: CardData) {
-        val request = generateRefund(isoMsg = previousMessage!!, cardData = cardData).apply {
+    override fun onInitiateTransaction(cardData: CardData, stan: String, rrn: String) {
+        val request = generateRefund(isoMsg = previousMessage!!, cardData = cardData, stan = stan, rrn = rrn).apply {
             processingCode3 = processingCode("20")
         }
 
         makeRequest(request)
     }
 
+    override fun onReadCard(cardData: CardData) {
+        val initiateRequest = ISOMsg().apply {
+            applyCardData(cardData)
+        }
+        initiateTransaction(initiateRequest)
+    }
+
     override fun onSelectAccountType() {
         showAmountPage()
     }
 
-    private fun generateRefund(isoMsg: ISOMsg, cardData: CardData): ISOMsg {
+    private fun generateRefund(isoMsg: ISOMsg, cardData: CardData, stan: String, rrn: String): ISOMsg {
         return ISOMsg().apply {
             packager = ISO87Packager()
             mti = "0200"
             processingCode3 = "000000"
             transactionAmount4 = isoMsg.transactionAmount4
-            stan11 = isoMsg.stan11
+            stan11 = stan
             localTransactionDate13 = isoMsg.localTransactionDate13
             localTransactionTime12 = isoMsg.localTransactionTime12
-            retrievalReferenceNumber37 = isoMsg.retrievalReferenceNumber37
+            retrievalReferenceNumber37 = rrn
             messageReasonCode56 = "4000"
             applyCardData(cardData)
         }

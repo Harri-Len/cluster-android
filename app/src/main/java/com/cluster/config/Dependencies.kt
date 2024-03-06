@@ -180,8 +180,6 @@ val posWorkerModule = module {
             params = workerParams,
             localStorage = get(),
             posDatabase = get(),
-            appConfig = get(),
-            posConfig = get(),
             creditClubMiddleWareAPI = get(named(MIDDLEWARE_CLIENT)),
         )
     }
