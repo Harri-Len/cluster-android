@@ -133,7 +133,7 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
         debugOnly { isoMsg.log() }
 
         if (isoMsg.hasFailed) {
-            debug("Error contacting ${posMode.label} server ${posMode.host}:${posMode.port}")
+            debug("Error contacting ${posMode.label} server ${posMode.nodeName}")
             throw ParameterDownloadException(isoMsg.responseMessage)
         }
         val tlvString =
@@ -184,7 +184,7 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
         debugOnly { isoMsg.log() }
 
         if (isoMsg.hasFailed) {
-            debug("Error contacting ${posMode.label} server ${posMode.host}:${posMode.port}")
+            debug("Error contacting ${posMode.label} server ${posMode.nodeName}")
             throw PublicKeyDownloadException(isoMsg.responseMessage)
         }
 
@@ -239,7 +239,7 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
         debugOnly { isoMsg.log() }
 
         if (isoMsg.hasFailed) {
-            debug("Error contacting ${posMode.label} server ${posMode.host}:${posMode.port}")
+            debug("Error contacting ${posMode.label} server ${posMode.nodeName}")
             throw EmvAidDownloadException(isoMsg.responseMessage)
         }
 
