@@ -1,12 +1,14 @@
 package com.cluster.core.data.api
 
 import com.cluster.core.data.prefs.AppDataStorage
+import com.cluster.core.data.prefs.LocalStorage
 import okhttp3.Interceptor
 import okhttp3.Response
 
 class AuthInterceptor(
     private val appDataStorage: AppDataStorage,
     private val appConfig: AppConfig,
+    private val localStorage: LocalStorage
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
@@ -14,6 +16,9 @@ class AuthInterceptor(
             addHeader("Device-Id", appDataStorage.deviceId ?: "unknown")
             addHeader("App-Name", appConfig.otaUpdateId)
             addHeader("App-Version", appConfig.versionName)
+            localStorage.authorizationToken?.let {
+                addHeader("Authorization", "Bearer $it")
+            }
         }
 
         val newRequest = newRequestBuilder.build()
