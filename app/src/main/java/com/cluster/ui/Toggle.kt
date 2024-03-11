@@ -36,12 +36,11 @@ fun Toggle(
             Image(
                 imageVector = Icons.Outlined.Lock,
                 contentDescription = null,
-               colorFilter = ColorFilter.tint(MaterialTheme.colors.onSurface.copy(0.6f)),
+                colorFilter = ColorFilter.tint(MaterialTheme.colors.onSurface.copy(0.6f)),
                 modifier = Modifier
                     .padding(start = 16.dp, end = 5.dp, top = 16.dp, bottom = 16.dp)
                     .size(24.dp),
             )
-
 
             Text(
                 modifier = Modifier.padding(10.dp),
