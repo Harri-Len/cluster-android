@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -82,7 +83,7 @@ fun TagStatus(
             .height(50.dp)
             .padding(5.dp)
             .clip(RoundedCornerShape(40.dp))
-            .fillMaxWidth()
+            .width((LocalConfiguration.current.screenWidthDp * 0.3f).dp)
             .background(colorResource(id = R.color.colorPrimaryTransparent))
     ) {
         Row(
@@ -120,7 +121,7 @@ fun TagStatus(
 @Preview
 @Composable
 fun showPreview(){
-    TagStatus(value = "Third Party Failure") {
+    TagStatus(value = "Successful") {
 
     }
 }
