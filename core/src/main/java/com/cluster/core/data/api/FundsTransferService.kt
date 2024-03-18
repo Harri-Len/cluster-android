@@ -9,6 +9,7 @@ import com.cluster.core.data.response.*
 import com.cluster.core.type.TransactionType
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Query
 
@@ -22,13 +23,22 @@ interface FundsTransferService {
     suspend fun nameEnquiry(@Body request: FundsTransferRequest): NameEnquiryResponse?
 
     @POST("FundsTransfer/IntraBankTransfer")
-    suspend fun intraTransfer(@Body request: FundsTransferRequest): BackendResponse?
+    suspend fun intraTransfer(
+        @Body request: FundsTransferRequest,
+        @Header("Authorization") authorization : String
+    ): BackendResponse?
 
     @POST("FundsTransfer/InterBankTransfer")
-    suspend fun interTransfer(@Body request: FundsTransferRequest): BackendResponse?
+    suspend fun interTransfer(
+        @Body request: FundsTransferRequest,
+        @Header("Authorization") authorization : String
+    ): BackendResponse?
 
     @POST("FundsTransfer/Requery")
-    suspend fun requery(@Body request: FundsTransferRequest): BackendResponse?
+    suspend fun requery(
+        @Body request: FundsTransferRequest,
+        @Header("Authorization") authorization : String
+    ): BackendResponse?
 
     @GET("FundsTransfer/GetBanks")
     suspend fun getBanks(@Query("institutionCode") institutionCode: String?): List<Bank>?
