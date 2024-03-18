@@ -51,7 +51,7 @@ import java.util.UUID
 private const val PASSWORD_LENGTH = 4
 
 @Composable
-fun ResetTransactionPin(
+fun ResetTransactionPinScreen(
     navController: NavController
 ) {
     FunctionUsageTracker(FunctionIds.RESET_TRANSACTION_PIN)

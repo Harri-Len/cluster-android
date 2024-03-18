@@ -210,6 +210,11 @@ class AuthViewModel() : ViewModel() {
             return
         }
 
+        if(!response.isUssdSuccess()) {
+            dialogProvider.showErrorAndWait(response.message.toString())
+            return
+        }
+
         if (response.isUssdSuccess()) {
             onSuccess()
         }
