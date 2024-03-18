@@ -31,4 +31,15 @@ interface AuthenticationService {
         @Body request : AgentSettingsRequests,
     ) : ApiResponse<AuthenticateResponse>?
 
+    @POST("Auth/ValidateLoginPin")
+    suspend fun validateLoginPin(
+        @Body loginPin : ValidateAgentPin? = null
+    ) : ApiResponse<String>
+
+    @POST("Auth/ResetTransactionPin")
+    suspend fun resetTransactionPin(
+        @Body resetTransactionPin: ResetTransactionPin? = null,
+        @Header("Authorization") authorization: String
+    ) : ApiResponse<String>
+
 }
