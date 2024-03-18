@@ -137,25 +137,25 @@ fun ProfileScreen(
                 }
             }
 
-            if(returnedList.contains(AGENT_SUBSCRIPTION) && institutionConfig.categories.subscriptions) {
-                item {
-                    ActiveSubscription(
-                        openSubscription = { composeNavController.navigate(Routes.Subscription) },
-                    )
-                }
-            }
-
-            item {
-                Row(Modifier.padding(vertical = 10.dp)) {
-                    if(returnedList.contains(AGENT_BALANCE_INQUIRY)) {
-                        ChipButton(
-                            label = stringResource(R.string.check_balance),
-                            icon = painterResource(R.drawable.income),
-                            onClick = { fragment.openPageById(R.id.agent_balance_enquiry_button) }
-                        )
-                    }
-                }
-            }
+//            if(returnedList.contains(AGENT_SUBSCRIPTION) && institutionConfig.categories.subscriptions) {
+//                item {
+//                    ActiveSubscription(
+//                        openSubscription = { composeNavController.navigate(Routes.Subscription) },
+//                    )
+//                }
+//            }
+//
+//            item {
+//                Row(Modifier.padding(vertical = 10.dp)) {
+//                    if(returnedList.contains(AGENT_BALANCE_INQUIRY)) {
+//                        ChipButton(
+//                            label = stringResource(R.string.check_balance),
+//                            icon = painterResource(R.drawable.income),
+//                            onClick = { fragment.openPageById(R.id.agent_balance_enquiry_button) }
+//                        )
+//                    }
+//                }
+//            }
         }
 
         if (returnedList != null) {
@@ -178,6 +178,7 @@ fun ProfileScreen(
                 item {
                     NavigationRow(
                         title = stringResource(R.string.online_functions),
+                        titleDescription = "HLA tagging",
                         painter = painterResource(id = R.drawable.account_balance),
                         onClick = {
                             context.startActivity(Intent(context, OnlineActivity::class.java))
@@ -262,6 +263,7 @@ fun ProfileScreen(
             item {
                 NavigationRow(
                     title = stringResource(R.string.update),
+                    titleDescription = "Get latest app version",
                     painter = painterResource(id = R.drawable.account_balance),
                     onClick = {
                         context.startActivity(Intent(context, UpdateActivity::class.java))

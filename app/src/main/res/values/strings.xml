@@ -243,6 +243,7 @@
     <string name="transaction_fee">Transaction Fee</string>
     <string name="token_hint">Enter the token you received</string>
     <string name="confirm_otp">Confirm Token</string>
+    <string name="validate_otp">Validate OTP</string>
     <string name="loading_message">Getting transaction details</string>
     <string name="otp_validation">OTP Validation</string>
     <string name="verify_bvn">BVN verification</string>
@@ -461,6 +462,8 @@
     <string name="loading_cases">Loading cases</string>
     <string name="change_pin">Change PIN</string>
     <string name="change_transaction_pin">Change Transaction PIN</string>
+    <string name="reset_transaction_pin">Reset Transaction PIN</string>
+    <string name="reset_pin">Reset PIN</string>
     <string name="ussd_withdrawal">USSD Withdrawal</string>
     <string name="generate_reference">Generate Reference</string>
     <string name="ive_made_payment">I\'ve made payment</string>

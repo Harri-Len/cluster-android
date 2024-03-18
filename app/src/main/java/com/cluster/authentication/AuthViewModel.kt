@@ -4,12 +4,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import com.cluster.core.data.model.AdditionalInformation
 import com.cluster.core.data.model.AgentSettingsRequests
+import com.cluster.core.data.model.Notification
+import com.cluster.core.data.model.ResetTransactionPin
+import com.cluster.core.data.model.ValidateAgentPin
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.widget.DialogProvider
+import com.cluster.core.util.isInternalServerError
+import com.cluster.core.util.safeRunIO
+import kotlinx.coroutines.flow.MutableStateFlow
 
 
 class AuthViewModel() : ViewModel() {
     val isOtpDialogOpen = mutableStateOf(false)
+    val isOtpDialogOpenRtp = MutableStateFlow(false)
     private val otpToken = mutableStateOf("")
     private val finalCallToken = mutableStateOf("")
 
@@ -184,6 +191,116 @@ class AuthViewModel() : ViewModel() {
         return Pair(otpToken.value, finalCallToken.value)
     }
 
+    suspend fun validateLoginPin(
+        loginPin: String,
+        dialogProvider: DialogProvider,
+        authRepo: AuthenticationServiceRepository,
+        onSuccess: () -> Unit
+    ) {
+        dialogProvider.showProgressBar("Validating login pin...")
+        val (response, error) = authRepo.validateLoginPin(loginPin = ValidateAgentPin(pin = loginPin))
+        dialogProvider.hideProgressBar()
+        if (error != null) {
+            dialogProvider.showError(error.message.toString())
+            return
+        }
+
+        if (response == null) {
+            dialogProvider.showErrorAndWait("Internal server error, please try again")
+            return
+        }
+
+        if(!response.isUssdSuccess()) {
+            dialogProvider.showErrorAndWait(response.message.toString())
+            return
+        }
+
+        if (response.isUssdSuccess()) {
+            onSuccess()
+        }
+    }
+
+    suspend fun validateAgentAuthRequestForRTP(
+        localStorage: LocalStorage,
+        dialogProvider: DialogProvider,
+        payload : String,
+        operationCode : String,
+        onSuccess: () -> Unit,
+        authRepo: AuthenticationServiceRepository,
+        correlationId: String
+    ) : Pair<String, String> {
+
+        dialogProvider.showProgressBar("Validating Agent Authentication..")
+        val (response, error) = authRepo.authenticate(
+            authorization = "Bearer ${localStorage.authorizationToken}",
+            operationCode = operationCode,
+            agentSettings = AgentSettingsRequests(
+                type = null,
+                value = null,
+                AdditionalInformation(
+                    payload = payload
+                )
+            ),
+            correlationId = correlationId
+        )
+
+        dialogProvider.hideProgressBar()
+
+        if (error != null) {
+            dialogProvider.showError(error.message!!)
+            return Pair("", "")
+        }
+
+        if (response == null) {
+            dialogProvider.showErrorAndWait("Could not send request")
+            return Pair("", "")
+        }
+
+        if (response.isUssdSuccess()) {
+            if (response.data?.next == "OTP") {
+                otpToken.value = response.data?.token.toString()
+                isOtpDialogOpenRtp.value = true
+            }
+            if (response.data?.next == null){
+                finalCallToken.value = response.data?.token.toString()
+                onSuccess()
+            }
+        } else {
+            dialogProvider.showErrorAndWait(response.message ?: "Agent transaction pin incorrect")
+        }
+        return Pair(otpToken.value, finalCallToken.value)
+    }
+
+    suspend fun resetTransactionPin(
+        resetTransactionPin: ResetTransactionPin,
+        authorizationToken : String,
+        dialogProvider: DialogProvider,
+        authRepo: AuthenticationServiceRepository,
+        onSuccess: () -> Unit
+    ){
+        dialogProvider.showProgressBar("Resetting transaction pin..")
+        val (response, error) = authRepo.resetAgentTransactionPin(
+            resetTransactionPinRequest = resetTransactionPin,
+            authorization = "Bearer $authorizationToken"
+        )
+        dialogProvider.hideProgressBar()
+
+        if (error != null) {
+            dialogProvider.showError(error.message.toString())
+            return
+        }
+
+        if (response == null) {
+            dialogProvider.showErrorAndWait("Internal server error, please try again")
+            return
+        }
+
+        if (response.isUssdSuccess()) {
+            dialogProvider.showInfo(response.message){
+                onSuccess()
+            }
+        }
+    }
 
 }
 

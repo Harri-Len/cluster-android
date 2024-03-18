@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cluster.R
 
+
+const val BORDER_THICKNESS = 0.5
 @Composable
 fun NavigationRow(
     title: String,
@@ -63,7 +65,7 @@ fun NavigationRow(
     onClick: () -> Unit
 ) {
     val background = Color.Transparent
-    val textColor = MaterialTheme.colors.onSurface.copy(0.5f)
+    val textColor = MaterialTheme.colors.onSurface.copy(1f)
     Row(
         modifier = Modifier
             .clickable(onClick = onClick)
@@ -138,7 +140,7 @@ fun NavigationRow(
             Box(modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 10.dp, end = 10.dp)
-                .height(1.dp)
+                .height(BORDER_THICKNESS.dp)
                 .background(colorResource(id = R.color.ef_grey))
             )
         }

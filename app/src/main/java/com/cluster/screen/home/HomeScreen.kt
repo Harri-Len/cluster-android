@@ -59,6 +59,7 @@ fun HomeScreen(
     val scrollState = rememberScrollState()
     val composableRouteFunctionIds = remember {
         mapOf(
+            R.id.reset_transaction_pin to Routes.Security,
             R.id.agent_change_pin_button to Routes.PinChange,
             R.id.change_password_button to Routes.ChangePassword,
             R.id.funds_transfer_button to Routes.FundsTransfer,

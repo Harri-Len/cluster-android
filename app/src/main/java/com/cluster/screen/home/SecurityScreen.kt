@@ -51,14 +51,15 @@ fun SecurityScreen(
     val authRepo = AuthenticationServiceRepository(authenticationService)
     var isChecked  by remember{mutableStateOf(localStorage.fTTransactionSettings.toBoolean())}
     val authViewModel : AuthViewModel = viewModel()
-    var isOtpDialogOpen = authViewModel.isOtpDialogOpen.value
+    val isOtpDialogOpen = authViewModel.isOtpDialogOpen.value
     var otpToken by remember{mutableStateOf("")}
     var pin by remember{mutableStateOf("")}
+    var loginPin by remember{ mutableStateOf("") }
     var validateToggleToken by remember{mutableStateOf("")}
 
 
     val confirmPin : suspend CoroutineScope.() -> Unit = confirmPin@{
-        val agentPin = dialogProvider.getAgentPin("Enter Pin") ?: ""
+        val agentPin = dialogProvider.getAgentPin("Enter Pin") ?: return@confirmPin
         if (agentPin.isBlank()) {
             dialogProvider.showErrorAndWait("Pin cannot be empty")
             return@confirmPin
@@ -68,13 +69,13 @@ fun SecurityScreen(
             return@confirmPin
         }
         pin = agentPin
-       val response = authViewModel.validateAgentPin(
-            localStorage = localStorage,
-            dialogProvider = dialogProvider,
-            authRepo = authRepo,
-            payload = Json.encodeToString(listOf("LFT", "IFT")),
-            onSuccess  = {},
-            correlationId = correlationId,
+        val response = authViewModel.validateAgentPin(
+           localStorage = localStorage,
+           dialogProvider = dialogProvider,
+           authRepo = authRepo,
+           payload = Json.encodeToString(listOf("LFT", "IFT")),
+           onSuccess  = {},
+           correlationId = correlationId,
            operationCode = "2FA",
            pin = agentPin
         )
@@ -142,6 +143,7 @@ fun SecurityScreen(
         validateToggleToken = response
 
     }
+
     val resendOTP  : suspend CoroutineScope.() -> Unit = resendOTP@{
        val response =  authViewModel.performResendOTP(
             localStorage = localStorage,
@@ -153,6 +155,27 @@ fun SecurityScreen(
             operationCode = "2FA"
         )
         otpToken = response
+    }
+
+    val validateLoginPin : suspend CoroutineScope.() -> Unit = validateLoginPin@ {
+        val collectLoginPin = dialogProvider.getAgentLoginPin("Enter Login Pin") ?: return@validateLoginPin
+        if (collectLoginPin.isBlank()) {
+            dialogProvider.showErrorAndWait("Pin cannot be empty")
+            return@validateLoginPin
+        }
+        if (collectLoginPin.length != 6) {
+            dialogProvider.showErrorAndWait("Transaction pin must be 6 digits")
+            return@validateLoginPin
+        }
+        loginPin = collectLoginPin
+
+        authViewModel.validateLoginPin(
+            loginPin = loginPin,
+            dialogProvider = dialogProvider,
+            authRepo = authRepo,
+            onSuccess = { navController.navigate( Routes.ResetTransactionPin ) }
+        )
+
     }
 
     Column() {
@@ -177,6 +200,7 @@ fun SecurityScreen(
                 item {
                     Toggle(
                         text = "Funds Transfer 2FA",
+                        titleDescription = "Setup 2FA for funds transfer",
                         onShowDialog = {
                             isDialogOpen = true
                         },
@@ -184,6 +208,16 @@ fun SecurityScreen(
                     )
                 }
             }
+
+            item {
+                NavigationRow(
+                    title = stringResource(R.string.change_transaction_pin),
+                    titleDescription = "Update your transaction pin",
+                    painter = painterResource(id = R.drawable.padlock_icon),
+                    onClick = { navController.navigate(Routes.PinChange) }
+                )
+            }
+
             item {
                 NavigationRow(
                     title = stringResource(R.string.change_password),
@@ -197,11 +231,11 @@ fun SecurityScreen(
 
             item {
                 NavigationRow(
-                    title = stringResource(R.string.change_transaction_pin),
-                    titleDescription = "Update your transaction pin",
+                    title = stringResource(R.string.reset_transaction_pin),
+                    titleDescription = "Reset your transaction pin",
                     painter = painterResource(id = R.drawable.padlock_icon),
                     onClick = {
-                        navController.navigate(Routes.PinChange)
+                        coroutineScope.launch { validateLoginPin() }
                     }
                 )
             }
@@ -259,14 +293,18 @@ fun SecurityScreen(
         }
         if(isOtpDialogOpen){
             getOTP(
-                onDismiss = { authViewModel.isOtpDialogOpen.value = false
-                    dialogProvider.showError("An OTP is required")},
+                onDismiss = {
+                    authViewModel.isOtpDialogOpen.value = false
+                    dialogProvider.showError("An OTP is required") },
                 confirmToken = {
-                    coroutineScope.launch{ confirmOTP()
-                    otpString = ""} },
+                    coroutineScope.launch{
+                        confirmOTP()
+                        otpString = ""
+                    }},
                 resendToken = {
-                       coroutineScope.launch{resendOTP()
-                           }},
+                    coroutineScope.launch{
+                        resendOTP()
+                    }},
                 value = otpString,
                 location = if (localStorage.isSubAgent.toBoolean())  "super agent email address" else "email address",
                 onValueChange = {

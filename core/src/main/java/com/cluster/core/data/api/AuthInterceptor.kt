@@ -12,6 +12,14 @@ class AuthInterceptor(
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
+        if(request.header("Authorization") != null){
+           val requestWithAuthorization = request.newBuilder().apply {
+                addHeader("Device-Id", appDataStorage.deviceId ?: "unknown")
+                addHeader("App-Name", appConfig.otaUpdateId)
+                addHeader("App-Version", appConfig.versionName)
+            }.build()
+            return chain.proceed(requestWithAuthorization)
+        }
         val newRequestBuilder = request.newBuilder().apply {
             addHeader("Device-Id", appDataStorage.deviceId ?: "unknown")
             addHeader("App-Name", appConfig.otaUpdateId)

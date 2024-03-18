@@ -6,6 +6,7 @@ object Routes {
     const val CardlessWithdrawal = "transactions/cardless-withdrawal"
     const val TransactionSummary = "transactions/summary"
     const val PinChange = "agent/pin-change"
+    const val ResetTransactionPin = "agent/reset-transaction-pin"
     const val ChangePassword = "auth/password/change"
     const val Security = "auth/security"
     const val Receipt = "transactions/receipt"

@@ -335,11 +335,20 @@ fun FundsTransfer(
                 }
                 val (response, error) = safeRunIO {
                     if (isFirstAttempt && !isSameBank!!) {
-                        fundsTransferTransactionService.interTransfer(fundsTransferRequest!!)
+                        fundsTransferTransactionService.interTransfer(
+                            fundsTransferRequest!!,
+                            authorization = "Bearer $fundsTransferToken"
+                        )
                     } else if(isFirstAttempt && isSameBank!!) {
-                        fundsTransferTransactionService.intraTransfer(fundsTransferRequest!!)
+                        fundsTransferTransactionService.intraTransfer(
+                            fundsTransferRequest!!,
+                            authorization = "Bearer $fundsTransferToken"
+                        )
                     } else{
-                        fundsTransferService.requery(fundsTransferRequest!!)
+                        fundsTransferService.requery(
+                            fundsTransferRequest!!,
+                            authorization = "Bearer $fundsTransferToken"
+                        )
                     }
                 }
 
@@ -436,7 +445,6 @@ fun FundsTransfer(
             agentPhoneNumber = localStorage.agentPhone,
             institutionCode = localStorage.institutionCode,
             agentPin = pin,
-            authToken = fundsTransferToken,
             beneficiaryAccountNumber = receiverAccountNumber,
             amountInNaira = amount,
             beneficiaryBankName = if (isSameBank == true) localStorage.institutionName ?: bankName else bank!!.shortName,
@@ -486,9 +494,7 @@ fun FundsTransfer(
         fundsTransferToken = response.second
 
         fundsTransferRequest!!.agentPin = agentPin
-        fundsTransferRequest!!.authToken = fundsTransferToken
-
-        }
+    }
 
     val confirmOTP  : suspend CoroutineScope.() -> Unit = confirmOTP@{
         if (otpString.isBlank()){
@@ -500,19 +506,19 @@ fun FundsTransfer(
             return@confirmOTP
         }
        val response =  authViewModel.performValidateOTP(
-            dialogProvider = dialogProvider,
-            authRepo = authRepo,
-            onSuccess  = {
+           dialogProvider = dialogProvider,
+           authRepo = authRepo,
+           onSuccess  = {
                 coroutineScope.launch {
                     transferFunds()
                 } },
-            correlationId = correlationId,
-            otpString = otpString,
+           correlationId = correlationId,
+           otpString = otpString,
            otpToken = otpToken,
-            operationCode = operationCode
+           operationCode = operationCode
         )
-        fundsTransferRequest?.authToken = response
-        }
+        fundsTransferToken = response
+    }
 
     val resendOTP  : suspend CoroutineScope.() -> Unit = resendOTP@{
         fundsTransferRequest?.beneficiaryBankName = if (isSameBank == true) localStorage.institutionName ?: bankName else bank!!.shortName
