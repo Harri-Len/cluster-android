@@ -56,7 +56,6 @@ class UrovoListener(
         hashString: Hashtable<String, String>?
     ) {
         dialogProvider.showProgressBar("Processing", "Card Inserted..")
-        Log.d("PrintValues", "onReturnCheckCardResult()>>>>>>>>>> $checkCardResult ")
     }
 
     override fun onRequestSelectApplication(cardApplications: ArrayList<String>?) {
@@ -93,7 +92,7 @@ class UrovoListener(
     }
 
     override fun onRequestConfirmCardno() {
-        dialogProvider.showProgressBar("Processing")
+        dialogProvider.showProgressBar("PROCESSING")
         cardData.pan = getCardNumber()
         dialogProvider.confirm(
             getString(R.string.emv_confirm_card_no),
@@ -120,23 +119,12 @@ class UrovoListener(
         Thread {
             try {
                 activity.runOnUiThread {
-                    dialogProvider.showProgressBar("Processing")
+                    dialogProvider.showProgressBar("PROCESSING")
                 }
                 getTlvData()
-                Thread.sleep(1500)
-                if(isOnlinePinEntered) {
-                    cardData.status = CardTransactionStatus.Success
-                    continuation.resume(cardData)
-                } else {
-                    val cardType = CardPaymentAIDConverter[cardData.aid] ?: "Unknown Card"
-                    if (cardType.contains(MASTERCARD)){
-                        cardData.status = CardTransactionStatus.Success
-                        continuation.resume(cardData)
-                    } else {
-                        val responseDataFromOnlineProcessing = "710F860D842400000817C217D34162474C910A1397ECEFC7A6051100128A023030"
-                        emvNfcKernelApi.sendOnlineProcessResult(true, responseDataFromOnlineProcessing)
-                    }
-                }
+                Thread.sleep(1000)
+                val responseDataFromOnlineProcessing = "8A023030"
+                emvNfcKernelApi.sendOnlineProcessResult(true, responseDataFromOnlineProcessing)
             } catch (e: Exception) {
                 e.printStackTrace()
                 emvNfcKernelApi.sendOnlineProcessResult(false, "")
@@ -150,21 +138,15 @@ class UrovoListener(
     }
 
     override fun onReturnBatchData(p0: String?) {
-        dialogProvider.showProgressBar("Processing...")
+        dialogProvider.showProgressBar("PROCESSING")
 
     }
 
     override fun onReturnTransactionResult(transactionResult: ContantPara.TransactionResult?) {
-
-        Log.d(
-            "PrintValues",
-            "onReturnTransactionResult()>>>>>>> transactionResult: $transactionResult"
-        )
         when (transactionResult) {
             ContantPara.TransactionResult.OFFLINE_APPROVAL,
             ContantPara.TransactionResult.ONLINE_APPROVAL -> {
-                dialogProvider.showProgressBar("Processing")
-                Thread.sleep(1500)
+                dialogProvider.showProgressBar("PROCESSING")
                 cardData.status = CardTransactionStatus.Success
             }
 
@@ -210,7 +192,6 @@ class UrovoListener(
         bundle: Bundle?
     ) {
         dialogProvider.hideProgressBar()
-
         //Offline pin cards
         if (pinEntrySource == ContantPara.PinEntrySource.KEYPAD) {
             val pinTryTimes = emvNfcKernelApi.offlinePinTryTimes
@@ -468,7 +449,7 @@ class UrovoListener(
             pinPadProviderImpl
                 .calculateDes(
                     Constant.DesMode.ENC,
-                    Constant.Algorithm.ECB,
+                    Constant.Algorithm.DES_ECB,
                     Constant.KeyType.PIN_KEY,
                     INDEX_WORKING_KEY,
                     BytesUtil.hexString2Bytes("0000000000000000"),
@@ -615,6 +596,5 @@ class UrovoListener(
     companion object {
         const val INDEX_WORKING_KEY = 10
         const val INDEX_MASTER_KEY = 10
-        const val MASTERCARD = "MasterCard"
     }
 }
