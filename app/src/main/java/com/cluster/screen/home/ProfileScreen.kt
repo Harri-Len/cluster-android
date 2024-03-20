@@ -71,7 +71,6 @@ fun ProfileScreen(
     val context = LocalContext.current
     val subscriptionService: SubscriptionService by rememberRetrofitService()
     val agentLoanService: AgentLoansService by rememberRetrofitService()
-
     val returnedList = getArrayList("institution_features", preferences)
 
     LaunchedEffect(key1 = 1) {
