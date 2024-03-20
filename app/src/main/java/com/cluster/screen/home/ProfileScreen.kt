@@ -25,9 +25,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
 import com.cluster.*
 import com.cluster.R
 import com.cluster.activity.UpdateActivity
@@ -158,8 +160,8 @@ fun ProfileScreen(
 //            }
         }
 
-        if (returnedList != null) {
-            if(returnedList.contains(AGENT_MINI_STATMENT)) {
+        returnedList?.let {
+            if(it.contains(AGENT_MINI_STATMENT)) {
                 item {
                     NavigationRow(
                         title = stringResource(R.string.title_activity_basic_mini_statement),
@@ -171,14 +173,12 @@ fun ProfileScreen(
                     )
                 }
             }
-        }
 
-        if (returnedList != null) {
-            if(returnedList.contains(CHECK_HLA_TAGGING)) {
+            if(it.contains(CHECK_HLA_TAGGING)) {
                 item {
                     NavigationRow(
                         title = stringResource(R.string.online_functions),
-                        titleDescription = "HLA tagging",
+                        titleDescription = "Tag and monitor your merchant locations",
                         painter = painterResource(id = R.drawable.account_balance),
                         onClick = {
                             context.startActivity(Intent(context, OnlineActivity::class.java))
@@ -186,10 +186,8 @@ fun ProfileScreen(
                     )
                 }
             }
-        }
 
-        if(returnedList != null) {
-            if (returnedList.contains(REPORT_CODE)) {
+            if (it.contains(REPORT_CODE)) {
                 item {
                     NavigationRow(
                         title = stringResource(R.string.reports),
