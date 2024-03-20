@@ -21,7 +21,7 @@ public class PinpadUtil {
 //            } else if (pinKey.length() == 32) {
 //                data = _3DES.ThreeDes_Decrypt16(key, data);
 //            }
-            PinPadProviderImpl.getInstance().calculateDes(Constant.DesMode.DEC, Constant.Algorithm.ECB, Constant.KeyType.PIN_KEY, keyIndex, data, data);
+            PinPadProviderImpl.getInstance().calculateDes(Constant.DesMode.DEC, Constant.Algorithm.DES_ECB, Constant.KeyType.PIN_KEY, keyIndex, data, data);
             Log.e("pinBlock：", Funs.bytesToHexString(data));
 
             String panStr = Pan.substring(0, Pan.length() - 1);
