@@ -71,6 +71,8 @@ interface DialogProvider {
 
     fun requestPIN(title: CharSequence, subtitle: CharSequence = "", block: DialogListenerBlock<String>)
 
+    fun requestLoginPin(title: CharSequence, subtitle: CharSequence = "", block: DialogListenerBlock<String>)
+
     fun showInput(params: TextFieldParams, block: DialogListenerBlock<String>)
 
     fun showDateInput(params: DateInputParams, block: DialogListenerBlock<LocalDate>)
@@ -134,9 +136,28 @@ interface DialogProvider {
             }
         }
 
+    suspend fun getLoginPin(title: CharSequence, subtitle: CharSequence) =
+        suspendCoroutine<String?> { continuation ->
+            requestLoginPin(
+                title = title,
+                subtitle = subtitle
+            ){
+                onSubmit {
+                    dismiss()
+                    continuation.resume(it)
+                }
+                onClose { continuation.resume(null) }
+            }
+        }
+
     suspend fun getPin(@StringRes title: Int) = getPin(context.getString(title))
     suspend fun getAgentPin(subtitle: CharSequence = "") = getPin(
         title = context.getString(R.string.agent_pin),
+        subtitle = subtitle
+    )
+
+    suspend fun getAgentLoginPin(subtitle: CharSequence = "") = getLoginPin(
+        title = context.getString(R.string.agent_login_pin),
         subtitle = subtitle
     )
 

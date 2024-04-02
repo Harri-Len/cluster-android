@@ -92,7 +92,7 @@ class UrovoListener(
     }
 
     override fun onRequestConfirmCardno() {
-        dialogProvider.showProgressBar("Processing")
+        dialogProvider.showProgressBar("PROCESSING")
         cardData.pan = getCardNumber()
         dialogProvider.confirm(
             getString(R.string.emv_confirm_card_no),
@@ -138,16 +138,11 @@ class UrovoListener(
     }
 
     override fun onReturnBatchData(p0: String?) {
-        dialogProvider.showProgressBar("Processing...")
+        dialogProvider.showProgressBar("PROCESSING")
 
     }
 
     override fun onReturnTransactionResult(transactionResult: ContantPara.TransactionResult?) {
-
-        Log.d(
-            "PrintValues",
-            "onReturnTransactionResult()>>>>>>> transactionResult: $transactionResult"
-        )
         when (transactionResult) {
             ContantPara.TransactionResult.OFFLINE_APPROVAL,
             ContantPara.TransactionResult.ONLINE_APPROVAL -> {
@@ -197,7 +192,6 @@ class UrovoListener(
         bundle: Bundle?
     ) {
         dialogProvider.hideProgressBar()
-
         //Offline pin cards
         if (pinEntrySource == ContantPara.PinEntrySource.KEYPAD) {
             val pinTryTimes = emvNfcKernelApi.offlinePinTryTimes

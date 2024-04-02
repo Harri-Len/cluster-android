@@ -22,6 +22,7 @@ import com.cluster.core.util.safeRunIO
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.databinding.PosMenuFragmentBinding
+import com.cluster.pos.extension.posParameter
 import com.cluster.pos.util.MenuPage
 import com.cluster.pos.util.MenuPages
 import kotlinx.coroutines.cancel
@@ -211,28 +212,6 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
         binding.parameterDownloadButton.button.setOnClickListener {
             lifecycleScope.launch { downloadParameters() }
         }
-//        binding.capkDownloadButton.button.setOnClickListener {
-//            lifecycleScope.launch {
-//                dialogProvider.showProgressBar("Downloading CAPK")
-//                val (_, error) = safeRunIO {
-//                    defaultParameterStore.downloadCapk()
-//                }
-//                dialogProvider.hideProgressBar()
-//                if (error != null) return@launch dialogProvider.showError(error)
-//                dialogProvider.showSuccess("CAPK Download successful")
-//            }
-//        }
-//        binding.emvAidDownloadButton.button.setOnClickListener {
-//            lifecycleScope.launch {
-//                dialogProvider.showProgressBar("Downloading EMV AID")
-//                val (_, error) = safeRunIO {
-//                    defaultParameterStore.downloadAid()
-//                }
-//                dialogProvider.hideProgressBar()
-//                if (error != null) return@launch dialogProvider.showError(error)
-//                dialogProvider.showSuccess("EMV AID Download successful")
-//            }
-//        }
     }
 
     private suspend fun checkKeysAndParameters() {
@@ -252,7 +231,14 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
             }
             if (error != null) {
                 dialogProvider.hideProgressBar()
-                dialogProvider.showError("Download Failed. ${error.message}")
+                error.message?.let {
+                    val errorMessage = if (it.contains("failed to connect")){
+                        "Download Failed. Failed to connect to server."
+                    } else {
+                        "Download Failed. $it"
+                    }
+                    dialogProvider.showError(errorMessage)
+                }
                 parameters.updatedAt = ""
                 return
             }
@@ -276,7 +262,14 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
             }
             if (error != null) {
                 dialogProvider.hideProgressBar()
-                dialogProvider.showError("Download Failed. ${error.message}")
+                error.message?.let {
+                    val errorMessage = if (it.contains("failed to connect")){
+                        "Download Failed. Failed to connect to server."
+                    } else {
+                        "Download Failed. $it"
+                    }
+                    dialogProvider.showError(errorMessage)
+                }
                 parameters.updatedAt = ""
                 return
             }
@@ -300,7 +293,14 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
             }
             if (error != null) {
                 dialogProvider.hideProgressBar()
-                dialogProvider.showError("Download Failed. ${error.message}")
+                error.message?.let {
+                    val errorMessage = if (it.contains("failed to connect")){
+                        "Download Failed. Failed to connect to server."
+                    } else {
+                        "Download Failed. $it"
+                    }
+                    dialogProvider.showError(errorMessage)
+                }
                 return
             }
         }

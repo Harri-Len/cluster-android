@@ -15,7 +15,7 @@ import java.io.IOException
  * Appzone Ltd
  */
 @RunWith(AndroidJUnit4::class)
-class MigrationTest {
+class MigrationTest{
 
     @Rule
     val helper: MigrationTestHelper = MigrationTestHelper(
@@ -52,6 +52,7 @@ class MigrationTest {
             MIGRATION_10_11,
             MIGRATION_11_12,
             MIGRATION_12_13,
+            MIGRATION_13_14
         )
         private const val TEST_DB = "credit_club_pos_test"
     }
