@@ -500,8 +500,8 @@ class UrovoListener(
                         BytesUtil.hexString2Bytes(String(pinBlock)),
                         posParameter.pinKey
                     )
-                    val pinDetails = "0${decryptedPinData.length}$decryptedPinData".padEnd(16, 'F')
-                    val panBlock = cardNumber.substring(3, cardNumber.lastIndex).padStart(16, '0')
+                    val pinDetails = '0' + decryptedPinData.length.toString(16) + decryptedPinData.padEnd(16, 'F')
+                    val panBlock = cardNumber.substring(cardNumber.length - 13).take(12).padStart(16, '0')
                     val cryptData = pinDetails.hexBytes xor panBlock.hexBytes
                     val newPinblock = posParameter.pinKey.hexBytes.asDesEdeKey.encrypt(cryptData).copyOf(8)
                     cardData.pinBlock = newPinblock.hexString
