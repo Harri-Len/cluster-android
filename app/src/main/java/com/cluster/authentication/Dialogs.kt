@@ -209,8 +209,7 @@ fun Disable2FA(
                 Button(
                     modifier = Modifier
                         .padding(10.dp),
-                    colors = ButtonDefaults.buttonColors(
-                            contentColor = Color.Gray, backgroundColor = Color.Transparent),
+                    colors = ButtonDefaults.buttonColors(contentColor = Color.Gray, backgroundColor = Color.White),
                     onClick = {dismiss()}
                 ){
                     Text("CANCEL")

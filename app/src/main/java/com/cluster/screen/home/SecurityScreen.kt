@@ -11,6 +11,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -199,6 +200,7 @@ fun SecurityScreen(
                 item {
                     Toggle(
                         text = "Funds Transfer 2FA",
+                        titleDescription = "Setup 2FA for funds transfer",
                         onShowDialog = {
                             isDialogOpen = true
                         },
@@ -206,10 +208,21 @@ fun SecurityScreen(
                     )
                 }
             }
+
+            item {
+                NavigationRow(
+                    title = stringResource(R.string.change_transaction_pin),
+                    titleDescription = "Update your transaction pin",
+                    painter = painterResource(id = R.drawable.padlock_icon),
+                    onClick = { navController.navigate(Routes.PinChange) }
+                )
+            }
+
             item {
                 NavigationRow(
                     title = stringResource(R.string.change_password),
-                    imageVector = Icons.Outlined.Lock,
+                    titleDescription = "Update your login pin",
+                    painter = painterResource(id = R.drawable.padlock_icon),
                     onClick = {
                         navController.navigate(Routes.ChangePassword)
                     }
@@ -218,16 +231,9 @@ fun SecurityScreen(
 
             item {
                 NavigationRow(
-                    title = stringResource(R.string.change_transaction_pin),
-                    imageVector = Icons.Outlined.Lock,
-                    onClick = { navController.navigate(Routes.PinChange) }
-                )
-            }
-
-            item {
-                NavigationRow(
                     title = stringResource(R.string.reset_transaction_pin),
-                    imageVector = Icons.Outlined.Lock,
+                    titleDescription = "Reset your transaction pin",
+                    painter = painterResource(id = R.drawable.padlock_icon),
                     onClick = {
                         coroutineScope.launch { validateLoginPin() }
                     }
