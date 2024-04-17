@@ -220,7 +220,7 @@ class AuthViewModel() : ViewModel() {
         }
     }
 
-    suspend fun validateAgentAuthRequestForRTP(
+    suspend fun validateAgentAuthRequest(
         localStorage: LocalStorage,
         dialogProvider: DialogProvider,
         payload : String,

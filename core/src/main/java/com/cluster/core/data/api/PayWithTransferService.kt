@@ -32,4 +32,12 @@ interface PayWithTransferService {
     suspend fun getAccount(
         @Header("Authorization") authorization : String
     ) : ApiResponse<GetAccountResponse>
+
+    @POST("api/paywithtransfer/generateaccount")
+    suspend fun generateAccount(
+        @Body request : GenerateAccountRequest
+    ) : ApiResponse<GenerateAccountResponse>
+
+    @GET("api/paywithtransfer/getaccounts")
+    suspend fun getPosAccounts() : ApiResponse<List<GenerateAccountResponse>>
 }

@@ -79,3 +79,19 @@ data class GetAccountResponse(
     @SerialName("Bank")
     val agentBank : String? = ""
 )
+
+@Serializable
+data class GenerateAccountRequest(
+    @SerialName("AgentPin")
+    val agentPin : String? = "",
+    @SerialName("AccountName")
+    val accountName : String? = ""
+)
+
+@Serializable
+data class GenerateAccountResponse(
+    @SerialName("AccountName")
+    val accountName: String? = null,
+    @SerialName("AccountNumber")
+    val accountNumber : String? = null
+)

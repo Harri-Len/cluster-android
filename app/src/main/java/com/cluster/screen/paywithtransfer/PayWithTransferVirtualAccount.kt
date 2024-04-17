@@ -1,5 +1,9 @@
 package com.cluster.screen.paywithtransfer
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -7,10 +11,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
@@ -20,6 +27,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.sharp.ContentCopy
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,40 +38,112 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.cluster.R
+import com.cluster.Routes
 import com.cluster.components.BORDER_THICKNESS
-import com.cluster.core.ui.widget.DialogProvider
+import com.cluster.core.data.model.GenerateAccountResponse
+import com.cluster.ui.AppPWTButton
+import com.cluster.ui.CreditClubAppBar
+import com.cluster.viewmodel.PayWithTransferViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun PayWithTransferVirtualAccount(
-    navController: NavController,
-    dialogProvider : DialogProvider,
+    navController: NavController
 ){
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
+    val payWithTransferViewModel : PayWithTransferViewModel = viewModel()
+    val getPosAccountList by payWithTransferViewModel.getPosAccountList.collectAsState()
 
 
+    Column {
+        CreditClubAppBar(
+            title = stringResource(R.string.pay_with_transfer),
+            onBackPressed = { navController.popBackStack() },
+        )
+        LazyColumn(
+            modifier = Modifier
+                .background(MaterialTheme.colors.surface)
+        ) {
+            item {
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+            item {
+                AppPWTButton(onClick = {
+                    navController.navigate(
+                        Routes.createPayWithTransferAccount(
+                            accountName = "",
+                            accountNumber = ""
+                        )
+                    )
+                }) {
+                    Text(
+                        text = "Create PWT Account",
+                        fontSize = 17.sp,
+                        fontStyle = FontStyle.Normal,
+                        fontWeight = FontWeight.Light
+                    )
+                }
+            }
+            item {
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+            items(getPosAccountList, key = {}){
+                VirtualAccountNumbersItem(
+                    getPosAccountDetails = it,
+                    onClickEditButton = { accountInformation ->
+                        navController.navigate(
+                            Routes.createPayWithTransferAccount(
+                                accountInformation.accountName!!,
+                                accountInformation.accountNumber!!
+                            )
+                        )
+                    },
+                    onClickCopyButton = { accountNumber ->
+                        coroutineScope.launch {
+                            val clipboardManager =
+                                context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            val clipData: ClipData = ClipData.newPlainText(
+                                "Account Number",
+                                accountNumber
+                            )
+                            clipboardManager.setPrimaryClip(clipData)
+                            Toast.makeText(
+                                context,
+                                "Account number has been copied",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                )
+            }
+
+        }
+    }
 }
 
 @Composable
 fun VirtualAccountNumbersItem(
-    accountNumberName : String,
-    virtualAccountNumber: String,
-    onClickEditButton : () -> Unit,
+    getPosAccountDetails: GenerateAccountResponse,
+    onClickEditButton : (GenerateAccountResponse) -> Unit,
     onClickCopyButton : (String) -> Unit
 ){
     val background = Color.Transparent
     val textColor = MaterialTheme.colors.onSurface.copy(1f)
     Row(
         modifier = Modifier
-            .clickable(onClick = onClickEditButton)
             .background(background)
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -99,7 +180,7 @@ fun VirtualAccountNumbersItem(
                 ) {
                     Text(
                         color = textColor,
-                        text = accountNumberName,
+                        text = getPosAccountDetails.accountName.orEmpty(),
                         maxLines = 1,
                         fontFamily = FontFamily(Font(R.font.rajdhani)),
                         fontSize = 16.sp,
@@ -108,7 +189,7 @@ fun VirtualAccountNumbersItem(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Text(
-                        text = virtualAccountNumber ?: "",
+                        text = getPosAccountDetails.accountNumber.orEmpty(),
                         maxLines = 1,
                         fontSize = 13.sp,
                         fontFamily = FontFamily(Font(R.font.rajdhani)),
@@ -124,7 +205,14 @@ fun VirtualAccountNumbersItem(
                     .size(50.dp)
                     .padding(10.dp)
                     .align(Alignment.CenterVertically)
-                    .clickable { onClickEditButton() }
+                    .clickable {
+                        onClickEditButton(
+                            GenerateAccountResponse(
+                                accountName = getPosAccountDetails.accountName.orEmpty(),
+                                accountNumber = getPosAccountDetails.accountNumber.orEmpty()
+                            )
+                        )
+                    }
                 ){
                     IconButton(
                         onClick = {  },
@@ -148,7 +236,7 @@ fun VirtualAccountNumbersItem(
                 ){
                     IconButton(
                         onClick = {
-                            onClickCopyButton(virtualAccountNumber)
+                            onClickCopyButton(getPosAccountDetails.accountNumber.orEmpty())
                         },
                         modifier = Modifier
                             .padding(5.dp)
@@ -178,9 +266,40 @@ fun VirtualAccountNumbersItem(
 @Composable
 fun PreviewVirtualAccountNumberItem(){
     VirtualAccountNumbersItem(
-        accountNumberName = "Jegede Ajibola Oluwatosin",
-        virtualAccountNumber = "1100223443",
+        getPosAccountDetails = GenerateAccountResponse(
+            "Jegede Ajibola Oluwatosin",
+            "11223990499"
+        ),
         onClickEditButton = ({}),
         onClickCopyButton = ({})
     )
+}
+
+@Preview
+@Composable
+fun PreviewVirtualAccountScreen(){
+    val accountInformation = listOf(
+        GenerateAccountResponse("Jegede Ajibola Oluwatosin","1234567890"),
+        GenerateAccountResponse("Adekoya Ifedayo Roland", "123455677890"),
+        GenerateAccountResponse("Collections Account 3", "09009288394")
+    )
+    LazyColumn {
+        item {
+            AppPWTButton(onClick = {}) {
+                Text(text = "Create PWT Account",
+                    fontSize = 17.sp,
+                    fontStyle = FontStyle.Normal,
+                    fontWeight = FontWeight.Light
+                )
+            }
+        }
+        item {
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+        items(accountInformation){
+            VirtualAccountNumbersItem(getPosAccountDetails = it, onClickEditButton = {}) {
+
+            }
+        }
+    }
 }

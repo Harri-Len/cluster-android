@@ -21,6 +21,7 @@ import com.cluster.screen.home.SecurityScreen
 import com.cluster.screen.loan.AgentLoanHistoryScreen
 import com.cluster.screen.loan.AgentLoanRequestScreen
 import com.cluster.screen.loan.OverdraftQualifyScreen
+import com.cluster.screen.paywithtransfer.CreatePayWithTransferAccount
 import com.cluster.screen.paywithtransfer.PayWithTransfer
 import com.cluster.screen.paywithtransfer.PayWithTransferVirtualAccount
 import com.cluster.screen.resettransactionpin.ResetTransactionPinScreen
@@ -73,10 +74,14 @@ fun NavGraphBuilder.clusterNavigation(
     }
 
     composable(Routes.PayWithTransferVirtualAccount){
-        PayWithTransferVirtualAccount(
-            navController = navController,
-            dialogProvider = dialogProvider
-        )
+        ProvideViewModelStoreOwner(
+            viewModelStoreOwner = viewModelStoreOwner
+        ) {
+            PayWithTransferVirtualAccount(
+                navController = navController
+            )
+        }
+
     }
 
     composable(Routes.CardsTransfer){
@@ -107,6 +112,18 @@ fun NavGraphBuilder.clusterNavigation(
 
     composable(Routes.SupportCases) {
         SupportCases(navController = navController)
+    }
+
+    composable(Routes.CreatePayWithTransferAccount) { navBackStackEntry ->
+        val arguments = navBackStackEntry.arguments!!
+        val accountName = arguments.getString("accountName").orEmpty()
+        val accountNumber = arguments.getString("accountNumber").orEmpty()
+
+        CreatePayWithTransferAccount(
+            accountName = accountName,
+            accountNumber = accountNumber,
+            navController = navController
+        )
     }
 
     composable(Routes.SupportConversation) { backStackEntry ->

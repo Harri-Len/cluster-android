@@ -54,6 +54,7 @@ import com.cluster.subscriptionNavigation
 import com.cluster.ui.theme.CreditClubTheme
 import com.cluster.utility.extensions.registerPWTPeriodicWorker
 import com.cluster.viewmodel.AppViewModel
+import com.cluster.viewmodel.PayWithTransferViewModel
 import com.cluster.viewmodel.ProvideViewModelStoreOwner
 import com.cluster.work.PWTNotificationWorker
 import com.google.accompanist.insets.ExperimentalAnimatedInsets
@@ -69,6 +70,7 @@ import java.util.concurrent.ExecutionException
 
 class HomeFragment : CreditClubFragment() {
     private val notificationViewModel: NotificationViewModel by activityViewModels()
+    private val payWithTransferViewModel : PayWithTransferViewModel by activityViewModels()
     private val appViewModel: AppViewModel by activityViewModels()
     private val notificationService: NotificationService by retrofitService()
     private val subscriptionService: SubscriptionService by retrofitService()
@@ -118,6 +120,13 @@ class HomeFragment : CreditClubFragment() {
                 )
             }
 
+            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO){
+                getPosAccounts(
+                    payWithTransferService = payWithTransferService,
+                    payWithTransferViewModel = payWithTransferViewModel
+                )
+            }
+
             getInstitutionFeatures?.let {
                 if(getInstitutionFeatures.contains(PAY_WITH_TRANSFER)){
                     coroutineScope {
@@ -147,23 +156,6 @@ class HomeFragment : CreditClubFragment() {
             }
 
             appViewModel.agentLoan.value = localStorage.agentLoanEligibility
-        }
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            getValidityPeriod(appViewModel, localStorage, subscriptionService)
-            validityPeriod = appViewModel.validityPeriodCheck.value
-            daysToExpiry = appViewModel.daysToExpiry.value
-            isCurrentActive = appViewModel.isSubActive.value
-            if(!isAlreadyDisplayed) {
-                if (isCurrentActive) {
-                    if (daysToExpiry <= expectedValidityPeriod) {
-                        isAlreadyDisplayed = true
-                        return@launch dialogProvider.showInfo("You have $daysToExpiry days remaining as your Plan validity period.")
-                    }
-                }
-            }
-            else
-                return@launch
         }
 
         val hasPosUpdateManager = Platform.isPOS && Platform.deviceType != 2
@@ -329,24 +321,6 @@ class HomeFragment : CreditClubFragment() {
     }
 }
 
-    private suspend fun getValidityPeriod(
-        viewModel: AppViewModel,
-        localStorage: LocalStorage,
-        subscriptionService: SubscriptionService
-    ) {
-        val (subscription) = safeRunIO {
-            subscriptionService.getActiveSubscription(
-                institutionCode = localStorage.institutionCode,
-                agentPhoneNumber = localStorage.agentPhone,
-            )
-        }
-        if (subscription?.data != null) {
-            viewModel.validityPeriodCheck.value = subscription.data!!.plan.validityPeriod
-            viewModel.isSubActive.value = subscription.data!!.plan.isActive
-            viewModel.daysToExpiry.value = subscription.data!!.daysToExpiry
-        }
-    }
-
     private suspend fun getNotifications(
         notificationService: NotificationService,
         notificationViewModel: NotificationViewModel,
@@ -367,6 +341,19 @@ class HomeFragment : CreditClubFragment() {
             notificationViewModel.notificationList.value = response.response!!
             notificationViewModel.totalNotification.value = response.total!!
             appViewModel.notificationList.value = response.response!!
+        }
+    }
+
+    private suspend fun getPosAccounts(
+        payWithTransferService: PayWithTransferService,
+        payWithTransferViewModel: PayWithTransferViewModel
+    ){
+        val (response) = safeRunIO {
+            payWithTransferService.getPosAccounts()
+        }
+
+        response?.data?.let { apiResponse ->
+            payWithTransferViewModel.getPosAccountList.value = apiResponse
         }
     }
 
