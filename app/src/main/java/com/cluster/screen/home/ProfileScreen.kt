@@ -137,30 +137,10 @@ fun ProfileScreen(
                     )
                 }
             }
-
-//            if(returnedList.contains(AGENT_SUBSCRIPTION) && institutionConfig.categories.subscriptions) {
-//                item {
-//                    ActiveSubscription(
-//                        openSubscription = { composeNavController.navigate(Routes.Subscription) },
-//                    )
-//                }
-//            }
-//
-//            item {
-//                Row(Modifier.padding(vertical = 10.dp)) {
-//                    if(returnedList.contains(AGENT_BALANCE_INQUIRY)) {
-//                        ChipButton(
-//                            label = stringResource(R.string.check_balance),
-//                            icon = painterResource(R.drawable.income),
-//                            onClick = { fragment.openPageById(R.id.agent_balance_enquiry_button) }
-//                        )
-//                    }
-//                }
-//            }
         }
 
-        returnedList?.let {
-            if(it.contains(AGENT_MINI_STATMENT)) {
+        returnedList?.let { featureFlaggingList ->
+            if(featureFlaggingList.contains(AGENT_MINI_STATMENT)) {
                 item {
                     NavigationRow(
                         title = stringResource(R.string.title_activity_basic_mini_statement),
@@ -173,7 +153,7 @@ fun ProfileScreen(
                 }
             }
 
-            if(it.contains(CHECK_HLA_TAGGING)) {
+            if(featureFlaggingList.contains(CHECK_HLA_TAGGING)) {
                 item {
                     NavigationRow(
                         title = stringResource(R.string.online_functions),
@@ -186,7 +166,20 @@ fun ProfileScreen(
                 }
             }
 
-            if (it.contains(REPORT_CODE)) {
+            if(featureFlaggingList.contains(PAY_WITH_TRANSFER)){
+                item {
+                    NavigationRow(
+                        title = stringResource(R.string.pay_with_transfer),
+                        titleDescription = "View all pay with transfer accounts here",
+                        painter = painterResource(id = R.drawable.pay_with_transfer),
+                        onClick = {
+                            composeNavController.navigate(Routes.PayWithTransfer)
+                        }
+                    )
+                }
+            }
+
+            if (featureFlaggingList.contains(REPORT_CODE)) {
                 item {
                     NavigationRow(
                         title = stringResource(R.string.reports),

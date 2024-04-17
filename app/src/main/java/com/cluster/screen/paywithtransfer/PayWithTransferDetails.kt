@@ -1,4 +1,4 @@
-package com.cluster.screen
+package com.cluster.screen.paywithtransfer
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -53,6 +53,7 @@ import com.cluster.core.util.safeRunIO
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.pos.printer.PrintJob
 import com.cluster.receipt.payWithTransferReceipt
+import com.cluster.screen.ReceiptDetails
 import com.cluster.ui.AppPWTButton
 import com.cluster.ui.AppPWTWhiteButton
 import com.cluster.ui.CreditClubAppBar
