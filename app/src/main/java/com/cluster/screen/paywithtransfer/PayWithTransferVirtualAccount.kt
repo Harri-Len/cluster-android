@@ -3,6 +3,7 @@ package com.cluster.screen.paywithtransfer
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -83,10 +84,7 @@ fun PayWithTransferVirtualAccount(
             item {
                 AppPWTButton(onClick = {
                     navController.navigate(
-                        Routes.createPayWithTransferAccount(
-                            accountName = "",
-                            accountNumber = ""
-                        )
+                        Routes.CreatePayWithTransferAccount
                     )
                 }) {
                     Text(
@@ -100,14 +98,14 @@ fun PayWithTransferVirtualAccount(
             item {
                 Spacer(modifier = Modifier.height(10.dp))
             }
-            items(getPosAccountList, key = {}){
+            items(getPosAccountList, key = {it.accountNumber!!}){
                 VirtualAccountNumbersItem(
                     getPosAccountDetails = it,
                     onClickEditButton = { accountInformation ->
                         navController.navigate(
-                            Routes.createPayWithTransferAccount(
-                                accountInformation.accountName!!,
-                                accountInformation.accountNumber!!
+                            Routes.editPayWithTransferAccount(
+                                accountName = accountInformation.accountName.orEmpty(),
+                                accountNumber = accountInformation.accountNumber.orEmpty()
                             )
                         )
                     },
@@ -205,17 +203,15 @@ fun VirtualAccountNumbersItem(
                     .size(50.dp)
                     .padding(10.dp)
                     .align(Alignment.CenterVertically)
-                    .clickable {
-                        onClickEditButton(
-                            GenerateAccountResponse(
-                                accountName = getPosAccountDetails.accountName.orEmpty(),
-                                accountNumber = getPosAccountDetails.accountNumber.orEmpty()
-                            )
-                        )
-                    }
                 ){
                     IconButton(
-                        onClick = {  },
+                        onClick = {
+                            onClickEditButton(
+                                GenerateAccountResponse(
+                                    accountName = getPosAccountDetails.accountName.orEmpty(),
+                                    accountNumber = getPosAccountDetails.accountNumber.orEmpty()
+                                )
+                            ) },
                         modifier = Modifier
                             .padding(5.dp)
                             .size(30.dp),

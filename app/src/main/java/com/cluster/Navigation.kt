@@ -2,13 +2,17 @@ package com.cluster
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavType
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import com.cluster.conversation.ConversationContent
+import com.cluster.core.data.model.GenerateAccountResponse
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.setResult
@@ -31,6 +35,7 @@ import com.cluster.screen.subscription.SubscriptionScreen
 import com.cluster.viewmodel.AppViewModel
 import com.cluster.viewmodel.ProvideViewModelStoreOwner
 import com.google.accompanist.insets.navigationBarsPadding
+import com.google.gson.Gson
 
 fun NavGraphBuilder.clusterNavigation(
     navController: NavController,
@@ -114,7 +119,17 @@ fun NavGraphBuilder.clusterNavigation(
         SupportCases(navController = navController)
     }
 
-    composable(Routes.CreatePayWithTransferAccount) { navBackStackEntry ->
+    composable(
+        route = Routes.EditPayWithTransferAccount,
+        arguments = listOf(
+            navArgument("accountName") {
+                type = NavType.StringType
+            },
+            navArgument("accountNumber") {
+                type = NavType.StringType
+            }
+        )
+    ) { navBackStackEntry ->
         val arguments = navBackStackEntry.arguments!!
         val accountName = arguments.getString("accountName").orEmpty()
         val accountNumber = arguments.getString("accountNumber").orEmpty()
@@ -122,6 +137,14 @@ fun NavGraphBuilder.clusterNavigation(
         CreatePayWithTransferAccount(
             accountName = accountName,
             accountNumber = accountNumber,
+            navController = navController
+        )
+    }
+
+    composable(Routes.CreatePayWithTransferAccount){
+        CreatePayWithTransferAccount(
+            accountName = "",
+            accountNumber = "",
             navController = navController
         )
     }
@@ -253,4 +276,13 @@ fun NavController.navigateToReceipt(receipt: ParcelablePrintJob, popBackStack: B
         popBackStack()
     }
     navigate(Routes.Receipt)
+}
+
+fun NavController.navigateToCreatePWTAccount(generateAccountResponse: GenerateAccountResponse, popBackStack: Boolean = true) {
+    setResult(generateAccountResponse, "generateAccountResponse")
+    currentBackStackEntry?.arguments?.putString("generateAccountResponse", Gson().toJson(generateAccountResponse))
+    if (popBackStack) {
+        popBackStack()
+    }
+    navigate(Routes.CreatePayWithTransferAccount)
 }

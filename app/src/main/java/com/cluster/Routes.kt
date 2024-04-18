@@ -23,7 +23,8 @@ object Routes {
     const val USSDTokenWithdrawal = "cardlessWithdrawal/ussdtokenwithdrawal"
     const val PayWithTransfer = "transactions/paywithtransfer"
     const val PayWithTransferVirtualAccount = "transactions/paywithtransfervirtualaccount"
-    const val CreatePayWithTransferAccount = "transactions/createpaywithtransferaccount/{accountName}/{accountNumber}"
+    const val EditPayWithTransferAccount = "transactions/editpaywithtransferaccount/{accountName}/{accountNumber}"
+    const val CreatePayWithTransferAccount = "transactions/createpaywithtransferaccount"
     const val CardsTransfer = "transactions/cardsTransfer"
     const val SubscriptionHistory = "subscription/history"
     const val AgentLoanRequest = "agent/loan/request"
@@ -33,6 +34,6 @@ object Routes {
     fun supportConversation(reference: String, title: String) =
         "support/cases/${reference}/${title}/thread"
 
-    fun createPayWithTransferAccount(accountName : String, accountNumber : String) =
-        "transactions/createpaywithtransferaccount/${accountName}/${accountNumber}"
+    fun editPayWithTransferAccount(accountName : String, accountNumber : String) =
+        "transactions/editpaywithtransferaccount/${accountName}/${accountNumber}"
 }

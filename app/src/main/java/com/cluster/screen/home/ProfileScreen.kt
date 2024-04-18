@@ -122,23 +122,6 @@ fun ProfileScreen(
             )
         }
 
-        returnedList?.let {
-            if(returnedList.contains(PAY_WITH_TRANSFER)){
-                item {
-                    Text(
-                        text = localStorage.agentAccountNumber?.let { "PWT Account: $it, ${localStorage.agentBankName}" } ?: "Transfer Account not created",
-                        modifier = Modifier
-                            .padding(bottom = 5.dp)
-                            .fillMaxSize(),
-                        style = MaterialTheme.typography.body1,
-                        color = MaterialTheme.colors.primary,
-                        textAlign = TextAlign.Center,
-                        softWrap = true
-                    )
-                }
-            }
-        }
-
         returnedList?.let { featureFlaggingList ->
             if(featureFlaggingList.contains(AGENT_MINI_STATMENT)) {
                 item {
@@ -173,7 +156,7 @@ fun ProfileScreen(
                         titleDescription = "View all pay with transfer accounts here",
                         painter = painterResource(id = R.drawable.pay_with_transfer),
                         onClick = {
-                            composeNavController.navigate(Routes.PayWithTransfer)
+                            composeNavController.navigate(Routes.PayWithTransferVirtualAccount)
                         }
                     )
                 }

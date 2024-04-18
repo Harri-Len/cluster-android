@@ -98,6 +98,13 @@ class HomeFragment : CreditClubFragment() {
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
+            coroutineScope{
+                getPosAccounts(
+                    payWithTransferService = payWithTransferService,
+                    payWithTransferViewModel = payWithTransferViewModel
+                )
+            }
+
             coroutineScope {
                 updateCardBinRoute()
                 checkRequirements()
@@ -118,41 +125,6 @@ class HomeFragment : CreditClubFragment() {
                     localStorage = localStorage,
                     agentLoansService = agentLoanService
                 )
-            }
-
-            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO){
-                getPosAccounts(
-                    payWithTransferService = payWithTransferService,
-                    payWithTransferViewModel = payWithTransferViewModel
-                )
-            }
-
-            getInstitutionFeatures?.let {
-                if(getInstitutionFeatures.contains(PAY_WITH_TRANSFER)){
-                    coroutineScope {
-                        val(response, error) = safeRunIO {
-                            localStorage.authorizationToken.let {
-                                payWithTransferService.getAccount(
-                                    authorization = "Bearer $it"
-                                )
-                            }
-                        }
-
-                        if(response == null || error != null){
-                            return@coroutineScope
-                        }
-
-                        if(!response.isUssdSuccess()){
-                            localStorage.agentAccountNumber = null
-                            localStorage.agentBankName = null
-                        }
-
-                        if(response.isUssdSuccess()){
-                            localStorage.agentAccountNumber = response.data?.agentAccount
-                            localStorage.agentBankName = response.data?.agentBank
-                        }
-                    }
-                }
             }
 
             appViewModel.agentLoan.value = localStorage.agentLoanEligibility
