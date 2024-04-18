@@ -14,6 +14,7 @@ import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.Text
 import androidx.compose.material.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +39,7 @@ import com.cluster.authentication.AuthenticationServiceRepository
 import com.cluster.core.data.api.AuthenticationService
 import com.cluster.core.data.api.PayWithTransferService
 import com.cluster.core.data.model.GenerateAccountRequest
+import com.cluster.core.data.model.UpdateAccountRequest
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.util.mask
 import com.cluster.core.util.safeRunIO
@@ -47,9 +49,7 @@ import com.cluster.ui.ErrorMessage
 import com.cluster.ui.rememberBean
 import com.cluster.ui.rememberDialogProvider
 import com.cluster.ui.rememberRetrofitService
-import com.cluster.viewmodel.PayWithTransferViewModel
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -61,14 +61,14 @@ fun CreatePayWithTransferAccount(
     accountNumber : String,
     navController : NavController,
 ){
-    val payWithTransferViewModel : PayWithTransferViewModel = viewModel() //for the account update (maybe)
     val authViewModel : AuthViewModel = viewModel()
     val authenticationService : AuthenticationService by rememberRetrofitService()
     val payWithTransferService : PayWithTransferService by rememberRetrofitService()
     val authRepo = AuthenticationServiceRepository(authenticationService)
 
     var generateAccountRequest : GenerateAccountRequest? by remember { mutableStateOf(null) }
-
+    var updateAccountRequest : UpdateAccountRequest? by remember { mutableStateOf(null) }
+    
     val localStorage: LocalStorage by rememberBean()
     val dialogProvider by rememberDialogProvider()
     val coroutineScope = rememberCoroutineScope()
@@ -83,27 +83,37 @@ fun CreatePayWithTransferAccount(
     var isOtpValidated by remember { mutableStateOf(false ) }
     var nextCallAuthorizationTokenValue by remember { mutableStateOf("") }
     var finalCallAuthorizationTokenValue by remember { mutableStateOf("") }
+    var agentPin by remember { mutableStateOf("") }
     var otpValue by remember { mutableStateOf("") }
     var loadingMessage by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf("") }
     val correlationId by remember{ mutableStateOf(UUID.randomUUID().toString()) }
 
     val isOtpRequestComplete by authViewModel.isOtpDialogOpenRtp.collectAsState()
+    val isTransactionPinRequest by authViewModel.isTransactionPinDialogOpen.collectAsState()
 
-    val createAgentAccountNumber : suspend CoroutineScope.() -> Unit =
+    val createOrUpdateAgentAccountNumber : suspend CoroutineScope.() -> Unit =
         remember(agentAccountName) {
-            createAgentAccountNumber@{
-                generateAccountRequest = GenerateAccountRequest("", accountName = agentAccountName)
+            createOrUpdateAgentAccountNumber@{
+                if(isCreateAccountRequest) {
+                    generateAccountRequest =
+                        GenerateAccountRequest("", accountName = agentAccountName)
+                } else if(isEditAccountRequest){
+                    updateAccountRequest = 
+                        UpdateAccountRequest(
+                            accountName = agentAccountName,
+                            accountNumber = accountNumber
+                        )
+                }
                 val response = authViewModel.validateAgentAuthRequest(
                     localStorage = localStorage,
                     dialogProvider = dialogProvider,
-                    payload = Json.encodeToString(generateAccountRequest),
+                    payload = if(isCreateAccountRequest) Json.encodeToString(generateAccountRequest) else Json.encodeToString(updateAccountRequest),
                     operationCode = "PWT",
                     onSuccess = {},
                     authRepo = authRepo,
                     correlationId = correlationId
                 )
-
                 nextCallAuthorizationTokenValue = response.first
                 finalCallAuthorizationTokenValue = response.second
             }
@@ -116,7 +126,8 @@ fun CreatePayWithTransferAccount(
                     dialogProvider.showProgressBar("Generating Account...")
                     val(response, error) = safeRunIO {
                         payWithTransferService.generateAccount(
-                            request = request
+                            request = request,
+                            authorization = "Bearer $finalCallAuthorizationTokenValue"
                         )
                     }
                     if (error != null) {
@@ -127,6 +138,37 @@ fun CreatePayWithTransferAccount(
                     if (response == null) {
                         dialogProvider.showErrorAndWait("Internal server error, please try again")
                         return@sendCreateAccountRequest
+                    }
+
+                    if (response.isUssdSuccess()) {
+                        dialogProvider.showInfo(response.message){
+                            navController.popBackStack()
+                        }
+                    }
+                }
+            }
+        }
+    
+    val sendUpdateAccountRequest : suspend CoroutineScope.() -> Unit =
+        remember(updateAccountRequest){
+            sendUpdateAccountRequest@{
+                updateAccountRequest?.let { request ->
+                    dialogProvider.showProgressBar("Updating Account...")
+                    val(response, error) = safeRunIO {
+                        payWithTransferService.updateAccount(
+                            request = request,
+                            authorization = "Bearer $finalCallAuthorizationTokenValue"
+                        )
+                    }
+
+                    if (error != null) {
+                        dialogProvider.showError(error.message.toString())
+                        return@sendUpdateAccountRequest
+                    }
+
+                    if (response == null) {
+                        dialogProvider.showErrorAndWait("Internal server error, please try again")
+                        return@sendUpdateAccountRequest
                     }
 
                     if (response.isUssdSuccess()) {
@@ -158,7 +200,11 @@ fun CreatePayWithTransferAccount(
                 authRepo = authRepo,
                 onSuccess = {
                     coroutineScope.launch {
-                        sendCreateAccountRequest()
+                        if(finalCallAuthorizationTokenValue.isNotEmpty() && isCreateAccountRequest) {
+                            sendCreateAccountRequest()
+                        } else if(finalCallAuthorizationTokenValue.isNotEmpty() && isEditAccountRequest) {
+                            sendUpdateAccountRequest()
+                        }
                     }
                 }
             )
@@ -166,6 +212,41 @@ fun CreatePayWithTransferAccount(
             isOtpValidated = true
             finalCallAuthorizationTokenValue = response
         }
+
+
+    LaunchedEffect(key1 = isTransactionPinRequest) {
+        if(isTransactionPinRequest && nextCallAuthorizationTokenValue.isNotBlank()){
+            agentPin = dialogProvider.getAgentPin("Enter Transaction Pin") ?: return@LaunchedEffect
+            if (agentPin.isBlank()) {
+                dialogProvider.showErrorAndWait("Pin cannot be empty")
+                return@LaunchedEffect
+            }
+            if (agentPin.length != 4) {
+                dialogProvider.showErrorAndWait("Agent pin must be 4 digits")
+                return@LaunchedEffect
+            }
+            val response = authViewModel.validateAgentPinWithNextAuthToken(
+                authorizationToken = nextCallAuthorizationTokenValue,
+                dialogProvider = dialogProvider,
+                payload = if(isCreateAccountRequest) Json.encodeToString(generateAccountRequest) else Json.encodeToString(updateAccountRequest),
+                operationCode = "PWT",
+                onSuccess = {
+                    coroutineScope.launch {
+                        if( finalCallAuthorizationTokenValue.isNotEmpty() && isCreateAccountRequest ) {
+                            sendCreateAccountRequest()
+                        } else if(finalCallAuthorizationTokenValue.isNotEmpty() && isEditAccountRequest) {
+                            sendUpdateAccountRequest()
+                        }
+                    }
+                },
+                pin = agentPin,
+                authRepo = authRepo,
+                correlationId = correlationId
+            )
+            nextCallAuthorizationTokenValue = response.first
+            finalCallAuthorizationTokenValue = response.second
+        }
+    }
 
     Column {
         CreditClubAppBar(
@@ -212,7 +293,6 @@ fun CreatePayWithTransferAccount(
                 }
             }
 
-
             if(isOtpRequestComplete && nextCallAuthorizationTokenValue.isNotBlank() && loadingMessage.isBlank()){
                 item {
                     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -245,7 +325,7 @@ fun CreatePayWithTransferAccount(
                     coroutineScope.launch {
                         when {
                             isOtpRequestComplete -> validateOtp()
-                            isCreateAccountRequest -> createAgentAccountNumber()
+                            isCreateAccountRequest || isEditAccountRequest -> createOrUpdateAgentAccountNumber()
                         }
                     }
                 }) {

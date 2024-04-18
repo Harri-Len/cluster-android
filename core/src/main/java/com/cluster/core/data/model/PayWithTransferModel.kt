@@ -89,6 +89,14 @@ data class GenerateAccountRequest(
 )
 
 @Serializable
+data class UpdateAccountRequest(
+    @SerialName("AccountName")
+    val accountName : String? = "",
+    @SerialName("AccountNumber")
+    val accountNumber : String? = ""
+)
+
+@Serializable
 data class GenerateAccountResponse(
     @SerialName("AccountName")
     val accountName: String? = null,

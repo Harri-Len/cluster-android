@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.sharp.ContentCopy
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,9 +54,12 @@ import androidx.navigation.NavController
 import com.cluster.R
 import com.cluster.Routes
 import com.cluster.components.BORDER_THICKNESS
+import com.cluster.core.data.api.PayWithTransferService
 import com.cluster.core.data.model.GenerateAccountResponse
+import com.cluster.core.util.safeRunIO
 import com.cluster.ui.AppPWTButton
 import com.cluster.ui.CreditClubAppBar
+import com.cluster.ui.rememberRetrofitService
 import com.cluster.viewmodel.PayWithTransferViewModel
 import kotlinx.coroutines.launch
 
@@ -66,8 +70,19 @@ fun PayWithTransferVirtualAccount(
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
     val payWithTransferViewModel : PayWithTransferViewModel = viewModel()
+    val payWithTransferService : PayWithTransferService by rememberRetrofitService()
     val getPosAccountList by payWithTransferViewModel.getPosAccountList.collectAsState()
 
+
+    LaunchedEffect(key1 = 1) {
+        val (response) = safeRunIO {
+            payWithTransferService.getPosAccounts()
+        }
+
+        response?.data?.let { apiResponse ->
+            payWithTransferViewModel.getPosAccountList.value = apiResponse
+        }
+    }
 
     Column {
         CreditClubAppBar(

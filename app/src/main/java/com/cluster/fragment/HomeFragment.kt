@@ -73,18 +73,12 @@ class HomeFragment : CreditClubFragment() {
     private val payWithTransferViewModel : PayWithTransferViewModel by activityViewModels()
     private val appViewModel: AppViewModel by activityViewModels()
     private val notificationService: NotificationService by retrofitService()
-    private val subscriptionService: SubscriptionService by retrofitService()
     private val agentLoanService: AgentLoansService by retrofitService()
     private val payWithTransferService : PayWithTransferService by retrofitService()
     private val posApiService : PosApiService by retrofitService()
     private val posPreferences : PosPreferences by inject()
     private val preferences by lazy { context?.getSharedPreferences("JSON_STORAGE", 0) }
     private val appDataStorage: AppDataStorage by inject()
-    private val expectedValidityPeriod = 5
-    private var validityPeriod = 0
-    private var daysToExpiry = 0
-    private var isCurrentActive = false
-    private var isAlreadyDisplayed = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

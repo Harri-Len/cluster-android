@@ -35,7 +35,14 @@ interface PayWithTransferService {
 
     @POST("api/paywithtransfer/generateaccount")
     suspend fun generateAccount(
-        @Body request : GenerateAccountRequest
+        @Body request : GenerateAccountRequest,
+        @Header("Authorization") authorization: String
+    ) : ApiResponse<GenerateAccountResponse>
+
+    @POST("api/paywithtransfer/updateaccount")
+    suspend fun updateAccount(
+        @Body request : UpdateAccountRequest,
+        @Header("Authorization") authorization: String
     ) : ApiResponse<GenerateAccountResponse>
 
     @GET("api/paywithtransfer/getaccounts")
