@@ -77,7 +77,7 @@ fun CreatePayWithTransferAccount(
     val isCreateAccountRequest = remember(accountName, accountNumber) {
        accountName.isBlank() && accountNumber.isEmpty()
     }
-    var isEditAccountRequest = remember(accountName, accountNumber){
+    val isEditAccountRequest = remember(accountName, accountNumber){
         accountName.isNotBlank() && accountNumber.isNotEmpty()
     }
     var isOtpValidated by remember { mutableStateOf(false ) }

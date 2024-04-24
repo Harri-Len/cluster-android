@@ -2,7 +2,6 @@ package com.cluster
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelStoreOwner
@@ -12,12 +11,17 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.cluster.conversation.ConversationContent
-import com.cluster.core.data.model.GenerateAccountResponse
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.setResult
 import com.cluster.pos.printer.ParcelablePrintJob
-import com.cluster.screen.*
+import com.cluster.screen.ChangePasswordScreen
+import com.cluster.screen.FundsTransfer
+import com.cluster.screen.PendingTransactions
+import com.cluster.screen.PinChange
+import com.cluster.screen.ReceiptDetails
+import com.cluster.screen.SupportCases
+import com.cluster.screen.UssdWithdrawal
 import com.cluster.screen.cardTransfer.CardTransfer
 import com.cluster.screen.cardlesswithdrawal.CardlessWithdrawal
 import com.cluster.screen.cardlesswithdrawal.USSDTokenScreen
@@ -35,7 +39,6 @@ import com.cluster.screen.subscription.SubscriptionScreen
 import com.cluster.viewmodel.AppViewModel
 import com.cluster.viewmodel.ProvideViewModelStoreOwner
 import com.google.accompanist.insets.navigationBarsPadding
-import com.google.gson.Gson
 
 fun NavGraphBuilder.clusterNavigation(
     navController: NavController,
@@ -86,7 +89,6 @@ fun NavGraphBuilder.clusterNavigation(
                 navController = navController
             )
         }
-
     }
 
     composable(Routes.CardsTransfer){
@@ -276,13 +278,4 @@ fun NavController.navigateToReceipt(receipt: ParcelablePrintJob, popBackStack: B
         popBackStack()
     }
     navigate(Routes.Receipt)
-}
-
-fun NavController.navigateToCreatePWTAccount(generateAccountResponse: GenerateAccountResponse, popBackStack: Boolean = true) {
-    setResult(generateAccountResponse, "generateAccountResponse")
-    currentBackStackEntry?.arguments?.putString("generateAccountResponse", Gson().toJson(generateAccountResponse))
-    if (popBackStack) {
-        popBackStack()
-    }
-    navigate(Routes.CreatePayWithTransferAccount)
 }
