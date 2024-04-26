@@ -53,6 +53,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import org.jpos.util.Log
 import java.util.UUID
 
 @Composable
@@ -216,35 +217,57 @@ fun CreatePayWithTransferAccount(
 
     LaunchedEffect(key1 = isTransactionPinRequest) {
         if(isTransactionPinRequest && nextCallAuthorizationTokenValue.isNotBlank()){
-            agentPin = dialogProvider.getAgentPin("Enter Transaction Pin") ?: return@LaunchedEffect
-            if (agentPin.isBlank()) {
-                dialogProvider.showErrorAndWait("Pin cannot be empty")
-                return@LaunchedEffect
-            }
-            if (agentPin.length != 4) {
-                dialogProvider.showErrorAndWait("Agent pin must be 4 digits")
-                return@LaunchedEffect
-            }
-            val response = authViewModel.validateAgentPinWithNextAuthToken(
-                authorizationToken = nextCallAuthorizationTokenValue,
-                dialogProvider = dialogProvider,
-                payload = if(isCreateAccountRequest) Json.encodeToString(generateAccountRequest) else Json.encodeToString(updateAccountRequest),
-                operationCode = "PWT",
-                onSuccess = {
-                    coroutineScope.launch {
-                        if( finalCallAuthorizationTokenValue.isNotEmpty() && isCreateAccountRequest ) {
-                            sendCreateAccountRequest()
-                        } else if(finalCallAuthorizationTokenValue.isNotEmpty() && isEditAccountRequest) {
-                            sendUpdateAccountRequest()
+            dialogProvider.requestPIN("Enter Transaction Pin"){
+                onSubmit { pin->
+                    agentPin = pin
+
+                    if (agentPin.length != 4) {
+                        return@onSubmit dialogProvider.showError("Agent PIN must be 4 digits") {
+                            onClose {
+                                nextCallAuthorizationTokenValue = ""
+                                authViewModel.close()
+                            }
                         }
                     }
-                },
-                pin = agentPin,
-                authRepo = authRepo,
-                correlationId = correlationId
-            )
-            nextCallAuthorizationTokenValue = response.first
-            finalCallAuthorizationTokenValue = response.second
+
+                    if (agentPin.isBlank()) {
+                        return@onSubmit dialogProvider.showError("Pin cannot be empty"){
+                            onClose {
+                                nextCallAuthorizationTokenValue = ""
+                                authViewModel.close()
+                            }
+                        }
+                    }
+
+                    coroutineScope.launch {
+                        val response = authViewModel.validateAgentPinWithNextAuthToken(
+                            authorizationToken = nextCallAuthorizationTokenValue,
+                            dialogProvider = dialogProvider,
+                            payload = if(isCreateAccountRequest) Json.encodeToString(generateAccountRequest) else Json.encodeToString(updateAccountRequest),
+                            operationCode = "PWT",
+                            onSuccess = {
+                                coroutineScope.launch {
+                                    if( finalCallAuthorizationTokenValue.isNotEmpty() && isCreateAccountRequest ) {
+                                        sendCreateAccountRequest()
+                                    } else if(finalCallAuthorizationTokenValue.isNotEmpty() && isEditAccountRequest) {
+                                        sendUpdateAccountRequest()
+                                    }
+                                }
+                            },
+                            pin = agentPin,
+                            authRepo = authRepo,
+                            correlationId = correlationId
+                        )
+                        nextCallAuthorizationTokenValue = response.first
+                        finalCallAuthorizationTokenValue = response.second
+                    }
+                }
+
+                onClose {
+                    nextCallAuthorizationTokenValue = ""
+                    authViewModel.close()
+                }
+            }
         }
     }
 

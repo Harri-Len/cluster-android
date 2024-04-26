@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class AuthViewModel() : ViewModel() {
     val isOtpDialogOpen = mutableStateOf(false)
     val isOtpDialogOpenRtp = MutableStateFlow(false)
-    val isTransactionPinDialogOpen = MutableStateFlow(false)
+    val  isTransactionPinDialogOpen = MutableStateFlow(false)
     private val otpToken = mutableStateOf("")
     private val secondOtpToken = mutableStateOf("")
     private val finalCallToken = mutableStateOf("")
@@ -269,6 +269,7 @@ class AuthViewModel() : ViewModel() {
                 onSuccess()
             }
         } else {
+            close()
             dialogProvider.showErrorAndWait(response.message ?: "Agent transaction pin incorrect")
         }
         return Pair(secondOtpToken.value, finalCallToken.value)
@@ -358,6 +359,10 @@ class AuthViewModel() : ViewModel() {
                 onSuccess()
             }
         }
+    }
+
+    fun close(){
+        isTransactionPinDialogOpen.value = false
     }
 
 }
