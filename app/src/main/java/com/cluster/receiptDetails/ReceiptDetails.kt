@@ -107,7 +107,9 @@ fun cashInReport(
 }
 
 @Composable
-fun payWithTransferReport(
+fun PayWithTransferReport(
+    virtualAccountName : String,
+    pwtFee : String,
     sender : String,
     amount : String,
     accNum : String,
@@ -140,6 +142,8 @@ fun payWithTransferReport(
             rowItem(item = "Sender Account No.", itemValue = senderAcctNo)
             rowItem(item = "Date", itemValue = date)
             rowItem(item = "Transaction Ref.", itemValue = tranRef)
+            rowItem(item = "Account Name", itemValue = virtualAccountName)
+            rowItem(item = "Fee", itemValue = pwtFee)
         }
         Row(
             modifier = Modifier
