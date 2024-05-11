@@ -124,6 +124,10 @@ data class RetryConfigurationImpl(
 fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardPan : String, amount : Double) : RoutingConnectionInfo? {
     var connectionInfo : RoutingConnectionInfo? = null
 
+    if(this.isEmpty()){
+        return null
+    }
+
     // Iterate through filters that filter by regular expressions
     for (regexBinRouteConfig in this.filter { it.filterBy == BinRouteFilter.REGEX.type }) {
         if (getCardSchemeFromRegex(cardPan, regexBinRouteConfig.filterValue.orEmpty())) {
@@ -137,11 +141,14 @@ fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardPan : String, amount : 
 
     // If no connection info found for regex, try matching card bin routes
     if (connectionInfo == null) {
-        for (cardBinRouteConfig in this.filter { it.filterBy == BinRouteFilter.CARD_BIN.type }) {
-            if (cardPan.startsWith(cardBinRouteConfig.filterValue.orEmpty())) {
-                for (route in cardBinRouteConfig.routes) {
-                    if (amount in route.minimumAmount .. route.maximumAmount) {
-                        connectionInfo = route
+        this.sortedByDescending { it.filterValue }.apply {
+            for (cardBinRouteConfig in this.filter { it.filterBy == BinRouteFilter.CARD_BIN.type }) {
+                if (cardPan.startsWith(cardBinRouteConfig.filterValue.orEmpty())) {
+                    for (route in cardBinRouteConfig.routes) {
+                        if (amount in route.minimumAmount .. route.maximumAmount) {
+                            connectionInfo = route
+                            return connectionInfo
+                        }
                     }
                 }
             }
