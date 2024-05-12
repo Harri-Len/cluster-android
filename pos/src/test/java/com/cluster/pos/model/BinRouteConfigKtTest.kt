@@ -247,4 +247,16 @@ class BinRouteConfigKtTest {
         assertEquals("ISW-VISA", result?.nodeName)
     }
 
+    @Test
+    fun `test that getCurrentlySupportedRoute returns the correct nodeName even when filter value is sorted in ascending other`(){
+        cardPan = "5061989902773640"
+        amount = 6000.0
+
+        val mockBinRoutesConfiguration = mockBinRoutesConfig.sortedBy { it.filterValue }
+        val result = mockBinRoutesConfiguration.getCurrentlySupportedRoute(cardPan, amount)
+
+        assertNotNull(result)
+        assertEquals("ISW-ISO", result?.nodeName)
+    }
+
 }
