@@ -2,6 +2,7 @@ package com.appzone.horizonpay
 
 import android.os.Bundle
 import android.util.Log
+import com.appzone.horizonpay.utils.Constants
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.pos.PosManager
 import com.cluster.pos.PosParameter
@@ -28,6 +29,11 @@ class HorizonCardReader(
     private var emv = device.emvL2
     private val dialogProvider = activity.dialogProvider
     private var cardReaderEvent: CardReaderEvent = CardReaderEvent.CANCELLED
+    private var isSupportICCard = 0
+    private var isSupportNFCCard = 0
+    private var nfcSupport = false
+    private var isCardInserted = false
+    var chipFailure = false
     private var userCancel = false
     private var isSessionOver = false
 
@@ -66,9 +72,9 @@ class HorizonCardReader(
             )
             setEmvTransactionDataExt()
             val terminalConfig = EmvTermConfig()
-            terminalConfig.capability = "E0F0C8"
-            terminalConfig.countryCode = "0566"
-            terminalConfig.transCurrCode = "0566"
+            terminalConfig.capability = Constants.TERMINAL_CAPABILITY
+            terminalConfig.countryCode = Constants.COUNTRY_CODE
+            terminalConfig.transCurrCode = Constants.CURRENCY_CODE
             emv.termConfig = terminalConfig
             val emvTransactionData = EmvTransData()
             emvTransactionData.amount = sessionData.amount
@@ -97,6 +103,8 @@ class HorizonCardReader(
         dialogProvider.showProgressBar(text, "Waiting...", isCancellable = true) {
             onClose {
                 userCancel = true
+                isCardInserted = false
+                nfcSupport = false
                 deviceClose()
                 if (!activity.isFinishing) activity.finish()
             }
@@ -112,9 +120,7 @@ class HorizonCardReader(
     }
 
     private suspend fun detectCard(): CardReaderEvent {
-        Log.d("CheckInput", "Here to check the input 5")
         var hybridDetected = false
-        var chipFailure = false
 
         while (true) {
             if (userCancel) {
@@ -130,23 +136,32 @@ class HorizonCardReader(
                 else
                     return CardReaderEvent.MAG_STRIPE
             }
-            else if (ret == CardReaderEvent.CHIP) {
-                val powerOn = true //powerOnIcc()
+            else if (ret == CardReaderEvent.CHIP || ret == CardReaderEvent.NFC) {
+                val powerOn = powerOnIcc()
 
-                if (powerOn){
+                if (powerOn && isCardInserted){
                     return CardReaderEvent.CHIP
+                }
+
+                if(powerOn && nfcSupport) {
+                    return CardReaderEvent.NFC
                 }
 
                 if (!powerOn && !hybridDetected) {
                     return CardReaderEvent.CHIP_FAILURE
                 }
 
-
                 chipFailure = !powerOn
 
                 updateCardWaitingProgress("ICC Failure. Please Swipe Card")
             }
         }
+    }
+
+    private fun powerOnIcc() : Boolean {
+        isSupportICCard = cardReader.readICReader()
+        isSupportNFCCard = cardReader.readRFReader()
+        return isSupportICCard == 0 || isSupportNFCCard == 0
     }
 
     private suspend fun checkCard() : CardReaderEvent =
@@ -157,14 +172,17 @@ class HorizonCardReader(
                 }
 
                 override fun onSwipeCardFail() {
-                    TODO("Not yet implemented")
+                    chipFailure = true
+                    it.resume(CardReaderEvent.CHIP_FAILURE)
                 }
 
                 override fun onFindICCard() {
+                    isCardInserted = true
                     it.resume(CardReaderEvent.CHIP)
                 }
 
                 override fun onFindRFCard(p0: Int) {
+                    nfcSupport = true
                     it.resume(CardReaderEvent.NFC)
                 }
 

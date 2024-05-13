@@ -47,7 +47,7 @@ class HorizonPosManager(
 
     override suspend fun loadEmv() {
         delay(1000)
-        withContext(Dispatchers.Main){
+        withContext(Dispatchers.IO){
             suspendCoroutine<Unit> { continuation ->
                 PosAidlDeviceServiceUtil.connectDeviceService(activity, object : PosAidlDeviceServiceUtil.DeviceServiceListen{
                     override fun onConnected(horizonDevice: IAidlDevice?) {
