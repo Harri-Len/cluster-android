@@ -44,7 +44,7 @@ class HorizonCardReader(
                 deviceClose()
             }
         }
-        updateCardWaitingProgress("Insert or Swipe Card")
+        updateCardWaitingProgress("Insert or Tap Card")
         cardReaderEvent = withContext(Dispatchers.Unconfined){
             detectCard()
         }

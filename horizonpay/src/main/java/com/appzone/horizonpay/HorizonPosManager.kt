@@ -49,41 +49,26 @@ class HorizonPosManager(
         delay(1000)
         withContext(Dispatchers.IO){
             suspendCoroutine<Unit> { continuation ->
-                PosAidlDeviceServiceUtil.connectDeviceService(activity, object : PosAidlDeviceServiceUtil.DeviceServiceListen{
-                    override fun onConnected(horizonDevice: IAidlDevice?) {
-                        device = horizonDevice
-                        device?.getPinpad(false)
-                        device?.m1Card
-                        device?.m0Ev1Card
-                        device?.sysHandler
-                        device?.emvL2?.enableTraceLog(true)
+                val horizonDevice = HorizonDeviceSingleton.getDevice()
+                device = horizonDevice
+                device?.getPinpad(false)
+                device?.m1Card
+                device?.m0Ev1Card
+                device?.sysHandler
+                device?.emvL2?.enableTraceLog(true)
 
-                        HorizonDeviceSingleton.setDevicePrinter(device!!)
+                safeRun {
+                    injectAid()
+                    injectCapk()
+                }
 
-                        safeRun {
-                            injectAid()
-                            injectCapk()
-                        }
+                device?.asBinder()?.linkToDeath(deathRecipient, 0)
+                isConnected = true
+                continuation.resume(Unit)
 
-                        device?.asBinder()?.linkToDeath(deathRecipient, 0)
-                        isConnected = true
-                        continuation.resume(Unit)
-                    }
-
-                    override fun error(horizonDevice: Int) {
-                        isConnected = false
-                    }
-
-                    override fun onDisconnected() {
-                        isConnected = false
-                        activity.finish()
-                    }
-
-                    override fun onUnCompatibleDevice() {
-
-                    }
-
-                })
+                if(!isConnected){
+                    activity.finish()
+                }
             }
         }
     }
@@ -189,7 +174,26 @@ class HorizonPosManager(
         }
 
         override fun setup(context: Context) {
+            CoroutineScope(Dispatchers.IO).launch {
+                PosAidlDeviceServiceUtil.connectDeviceService(context, object : PosAidlDeviceServiceUtil.DeviceServiceListen{
+                    override fun onConnected(horizonDevice: IAidlDevice?) {
+                        HorizonDeviceSingleton.setDevice(horizonDevice!!)
+                    }
 
+                    override fun error(horizonDevice: Int) {
+
+                    }
+
+                    override fun onDisconnected() {
+
+                    }
+
+                    override fun onUnCompatibleDevice() {
+
+                    }
+
+                })
+            }
         }
 
         private fun createExplicitFromImplicitIntent(
@@ -242,11 +246,11 @@ class HorizonDeviceSingleton{
     companion object {
         private var devicePrinter : IAidlDevice? = null
 
-        fun setDevicePrinter(iAidlDevice: IAidlDevice){
+        fun setDevice(iAidlDevice: IAidlDevice){
             devicePrinter = iAidlDevice
         }
 
-        fun getDevicePrinter() : IAidlDevice?{
+        fun getDevice() : IAidlDevice?{
             return devicePrinter
         }
     }
