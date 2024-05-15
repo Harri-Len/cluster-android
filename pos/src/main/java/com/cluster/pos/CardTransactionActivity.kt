@@ -161,11 +161,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 else -> {
                     viewModel.cardReaderEvent.value = cardEvent
                     restartTimer()
-
-                    showSelectAccountScreen { accountType ->
-                        viewModel.accountType.value = accountType
-                        onSelectAccountType()
-                    }
+                    onSelectAccountType()
 
                     if(Platform.deviceType !in setOf(7,9)) {
                         if (cardEvent == CardReaderEvent.CHIP) {
@@ -210,7 +206,7 @@ abstract class CardTransactionActivity : PosActivity() {
         }
 
         mainScope.launch {
-            posManager.cardReader.endWatch()
+            //posManager.cardReader.endWatch()
             val cardData = posManager.cardReader.read(viewModel.amountCurrencyFormat.value!!)
             if (cardData == null) {
                 renderTransactionFailure("Transaction Cancelled", "")
@@ -711,7 +707,9 @@ abstract class CardTransactionActivity : PosActivity() {
         return result
     }
 
-    fun processingCode(code: String) = "$code${viewModel.accountType.value?.code ?: "00"}00"
+//    fun processingCode(code: String) = "$code${viewModel.accountType.value?.code ?: "00"}00"
+
+    fun processingCode(code : String) = "$code${"00"}${"00"}"
 
     fun goBack(view: View?) {
         onBackPressed()
@@ -723,7 +721,8 @@ abstract class CardTransactionActivity : PosActivity() {
             sessionData.amount = amount
             sessionData.transactionType = transactionType
             confirmAmounts(sessionData) {
-                readCard()
+                requestCard()
+                //readCard()
             }
         }
 

@@ -61,19 +61,21 @@ class HorizonListener(
     private val MASTER_KEY_INDEX = 0
 
     override fun onRequestAmount() {
+        Log.d("CHECKPOINT", "ON REQUEST AMOUNT")
         mEmvL2.requestAmountResp(sessionData.amount.toString())
     }
 
     override fun onRequestAidSelect(p0: Int, candidateAID: MutableList<CandidateAID>?) {
-        Log.d("SunmiListener", "Candidate AID $candidateAID")
+        Log.d("CHECKPOINT", "Candidate AID $candidateAID")
         selectApp(candidateAID!!)
     }
 
     override fun onFinalSelectAid(p0: EmvFinalSelectData?) {
-        Log.d("SunmiListener", p0.toString())
+        Log.d("CHECKPOINT", "ON FINAL SELECT AID : ${p0.toString()}")
     }
 
     override fun onConfirmCardNo(cardNo: String?) {
+        Log.d("CHECKPOINT", "ON CONFIRM CARD NO")
         dialogProvider.hideProgressBar()
         cardData.pan = cardNo!!
         dialogProvider.confirm(
@@ -112,13 +114,77 @@ class HorizonListener(
         }
     }
 
+    override fun onResquestOfflinePinDisp(p0: Int) {
+        activity.runOnUiThread {
+            dialogProvider.showProgressBar("Processing")
+        }
+    }
+
+    override fun onRequestOnline(p0: EmvTransOutputData?) {
+        activity.runOnUiThread {
+            dialogProvider.showProgressBar("Processing")
+        }
+        val responseCode = "00"
+        val iccData = onlineProcessing()
+        mEmvL2.requestOnlineResp(responseCode, iccData)
+    }
+
+    override fun onFinish(emvResult: Int, emvTransOutputData: EmvTransOutputData?) {
+        Log.d("CHECKPOINT", "ON FINISH $emvResult")
+        if(emvResult != EmvConstant.EmvTransResultCode.SUCCESS){
+            val exception = EmvException("Horizon Emv failed with ret $emvResult")
+            debugOnly { Log.e("CHECKPOINT", exception.message, exception) }
+        }
+
+        when(emvResult) {
+            EmvConstant.EmvTransResultCode.SUCCESS -> {
+                cardData.mIccString = getField55String()
+                cardData.apply {
+                    track2 = mEmvL2.getTagValue(EmvTags.EMV_TAG_IC_TRACK2DATA)
+                    var markerIndex = track2.indexOf("D")
+                    if (markerIndex < 0) {
+                        markerIndex = track2.indexOf("=")
+                    }
+                    src = track2.substring(markerIndex + 5, markerIndex + 8)
+                    status = CardTransactionStatus.Success
+                    transactionAmount = mEmvL2.getTagValue(EmvTags.EMV_TAG_TM_AUTHAMNTN)
+                    exp = mEmvL2.getTagValue(EmvTags.EMV_TAG_IC_APPEXPIREDATE)
+                    holder = String(mEmvL2.getTagValue(EmvTags.EMV_TAG_IC_CHNAME).hexBytes)
+                    cardSequenceNumber = mEmvL2.getTagValue(EmvTags.EMV_TAG_IC_PANSN)
+                    aid = mEmvL2.getTagValue(EmvTags.EMV_TAG_IC_AID)
+                    cardMethod = CardReaderEvent.CHIP
+                }
+                val tvr = mEmvL2.getTagValue(EmvTags.EMV_TAG_TM_TVR).hexBytes
+                if (tvr.isNotEmpty() && tvr.last() == 1.toByte()) {
+                    cardData.ret = CardTransactionStatus.OfflinePinVerifyError.code
+                    return
+                }
+            }
+            else -> {
+                cardData.status = CardTransactionStatus.Failure
+            }
+        }
+        if(!hasResumed){
+            hasResumed = true
+            continuation.resume(cardData)
+        }
+    }
+
+    override fun onError(p0: Int) {
+        debugOnly { Log.d("HorizonK11", "Error : $p0") }
+        mEmvL2.stopEmvProcess()
+        if (!hasResumed) {
+            hasResumed = true
+            continuation.resume(HorizonCardData().apply {
+                status = CardTransactionStatus.Error
+            })
+        }
+    }
+
     private fun inputOnlinePin(cardPan : String){
+        println("CHECKPOINT : ONLINE PIN")
         val bundle = setupPinPad(true)
         val amount = sessionData.amount / 100.0
-        var amountText = ""
-        if (sessionData.amount > 0) amountText = "Amount: ${amount.toCurrencyFormat()}"
-        if (sessionData.cashBackAmount > 0) amountText = "$amount        " +
-                "Cashback Amount: ${amount.toCurrencyFormat()}"
         val dukptConfig = sessionData.getDukptConfig?.invoke(cardPan, amount)
         val posParameter: PosParameter =
             sessionData.getPosParameter?.invoke(cardPan, sessionData.amount / 100.0)
@@ -132,13 +198,13 @@ class HorizonListener(
 
             mPinPad.setKeyAlgorithm(PinpadConst.KeyAlgorithm.DUKPT)
             if(oldKcv != newKcv){
-                val dukptObj = DukptObj(
+                val dukptObject = DukptObj(
                     ipekByte,
                     ksnByte,
                     PinpadConst.DukptKeyType.DUKPT_IPEK_PLAINTEXT,
                     PinpadConst.DukptKeyIndex.DUKPT_KEY_INDEX_0
                 )
-                val result = mPinPad.dukptKeyLoad(dukptObj)
+                val result = mPinPad.dukptKeyLoad(dukptObject)
                 if (result == 0) prefs.edit { putString("kcv", newKcv) }
             }
             mPinPad.dukptKsnIncrease(PinpadConst.DukptKeyIndex.DUKPT_KEY_INDEX_0)
@@ -165,27 +231,29 @@ class HorizonListener(
             mPinPad.inputOnlinePin(bundle, intArrayOf(4,6), 30, cardPan, 0, PinpadConst.PinAlgorithmMode.ISO9564FMT1, object : AidlPinPadInputListener.Stub(){
                 override fun onConfirm(pinblockData: ByteArray?, noPin: Boolean, ksnData: String?) {
                     if(dukptConfig != null){
-                        val dukptEncryptObj = DukptEncryptObj(
+                        val dukptEncryptObject = DukptEncryptObj(
                             PinpadConst.DukptType.DUKPT_DES_KEY_DATA1,
                             PinpadConst.AlgoMode.ALG_ECB,
                             PinpadConst.EncryptMode.MODE_DECRYPT,
                             0,
                             pinblockData?.hexString,
                         )
-                        val returnedValue : Bundle = mPinPad.dukptCalcDes(dukptEncryptObj)
-                        val decryptedPinblock = returnedValue.getString(DukptEncryptObj.DUKPT_DATA)
+                        val returnedValue : Bundle = mPinPad.dukptCalcDes(dukptEncryptObject)
+                        val decryptedPinBlock = returnedValue.getString(DukptEncryptObj.DUKPT_DATA)
                         val storedKsn = SharedPref[activity, "ksn", ""]
-                        val incrementKsn = incrementKsn(activity, storedKsn!!)
+                        val incrementKsn = incrementKsn(activity, storedKsn.orEmpty())
                         val workingKey = pinBlockHelper.getSessionKey(PosManager.IPEK, incrementKsn)
-                        val encryptedPinBlock = pinBlockHelper.desEncryptDukpt(workingKey, decryptedPinblock!!)
+                        val encryptedPinBlock = pinBlockHelper.desEncryptDukpt(workingKey, decryptedPinBlock.orEmpty())
                         val transactionKsn = pinBlockHelper.generateTransKsn(incrementKsn)
                         cardData.pinBlock = encryptedPinBlock
                         cardData.ksnData = transactionKsn?.uppercase()
                     } else {
                         //to decrypt the pin block now for Triple DES
-                        val decryptPinblock = tripleDesDecrypt(posParameter.pinKey.hexBytes, pinblockData!!)
-                        val secretKey = posParameter.pinKey.hexBytes.asDesEdeKey.encrypt(decryptPinblock).copyOf(8)
-                        cardData.pinBlock = secretKey.hexString
+                        pinblockData?.let {
+                            val decryptedPinBlock = tripleDesDecrypt(posParameter.pinKey.hexBytes, it)
+                            val secretKey = posParameter.pinKey.hexBytes.asDesEdeKey.encrypt(decryptedPinBlock).copyOf(8)
+                            cardData.pinBlock = secretKey.hexString
+                        }
                     }
                     mEmvL2.requestPinResp(pinblockData, noPin)
                 }
@@ -207,7 +275,7 @@ class HorizonListener(
 
     }
 
-    fun tripleDesDecrypt(pinKey: ByteArray, encryptedPinBlock: ByteArray): ByteArray {
+    private fun tripleDesDecrypt(pinKey: ByteArray, encryptedPinBlock: ByteArray): ByteArray {
         val cipher = Cipher.getInstance("DESede/ECB/NoPadding")
         val secretKeySpec = SecretKeySpec(pinKey, "DESede")
         cipher.init(Cipher.DECRYPT_MODE, secretKeySpec)
@@ -227,6 +295,7 @@ class HorizonListener(
     }
 
     private fun inputOfflinePin(pan: String, leftTimes : Int){
+        println("CHECKPOINT : OFFLINE PIN")
         val bundle = Bundle()
         bundle.putBoolean(PinpadConst.PinpadShow.COMMON_NEW_LAYOUT, true)
         bundle.putString(PinpadConst.PinpadShow.COMMON_OK_TEXT, "Pin OK")
@@ -278,61 +347,6 @@ class HorizonListener(
         return bundle
     }
 
-    override fun onResquestOfflinePinDisp(p0: Int) {
-        activity.runOnUiThread {
-            dialogProvider.showProgressBar("Processing")
-        }
-    }
-
-    override fun onRequestOnline(p0: EmvTransOutputData?) {
-        activity.runOnUiThread {
-            dialogProvider.showProgressBar("Processing")
-        }
-        val responseCode = "00"
-        val iccData = onlineProcessing()
-        mEmvL2.requestOnlineResp(responseCode, iccData)
-    }
-
-    override fun onFinish(emvResult: Int, emvTransOutputData: EmvTransOutputData?) {
-        if(emvResult != EmvConstant.EmvTransResultCode.SUCCESS){
-            val exception = EmvException("Horizon Emv failed with ret $emvResult")
-            debugOnly { Log.e("HorizonK11", exception.message, exception) }
-        }
-
-        when(emvResult) {
-            EmvConstant.EmvTransResultCode.SUCCESS -> {
-                cardData.mIccString = getField55String()
-                cardData.apply {
-                    track2 = mEmvL2.getTagValue(EmvTags.EMV_TAG_IC_TRACK2DATA)
-                    var markerIndex = track2.indexOf("D")
-                    if (markerIndex < 0) {
-                        markerIndex = track2.indexOf("=")
-                    }
-                    src = track2.substring(markerIndex + 5, markerIndex + 8)
-                    status = CardTransactionStatus.Success
-                    transactionAmount = mEmvL2.getTagValue(EmvTags.EMV_TAG_TM_AUTHAMNTN)
-                    exp = mEmvL2.getTagValue(EmvTags.EMV_TAG_IC_APPEXPIREDATE)
-                    holder = String(mEmvL2.getTagValue(EmvTags.EMV_TAG_IC_CHNAME).hexBytes)
-                    cardSequenceNumber = mEmvL2.getTagValue(EmvTags.EMV_TAG_IC_PANSN)
-                    aid = mEmvL2.getTagValue(EmvTags.EMV_TAG_IC_AID)
-                    cardMethod = CardReaderEvent.CHIP
-                }
-                val tvr = mEmvL2.getTagValue(EmvTags.EMV_TAG_TM_TVR).hexBytes
-                if (tvr.isNotEmpty() && tvr.last() == 1.toByte()) {
-                    cardData.ret = CardTransactionStatus.OfflinePinVerifyError.code
-                    return
-                }
-            }
-            else -> {
-                cardData.status = CardTransactionStatus.Failure
-            }
-        }
-        if(!hasResumed){
-            hasResumed = true
-            continuation.resume(cardData)
-        }
-    }
-
     internal inline val ByteArray.hexString: String
         get() {
             val stringBuilder = StringBuilder("")
@@ -345,17 +359,6 @@ class HorizonListener(
             }
             return stringBuilder.toString().uppercase(Locale.getDefault())
         }
-
-    override fun onError(p0: Int) {
-        debugOnly { Log.d("HorizonK11", "Error : $p0") }
-        mEmvL2.stopEmvProcess()
-        if (!hasResumed) {
-            hasResumed = true
-            continuation.resume(HorizonCardData().apply {
-                status = CardTransactionStatus.Error
-            })
-        }
-    }
 
     private fun selectApp(appList: MutableList<CandidateAID>) {
         val options = arrayOfNulls<String>(appList.size)
@@ -397,13 +400,13 @@ class HorizonListener(
         )
                 + TlvData.fromData(EmvTags.EMV_TAG_TM_TSI, ByteArray(2))
                 + TlvData.fromData(EmvTags.EMV_TAG_TM_CVMRESULT, ByteArray(3))
-            .toString() +
+                    .toString() +
                 (
-                if (TextUtils.isEmpty(appLabel)) ""
-                else
-                    TlvData.fromData(EmvTags.EMV_TAG_IC_APPLABEL, HexUtil.hexStringToByte(appLabel))
+                    if (TextUtils.isEmpty(appLabel)) ""
+                    else
+                        TlvData.fromData(EmvTags.EMV_TAG_IC_APPLABEL, HexUtil.hexStringToByte(appLabel))
                 )
-            .toString() + if (TextUtils.isEmpty(apn)) "" else TlvData.fromData(
+                    .toString() + if (TextUtils.isEmpty(apn)) "" else TlvData.fromData(
             EmvTags.EMV_TAG_IC_APNAME,
             HexUtil.hexStringToByte(apn)
         ))

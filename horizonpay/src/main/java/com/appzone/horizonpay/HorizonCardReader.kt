@@ -1,20 +1,26 @@
 package com.appzone.horizonpay
 
 import android.os.Bundle
-import android.util.Log
 import com.appzone.horizonpay.utils.Constants
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.pos.PosManager
 import com.cluster.pos.PosParameter
-import com.cluster.pos.card.*
+import com.cluster.pos.card.CardData
+import com.cluster.pos.card.CardReader
+import com.cluster.pos.card.CardReaderEvent
+import com.cluster.pos.card.CardReaderEventListener
+import com.cluster.pos.card.TransactionType
 import com.horizonpay.smartpossdk.aidl.IAidlDevice
 import com.horizonpay.smartpossdk.aidl.emv.AidlCheckCardListener
 import com.horizonpay.smartpossdk.aidl.emv.EmvTermConfig
 import com.horizonpay.smartpossdk.aidl.emv.EmvTransData
 import com.horizonpay.smartpossdk.aidl.magcard.TrackData
 import com.horizonpay.smartpossdk.data.EmvConstant
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.internal.toHexString
 import org.koin.core.component.KoinComponent
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
@@ -45,10 +51,15 @@ class HorizonCardReader(
             }
         }
         updateCardWaitingProgress("Insert or Tap Card")
-        cardReaderEvent = withContext(Dispatchers.Unconfined){
-            detectCard()
+        cardReaderEvent = if ( cardReader.isSupport ) {
+            withContext(Dispatchers.IO) {
+                detectCard()
+            }
+        } else {
+            CardReaderEvent.CHIP_FAILURE
         }
         dialogProvider.hideProgressBar()
+        println("CHECKPOINT $cardReaderEvent")
         return cardReaderEvent
     }
 
@@ -58,11 +69,26 @@ class HorizonCardReader(
 
     override suspend fun read(amountStr: String): CardData? {
         val cardData : CardData? = suspendCoroutine { continuation ->
-            dialogProvider.showProgressBar("Processing", "IC card detected...") {
-                onClose {
-                    continuation.resume(null)
-                }
-            }
+//            dialogProvider.showProgressBar("Processing", if(isCardInserted) "IC Card detected..." else "Please hold card firmly to contactless device..") {
+//                onClose {
+//                    continuation.resume(null)
+//                }
+//            }
+            deviceClose()
+            println("CHECKPOINT : WE GOT HERE")
+            setEmvTransactionDataExt()
+            val terminalConfig = EmvTermConfig()
+            terminalConfig.capability = Constants.TERMINAL_CAPABILITY
+            terminalConfig.countryCode = Constants.COUNTRY_CODE
+            terminalConfig.transCurrCode = Constants.CURRENCY_CODE
+            terminalConfig.extCapability = Constants.EXTERNAL_TERM_CAP
+            emv.termConfig = terminalConfig
+            val emvTransactionData = EmvTransData()
+            emvTransactionData.amount = sessionData.amount
+            emvTransactionData.otherAmount = 0
+            emvTransactionData.isForceOnline = true
+            emvTransactionData.emvFlowType = EmvConstant.EmvTransFlow.FULL
+
             val emvListener = HorizonListener(
                 activity = activity,
                 device = device,
@@ -70,17 +96,9 @@ class HorizonCardReader(
                 continuation = continuation,
                 defaultPosParameter = posParameter
             )
-            setEmvTransactionDataExt()
-            val terminalConfig = EmvTermConfig()
-            terminalConfig.capability = Constants.TERMINAL_CAPABILITY
-            terminalConfig.countryCode = Constants.COUNTRY_CODE
-            terminalConfig.transCurrCode = Constants.CURRENCY_CODE
-            emv.termConfig = terminalConfig
-            val emvTransactionData = EmvTransData()
-            emvTransactionData.amount = sessionData.amount
-            emvTransactionData.isForceOnline = true
-            emvTransactionData.emvFlowType = 0
-            emv.startEmvProcess(emvTransactionData, emvListener)
+            CoroutineScope(Dispatchers.IO).launch {
+                emv.startEmvProcess(emvTransactionData, emvListener)
+            }
         }
 
         return cardData
@@ -114,7 +132,7 @@ class HorizonCardReader(
     private fun setEmvTransactionDataExt(){
         val config = Bundle()
         config.putInt(EmvConstant.EmvTransDataConstants.KERNEL_MODE, 0x01)
-        config.putInt(EmvConstant.EmvTransDataConstants.TRANS_TYPE, TransactionType.Purchase.ordinal)
+        config.putByte(EmvConstant.EmvTransDataConstants.TRANS_TYPE, (0x00).toByte())
         config.putStringArrayList(EmvConstant.EmvTerminalConstraints.CONFIG , arrayListOf("DF81180170", "DF81190118", "DF811B0130"))
         emv.setTransDataConfigExt(config)
     }
@@ -167,7 +185,7 @@ class HorizonCardReader(
     private suspend fun checkCard() : CardReaderEvent =
         suspendCoroutine {
             cardReader.searchCard(true, true, true, 100, object : AidlCheckCardListener.Stub() {
-                override fun onFindMagCard(p0: TrackData?) {
+                override fun onFindMagCard(trackData: TrackData?) {
                     it.resume(CardReaderEvent.MAG_STRIPE)
                 }
 

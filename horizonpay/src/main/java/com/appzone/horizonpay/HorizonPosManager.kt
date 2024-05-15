@@ -46,7 +46,6 @@ class HorizonPosManager(
     }
 
     override suspend fun loadEmv() {
-        delay(1000)
         withContext(Dispatchers.IO){
             suspendCoroutine<Unit> { continuation ->
                 val horizonDevice = HorizonDeviceSingleton.getDevice()
@@ -55,6 +54,7 @@ class HorizonPosManager(
                 device?.m1Card
                 device?.m0Ev1Card
                 device?.sysHandler
+                device?.cardReader
                 device?.emvL2?.enableTraceLog(true)
 
                 safeRun {
@@ -84,6 +84,7 @@ class HorizonPosManager(
 
             //reBind driver Service
             mainScope.launch {
+                setup(activity)
                 loadEmv()
             }
         }
@@ -177,20 +178,16 @@ class HorizonPosManager(
             CoroutineScope(Dispatchers.IO).launch {
                 PosAidlDeviceServiceUtil.connectDeviceService(context, object : PosAidlDeviceServiceUtil.DeviceServiceListen{
                     override fun onConnected(horizonDevice: IAidlDevice?) {
-                        HorizonDeviceSingleton.setDevice(horizonDevice!!)
+                        horizonDevice?.let {
+                            HorizonDeviceSingleton.setDevice(it)
+                        }
                     }
 
-                    override fun error(horizonDevice: Int) {
+                    override fun error(horizonDevice: Int) {}
 
-                    }
+                    override fun onDisconnected() {}
 
-                    override fun onDisconnected() {
-
-                    }
-
-                    override fun onUnCompatibleDevice() {
-
-                    }
+                    override fun onUnCompatibleDevice() {}
 
                 })
             }
