@@ -83,43 +83,48 @@ class NotificationFragment : CreditClubFragment(R.layout.notification_fragment) 
         val notifications by viewModel.notificationList.collectAsState()
         var isTransactionTagSelected by remember { mutableStateOf(true) }
         var isAnnouncementTagSelected by remember { mutableStateOf(false) }
-        Row(
-            modifier = Modifier
-                .padding(top=10.dp, bottom = 15.dp, start=10.dp, end=10.dp)
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ){
-            NotificationTag(
-                value = "Transactions",
-                isSelected = isTransactionTagSelected,
-                onClick = {
-                    isTransactionTagSelected = true
-                    isAnnouncementTagSelected = false
-                }
-            )
 
-            NotificationTag(
-                value = "Announcements",
-                isSelected = isAnnouncementTagSelected,
-                onClick = {
-                    isTransactionTagSelected = false
-                    isAnnouncementTagSelected = true
-                }
-            )
-        }
-        LazyColumn(
+        Column(
             modifier = Modifier
-                .background(MaterialTheme.colors.surface),
         ) {
-            items(notifications, key = { it.id }) {
+            Row(
+                modifier = Modifier
+                    .padding(top = 10.dp, bottom = 15.dp, start = 10.dp, end = 10.dp)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                NotificationTag(
+                    value = "Transactions",
+                    isSelected = isTransactionTagSelected,
+                    onClick = {
+                        isTransactionTagSelected = true
+                        isAnnouncementTagSelected = false
+                    }
+                )
 
-                if(it.kind == 1 && isTransactionTagSelected || it.kind == 0 && isAnnouncementTagSelected) {
+                NotificationTag(
+                    value = "Announcements",
+                    isSelected = isAnnouncementTagSelected,
+                    onClick = {
+                        isTransactionTagSelected = false
+                        isAnnouncementTagSelected = true
+                    }
+                )
+            }
+            LazyColumn(
+                modifier = Modifier
+                    .background(MaterialTheme.colors.surface),
+            ) {
+                items(notifications, key = { it.id }) {
+
+              if(it.kind == 1 && isTransactionTagSelected || it.kind == 0 && isAnnouncementTagSelected) {
                     NotificationItem(
                         notification = it,
                         onClick = {
                             showDetails(it)
                         }
                     )
+              }
                 }
             }
         }

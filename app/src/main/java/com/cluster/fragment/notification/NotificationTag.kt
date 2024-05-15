@@ -17,7 +17,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.cluster.R
 
 @Composable
@@ -27,14 +29,14 @@ fun NotificationTag(
     onClick : () -> Unit
 ){
     val backgroundColor = if (isSelected) R.color.colorPrimaryTransparent else R.color.white
-    val textColor = if (isSelected) R.color.white else R.color.gray_text_color
+    val textColor = if (isSelected) R.color.white else R.color.colorAccentTransparent
     val cornerShape = if (isSelected) 40.dp else 0.dp
     Row(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .height(50.dp)
-            .padding(10.dp)
+            .height(60.dp)
+            .padding(15.dp)
             .clip(RoundedCornerShape(cornerShape))
             .background(colorResource(id = backgroundColor))
             .clickable(onClick = onClick)
@@ -46,7 +48,8 @@ fun NotificationTag(
             modifier =  Modifier
                 .align(Alignment.CenterVertically),
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            fontSize = 16.sp
         )
         Spacer(modifier = Modifier
             .width(10.dp))
