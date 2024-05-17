@@ -137,26 +137,6 @@ fun ProfileScreen(
                     )
                 }
             }
-
-//            if(returnedList.contains(AGENT_SUBSCRIPTION) && institutionConfig.categories.subscriptions) {
-//                item {
-//                    ActiveSubscription(
-//                        openSubscription = { composeNavController.navigate(Routes.Subscription) },
-//                    )
-//                }
-//            }
-//
-//            item {
-//                Row(Modifier.padding(vertical = 10.dp)) {
-//                    if(returnedList.contains(AGENT_BALANCE_INQUIRY)) {
-//                        ChipButton(
-//                            label = stringResource(R.string.check_balance),
-//                            icon = painterResource(R.drawable.income),
-//                            onClick = { fragment.openPageById(R.id.agent_balance_enquiry_button) }
-//                        )
-//                    }
-//                }
-//            }
         }
 
         returnedList?.let {
