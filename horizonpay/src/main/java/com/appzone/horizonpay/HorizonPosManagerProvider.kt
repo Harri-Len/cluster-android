@@ -1,7 +1,5 @@
 package com.appzone.horizonpay
 
-import com.appzone.horizonpay.HorizonPosManager
-import com.cluster.pos.BuildConfig
 import com.cluster.pos.PosManagerCompanion
 import com.cluster.pos.PosManagerProvider
 

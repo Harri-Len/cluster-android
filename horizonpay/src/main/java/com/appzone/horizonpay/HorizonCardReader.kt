@@ -16,11 +16,9 @@ import com.horizonpay.smartpossdk.aidl.emv.EmvTermConfig
 import com.horizonpay.smartpossdk.aidl.emv.EmvTransData
 import com.horizonpay.smartpossdk.aidl.magcard.TrackData
 import com.horizonpay.smartpossdk.data.EmvConstant
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.internal.toHexString
+import org.koin.android.ext.android.get
 import org.koin.core.component.KoinComponent
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
@@ -35,31 +33,27 @@ class HorizonCardReader(
     private var emv = device.emvL2
     private val dialogProvider = activity.dialogProvider
     private var cardReaderEvent: CardReaderEvent = CardReaderEvent.CANCELLED
-    private var isSupportICCard = 0
-    private var isSupportNFCCard = 0
     private var nfcSupport = false
     private var isCardInserted = false
-    var chipFailure = false
     private var userCancel = false
     private var isSessionOver = false
 
     override suspend fun waitForCard(): CardReaderEvent {
-        dialogProvider.showProgressBar("Opening device", "Please wait...", true) {
+        dialogProvider.showProgressBar(activity.getString(R.string.opening_device), activity.getString(R.string.please_wait_for_card), true) {
             onClose {
                 userCancel = true
                 deviceClose()
             }
         }
-        updateCardWaitingProgress("Insert or Tap Card")
-        cardReaderEvent = if ( cardReader.isSupport ) {
-            withContext(Dispatchers.IO) {
+        updateCardWaitingProgress(activity.getString(R.string.insert_or_tap_card))
+        cardReaderEvent = withContext(Dispatchers.IO){
+            if(cardReader.isSupport){
                 detectCard()
+            } else {
+                CardReaderEvent.CANCELLED
             }
-        } else {
-            CardReaderEvent.CHIP_FAILURE
         }
         dialogProvider.hideProgressBar()
-        println("CHECKPOINT $cardReaderEvent")
         return cardReaderEvent
     }
 
@@ -69,36 +63,42 @@ class HorizonCardReader(
 
     override suspend fun read(amountStr: String): CardData? {
         val cardData : CardData? = suspendCoroutine { continuation ->
-//            dialogProvider.showProgressBar("Processing", if(isCardInserted) "IC Card detected..." else "Please hold card firmly to contactless device..") {
-//                onClose {
-//                    continuation.resume(null)
-//                }
-//            }
-            deviceClose()
-            println("CHECKPOINT : WE GOT HERE")
-            setEmvTransactionDataExt()
+            dialogProvider.showProgressBar(
+                activity.getString(R.string.horizon_processing),
+                if(cardReaderEvent == CardReaderEvent.NFC)
+                    activity.getString(R.string.contactless_detect_message)
+                else
+                    activity.getString(R.string.contact_card_detect_message)
+            ) {
+                onClose {
+                    deviceClose()
+                    continuation.resume(null)
+                }
+            }
             val terminalConfig = EmvTermConfig()
             terminalConfig.capability = Constants.TERMINAL_CAPABILITY
             terminalConfig.countryCode = Constants.COUNTRY_CODE
             terminalConfig.transCurrCode = Constants.CURRENCY_CODE
             terminalConfig.extCapability = Constants.EXTERNAL_TERM_CAP
+            terminalConfig.termType = 0x22
+            terminalConfig.transCurrExp = 2
             emv.termConfig = terminalConfig
             val emvTransactionData = EmvTransData()
             emvTransactionData.amount = sessionData.amount
             emvTransactionData.otherAmount = 0
             emvTransactionData.isForceOnline = true
             emvTransactionData.emvFlowType = EmvConstant.EmvTransFlow.FULL
+            setEmvTransactionDataExt()
 
             val emvListener = HorizonListener(
                 activity = activity,
                 device = device,
                 sessionData = sessionData,
+                cardReaderEvent = cardReaderEvent,
                 continuation = continuation,
                 defaultPosParameter = posParameter
             )
-            CoroutineScope(Dispatchers.IO).launch {
-                emv.startEmvProcess(emvTransactionData, emvListener)
-            }
+            emv.startEmvProcess(emvTransactionData, emvListener)
         }
 
         return cardData
@@ -117,12 +117,10 @@ class HorizonCardReader(
         }
     }
 
-    private fun updateCardWaitingProgress(text: String = "Please insert card") {
-        dialogProvider.showProgressBar(text, "Waiting...", isCancellable = true) {
+    private fun updateCardWaitingProgress(text: String = activity.getString(R.string.please_insert_card)) {
+        dialogProvider.showProgressBar(text, activity.getString(R.string.waiting_for_card), isCancellable = true) {
             onClose {
                 userCancel = true
-                isCardInserted = false
-                nfcSupport = false
                 deviceClose()
                 if (!activity.isFinishing) activity.finish()
             }
@@ -132,74 +130,64 @@ class HorizonCardReader(
     private fun setEmvTransactionDataExt(){
         val config = Bundle()
         config.putInt(EmvConstant.EmvTransDataConstants.KERNEL_MODE, 0x01)
-        config.putByte(EmvConstant.EmvTransDataConstants.TRANS_TYPE, (0x00).toByte())
-        config.putStringArrayList(EmvConstant.EmvTerminalConstraints.CONFIG , arrayListOf("DF81180170", "DF81190118", "DF811B0130"))
+        config.putInt(EmvConstant.EmvTransDataConstants.TRANS_TYPE, TransactionType.Purchase.ordinal)
+        config.putStringArrayList(EmvConstant.EmvTerminalConstraints.CONFIG , arrayListOf(Constants.CONSTANT_ONE, Constants.CONSTANT_TWO, Constants.CONSTANT_THREE))
         emv.setTransDataConfigExt(config)
     }
 
     private suspend fun detectCard(): CardReaderEvent {
-        var hybridDetected = false
+        val hybridDetected = false
 
         while (true) {
             if (userCancel) {
                 return CardReaderEvent.CANCELLED
             }
             val ret = checkCard()
-
-            if (ret == CardReaderEvent.MAG_STRIPE) {
-                if (!chipFailure) {
-                    hybridDetected = true
-                    updateCardWaitingProgress("Card is chip card. Please Insert Card")
-                }
-                else
-                    return CardReaderEvent.MAG_STRIPE
+            if(ret == CardReaderEvent.MAG_STRIPE){
+                updateCardWaitingProgress(activity.getString(R.string.mag_stripe_error))
+                detectCard()
             }
-            else if (ret == CardReaderEvent.CHIP || ret == CardReaderEvent.NFC) {
-                val powerOn = powerOnIcc()
-
-                if (powerOn && isCardInserted){
-                    return CardReaderEvent.CHIP
+            if(ret == CardReaderEvent.NFC && nfcSupport){
+                if(sessionData.amount.div(100L) > 50000L){
+                    updateCardWaitingProgress(activity.getString(R.string.contactless_error))
+                    detectCard()
                 }
+                val powerOn = true
+                if(powerOn) return CardReaderEvent.NFC
+            }
+            else if (ret == CardReaderEvent.CHIP && isCardInserted) {
+                val powerOn = true
 
-                if(powerOn && nfcSupport) {
-                    return CardReaderEvent.NFC
-                }
+                if (powerOn) return CardReaderEvent.CHIP
 
                 if (!powerOn && !hybridDetected) {
                     return CardReaderEvent.CHIP_FAILURE
                 }
 
-                chipFailure = !powerOn
-
-                updateCardWaitingProgress("ICC Failure. Please Swipe Card")
+                updateCardWaitingProgress(activity.getString(R.string.icc_failure))
             }
         }
-    }
-
-    private fun powerOnIcc() : Boolean {
-        isSupportICCard = cardReader.readICReader()
-        isSupportNFCCard = cardReader.readRFReader()
-        return isSupportICCard == 0 || isSupportNFCCard == 0
     }
 
     private suspend fun checkCard() : CardReaderEvent =
         suspendCoroutine {
             cardReader.searchCard(true, true, true, 100, object : AidlCheckCardListener.Stub() {
-                override fun onFindMagCard(trackData: TrackData?) {
+                override fun onFindMagCard(p0: TrackData?) {
                     it.resume(CardReaderEvent.MAG_STRIPE)
                 }
 
                 override fun onSwipeCardFail() {
-                    chipFailure = true
-                    it.resume(CardReaderEvent.CHIP_FAILURE)
+                    it.resume(CardReaderEvent.HYBRID_FAILURE)
                 }
 
                 override fun onFindICCard() {
+                    deviceClose()
                     isCardInserted = true
                     it.resume(CardReaderEvent.CHIP)
                 }
 
                 override fun onFindRFCard(p0: Int) {
+                    deviceClose()
                     nfcSupport = true
                     it.resume(CardReaderEvent.NFC)
                 }
