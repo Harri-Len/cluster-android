@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.widget.SearchView
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.cluster.activity.ReportDetailsActivity
 import com.cluster.adapter.CardTransferAdapter
@@ -135,6 +136,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 }
                 dialog.dismiss()
             }
+            dialog.findViewById<TextView>(R.id.transactionStatusContentTv).text = selectedTransactionStatus.value.label
 
             transactionStatusLayout?.setOnClickListener {
 
@@ -144,6 +146,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                         selectedTransactionStatus.value = TransactionStatus.values()[it]
                         setAdapter()
                         dialog.findViewById<TextView>(R.id.transactionStatusContentTv).text = selectedTransactionStatus.value.label
+                        binding.content.composeView2.visibility = View.VISIBLE
                     }
                 }
             }
@@ -171,6 +174,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 fromDateString.value = startDate.toString()
                 toDateString.value = endDate.toString()
             }
+            binding.content.composeView2.visibility = View.VISIBLE
             startIndex = 0
             mainScope.launch { fetchReport() }
         }
