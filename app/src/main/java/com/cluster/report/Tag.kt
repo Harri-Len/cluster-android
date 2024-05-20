@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.cluster.R
+import kotlin.math.min
 
 @Composable
 fun Tag(
@@ -83,7 +85,7 @@ fun TagStatus(
             .height(50.dp)
             .padding(5.dp)
             .clip(RoundedCornerShape(40.dp))
-            .width((LocalConfiguration.current.screenWidthDp * 0.3f).dp)
+            .widthIn(min = 30.dp, max = (LocalConfiguration.current.screenWidthDp * 0.3f).dp)
             .background(colorResource(id = R.color.colorPrimaryTransparent))
     ) {
         Row(
