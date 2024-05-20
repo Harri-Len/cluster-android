@@ -105,6 +105,10 @@ class PWTTransactionReportResponse{
     class PayWithTransferReport{
         @SerialName("VirtualAccount")
         var virtualAccountNumber: String? = ""
+        @SerialName("VirtualAccountName")
+        var virtualAccountName: String? = ""
+        @SerialName("Fee")
+        var pwtFee : String = "0.0"
         @SerialName("AgentPhoneNumber")
         var agentPhoneNumber: String? = ""
         @SerialName("AgentCode")

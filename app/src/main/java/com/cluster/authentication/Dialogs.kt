@@ -54,7 +54,7 @@ fun getOTP(
     resendToken : () -> Unit,
     value : String,
     location : String,
-   dialogProvider: DialogProvider,
+    dialogProvider: DialogProvider,
     onValueChange : (value : String) -> Unit
 ){
     var enabled by remember {mutableStateOf(false)}
@@ -121,7 +121,7 @@ fun getOTP(
             }
             Text("Resend Token",
                 textDecoration = TextDecoration.Underline,
-            modifier = Modifier
+                modifier = Modifier
                 .clickable {
                     if (enabled) {
                         resendToken()
@@ -209,8 +209,7 @@ fun Disable2FA(
                 Button(
                     modifier = Modifier
                         .padding(10.dp),
-                    colors = ButtonDefaults.buttonColors(
-                            contentColor = Color.Gray, backgroundColor = Color.Transparent),
+                    colors = ButtonDefaults.buttonColors(contentColor = Color.Gray, backgroundColor = Color.White),
                     onClick = {dismiss()}
                 ){
                     Text("CANCEL")
@@ -249,7 +248,8 @@ fun Enable2FA(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(colorResource(id = R.color.colorPrimary))){
-                    Text("ENABLE 2FA",
+                    Text(
+                        text = "ENABLE 2FA",
                         modifier = Modifier
                             .padding(10.dp),
                         color = Color.White,
@@ -275,13 +275,13 @@ fun Enable2FA(
                     .padding(2.dp)
                     .align(Alignment.CenterHorizontally),
                     horizontalArrangement = Arrangement.Center){
-                    Text("By clicking proceed, you agree to the",
+                    Text("By clicking proceed, you agree to the ",
                         textAlign = TextAlign.Start,
                         style = TextStyle(
                             fontSize = 11.sp,
                             color = Color.Gray)
                     )
-                    Text("  terms and condition",
+                    Text("terms and condition",
                         textAlign = TextAlign.Start,
                         color = Color.Blue,
                         style = TextStyle(
@@ -301,16 +301,17 @@ fun Enable2FA(
                         modifier = Modifier
                             .padding(10.dp),
                         colors = ButtonDefaults.buttonColors(
-                            contentColor = Color.Gray, backgroundColor = Color.Transparent
+                            contentColor = Color.Gray,
+                            backgroundColor = Color.White
                         ),
-                        onClick = {dismiss()}
+                        onClick = { dismiss() }
                     ){
                         Text("CANCEL")
                     }
                     Button(
                         modifier = Modifier
                             .padding(10.dp),
-                        onClick = {confirm()}
+                        onClick = { confirm() }
                     ){
                         Text("PROCEED")
                     }

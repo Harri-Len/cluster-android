@@ -49,6 +49,7 @@ import com.cluster.receipt.payWithTransferReceipt
 import com.cluster.receipt.posCashoutReceipt
 import com.cluster.receipt.withdrawalReceipt
 import com.cluster.receiptDetails.POSCashOutReport
+import com.cluster.receiptDetails.PayWithTransferReport
 import com.cluster.receiptDetails.accountOpeningReport
 import com.cluster.receiptDetails.airtimeAndBillsPayment
 import com.cluster.receiptDetails.cardTransferReport
@@ -56,7 +57,6 @@ import com.cluster.receiptDetails.cashInReport
 import com.cluster.receiptDetails.commBankTransferReport
 import com.cluster.receiptDetails.createReceipt
 import com.cluster.receiptDetails.localFundsTransferReport
-import com.cluster.receiptDetails.payWithTransferReport
 import com.cluster.receiptDetails.receiptFooter
 import com.cluster.receiptDetails.receiptTranStatus
 import com.cluster.receiptDetails.tokenWithdrawalReport
@@ -102,7 +102,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     val reportItem = reportItemJson?.let {
                         Json.decodeFromString<PWTTransactionReportResponse.PayWithTransferReport>(it)
                     }
-                    payWithTransferReport(
+                    PayWithTransferReport(
                         sender = reportItem?.customerName ?: "",
                         amount = reportItem?.expectedAmount?.toCurrencyFormat() ?: "",
                         accNum = reportItem?.virtualAccountNumber ?: "",
@@ -112,6 +112,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         settlementStatus = PWTTransactionStatus.find(reportItem?.status ?: 1).label,
                         senderAcctNo = reportItem?.customerAccountNumber ?: "",
                         tranRef = reportItem?.rrn.orEmpty(),
+                        pwtFee = reportItem?.pwtFee.orEmpty(),
+                        virtualAccountName = reportItem?.virtualAccountName.orEmpty(),
                         print = {
                             mainScope.launch {
                                 printPayWithTransferReceipt(reportItem!!)
@@ -129,9 +131,11 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                  
                                  Date: ${reportItem?.date?.replace("T", " ") ?: ""}
                                  Agent Account : ${reportItem?.virtualAccountNumber}
+                                 Account Name : ${reportItem?.virtualAccountName}
                                  Customer Bank Name: ${reportItem?.customerBankName ?: ""}
                                  Customer Name: ${reportItem?.customerName ?: ""} 
                                  Transaction Reference: ${reportItem?.rrn ?: ""}
+                                 Transaction Fee : ${reportItem?.pwtFee.orEmpty()}
                                  Narration : ${reportItem?.narration ?: ""}
                             """.trimIndent()
 

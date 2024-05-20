@@ -89,11 +89,10 @@ internal inline fun CardTransactionActivity.showAmountPage(
     val numberClickListener: (Number) -> View.OnClickListener = { num ->
         View.OnClickListener {
             restartTimer()
-            if (amountString.length > 7) return@OnClickListener
+            if (amountString.length > 10) return@OnClickListener
 
             amountString = "$amountString$num".toLong().toString()
             binding.amountTv.text = ((amountString.toDoubleOrNull() ?: 0.0) / 100).format()
-
         }
     }
     binding.number2000.setOnClickListener(presetNumberClickListener)

@@ -81,7 +81,7 @@ fun PendingTransactions(
                             FundsTransferRequest.serializer(),
                             transaction.requestJson,
                         )
-                        fundsTransferService.requery(request)
+                        fundsTransferService.requery(request, authorization = request.authToken.orEmpty())
                     }
                     TransactionType.BillsPayment,
                     TransactionType.Recharge,
