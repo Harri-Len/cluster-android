@@ -137,6 +137,7 @@ private fun getSocket(
     if (!remoteConnectionInfo.sslEnabled) {
         return Socket(remoteConnectionInfo.host, remoteConnectionInfo.port.toInt()).apply {
             soTimeout = timeoutInMilliSeconds
+            keepAlive = true
         }
     }
 
