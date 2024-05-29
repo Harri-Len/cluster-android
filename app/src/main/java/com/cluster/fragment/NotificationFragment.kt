@@ -103,7 +103,7 @@ class NotificationFragment : CreditClubFragment(R.layout.notification_fragment) 
                 )
 
                 NotificationTag(
-                    value = "Announcements",
+                    value = "Updates",
                     isSelected = isAnnouncementTagSelected,
                     onClick = {
                         isTransactionTagSelected = false
