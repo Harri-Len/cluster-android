@@ -220,7 +220,6 @@ fun cardTransferReport(
 fun commBankTransferReport(
     acctNum: String,
     amount: String,
-    phoneNum: String,
     beneficiaryBankName: String,
     date: String,
     tranRef: String,
@@ -241,7 +240,6 @@ fun commBankTransferReport(
             rowItem(item = "Beneficiary Account No.", itemValue = acctNum)
             rowItem(item = "Beneficiary Bank", itemValue = beneficiaryBankName)
             rowItem(item = "Amount", itemValue = amount)
-            rowItem(item = "Phone Number", itemValue = phoneNum)
             rowItem(item = "Date", itemValue = date)
             rowItem(item = "Transaction Ref.", itemValue = tranRef)
         }
