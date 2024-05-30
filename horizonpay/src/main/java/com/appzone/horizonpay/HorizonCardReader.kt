@@ -45,7 +45,11 @@ class HorizonCardReader(
                 deviceClose()
             }
         }
-        updateCardWaitingProgress(activity.getString(R.string.insert_or_tap_card))
+        if(sessionData.amount.div(100L) > 50000L){
+            updateCardWaitingProgress(activity.getString(R.string.please_insert_card))
+        } else {
+            updateCardWaitingProgress(activity.getString(R.string.insert_or_tap_card))
+        }
         cardReaderEvent = withContext(Dispatchers.IO){
             if(cardReader.isSupport){
                 detectCard()
@@ -203,7 +207,6 @@ class HorizonCardReader(
                 override fun onError(p0: Int) {
                     it.resume(CardReaderEvent.Timeout)
                 }
-
             })
         }
 }
