@@ -13,7 +13,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.widget.SearchView
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.Modifier
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.cluster.activity.ReportDetailsActivity
 import com.cluster.adapter.CardTransferAdapter
@@ -81,7 +80,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         val reportTypeOptions = transactionGroup.map { DialogOptionItem(it.label) }
         val transactionStatusOptions = TransactionStatus.values().map { DialogOptionItem(it.label) }
 
-        transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType){}
+        transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType, localStorage){}
 
 
         binding.content.reportTypeLayout.setOnClickListener {
@@ -200,7 +199,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 return true
             }
             override fun onQueryTextChange(newText: String?): Boolean {
-                searchText.value = newText!!.toLowerCase(Locale.getDefault())
+                searchText.value = newText!!.lowercase(Locale.getDefault())
                 if(searchText.value.isEmpty()){
                     mainScope.launch {
                         fetchReport()
@@ -422,7 +421,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             binding.content.container.adapter = cardTransferAdapter
         }
         else {
-            transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType){
+            transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType, localStorage){
                 intent.putExtra("transactionType", selectedTransactionType.label)
                 intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
                 intent.putExtra("report_item", Json.encodeToString(TransactionReport.ReportItem.serializer(), it))
