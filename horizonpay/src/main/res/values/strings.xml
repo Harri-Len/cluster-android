@@ -1,3 +1,20 @@
 <resources>
-    <string name="app_name">horizonpay</string>
+    <string name="app_name">HorizonPay</string>
+    <string name="contactless_error">Contactless transaction amount cannot be greater than 50000, please insert your card.</string>
+    <string name="mag_stripe_error">Swipe not allowed, Please Insert or Tap your card.</string>
+    <string name="icc_failure">ICC Failure. Please Swipe Card</string>
+    <string name="please_insert_card">"Please insert card"</string>
+    <string name="waiting_for_card">Waiting…</string>
+    <string name="horizon_processing">Processing</string>
+    <string name="insert_or_tap_card">Insert or Tap Card</string>
+    <string name="contactless_detect_message"> Contactless card detected, leave card on terminal…</string>
+    <string name="contact_card_detect_message">IC card detected…</string>
+    <string name="opening_device">Opening device</string>
+    <string name="please_wait_for_card">Please wait…</string>
+    <string name="please_enter_online_pin">Please Enter Online PIN</string>
+    <string name="please_enter_offline_pin">Please Enter Offline PIN</string>
+    <string name="enter_text">Enter</string>
+    <string name="left_times_is_three">Please Enter PIN:</string>
+    <string name="left_times_is_two">Please Enter PIN:(2 Chances Left)</string>
+    <string name="left_times_is_one">Please Enter PIN:(Last Chances)</string>
 </resources>

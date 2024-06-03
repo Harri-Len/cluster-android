@@ -92,14 +92,14 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
 
 
         }
-        if (Platform.isPOS) {
-            if (Platform.deviceType == 7) {
-                ioScope.launch {
-                    safeRunIO { posManager.loadEmv() }
-                }
-
-            }
-        }
+//        if (Platform.isPOS) {
+//            if (Platform.deviceType == 7) {
+//                ioScope.launch {
+//                    safeRunIO { posManager.loadEmv() }
+//                }
+//
+//            }
+//        }
 
         if (intent.getBooleanExtra("SESSION_TIMEOUT", false)) {
             dialogProvider.showError("Timeout due to inactivity")
