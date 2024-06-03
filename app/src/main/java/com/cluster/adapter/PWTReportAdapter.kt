@@ -3,6 +3,7 @@ package com.cluster.adapter
 import com.cluster.R
 import com.cluster.core.data.model.PWTTransactionReportResponse
 import com.cluster.core.ui.SimpleBindingAdapter
+import com.cluster.core.util.mask
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.ui.databinding.ItemPayWithTransferBinding
 
@@ -26,7 +27,7 @@ class PWTReportAdapter(override var values: List<PWTTransactionReportResponse.Pa
         with(holder.binding){
             receivedAmountTv.text = transaction.expectedAmount?.toCurrencyFormat()
             customerNameTv.text = transaction.customerName
-            virtualAccountTv.text = transaction.virtualAccountNumber
+            virtualAccountTv.text = transaction.virtualAccountNumber.mask(4, 2)
             dateTv.text = transaction.date?.replace("T", " ")
             bankTv.text = transaction.customerBankName
         }

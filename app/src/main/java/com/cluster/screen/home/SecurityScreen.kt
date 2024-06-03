@@ -229,16 +229,16 @@ fun SecurityScreen(
                 )
             }
 
-            item {
-                NavigationRow(
-                    title = stringResource(R.string.reset_transaction_pin),
-                    titleDescription = "Reset your transaction pin",
-                    painter = painterResource(id = R.drawable.padlock_icon),
-                    onClick = {
-                        coroutineScope.launch { validateLoginPin() }
-                    }
-                )
-            }
+//            item {
+//                NavigationRow(
+//                    title = stringResource(R.string.reset_transaction_pin),
+//                    titleDescription = "Reset your transaction pin",
+//                    painter = painterResource(id = R.drawable.padlock_icon),
+//                    onClick = {
+//                        coroutineScope.launch { validateLoginPin() }
+//                    }
+//                )
+//            }
         }
         if(isChecked && isDialogOpen){
              Disable2FA(
