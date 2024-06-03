@@ -130,15 +130,15 @@ class TransactionReportAdapter(
                         idLabel.visibility - View.GONE
                     }
 
-                    fromTv.text = item.to
-                    toTv.text = item.to
+                    fromTv.text = item.to?.mask(4,2)
+                    toTv.text = item.to?.mask(4,2)
                     dateTv.text = item.date?.replace("T", " ")
                     phoneNoTv.text = item.fromPhoneNumber
                 }
 
                 is ItemReport2Binding -> {
-                    agentAccount.text = item.from
-                    custAccount.text = item.to
+                    agentAccount.text = item.from.mask(4, 2)
+                    custAccount.text = item.to.mask(4, 2)
                     amountTv.text = item.amount.toCurrencyFormat()
                     dateTv.text = item.date?.replace("T", " ")
                     beneficiaryBankTv.text = item.beneficiaryBank?.takeIf { it.isNotEmpty() }
@@ -151,7 +151,7 @@ class TransactionReportAdapter(
                 }
 
                 is ItemReport4Binding -> {
-                    fromTv.text = item.to
+                    fromTv.text = item.to.mask(4,2)
                     dateTv.text = item.date?.replace("T", " ")
                     amountTv.text = item.amount.toCurrencyFormat()
                     customerPhoneNoTv.text = item.fromPhoneNumber
@@ -174,7 +174,7 @@ class TransactionReportAdapter(
                 }
 
                 is ItemReport5Binding -> {
-                    fromTv.text = item.to
+                    fromTv.text = item.to?.mask(4,2)
                     idTv.text = item.id.toString()
                     dateTv.text = item.date?.replace("T", " ")
                     phoneNoTv.text = item.fromPhoneNumber
