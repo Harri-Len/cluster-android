@@ -393,7 +393,7 @@ class HomeFragment : CreditClubFragment() {
 
         val latestApkFile = appDataStorage.latestApkFile
         if (latestApkFile?.exists() == true) {
-            dialogProvider.confirm(DialogConfirmParams(message, subtitle)) {
+            dialogProvider.confirmApkDownload(DialogConfirmParams(message, subtitle), gracePeriod = latestVersion.gracePeriod ?: 0) {
                 onSubmit {
                     if (it) {
                         openApk(context, latestApkFile, appConfig)
@@ -414,7 +414,7 @@ class HomeFragment : CreditClubFragment() {
             return
         }
 
-        dialogProvider.confirm(DialogConfirmParams(message, subtitle)) {
+        dialogProvider.confirmApkDownload(DialogConfirmParams(message, subtitle), gracePeriod = latestVersion.gracePeriod ?: 0) {
             onSubmit {
                 if (it) {
                     val intent = Intent(context, UpdateActivity::class.java)
