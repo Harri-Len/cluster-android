@@ -23,6 +23,7 @@ import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.*
 import com.cluster.core.util.delegates.deleteArrayList
+import com.cluster.core.work.PWTNotificationWorker
 import com.cluster.pos.CardTransferActivity
 import com.cluster.pos.CardWithdrawalActivity
 import com.cluster.pos.Platform
@@ -53,6 +54,8 @@ fun Activity.logout(preferences: SharedPreferences) {
                     Log.d("DebugLogOut", "************Institution Logo deleted successfully.************")
                 }
             }
+
+            PWTNotificationWorker.cancelJob()
         }
     }
     val intent = Intent(applicationContext, LoginActivity::class.java)
