@@ -1,9 +1,9 @@
-package com.cluster.utility.notification
+package com.cluster.core.util.notification
 
 import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
-import com.cluster.R
+import com.cluster.core.R
 
 class PopUpNotificationService(
     private val context : Context

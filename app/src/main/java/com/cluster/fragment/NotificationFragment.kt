@@ -55,7 +55,6 @@ import java.util.*
 class NotificationFragment : CreditClubFragment(R.layout.notification_fragment) {
     private val binding by dataBinding<NotificationFragmentBinding>()
     private val viewModel by activityViewModels<NotificationViewModel>()
-    private val notificationService: NotificationService by retrofitService()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

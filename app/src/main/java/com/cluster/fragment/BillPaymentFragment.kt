@@ -48,7 +48,6 @@ class BillPaymentFragment : CreditClubFragment(R.layout.bill_payment_fragment) {
     private val uniqueReference by lazy { localStorage.newTransactionReference() }
     private val billsPaymentService: BillsPaymentService by retrofitService()
     private val clusterObjectBox: ClusterObjectBox by inject()
-    private val preferences by lazy { context?.getSharedPreferences("JSON_STORAGE", 0) }
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         super.onActivityCreated(savedInstanceState)
