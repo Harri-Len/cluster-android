@@ -55,10 +55,10 @@ object PWTNotificationWorker {
                         )
                     }
                 } else {
-                    for (notificationResponse in notificationResponse?.data?.response!!) {
-                        if (!notificationResponse.isRead!! && notificationResponse.useCase == PWTUseCase.PWT_USECASE.name) {
-                            withContext(Dispatchers.Unconfined) {
-                                notificationResponse.message?.let { popUpService.showNotification(it) }
+                        for (notificationResponse in notificationResponse?.data?.response!!) {
+                        if (!notificationResponse.isRead!! && notificationResponse.useCase == PWTUseCase.PWT_USECASE.useCase) {
+                            withContext(Dispatchers.Main) {
+                                notificationResponse.message?.let{ popUpService.showNotification(it) }
                             }
                             val (readResponse, error) = safeRunSuspend {
                                 notificationService.markAsRead(
@@ -91,6 +91,6 @@ object PWTNotificationWorker {
     }
 }
 
-enum class PWTUseCase(useCase : String){
+enum class PWTUseCase(val useCase : String){
     PWT_USECASE("PWT_Payment")
 }
