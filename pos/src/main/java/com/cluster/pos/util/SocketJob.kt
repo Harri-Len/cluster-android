@@ -4,6 +4,7 @@ import android.accounts.NetworkErrorException
 import android.util.Log
 import com.cluster.pos.RemoteConnectionInfo
 import com.cluster.pos.network.TrustSelfSignedX509TrustManager
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import okio.*
 import java.io.Closeable
 import java.io.IOException
@@ -163,6 +164,7 @@ private fun getSocket(
 ): Socket {
     val timeoutInMilliSeconds = timeout * 1000
     Log.d("SocketConnection", "Connecting to ${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
+    val firebaseCrashlytics by lazy { FirebaseCrashlytics.getInstance() }
 
     return try {
         if (!remoteConnectionInfo.sslEnabled) {
@@ -185,16 +187,20 @@ private fun getSocket(
             return sslSocket
         }
     } catch (e: SocketTimeoutException) {
-        Log.e("SocketConnection", "Connection timed out", e)
+        firebaseCrashlytics.recordException(e)
+//        Log.e("SocketConnection", "Connection timed out", e)
         throw e
     } catch (e: IOException) {
-        Log.e("SocketConnection", "IO error occurred", e)
+        firebaseCrashlytics.recordException(e)
+//        Log.e("SocketConnection", "IO error occurred", e)
         throw e
     }   catch (e: NetworkErrorException){
-        Log.e("SocketConnection", "Network error occurred", e)
+        firebaseCrashlytics.recordException(e)
+//        Log.e("SocketConnection", "Network error occurred", e)
         throw e
     } catch (e: Exception) {
-        Log.e("SocketConnection", "Unexpected error occurred", e)
+        firebaseCrashlytics.recordException(e)
+//        Log.e("SocketConnection", "Unexpected error occurred", e)
         throw e
     }
 }
