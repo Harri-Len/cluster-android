@@ -21,6 +21,7 @@ import com.cluster.screen.home.SecurityScreen
 import com.cluster.screen.loan.AgentLoanHistoryScreen
 import com.cluster.screen.loan.AgentLoanRequestScreen
 import com.cluster.screen.loan.OverdraftQualifyScreen
+import com.cluster.screen.resettransactionpin.ResetTransactionPinScreen
 import com.cluster.screen.subscription.ChooseSubscriptionScreen
 import com.cluster.screen.subscription.SubscriptionHistoryScreen
 import com.cluster.screen.subscription.SubscriptionScreen
@@ -86,9 +87,15 @@ fun NavGraphBuilder.clusterNavigation(
     composable(Routes.PinChange) {
         PinChange(navController = navController)
     }
+
     composable(Routes.ChangePassword) {
         ChangePasswordScreen(navController = navController)
     }
+
+    composable(Routes.ResetTransactionPin) {
+        ResetTransactionPinScreen(navController = navController)
+    }
+
     composable(Routes.SupportCases) {
         SupportCases(navController = navController)
     }

@@ -17,6 +17,7 @@
     <string name="receivedAmount">Received Amount</string>
     <string name="customerName">Customer Name</string>
     <string name="agent_pin">Agent PIN</string>
+    <string name="agent_login_pin">Agent Login PIN</string>
     <string name="DATA_SOURCE" translatable="false">Credit_Club_Offline_Data_Source</string>
     <string name="APP_DATA_SOURCE" translatable="false">Credit_Club_App_Data_Source</string>
     <string name="please_select_a_customer_account">Please select a customer account</string>

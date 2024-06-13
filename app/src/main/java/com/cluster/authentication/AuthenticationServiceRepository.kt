@@ -4,19 +4,20 @@ import com.cluster.core.data.api.AuthenticationService
 import com.cluster.core.data.model.AgentSettings
 import com.cluster.core.data.model.AgentSettingsRequests
 import com.cluster.core.data.model.AuthenticateResponse
+import com.cluster.core.data.model.ResetTransactionPin
 import com.cluster.core.data.model.TwoFASettings
+import com.cluster.core.data.model.ValidateAgentPin
 import com.cluster.core.data.response.ApiResponse
 import com.cluster.core.util.safeRunIO
 
 class AuthenticationServiceRepository(private val authService : AuthenticationService) {
 
-    suspend fun getAgentSettings(agentCode : String, authorization : String, operationCode : String?=null) : Pair<ApiResponse<List<AgentSettings>>?, Exception?> {
+    suspend fun getAgentSettings(agentCode : String, authorization : String, operationCode : String? = null) : Pair<ApiResponse<List<AgentSettings>>?, Exception?> {
         val (result,error) = safeRunIO {
             authService.getAgentSettings(
                 agentCode = agentCode,
                 authorization = authorization,
-                operationCode = operationCode,
-//                correlationID = correlationId
+                operationCode = operationCode
             )
         }
         return Pair(result,error)
@@ -47,6 +48,20 @@ class AuthenticationServiceRepository(private val authService : AuthenticationSe
         return Pair(result,error)
     }
 
+    suspend fun validateLoginPin(loginPin : ValidateAgentPin) : Pair<ApiResponse<String>?, Exception?> {
+        val (result, error) = safeRunIO {
+            authService.validateLoginPin(loginPin)
+        }
 
+        return Pair(result, error)
+    }
+
+    suspend fun resetAgentTransactionPin(resetTransactionPinRequest : ResetTransactionPin, authorization: String) : Pair<ApiResponse<String>?, Exception?> {
+        val (result, error) = safeRunIO {
+            authService.resetTransactionPin(resetTransactionPinRequest, authorization)
+        }
+
+        return Pair(result, error)
+    }
 
 }

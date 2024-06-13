@@ -49,6 +49,7 @@ import com.cluster.receipt.payWithTransferReceipt
 import com.cluster.receipt.posCashoutReceipt
 import com.cluster.receipt.withdrawalReceipt
 import com.cluster.receiptDetails.POSCashOutReport
+import com.cluster.receiptDetails.PayWithTransferReport
 import com.cluster.receiptDetails.accountOpeningReport
 import com.cluster.receiptDetails.airtimeAndBillsPayment
 import com.cluster.receiptDetails.cardTransferReport
@@ -56,7 +57,6 @@ import com.cluster.receiptDetails.cashInReport
 import com.cluster.receiptDetails.commBankTransferReport
 import com.cluster.receiptDetails.createReceipt
 import com.cluster.receiptDetails.localFundsTransferReport
-import com.cluster.receiptDetails.payWithTransferReport
 import com.cluster.receiptDetails.receiptFooter
 import com.cluster.receiptDetails.receiptTranStatus
 import com.cluster.receiptDetails.tokenWithdrawalReport
@@ -102,16 +102,18 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     val reportItem = reportItemJson?.let {
                         Json.decodeFromString<PWTTransactionReportResponse.PayWithTransferReport>(it)
                     }
-                    payWithTransferReport(
+                    PayWithTransferReport(
                         sender = reportItem?.customerName ?: "",
                         amount = reportItem?.expectedAmount?.toCurrencyFormat() ?: "",
-                        accNum = reportItem?.virtualAccountNumber ?: "",
+                        accNum = reportItem?.virtualAccountNumber.mask(4, 2)  ?: "",
                         bank = reportItem?.customerBankName ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         amountSettled = reportItem?.amountReceived?.toCurrencyFormat() ?: "",
                         settlementStatus = PWTTransactionStatus.find(reportItem?.status ?: 1).label,
-                        senderAcctNo = reportItem?.customerAccountNumber ?: "",
+                        senderAcctNo = reportItem?.customerAccountNumber.mask(4, 2)  ?: "",
                         tranRef = reportItem?.rrn.orEmpty(),
+                        pwtFee = reportItem?.pwtFee.orEmpty(),
+                        virtualAccountName = reportItem?.virtualAccountName.orEmpty(),
                         print = {
                             mainScope.launch {
                                 printPayWithTransferReceipt(reportItem!!)
@@ -128,10 +130,12 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                  Amount Received: ${reportItem?.amountReceived?.toCurrencyFormat() ?: ""}
                                  
                                  Date: ${reportItem?.date?.replace("T", " ") ?: ""}
-                                 Agent Account : ${reportItem?.virtualAccountNumber}
+                                 Agent Account : ${reportItem?.virtualAccountNumber?.mask(4, 2) }
+                                 Account Name : ${reportItem?.virtualAccountName}
                                  Customer Bank Name: ${reportItem?.customerBankName ?: ""}
                                  Customer Name: ${reportItem?.customerName ?: ""} 
                                  Transaction Reference: ${reportItem?.rrn ?: ""}
+                                 Transaction Fee : ${reportItem?.pwtFee.orEmpty()}
                                  Narration : ${reportItem?.narration ?: ""}
                             """.trimIndent()
 
@@ -145,9 +149,9 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         Json.decodeFromString<TransactionReport.ReportItem>(it)
                     }
                     localFundsTransferReport(
-                        beneficiaryAcctNum = reportItem?.to.orEmpty(),
-                        beneficiaryBankName = reportItem?.beneficiaryBank.orEmpty(),
-                        agentAcctNum = reportItem?.from.orEmpty(),
+                        beneficiaryAcctNum = reportItem?.to?.mask(4, 2).orEmpty(),
+                        beneficiaryBankName = localStorage.institutionName.toString(),
+                        agentAcctNum = reportItem?.from?.mask(4, 2).orEmpty(),
                         amount = reportItem?.amount?.toCurrencyFormat().orEmpty(),
                         date = reportItem?.date?.replace("T", " ").orEmpty(),
                         tranRef = reportItem?.uniqueReference.orEmpty(),
@@ -181,7 +185,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     }
                     cashInReport(custName = reportItem?.customerName ?: "",
                         phoneNum = reportItem?.customerPhone ?: "",
-                        acctNum = reportItem?.to ?: "", amount = reportItem?.amount?.toCurrencyFormat() ?: "",
+                        acctNum = reportItem?.to?.mask(4, 2).orEmpty() , amount = reportItem?.amount?.toCurrencyFormat() ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         tranRef = reportItem?.uniqueReference ?: "",
                         print = {
@@ -196,7 +200,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                 Agent Phone: ${localStorage.agentPhone}
                                 --------------------------------
                                 Amount: ${reportItem?.amount?.toCurrencyFormat() ?: ""}
-                                Customer Account: ${reportItem?.to.mask(4,2) ?: ""}
+                                Customer Account: ${reportItem?.to?.mask(4,2) ?: ""}
                                 Customer Name: ${reportItem?.customerName ?: ""}
                                 
                                 Transaction Date: ${reportItem?.date?.replace("T", " ") ?: ""}
@@ -215,7 +219,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     }
                     cardTransferReport(
                         name = reportItem?.beneficiaryName ?: "",
-                        accNum = reportItem?.beneficiaryAccount ?: "",
+                        accNum = reportItem?.beneficiaryAccount?.mask(4, 2)  ?: "",
                         bank = reportItem?.beneficiaryBank ?: "",
                         amountWithdrawn = reportItem?.withdrawalAmount?.toCurrencyFormat() ?: "",
                         amountSent = reportItem?.transferAmount?.toCurrencyFormat() ?: "",
@@ -236,7 +240,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                    Transfer Amount: ${reportItem?.transferAmount?.toCurrencyFormat() ?: ""}
                                    Withdrawal Amount: ${reportItem?.withdrawalAmount?.toCurrencyFormat() ?: ""}
                                    Beneficiary Name: ${reportItem?.beneficiaryName.orEmpty()}
-                                   Beneficiary Account Number: ${reportItem?.beneficiaryAccount.mask(4, 2)}
+                                   Beneficiary Account Number: ${reportItem?.beneficiaryAccount?.mask(4, 2).orEmpty()}
                                    Beneficiary Bank: ${reportItem?.beneficiaryBank.orEmpty()}
                                    Masked Pan : ${reportItem?.maskedPan.orEmpty()}
                                    Transaction Date: ${reportItem?.date ?: ""}
@@ -256,9 +260,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         Json.decodeFromString<TransactionReport.ReportItem>(it)
                     }
                     commBankTransferReport(
-                        acctNum = reportItem?.to.orEmpty(),
+                        acctNum = reportItem?.to?.mask(4, 2).orEmpty(),
                         amount = reportItem?.amount?.toCurrencyFormat().orEmpty(),
-                        phoneNum = reportItem?.customerPhone.orEmpty(),
                         date = reportItem?.date?.replace("T", " ").orEmpty(),
                         tranRef = reportItem?.uniqueReference.orEmpty(),
                         beneficiaryBankName = reportItem?.beneficiaryBank.orEmpty(),
@@ -292,7 +295,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     tokenWithdrawalReport(
                         name = reportItem?.customerName ?: "",
                         phoneNum = reportItem?.customerPhone ?: "",
-                        acctNum = reportItem?.to ?: "",
+                        acctNum = reportItem?.to.mask(4, 2)  ?: "",
                         amount = reportItem?.amount?.toCurrencyFormat() ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         tranRef = reportItem?.uniqueReference ?: "",
@@ -373,7 +376,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     airtimeAndBillsPayment(
                         custName = reportItem?.customerName ?: "",
                         phoneNum = reportItem?.customerPhone ?: "",
-                        agentAcctNum = reportItem?.to ?: "",
+                        agentAcctNum = reportItem?.to.mask(4, 2)  ?: "",
                         product = reportItem?.productName ?: "",
                         amount = reportItem?.amount?.toCurrencyFormat() ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
@@ -409,7 +412,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     airtimeAndBillsPayment(
                         custName = reportItem?.customerName ?: "",
                         phoneNum = reportItem?.customerPhone ?: "",
-                        agentAcctNum = reportItem?.to ?: "",
+                        agentAcctNum = reportItem?.to?.mask(4, 2)  ?: "",
                         product = reportItem?.productName ?: "",
                         amount = reportItem?.amount?.toCurrencyFormat()?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
@@ -429,7 +432,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                               Payment Item: ${reportItem?.productName ?: ""}
                               Payment Item Code: ${reportItem?.productCode ?: ""}
                               Date: ${reportItem?.date?.replace("T", " ") ?: ""}
-                              Customer Account: ${reportItem?.from.mask(4,2) ?: ""}
+                              Customer Account: ${reportItem?.from?.mask(4,2) ?: ""}
                               Customer Name: ${reportItem?.customerName ?: ""}
                               RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}
                             """.trimIndent()

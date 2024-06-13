@@ -8,6 +8,7 @@ import androidx.databinding.DataBindingUtil
 import androidx.databinding.ViewDataBinding
 import com.cluster.pos.Platform
 import com.cluster.core.data.model.TransactionReport
+import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.type.TransactionType
 import com.cluster.core.ui.SimpleAdapter
 import com.cluster.core.util.*
@@ -23,6 +24,7 @@ import com.cluster.ui.databinding.ItemReport1Binding as ItemReport1Binding1
 class TransactionReportAdapter(
     override var values: List<TransactionReport.ReportItem>,
     private val transactionType: TransactionType,
+    private val localStorage : LocalStorage,
     private val onItemClicked: (TransactionReport.ReportItem) -> Unit
 ) :
     SimpleAdapter<TransactionReportAdapter.ViewHolder, TransactionReport.ReportItem>() {
@@ -130,18 +132,18 @@ class TransactionReportAdapter(
                         idLabel.visibility - View.GONE
                     }
 
-                    fromTv.text = item.to
-                    toTv.text = item.to
+                    fromTv.text = item.to?.mask(4,2)
+                    toTv.text = item.to?.mask(4,2)
                     dateTv.text = item.date?.replace("T", " ")
                     phoneNoTv.text = item.fromPhoneNumber
                 }
 
                 is ItemReport2Binding -> {
-                    agentAccount.text = item.from
-                    custAccount.text = item.to
+                    agentAccount.text = item.from.mask(4, 2)
+                    custAccount.text = item.to.mask(4, 2)
                     amountTv.text = item.amount.toCurrencyFormat()
                     dateTv.text = item.date?.replace("T", " ")
-                    beneficiaryBankTv.text = item.beneficiaryBank?.takeIf { it.isNotEmpty() }
+                    beneficiaryBankTv.text = localStorage.institutionName.toString()
                 }
 
                 is ItemReport3Binding -> {
@@ -151,7 +153,7 @@ class TransactionReportAdapter(
                 }
 
                 is ItemReport4Binding -> {
-                    fromTv.text = item.to
+                    fromTv.text = item.to.mask(4,2)
                     dateTv.text = item.date?.replace("T", " ")
                     amountTv.text = item.amount.toCurrencyFormat()
                     customerPhoneNoTv.text = item.fromPhoneNumber
@@ -174,7 +176,7 @@ class TransactionReportAdapter(
                 }
 
                 is ItemReport5Binding -> {
-                    fromTv.text = item.to
+                    fromTv.text = item.to?.mask(4,2)
                     idTv.text = item.id.toString()
                     dateTv.text = item.date?.replace("T", " ")
                     phoneNoTv.text = item.fromPhoneNumber

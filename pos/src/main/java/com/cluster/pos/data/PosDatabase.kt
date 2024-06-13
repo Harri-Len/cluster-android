@@ -15,11 +15,12 @@ import kotlin.coroutines.CoroutineContext
         FinancialTransaction::class,
         Reversal::class,
         PosNotification::class,
+        SinglePosNotification::class,
         IsoRequestLog::class,
         PosTransaction::class,
         CardTransferUpdateStatus::class
     ],
-    version = 14,
+    version = 15,
     exportSchema = true
 )
 @TypeConverters(RoomConverters::class)
@@ -28,6 +29,7 @@ abstract class PosDatabase : RoomDatabase() {
     abstract fun financialTransactionDao(): FinancialTransactionDao
     abstract fun reversalDao(): ReversalDao
     abstract fun posNotificationDao(): PosNotificationDao
+    abstract fun singlePosNotificationDao() : SinglePosNotificationDao
     abstract fun isoRequestLogDao(): IsoRequestLogDao
     abstract fun posTransactionDao(): PosTransactionDao
     abstract fun cardTransferUpdateStatusDao() : CardTransferUpdateStatusDao
@@ -51,7 +53,8 @@ abstract class PosDatabase : RoomDatabase() {
                         MIGRATION_10_11,
                         MIGRATION_11_12,
                         MIGRATION_12_13,
-                        MIGRATION_13_14
+                        MIGRATION_13_14,
+                        MIGRATION_14_15
                     ).build()
                 }
 

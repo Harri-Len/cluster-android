@@ -14,6 +14,10 @@ class SalesCompleteActivity : CardTransactionActivity() {
         showReferencePage("Sales Completion")
     }
 
+    override fun onInitiateTransaction(cardData: CardData, stan: String, rrn: String) {
+        onReadCard(cardData)
+    }
+
     override fun onReadCard(cardData: CardData) {
         previousMessage ?: return showError("Transaction not found")
 

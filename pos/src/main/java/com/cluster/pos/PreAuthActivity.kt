@@ -4,6 +4,8 @@ import com.cluster.pos.card.CardData
 import com.cluster.pos.card.TransactionType
 import com.cluster.pos.card.applyCardData
 import com.cluster.pos.extension.processingCode3
+import com.cluster.pos.extension.retrievalReferenceNumber37
+import com.cluster.pos.extension.stan11
 import com.cluster.pos.util.ISO87Packager
 import org.jpos.iso.ISOMsg
 
@@ -14,16 +16,24 @@ class PreAuthActivity : CardTransactionActivity() {
         requestCard()
     }
 
-    override fun onReadCard(cardData: CardData) {
+    override fun onInitiateTransaction(cardData: CardData, stan: String, rrn: String) {
         val request = ISOMsg().apply {
             packager = ISO87Packager()
             mti = "0100"
             processingCode3 = processingCode("60")
-//            posConditionCode25 = "06"
             applyCardData(cardData)
+            stan11 = stan
+            retrievalReferenceNumber37 = rrn
         }
 
         makeRequest(request)
+    }
+
+    override fun onReadCard(cardData: CardData) {
+        val initiateRequest = ISOMsg().apply {
+            applyCardData(cardData)
+        }
+        initiateTransaction(initiateRequest)
     }
 
     override fun onSelectAccountType() {

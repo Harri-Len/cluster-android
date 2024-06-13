@@ -5,6 +5,8 @@ import com.cluster.pos.card.TransactionType
 import com.cluster.pos.card.applyCardData
 import com.cluster.pos.extension.init
 import com.cluster.pos.extension.processingCode3
+import com.cluster.pos.extension.retrievalReferenceNumber37
+import com.cluster.pos.extension.stan11
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.jpos.iso.ISOMsg
@@ -17,6 +19,10 @@ class BalanceInquiryActivity : CardTransactionActivity() {
     }
 
     override fun onReadCard(cardData: CardData) {
+        onInitiateTransaction(cardData = cardData, stan = "", rrn = "")
+    }
+
+    override fun onInitiateTransaction(cardData: CardData, stan: String, rrn: String) {
         mainScope.launch(Dispatchers.Main) {
             dialogProvider.showProgressBar("Receiving...")
 

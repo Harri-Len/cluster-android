@@ -54,3 +54,17 @@ data class TwoFASettings(
     val twoFactorEnabled : Boolean
 )
 
+@Serializable
+data class ValidateAgentPin(
+    @SerialName("Pin")
+    val pin : String = ""
+)
+
+@Serializable
+data class ResetTransactionPin(
+    @SerialName("NewPin")
+    val newPin : String = "",
+    @SerialName("ConfirmNewPin")
+    val confirmNewPin : String = ""
+)
+
