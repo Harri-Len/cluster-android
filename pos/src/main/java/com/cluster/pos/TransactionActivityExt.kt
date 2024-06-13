@@ -18,6 +18,7 @@ import com.cluster.pos.card.CardReaderEvent
 import com.cluster.pos.card.TransactionType
 import com.cluster.pos.card.isoResponseMessage
 import com.cluster.pos.databinding.*
+import com.cluster.pos.extension.responseCode122
 import com.cluster.pos.extension.responseCode39
 import com.cluster.pos.extension.transactionAmount4
 import com.cluster.pos.helpers.IsoSocketHelperSingleton
@@ -195,7 +196,7 @@ internal fun CardTransactionActivity.showTransactionStatusPage(
         (response?.responseCode39 != "00" && retryType != null) || (response?.responseCode39 == "00" && retryType != null) -> {
             binding.requeryTypeMessage.visibility = View.VISIBLE
             binding.requeryTypeMessage.text = if (retryType == RetryFilter.REVERSAL.type) RetryFilter.REVERSAL.id else ""
-            binding.message.text = isoResponseMessage(response?.responseCode39)
+            binding.message.text = isoResponseMessage(response?.responseCode122 ?: response?.responseCode39)
             binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
             ImageViewCompat.setImageTintList(
                 binding.transactionStatusIcon, ColorStateList.valueOf(
@@ -205,7 +206,7 @@ internal fun CardTransactionActivity.showTransactionStatusPage(
             binding.message.setTextColor(ContextCompat.getColor(this, R.color.app_orange))
         }
         else -> {
-            binding.message.text = isoResponseMessage(response?.responseCode39)
+            binding.message.text = isoResponseMessage(response?.responseCode122 ?: response?.responseCode39)
             binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
             ImageViewCompat.setImageTintList(
                 binding.transactionStatusIcon, ColorStateList.valueOf(
@@ -303,7 +304,7 @@ internal fun CTTransactionActivity.showTransactionStatusPage(
         (response?.responseCode39 != "00" && retryType != null) || (response?.responseCode39 == "00" && retryType != null) -> {
             binding.requeryTypeMessage.visibility = View.VISIBLE
             binding.requeryTypeMessage.text = if (retryType == RetryFilter.REVERSAL.type) RetryFilter.REVERSAL.id else ""
-            binding.message.text = isoResponseMessage(response?.responseCode39)
+            binding.message.text = isoResponseMessage(response?.responseCode122 ?: response?.responseCode39)
             binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
             ImageViewCompat.setImageTintList(
                 binding.transactionStatusIcon, ColorStateList.valueOf(
@@ -313,7 +314,7 @@ internal fun CTTransactionActivity.showTransactionStatusPage(
             binding.message.setTextColor(ContextCompat.getColor(this, R.color.app_orange))
         }
         else -> {
-            binding.message.text = isoResponseMessage(response?.responseCode39)
+            binding.message.text = isoResponseMessage(response?.responseCode122 ?: response?.responseCode39)
             binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
             ImageViewCompat.setImageTintList(
                 binding.transactionStatusIcon, ColorStateList.valueOf(

@@ -66,6 +66,8 @@ var ISOMsg.retrievalReferenceNumber37 by isoMsgField(37)
 
 var ISOMsg.responseCode39 by isoMsgField(39)
 
+var ISOMsg.responseCode122 by isoMsgField(122)
+
 var ISOMsg.serviceRestrictionCode40 by isoMsgField(40)
 
 var ISOMsg.terminalId41 by isoMsgField(41)
