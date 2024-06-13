@@ -4,19 +4,15 @@ import com.cluster.pos.models.IsoRequestLog
 import com.cluster.pos.models.PosNotification
 import com.cluster.pos.models.PosTransaction
 import com.cluster.core.data.response.ApiResponse
+import com.cluster.core.data.response.PosNotificationModelResponse
 import com.cluster.core.data.response.PosNotificationResponse
 import com.cluster.core.data.response.RequestStatus
 import com.cluster.pos.model.BinRouteClass
 import com.cluster.pos.model.BinRoutesConfig
+import com.cluster.pos.models.PosNotificationModel
 import retrofit2.http.*
 
 interface PosApiService {
-//    @GET("CreditClubStatic/GetBINRoutes")
-//    suspend fun getBinRoutes(
-//        @Query("InstitutionCode") institutionCode: String?,
-//        @Query("AgentPhoneNumber") agentPhoneNumber: String?
-//    ): ApiResponse<List<BinRoutes>>
-
     @GET("api/Routing")
     suspend fun getCardRoutes(
         @Header("Authorization") authorization : String
@@ -35,6 +31,12 @@ interface PosApiService {
         @Header("Authorization") authToken: String,
         @Header("TerminalID") terminalID: String
     ): PosNotificationResponse?
+
+    @POST("CardWithdrawal/Notify")
+    suspend fun initiateCardWithdrawalNotification(
+        @Body request: PosNotificationModel,
+        @Header("Authorization") authToken: String,
+    ): PosNotificationModelResponse
 
     @POST("CreditClubStatic/LogToGrafanaForPOSTransactions")
     suspend fun logToGrafanaForPOSTransactions(

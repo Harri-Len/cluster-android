@@ -137,20 +137,7 @@ class TelpoPosManager(private val activity: CreditClubActivity) : PosManager, Ko
         }
 
         override fun setup(context: Context) {
-//            val testFolder = Environment.getExternalStorageDirectory().path
-//
-//            CoroutineScope(Dispatchers.Main).launch {
-//                try {
-//                    context.copyAssetToFolder("pinpad_res.zip", "$testFolder/test", "res.zip")
-//                } catch (ex: Exception) {
-//                    ex.printStackTrace()
-//                    return@launch
-//                }
-//
-//                val setResIntent = Intent("android.intent.action.emv.res.set")
-//                setResIntent.putExtra("emv_res", "$testFolder/res.zip")
-//                context.sendBroadcast(setResIntent)
-//            }
+
         }
 
         @Throws(Exception::class)

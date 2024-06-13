@@ -80,7 +80,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         val reportTypeOptions = transactionGroup.map { DialogOptionItem(it.label) }
         val transactionStatusOptions = TransactionStatus.values().map { DialogOptionItem(it.label) }
 
-        transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType){}
+        transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType, localStorage){}
 
 
         binding.content.reportTypeLayout.setOnClickListener {
@@ -135,6 +135,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 }
                 dialog.dismiss()
             }
+            dialog.findViewById<TextView>(R.id.transactionStatusContentTv).text = selectedTransactionStatus.value.label
 
             transactionStatusLayout?.setOnClickListener {
 
@@ -144,6 +145,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                         selectedTransactionStatus.value = TransactionStatus.values()[it]
                         setAdapter()
                         dialog.findViewById<TextView>(R.id.transactionStatusContentTv).text = selectedTransactionStatus.value.label
+                        binding.content.composeView2.visibility = View.VISIBLE
                     }
                 }
             }
@@ -171,6 +173,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 fromDateString.value = startDate.toString()
                 toDateString.value = endDate.toString()
             }
+            binding.content.composeView2.visibility = View.VISIBLE
             startIndex = 0
             mainScope.launch { fetchReport() }
         }
@@ -196,7 +199,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 return true
             }
             override fun onQueryTextChange(newText: String?): Boolean {
-                searchText.value = newText!!.toLowerCase(Locale.getDefault())
+                searchText.value = newText!!.lowercase(Locale.getDefault())
                 if(searchText.value.isEmpty()){
                     mainScope.launch {
                         fetchReport()
@@ -418,7 +421,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             binding.content.container.adapter = cardTransferAdapter
         }
         else {
-            transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType){
+            transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType, localStorage){
                 intent.putExtra("transactionType", selectedTransactionType.label)
                 intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
                 intent.putExtra("report_item", Json.encodeToString(TransactionReport.ReportItem.serializer(), it))

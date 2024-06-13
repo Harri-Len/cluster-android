@@ -276,6 +276,74 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
         dialog.show()
     }
 
+    override fun requestLoginPin(
+        title: CharSequence,
+        subtitle: CharSequence,
+        block: DialogListenerBlock<String>
+    ) {
+        val dialog = getDialog(activity)
+        dialog.setCancelable(true)
+        dialog.setCanceledOnTouchOutside(false)
+
+        val listener = DialogListener.create(block)
+        val inflater = LayoutInflater.from(activity)
+        val binding = DataBindingUtil.inflate<PinpadBinding>(
+            inflater,
+            R.layout.pinpad, null, false
+        )
+        binding.title = title
+        binding.subtitle = subtitle
+
+        binding.pinChangeHandler = object : Dialogs.PinChangeHandler {
+            val pin = mutableListOf<Byte>()
+
+            override fun onSelectNumber(view: View) {
+                onChange(
+                    when (view.id) {
+                        R.id.number1 -> 1
+                        R.id.number2 -> 2
+                        R.id.number3 -> 3
+                        R.id.number4 -> 4
+                        R.id.number5 -> 5
+                        R.id.number6 -> 6
+                        R.id.number7 -> 7
+                        R.id.number8 -> 8
+                        R.id.number9 -> 9
+                        else -> 0
+                    }
+                )
+            }
+
+            override fun onChange(digit: Byte) {
+                if (pin.size > 5) return
+
+                pin.add(digit)
+                binding.pinTv.text = "*".repeat(pin.size)
+            }
+
+            override fun onBackspacePressed(view: View) {
+                pin.clear()
+                binding.pinTv.text = ""
+            }
+
+            override fun onEnterPressed(view: View) {
+                dialog.dismiss()
+                listener.submit(dialog, pin.joinToString(""))
+            }
+        }
+
+        dialog.setContentView(binding.root)
+        binding.actionClose.setOnClickListener {
+            dialog.dismiss()
+            listener.close()
+        }
+        dialog.setOnCancelListener {
+            dialog.dismiss()
+            listener.close()
+        }
+        dialog.show()
+    }
+
     override fun showInput(params: TextFieldParams, block: DialogListenerBlock<String>) {
         val dialog = getDialog(activity)
         val listener = DialogListener.create(block)

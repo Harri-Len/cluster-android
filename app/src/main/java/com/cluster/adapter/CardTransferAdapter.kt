@@ -10,6 +10,7 @@ import com.cluster.core.data.model.PWTTransactionReportResponse
 import com.cluster.core.ui.SimpleBindingAdapter
 import com.cluster.core.util.CREDIT_CLUB_DATE_PATTERN
 import com.cluster.core.util.format
+import com.cluster.core.util.mask
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.ui.databinding.ItemCardTransferBinding
 import kotlinx.coroutines.CoroutineScope
@@ -38,7 +39,7 @@ class CardTransferAdapter(
 
         with(holder.binding){
             beneficiaryNameTv.text = transactions.beneficiaryName
-            accountNumberTv.text = transactions.beneficiaryAccount
+            accountNumberTv.text = transactions.beneficiaryAccount.mask(4, 2)
             transferAmountTv.text = transactions.transferAmount.toCurrencyFormat()
             //withdrawalAmountTv.text = transactions.withdrawalAmount.toCurrencyFormat()
             dateTv.text = transactions.date?.format("dd-MM-yyyy hh:mm:ss a")

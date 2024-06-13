@@ -8,7 +8,7 @@ object SharedPref {
         val sp = context.getSharedPreferences("KEY", Context.MODE_PRIVATE)
         val editor = sp.edit()
         editor.putString(key, value)
-        editor.commit()
+        editor.apply()
     }
 
     @Synchronized

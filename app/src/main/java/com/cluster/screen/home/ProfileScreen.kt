@@ -25,9 +25,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
 import com.cluster.*
 import com.cluster.R
 import com.cluster.activity.UpdateActivity
@@ -69,7 +71,6 @@ fun ProfileScreen(
     val context = LocalContext.current
     val subscriptionService: SubscriptionService by rememberRetrofitService()
     val agentLoanService: AgentLoansService by rememberRetrofitService()
-
     val returnedList = getArrayList("institution_features", preferences)
 
     LaunchedEffect(key1 = 1) {
@@ -136,56 +137,41 @@ fun ProfileScreen(
                     )
                 }
             }
+        }
 
-            if(returnedList.contains(AGENT_SUBSCRIPTION) && institutionConfig.categories.subscriptions) {
+        returnedList?.let {
+            if(it.contains(AGENT_MINI_STATMENT)) {
                 item {
-                    ActiveSubscription(
-                        openSubscription = { composeNavController.navigate(Routes.Subscription) },
+                    NavigationRow(
+                        title = stringResource(R.string.title_activity_basic_mini_statement),
+                        titleDescription = "Stay updated with your account inflows and outflows",
+                        painter = painterResource(id = R.drawable.receipt),
+                        onClick = {
+                            fragment.openPageById(R.id.agent_mini_statement_button)
+                        }
                     )
                 }
             }
 
-            item {
-                Row(Modifier.padding(vertical = 10.dp)) {
-                    if(returnedList.contains(AGENT_BALANCE_INQUIRY)) {
-                        ChipButton(
-                            label = stringResource(R.string.check_balance),
-                            icon = painterResource(R.drawable.income),
-                            onClick = { fragment.openPageById(R.id.agent_balance_enquiry_button) }
-                        )
-                    }
-
-                    if(returnedList.contains(AGENT_MINI_STATMENT)) {
-                        ChipButton(
-                            label = stringResource(R.string.title_activity_basic_mini_statement),
-                            icon = painterResource(R.drawable.deposit),
-                            onClick = { fragment.openPageById(R.id.agent_mini_statement_button) }
-                        )
-                    }
-                }
-            }
-        }
-
-        if (returnedList != null) {
-            if(returnedList.contains(CHECK_HLA_TAGGING)) {
+            if(it.contains(CHECK_HLA_TAGGING)) {
                 item {
                     NavigationRow(
                         title = stringResource(R.string.online_functions),
-                        imageVector = Icons.Outlined.Language,
+                        titleDescription = "Tag and monitor your merchant locations",
+                        painter = painterResource(id = R.drawable.account_balance),
                         onClick = {
                             context.startActivity(Intent(context, OnlineActivity::class.java))
                         }
                     )
                 }
             }
-        }
 
-        if(returnedList != null) {
-            if (returnedList.contains(REPORT_CODE)) {
+            if (it.contains(REPORT_CODE)) {
                 item {
                     NavigationRow(
                         title = stringResource(R.string.reports),
-                        imageVector = Icons.Outlined.ReceiptLong,
+                        titleDescription = "Access all your transaction reports here",
+                        painter = painterResource(id = R.drawable.medical_report),
                         onClick = {
                             context.startActivity(Intent(context, ReportActivity::class.java))
                         }
@@ -197,7 +183,8 @@ fun ProfileScreen(
         item {
             NavigationRow(
                 title = stringResource(R.string.commission),
-                imageVector = Icons.Outlined.Payments,
+                titleDescription = "Monitor your commission earnings",
+                painter = painterResource(id = R.drawable.commision_icon),
                 onClick = {
                     context.startActivity(Intent(context, CommissionsActivity::class.java))
                 }
@@ -207,7 +194,8 @@ fun ProfileScreen(
         item {
             NavigationRow(
                 title = stringResource(R.string.pending_transactions),
-                imageVector = Icons.Outlined.HourglassEmpty,
+                titleDescription = "Check your pending transaction status",
+                painter = painterResource(id = R.drawable.pending_transactions_icon),
                 onClick = {
                     composeNavController.navigate(Routes.PendingTransactions)
                 }
@@ -217,37 +205,19 @@ fun ProfileScreen(
         item {
             NavigationRow(
                 title = stringResource(R.string.support),
-                imageVector = Icons.Outlined.ChatBubbleOutline,
+                titleDescription = "Escalate support issues experienced",
+                painter = painterResource(id = R.drawable.support_icon),
                 onClick = {
                     composeNavController.navigate(Routes.SupportCases)
                 }
             )
         }
 
-//        item {
-//            NavigationRow(
-//                title = stringResource(R.string.change_transaction_pin),
-//                imageVector = Icons.Outlined.Lock,
-//                onClick = {
-//                    composeNavController.navigate(Routes.PinChange)
-//                }
-//            )
-//        }
-//
-//        item {
-//            NavigationRow(
-//                title = stringResource(R.string.change_password),
-//                imageVector = Icons.Outlined.Lock,
-//                onClick = {
-//                    composeNavController.navigate(Routes.ChangePassword)
-//                }
-//            )
-//        }
-
         item {
             NavigationRow(
                 title = stringResource(R.string.title_activity_faq),
-                imageVector = Icons.Outlined.HelpOutline,
+                titleDescription = "Find answers to frequently asked questions",
+                painter = painterResource(id = R.drawable.help),
                 onClick = {
                     context.startActivity(Intent(context, FaqActivity::class.java))
                 }
@@ -257,7 +227,8 @@ fun ProfileScreen(
         item {
             NavigationRow(
                 title = stringResource(R.string.security),
-                imageVector = Icons.Outlined.Lock,
+                titleDescription = "Manage your login, transaction pin and 2FA settings",
+                painter = painterResource(id = R.drawable.security_icon),
                 onClick = {
                     composeNavController.navigate(Routes.Security)
                 }
@@ -269,7 +240,8 @@ fun ProfileScreen(
             item {
                 NavigationRow(
                     title = stringResource(R.string.update),
-                    imageVector = Icons.Outlined.ArrowDownward,
+                    titleDescription = "Get latest app version",
+                    painter = painterResource(id = R.drawable.account_balance),
                     onClick = {
                         context.startActivity(Intent(context, UpdateActivity::class.java))
                     }
@@ -305,10 +277,11 @@ fun ProfileScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { (context as Activity).logout(preferences)
-                        localStorage.fTTransactionSettings =  null
+                    .clickable {
+                        (context as Activity).logout(preferences)
+                        localStorage.fTTransactionSettings = null
                         localStorage.isSubAgent = null
-                               },
+                    },
             ) {
                 Text(
                     stringResource(R.string.logout),
