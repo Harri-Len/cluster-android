@@ -610,7 +610,6 @@ abstract class CTTransactionActivity : PosActivity() {
                 }
             }
 
-            mainScope.launch {
                 if(requeryConfig?.type == RetryFilter.REQUERY.type){
                     for(attempt in 1 .. (requeryConfig.attempts + 1)){
                         isRetry = splitTrigger(requeryConfig.trigger, responseCode.orEmpty())  && attempt > 1 == true
@@ -653,7 +652,6 @@ abstract class CTTransactionActivity : PosActivity() {
                     }
                 }
             }
-        }
 
         return result
     }

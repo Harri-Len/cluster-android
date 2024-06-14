@@ -37,6 +37,7 @@ import com.cluster.pos.printer.posReceipt
 import com.cluster.pos.service.CallHomeService
 import com.cluster.pos.util.executePosNotificationTransaction
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -544,7 +545,6 @@ abstract class CardTransactionActivity : PosActivity() {
                 }
             }
 
-            mainScope.launch {
                 if(requeryConfig?.type == RetryFilter.REQUERY.type){
                     for(attempt in 1 .. (requeryConfig.attempts + 1)){
                         isRetry = splitTrigger(requeryConfig.trigger, responseCode.orEmpty())
@@ -587,7 +587,7 @@ abstract class CardTransactionActivity : PosActivity() {
                     }
                 }
             }
-        }
+
 
         return result
     }
