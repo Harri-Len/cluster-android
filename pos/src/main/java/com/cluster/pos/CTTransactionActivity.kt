@@ -613,7 +613,7 @@ abstract class CTTransactionActivity : PosActivity() {
             mainScope.launch {
                 if(requeryConfig?.type == RetryFilter.REQUERY.type){
                     for(attempt in 1 .. (requeryConfig.attempts + 1)){
-                        isRetry = splitTrigger(requeryConfig.trigger, responseCode.orEmpty())
+                        isRetry = splitTrigger(requeryConfig.trigger, responseCode.orEmpty())  && attempt > 1 == true
                         if(isRetry){
                             RequeryTypeSingleton.setRequeryType(RetryFilter.REQUERY.type)
                             val mti = requeryConfig.messageTypeIndicator.padStart(4, '0')
