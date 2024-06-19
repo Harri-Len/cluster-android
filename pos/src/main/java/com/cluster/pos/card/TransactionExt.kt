@@ -25,7 +25,7 @@ fun ISOMsg.applyCardData(data: CardData): ISOMsg = apply {
     localTransactionTime12 = dateParams.localTime
     localTransactionDate13 = dateParams.localDate
     cardExpirationDate14 = data.exp.substring(0, 4)
-    posEntryMode22 = if (data.cardMethod == CardReaderEvent.MAG_STRIPE) "021" else if (data.cardMethod == CardReaderEvent.NFC) "071" else "051"
+    posEntryMode22 = "051"
 
     cardSequenceNumber23 = if (data.cardSequenceNumber.isNotEmpty()) {
         String.format("%03d", Integer.parseInt(data.cardSequenceNumber))
