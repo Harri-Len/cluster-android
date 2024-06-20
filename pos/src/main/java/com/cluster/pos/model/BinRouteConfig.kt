@@ -67,7 +67,8 @@ data class RoutingConnectionInfo(
             messageTypeIndicator = "220",
             type = 1,
             attempts = 2,
-            id = 1
+            id = 1,
+            wait = 0
         )
     ),
     @SerialName("Key1")
@@ -118,7 +119,9 @@ data class RetryConfigurationImpl(
     @SerialName("Attempts")
     override val attempts: Int,
     @SerialName("ID")
-    override val id: Int
+    override val id: Int,
+    @SerialName("Wait")
+    override val wait: Int
 ) : RetryConfiguration, Parcelable
 
 fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardPan : String, amount : Double) : RoutingConnectionInfo? {
