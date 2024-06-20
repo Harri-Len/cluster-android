@@ -38,7 +38,7 @@ interface RetryConfiguration{
     val attempts : Int
     val timeout: Int
     val id : Int
-    val wait : Int
+    val wait : Int?
 }
 
 interface PinEncryptionConfig{
