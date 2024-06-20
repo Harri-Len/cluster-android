@@ -134,7 +134,9 @@ private fun getSocket(
     timeout: Int
 ): Socket {
     val timeoutInMilliSeconds = timeout * 1000
-    Log.d("SocketConnection", "Connecting to ${remoteConnectionInfo}:${remoteConnectionInfo.host}-${remoteConnectionInfo.port}")
+    Log.d("SocketConnection", "Connecting to $remoteConnectionInfo")
+    Log.d("host", remoteConnectionInfo.host)
+    Log.d("host", remoteConnectionInfo.port)
     val firebaseCrashlytics by lazy { FirebaseCrashlytics.getInstance() }
 
     return try {
