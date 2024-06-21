@@ -106,10 +106,6 @@ object SocketJob {
     ): ByteArray? = connectionInfo.tcp(timeout = timeout).use {
         it.sendAndReceive(data = data)
     }
-
-//    fun setTrustManagers(tManagers: Array<TrustManager?>) {
-//        trustManagers = tManagers
-//    }
 }
 
 fun RemoteConnectionInfo.tcp(

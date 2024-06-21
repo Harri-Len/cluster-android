@@ -49,6 +49,7 @@ import com.cluster.core.data.model.ConfirmStatusResponse
 import com.cluster.core.data.model.InitiatePayment
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.widget.DialogProvider
+import com.cluster.core.util.notification.PopUpNotificationService
 import com.cluster.core.util.safeRunIO
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.pos.printer.PrintJob
@@ -59,7 +60,6 @@ import com.cluster.ui.CreditClubAppBar
 import com.cluster.ui.rememberBean
 import com.cluster.ui.rememberRetrofitService
 import com.cluster.ui.theme.CreditClubTheme
-import com.cluster.utility.notification.PopUpNotificationService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel

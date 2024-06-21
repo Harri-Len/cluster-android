@@ -35,7 +35,6 @@ class CollectionReferenceGenerationFragment :
     private val viewModel: CollectionPaymentViewModel by navGraphViewModels(R.id.collectionGraph)
     private val uniqueReference = UUID.randomUUID().toString()
     private val collectionsService: CollectionsService by retrofitService()
-    private val preferences by lazy{ context?.getSharedPreferences("JSON_STORAGE", 0)}
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         super.onActivityCreated(savedInstanceState)
