@@ -21,19 +21,38 @@ android {
     kotlinOptions {
         jvmTarget = JavaVersion.VERSION_11.toString()
     }
+
+    buildTypes {
+        release {
+            buildConfigField "String", "IPEK_BYTE", "\"C1D0F8FB4958670DBA40AB1F3752EF0D\""
+            buildConfigField "String", "KSN_BYTE1", "\"FFFF9876543210\""
+            buildConfigField "String", "KSN_BYTE2", "\"000000\""
+            buildConfigField "String", "HEX_TO_BYTE_STRING", "\"00000000\""
+        }
+        staging {
+            buildConfigField "String", "IPEK_BYTE", "\"C1D0F8FB4958670DBA40AB1F3752EF0D\""
+            buildConfigField "String", "KSN_BYTE1", "\"FFFF9876543210\""
+            buildConfigField "String", "KSN_BYTE2", "\"000000\""
+            buildConfigField "String", "HEX_TO_BYTE_STRING", "\"00000000\""
+        }
+        debug {
+            buildConfigField "String", "IPEK_BYTE", "\"C1D0F8FB4958670DBA40AB1F3752EF0D\""
+            buildConfigField "String", "KSN_BYTE1", "\"FFFF9876543210\""
+            buildConfigField "String", "KSN_BYTE2", "\"000000\""
+            buildConfigField "String", "HEX_TO_BYTE_STRING", "\"00000000\""
+        }
+    }
 }
 
 dependencies {
     implementation project(path: ':core')
     implementation project(path: ':poscore')
-    implementation project(path: ':pos')
-    implementation project(path: ':uicentral')
     implementation fileTree(dir: 'jniLibs', include: ['*.so'])
     implementation fileTree(include: ['*.jar', '*.aar'], dir: 'libs')
-    //implementation 'com.google.zxing:core:3.3.3'
     implementation 'org.greenrobot:greendao:3.2.2'
     implementation "org.jetbrains.kotlin:kotlin-stdlib:${versions.kotlin}"
     implementation "androidx.core:core-ktx:${versions.coreKtx}"
     implementation "androidx.appcompat:appcompat:${versions.appcompat}"
+    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:${versions.desugarJdk}"
     implementation 'androidx.test:monitor:1.6.1'
 }

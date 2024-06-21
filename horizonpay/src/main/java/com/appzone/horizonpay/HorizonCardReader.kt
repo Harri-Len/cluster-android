@@ -112,7 +112,6 @@ class HorizonCardReader(
     }
 
     private suspend fun detectCard(): CardReaderEvent {
-        Log.d("CheckInput", "Here to check the input 5")
         var hybridDetected = false
         var chipFailure = false
 
@@ -179,7 +178,6 @@ class HorizonCardReader(
                 override fun onError(p0: Int) {
                     it.resume(CardReaderEvent.Timeout)
                 }
-
             })
         }
 }

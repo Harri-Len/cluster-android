@@ -81,7 +81,7 @@ class HorizonListener(
             cardData.pan.mask(6,4)
         ){
             onSubmit {
-                dialogProvider.showProgressBar(R.string.processing)
+                dialogProvider.showProgressBar(R.string.horizon_processing)
                 mEmvL2.confirmCardNoResp(true)
             }
             onClose {

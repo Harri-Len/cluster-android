@@ -125,33 +125,39 @@ data class RetryConfigurationImpl(
 ) : RetryConfiguration, Parcelable
 
 fun List<BinRoutesConfig>.getCurrentlySupportedRoute(cardPan : String, amount : Double) : RoutingConnectionInfo? {
-    var connectionInfo : RoutingConnectionInfo? = null
+    var connectionInfo : RoutingConnectionInfo?
 
-    // Iterate through filters that filter by regular expressions
+    if(this.isEmpty()){
+        return null
+    }
+
+    // Iterate through filters that filter by regular expressions - priority filter
     for (regexBinRouteConfig in this.filter { it.filterBy == BinRouteFilter.REGEX.type }) {
         if (getCardSchemeFromRegex(cardPan, regexBinRouteConfig.filterValue.orEmpty())) {
             for (route in regexBinRouteConfig.routes) {
                 if (amount in route.minimumAmount .. route.maximumAmount) {
                     connectionInfo = route
+                    return connectionInfo
                 }
             }
         }
     }
 
     // If no connection info found for regex, try matching card bin routes
-    if (connectionInfo == null) {
+    this.sortedByDescending { it.filterValue }.apply {
         for (cardBinRouteConfig in this.filter { it.filterBy == BinRouteFilter.CARD_BIN.type }) {
             if (cardPan.startsWith(cardBinRouteConfig.filterValue.orEmpty())) {
                 for (route in cardBinRouteConfig.routes) {
                     if (amount in route.minimumAmount .. route.maximumAmount) {
                         connectionInfo = route
+                        return connectionInfo
                     }
                 }
             }
         }
     }
 
-    return connectionInfo
+    return null
 }
 
 fun getCardSchemeFromRegex(cardPan : String, regularExpression : String) : Boolean {
