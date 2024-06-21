@@ -78,5 +78,6 @@ fun isoResponseMessage(code: String?): String = when (code) {
     "95" -> "Reconcile error"
     "96" -> "System malfunction"
     "98" -> "Exceeds cash limit"
+    "122" -> ""
     else -> "Transaction Failed"
 }

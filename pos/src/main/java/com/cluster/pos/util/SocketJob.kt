@@ -1,13 +1,16 @@
 package com.cluster.pos.util
 
+import android.accounts.NetworkErrorException
 import android.util.Log
 import com.cluster.pos.RemoteConnectionInfo
 import com.cluster.pos.network.TrustSelfSignedX509TrustManager
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import okio.*
 import java.io.Closeable
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.nio.ByteBuffer
 import java.security.KeyManagementException
 import java.security.NoSuchAlgorithmException
@@ -121,29 +124,48 @@ private fun withPrependedLength(data: ByteArray): ByteArray {
     return destination
 }
 
+
 private fun getSocket(
     remoteConnectionInfo: RemoteConnectionInfo,
-    timeout: Int,
+    timeout: Int
 ): Socket {
     val timeoutInMilliSeconds = timeout * 1000
-    Log.d("SocketConnection", "Check socket connection host: ${remoteConnectionInfo.host}")
-    Log.d("SocketConnection", "Check socket connection port: ${remoteConnectionInfo.port.toInt()}")
-    Log.d("SocketConnection", "Check socket connection remote : $remoteConnectionInfo")
+    Log.d("SocketConnection", "Connecting to $remoteConnectionInfo")
+    Log.d("host", remoteConnectionInfo.host)
+    Log.d("host", remoteConnectionInfo.port)
+    val firebaseCrashlytics by lazy { FirebaseCrashlytics.getInstance() }
 
-    if (!remoteConnectionInfo.sslEnabled) {
-        return Socket(remoteConnectionInfo.host, remoteConnectionInfo.port.toInt()).apply {
-            soTimeout = timeoutInMilliSeconds
+    return try {
+        if (!remoteConnectionInfo.sslEnabled) {
+            Socket(remoteConnectionInfo.host, remoteConnectionInfo.port.toInt()).apply {
+                soTimeout = timeoutInMilliSeconds
+                keepAlive = true
+            }
         }
+        else {
+            val x509 : X509TrustManager? = null
+            val trustAllCerts = TrustSelfSignedX509TrustManager.wrap(x509)
+            val sc = SSLContext.getInstance("TLSv1.2")
+            sc.init(null, trustAllCerts, SecureRandom())
+            val sslSocket = sc.socketFactory.createSocket() as SSLSocket
+            sslSocket.soTimeout = timeoutInMilliSeconds
+            sslSocket.keepAlive = true
+            val address = InetSocketAddress(remoteConnectionInfo.host, remoteConnectionInfo.port.toInt())
+            sslSocket.connect(address, timeoutInMilliSeconds)
+            sslSocket.startHandshake()
+            return sslSocket
+        }
+    } catch (e: SocketTimeoutException) {
+        firebaseCrashlytics.recordException(e)
+        throw e
+    } catch (e: IOException) {
+        firebaseCrashlytics.recordException(e)
+        throw e
+    }   catch (e: NetworkErrorException){
+        firebaseCrashlytics.recordException(e)
+        throw e
+    } catch (e: Exception) {
+        firebaseCrashlytics.recordException(e)
+        throw e
     }
-
-    val x509 : X509TrustManager? = null
-    val trustAllCerts = TrustSelfSignedX509TrustManager.wrap(x509)
-    val sc = SSLContext.getInstance("TLSv1.2")
-    sc.init(null, trustAllCerts, SecureRandom())
-    val sslSocket = sc.socketFactory.createSocket() as SSLSocket
-    sslSocket.soTimeout = timeoutInMilliSeconds
-    val address = InetSocketAddress(remoteConnectionInfo.host, remoteConnectionInfo.port.toInt())
-    sslSocket.connect(address, timeoutInMilliSeconds)
-    sslSocket.startHandshake()
-    return sslSocket
 }
