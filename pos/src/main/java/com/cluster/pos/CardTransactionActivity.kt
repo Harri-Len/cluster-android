@@ -579,7 +579,7 @@ abstract class CardTransactionActivity : PosActivity() {
                         if (result.error == null) {
                             break
                         }
-                        delay(requeryConfig.wait.toLong())
+                        delay(requeryConfig.wait?.toLong() ?: 0L)
                     }
                 }
             }
