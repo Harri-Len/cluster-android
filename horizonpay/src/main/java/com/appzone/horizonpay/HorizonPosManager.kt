@@ -6,21 +6,38 @@ import android.content.Intent
 import android.content.pm.ResolveInfo
 import android.os.IBinder
 import android.util.Log
-import com.appzone.horizonpay.utils.AidsUtil
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.widget.DialogProvider
-import com.cluster.core.util.debug
-import com.cluster.core.util.safeRun
 import com.cluster.pos.PosManager
 import com.cluster.pos.PosManagerCompanion
 import com.cluster.pos.PosParameter
-import com.cluster.pos.extensions.*
+import com.cluster.pos.extensions.aid15
+import com.cluster.pos.extensions.appVersion18
+import com.cluster.pos.extensions.ddol20
+import com.cluster.pos.extensions.defaultTacValue29
+import com.cluster.pos.extensions.exponent38
+import com.cluster.pos.extensions.hash39
+import com.cluster.pos.extensions.hashAlgorithm36
+import com.cluster.pos.extensions.hexByte
+import com.cluster.pos.extensions.hexString
+import com.cluster.pos.extensions.keyAlgorithm40
+import com.cluster.pos.extensions.keyIndex32
+import com.cluster.pos.extensions.maxTargetDomestic25
+import com.cluster.pos.extensions.modulus37
+import com.cluster.pos.extensions.rid35
+import com.cluster.pos.extensions.tacDenial30
+import com.cluster.pos.extensions.tacOnline31
+import com.cluster.pos.extensions.targetPercentageDomestic27
 import com.cluster.pos.printer.PosPrinter
 import com.horizonpay.smartpossdk.PosAidlDeviceServiceUtil
 import com.horizonpay.smartpossdk.aidl.IAidlDevice
 import com.horizonpay.smartpossdk.aidl.emv.AidEntity
 import com.horizonpay.smartpossdk.aidl.emv.CapkEntity
-import kotlinx.coroutines.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.koin.dsl.module
@@ -33,8 +50,7 @@ class HorizonPosManager(
     private val mainScope = MainScope()
     private var device : IAidlDevice? = null
     private val posParameter : PosParameter by inject()
-    private var isConnected = false
-
+    private val scope = CoroutineScope(Dispatchers.IO)
     override val sessionData = PosManager.SessionData()
     override val cardReader by lazy {
         HorizonCardReader(
@@ -46,44 +62,19 @@ class HorizonPosManager(
     }
 
     override suspend fun loadEmv() {
-        delay(1000)
-        withContext(Dispatchers.Main){
+        withContext(Dispatchers.Main) {
             suspendCoroutine<Unit> { continuation ->
-                PosAidlDeviceServiceUtil.connectDeviceService(activity, object : PosAidlDeviceServiceUtil.DeviceServiceListen{
-                    override fun onConnected(horizonDevice: IAidlDevice?) {
-                        device = horizonDevice
-                        device?.getPinpad(false)
-                        device?.m1Card
-                        device?.m0Ev1Card
-                        device?.sysHandler
-                        device?.emvL2?.enableTraceLog(true)
+                val horizonDevice = HorizonDeviceSingleton.getDevice()
+                device = horizonDevice
 
-                        HorizonDeviceSingleton.setDevicePrinter(device!!)
-
-                        safeRun {
-                            injectAid()
-                            injectCapk()
-                        }
-
-                        device?.asBinder()?.linkToDeath(deathRecipient, 0)
-                        isConnected = true
-                        continuation.resume(Unit)
-                    }
-
-                    override fun error(horizonDevice: Int) {
-                        isConnected = false
-                    }
-
-                    override fun onDisconnected() {
-                        isConnected = false
-                        activity.finish()
-                    }
-
-                    override fun onUnCompatibleDevice() {
-
-                    }
-
-                })
+                scope.launch {
+                    device?.getPinpad(false)
+                    device?.emvL2?.enableTraceLog(true)
+                    injectAid()
+                    injectCapk()
+                    device?.asBinder()?.linkToDeath(deathRecipient, 0)
+                }
+                continuation.resume(Unit)
             }
         }
     }
@@ -106,43 +97,41 @@ class HorizonPosManager(
 
     private inline val String.prependLength get() = "${length / 2}${this}"
 
-    private fun injectAid(){
-        device?.emvL2?.deleteAllAids()
-        val aidEntityList = mutableListOf<AidEntity>()
+    private fun injectAid() {
         val jsonArray = posParameter.emvAidList ?: return
+        val aidEntityList = mutableListOf<AidEntity>()
         val arrayLength = jsonArray.length()
-        for(i in 0 until arrayLength){
+        for (i in 0 until arrayLength) {
             val jsonObject = jsonArray.getJSONObject(i)
             val aidEntity = AidEntity.builder().apply {
-                AID(jsonObject.aid15)
-                selFlag(0)
-                appVersion(jsonObject.appVersion18)
-                DDOL(jsonObject.ddol20.prependLength)
-                tacDefault(jsonObject.defaultTacValue29)
-                tacOnline(jsonObject.tacOnline31)
-                tacDenial(jsonObject.tacDenial30)
-                rdCtlsFloorLimit(0)
-                rdCtlsCvmLimit(0)
-                rdCtlsTransLimit(10000)
-                rdVisaTransLimit(10000)
-                onlinePinCap(true)
-                maxTargetPer(jsonObject.maxTargetDomestic25.hexByte.toInt())
-                targetPer(jsonObject.targetPercentageDomestic27.hexByte.toInt())
+                with(jsonObject) {
+                    AID(aid15)
+                    selFlag(0)
+                    appVersion(appVersion18)
+                    DDOL(ddol20.prependLength)
+                    tacDefault(defaultTacValue29)
+                    tacOnline(tacOnline31)
+                    tacDenial(tacDenial30)
+                    rdCtlsFloorLimit(0L)
+                    rdCtlsCvmLimit(15000L)
+                    rdCtlsTransLimit(50000L)
+                    rdVisaTransLimit(1000L)
+                    onlinePinCap(true)
+                    maxTargetPer(maxTargetDomestic25.hexByte.toInt())
+                    targetPer(targetPercentageDomestic27.hexByte.toInt())
+                }
                 threshold(100)
             }.build()
             aidEntityList.add(aidEntity)
+            device?.emvL2?.addAids(aidEntityList)
         }
-        aidEntityList.addAll(AidsUtil.getAllAids())
-        val result = device?.emvL2?.addAids(aidEntityList)
-        debug("Add AID result : $result")
     }
 
-    private fun injectCapk(){
-        device?.emvL2?.deleteAllCapks()
-        val capkEntityList = mutableListOf<CapkEntity>()
+    private fun injectCapk() {
         val jsonArray = posParameter.capkList ?: return
+        val capkEntityList = mutableListOf<CapkEntity>()
         val arrayLength = jsonArray.length()
-        for(i in 0 until arrayLength){
+        for (i in 0 until arrayLength) {
             val jsonObject = jsonArray.getJSONObject(i)
             val capkEntity = CapkEntity.builder().apply {
                 RID(jsonObject.rid35)
@@ -155,10 +144,8 @@ class HorizonPosManager(
                 checkSum(jsonObject.hash39)
             }.build()
             capkEntityList.add(capkEntity)
+            device?.emvL2?.addCapks(capkEntityList)
         }
-        capkEntityList.addAll(AidsUtil.getAllCapks())
-        val result = device?.emvL2?.addCapks(capkEntityList)
-        debug("Add CAPKs result : $result")
     }
 
     override fun cleanUpEmv() {
@@ -189,7 +176,24 @@ class HorizonPosManager(
         }
 
         override fun setup(context: Context) {
+            CoroutineScope(Dispatchers.IO).launch {
+                PosAidlDeviceServiceUtil.connectDeviceService(
+                    context,
+                    object : PosAidlDeviceServiceUtil.DeviceServiceListen {
+                        override fun onConnected(horizonDevice: IAidlDevice?) {
+                            horizonDevice?.let {
+                                HorizonDeviceSingleton.setDevice(it)
+                            }
+                        }
 
+                        override fun error(horizonDevice: Int) {}
+
+                        override fun onDisconnected() {}
+
+                        override fun onUnCompatibleDevice() {}
+
+                    })
+            }
         }
 
         private fun createExplicitFromImplicitIntent(
@@ -242,11 +246,11 @@ class HorizonDeviceSingleton{
     companion object {
         private var devicePrinter : IAidlDevice? = null
 
-        fun setDevicePrinter(iAidlDevice: IAidlDevice){
+        fun setDevice(iAidlDevice: IAidlDevice){
             devicePrinter = iAidlDevice
         }
 
-        fun getDevicePrinter() : IAidlDevice?{
+        fun getDevice() : IAidlDevice?{
             return devicePrinter
         }
     }
