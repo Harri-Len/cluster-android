@@ -7,6 +7,9 @@ import com.cluster.pos.models.IsoRequestLog
 import com.cluster.pos.util.ISO87Packager
 import com.cluster.pos.util.TransmissionDateParams
 import com.cluster.pos.util.sha256String
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.jpos.iso.ISOException
 import org.jpos.iso.ISOMsg
 import java.security.SecureRandom
@@ -85,4 +88,21 @@ fun ISOMsg.init() {
     packager = ISO87Packager()
     generateStan()
     setTransactionTime()
+}
+
+fun ISOMsg.toJson(): JsonElement {
+    val fields = mutableMapOf<String, JsonPrimitive>()
+
+    try {
+        fields["MTI"] = JsonPrimitive(this.mti ?: "")
+        for (i in 1..this.maxField) {
+            if (this.hasField(i)) {
+                fields[i.toString()] = JsonPrimitive(this.getString(i))
+            }
+        }
+    } catch (e: ISOException) {
+        e.printStackTrace()
+    }
+
+    return JsonObject(fields)
 }

@@ -10,10 +10,14 @@ import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.viewModels
+import com.cluster.core.data.MIDDLEWARE_CLIENT
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.util.*
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.card.*
+import com.cluster.pos.converter.TcpToHttpClient
+import com.cluster.pos.converter.TransactionDebit
+import com.cluster.pos.converter.toISOMsg
 import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.data.create
 import com.cluster.pos.extension.*
@@ -44,6 +48,7 @@ import org.jpos.iso.ISOMsg
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
 import org.koin.core.parameter.parametersOf
+import org.koin.core.qualifier.named
 import java.net.ConnectException
 import java.time.Instant
 import java.util.*
@@ -68,6 +73,7 @@ abstract class CardTransactionActivity : PosActivity() {
     private val posPreferences: PosPreferences by inject()
     private val callHomeService: CallHomeService by inject()
     lateinit var posParameter: PosParameter
+    private val tcpToHttpClient : TcpToHttpClient by inject()
 
     @SuppressLint("SetTextI18n")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -395,16 +401,23 @@ abstract class CardTransactionActivity : PosActivity() {
         }
 
         val requeryConfig = remoteConnectionInfo.retryConfigurations
-        var (response, error) = withContext(Dispatchers.IO) {
-            return@withContext isoSocketHelper.send(request)
-        }
 
-        if((response == null || response.hasFailed) && request.mti == "0200") {
+        val jsonRequest = tcpToHttpClient.convertToHttpPayload(request)
+        val retrofit = tcpToHttpClient.getRetrofitInstance(ip = remoteConnectionInfo.host, port = remoteConnectionInfo.port)
+        val transactionDebitService = retrofit.create(TransactionDebit::class.java)
+        var (response, error) = safeRunIO {
+            transactionDebitService.sendTransactionDebit(jsonRequest)
+        }
+//        var (response, error) = withContext(Dispatchers.IO) {
+//            return@withContext isoSocketHelper.send(request)
+//        }
+
+        if((response == null || response.toISOMsg().hasFailed) && request.mti == "0200") {
             val (requeryResponse) = withContext(Dispatchers.IO) {
                 handleRequeryRequest(
                     isoSocketHelper = isoSocketHelper,
                     retryConfiguration = requeryConfig,
-                    responseCode = response?.responseCode39 ?: "NULL",
+                    responseCode = response?.toISOMsg()?.responseCode39 ?: "NULL",
                     request = request,
                 )
             }
@@ -412,7 +425,7 @@ abstract class CardTransactionActivity : PosActivity() {
         }
 
         response = when(RequeryTypeSingleton.getRequeryType()){
-            RetryFilter.REQUERY.type -> { newResponse }
+//            RetryFilter.REQUERY.type -> { newResponse }
             RetryFilter.REVERSAL.type -> { response }
             else -> { response }
         }
@@ -451,14 +464,14 @@ abstract class CardTransactionActivity : PosActivity() {
             }
 
             // Abort if response rrn does not match request
-            if (request.retrievalReferenceNumber37 != response.retrievalReferenceNumber37) {
-                response.responseCode39 = "X6"
+            if (request.retrievalReferenceNumber37 != response.toISOMsg().retrievalReferenceNumber37) {
+                response.toISOMsg().responseCode39 = "X6"
                 posTransaction.responseCode = "X6"
             }
 
-            response.set(4, request.transactionAmount4)
+            response.toISOMsg().set(4, request.transactionAmount4)
 
-            val transaction = FinancialTransaction(response, cardType = cardType).apply {
+            val transaction = FinancialTransaction(response.toISOMsg(), cardType = cardType).apply {
                 createdAt = Instant.now()
                 cardHolder = cardData.holder
                 aid = cardData.aid
@@ -471,14 +484,14 @@ abstract class CardTransactionActivity : PosActivity() {
             withContext(Dispatchers.IO) {
                 posDatabase.runInTransaction {
                     posDatabase.financialTransactionDao().save(transaction)
-                    posTransaction.responseCode = response.responseCode39
+                    posTransaction.responseCode = response.toISOMsg().responseCode39
                     posDatabase.posTransactionDao().save(posTransaction)
                 }
             }
 
-            if (response.isSuccessful) {
+            if (response.toISOMsg().isSuccessful) {
                 if (transactionType == TransactionType.Balance) {
-                    val additionalAmount = response.additionalAmounts54?.substring(8,20)
+                    val additionalAmount = response.toISOMsg().additionalAmounts54?.substring(8,20)
                     val amountDouble = additionalAmount?.toDoubleOrNull()?.div(100)
                     posTransaction.amount = amountDouble?.toCurrencyFormat() ?: "NGN0.00"
                 }
@@ -491,7 +504,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 )
             }
 
-            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, response)
+            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, response.toISOMsg())
 
             if (Platform.hasPrinter) {
                 val printerStatus = withContext(Dispatchers.Default) { printer.check() }
@@ -509,7 +522,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 }
             }
         } catch (ex: Exception) {
-            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, response)
+            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, response?.toISOMsg())
             firebaseCrashlytics.recordException(ex)
             debugOnly { Log.e("CardTrans", ex.message, ex) }
             if (request.mti == "0200") {
