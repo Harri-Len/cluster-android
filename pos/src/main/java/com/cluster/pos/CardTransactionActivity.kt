@@ -405,12 +405,19 @@ abstract class CardTransactionActivity : PosActivity() {
         val jsonRequest = tcpToHttpClient.convertToHttpPayload(request)
         val retrofit = tcpToHttpClient.getRetrofitInstance(ip = remoteConnectionInfo.host, port = remoteConnectionInfo.port)
         val transactionDebitService = retrofit.create(TransactionDebit::class.java)
+
+        // check if the transaction is routed through nibbs
+        if(remoteConnectionInfo.port == "4036"){
+
+        }
+
         var (response, error) = safeRunIO {
             transactionDebitService.sendTransactionDebit(jsonRequest)
         }
-//        var (response, error) = withContext(Dispatchers.IO) {
-//            return@withContext isoSocketHelper.send(request)
-//        }
+
+        var (res, err) = withContext(Dispatchers.IO) {
+            return@withContext isoSocketHelper.send(request)
+        }
 
         if((response == null || response.toISOMsg().hasFailed) && request.mti == "0200") {
             val (requeryResponse) = withContext(Dispatchers.IO) {
