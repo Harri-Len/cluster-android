@@ -13,6 +13,10 @@ import com.cluster.core.util.delegates.defaultJson
 import com.cluster.core.util.delegates.stringStore
 import com.cluster.core.util.delegates.valueStore
 import com.cluster.pos.*
+import com.cluster.pos.converter.POSTransactionAndKeyDownload
+import com.cluster.pos.converter.TcpToHttpClient
+import com.cluster.pos.converter.convertToHttpPayload
+import com.cluster.pos.converter.isNibbsRouted
 import com.cluster.pos.data.PosDatabase
 import com.cluster.pos.extension.*
 import com.cluster.pos.extensions.hexBytes
@@ -49,6 +53,7 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
     private val config: PosConfig by inject()
     private val database: PosDatabase by inject()
     private val localStorage: LocalStorage by inject()
+    private val tcpToHttpClient : TcpToHttpClient by inject()
     private val resources = context.resources
 
     override var masterKey: String by prefs.valueStore("MasterKey", "")
@@ -59,6 +64,8 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
     override var updatedAt by prefs.stringStore("UpdatedAt")
     override var capkList by ManagementDataDelegate("CAPK_ARRAY", R.raw.capk_data)
     override var emvAidList by ManagementDataDelegate("EMV_APP_ARRAY", R.raw.emv_app_data)
+    val retrofit = tcpToHttpClient.getRetrofitInstance(ip = posMode.host, port = posMode.port)
+    private val keyDownloadService: POSTransactionAndKeyDownload = retrofit.create(POSTransactionAndKeyDownload::class.java)
 
     override val managementData
         get() = safeRun {
@@ -119,9 +126,26 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
         debugOnly { isoMsg.log() }
 
         val isoRequestLog = isoMsg.generateRequestLog()
-        val (output, error) = safeRun {
-            SocketJob.execute(posMode, finalMsgBytes)
+
+        var output : ByteArray? = null
+        var error : Exception? = null
+
+        if(!isNibbsRouted(posMode)){
+            val jsonRequest = convertToHttpPayload(isoMsg)
+            val (res, err) = safeRunIO {
+                keyDownloadService.sendRequest(mti = isoMsg.mti,  authorization = "Bearer ${localStorage.authorizationToken}", request = jsonRequest)
+            }
+            output = res?.data?.securityInfo
+            error = err
         }
+        if(isNibbsRouted(posMode)){
+            val (res, err) = safeRun {
+                SocketJob.execute(posMode, finalMsgBytes)
+            }
+            output = res
+            error = err
+        }
+
         if (output == null) {
             isoRequestLog.saveToDb("TE")
             if (error != null) throw error
@@ -225,6 +249,8 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
         debugOnly { isoMsg.log() }
 
         val isoRequestLog = isoMsg.generateRequestLog()
+
+
         val (output, error) = safeRun {
             SocketJob.execute(posMode, finalMsgBytes)
         }
@@ -354,11 +380,29 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
             terminalId41 = terminalId
         }
         debugOnly { isoMsg.log() }
-        val (output, error) = safeRunIO {
-            posMode.tcp().use {
-                it.sendAndReceive(isoMsg.pack())
+
+        var output : ByteArray? = null
+        var error : Exception? = null
+
+        if(!isNibbsRouted(posMode)){
+            val jsonRequest = convertToHttpPayload(isoMsg)
+            val (res, err) = safeRunIO {
+                keyDownloadService.sendRequest(mti = isoMsg.mti,  authorization = "Bearer ${localStorage.authorizationToken}", request = jsonRequest)
             }
+            output = res?.data?.securityInfo
+            error = err
         }
+
+        if(isNibbsRouted(posMode)){
+            val (response, err) = safeRunIO {
+                posMode.tcp().use {
+                    it.sendAndReceive(isoMsg.pack())
+                }
+            }
+            output = response
+            error = err
+        }
+
         val isoRequestLog = isoMsg.generateRequestLog()
         if (output == null) {
             isoRequestLog.saveToDb("TE")

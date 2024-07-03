@@ -14,8 +14,8 @@ import com.cluster.core.data.api.retrofitService
 import com.cluster.core.util.*
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.card.*
+import com.cluster.pos.converter.POSTransactionAndKeyDownload
 import com.cluster.pos.converter.TcpToHttpClient
-import com.cluster.pos.converter.TransactionDebit
 import com.cluster.pos.converter.convertToHttpPayload
 import com.cluster.pos.converter.isNibbsRouted
 import com.cluster.pos.converter.toISOMsg
@@ -401,6 +401,7 @@ abstract class CardTransactionActivity : PosActivity() {
         }
         var response : ISOMsg? = request
         var error : Exception? = null
+        var nodeName : String? = null
         val requeryConfig = remoteConnectionInfo.retryConfigurations
 
         if(isNibbsRouted(remoteConnectionInfo)){
@@ -416,11 +417,12 @@ abstract class CardTransactionActivity : PosActivity() {
         if(!isNibbsRouted(remoteConnectionInfo)){
             val jsonRequest = convertToHttpPayload(request)
             val retrofit = tcpToHttpClient.getRetrofitInstance(ip = remoteConnectionInfo.host, port = remoteConnectionInfo.port)
-            val transactionDebitService = retrofit.create(TransactionDebit::class.java)
+            val transactionDebitService = retrofit.create(POSTransactionAndKeyDownload::class.java)
             val (res, err) = safeRunIO {
-            transactionDebitService.sendTransactionDebit(jsonRequest)
+            transactionDebitService.sendRequest(mti = request.mti,  authorization = "Bearer ${localStorage.authorizationToken}", request = jsonRequest)
         }
-            response = res!!.toISOMsg()
+            nodeName = res?.data?.nodeName
+            response = res?.toISOMsg()
             if (err != null) {
                 error = err
             }
@@ -490,7 +492,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 createdAt = Instant.now()
                 cardHolder = cardData.holder
                 aid = cardData.aid
-                nodeName = remoteConnectionInfo.nodeName
+                nodeName = nodeName ?: remoteConnectionInfo.nodeName
                 if (remoteConnectionInfo is RoutingConnectionInfo) {
                     connectionInfo = remoteConnectionInfo
                 }
@@ -578,6 +580,7 @@ abstract class CardTransactionActivity : PosActivity() {
                         timeout = requeryConfig.timeout
                         runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
                     }
+
                     val newResult = isoSocketHelper.send(request, isRetry, timeout)
 
                     // Criteria for adopting new result

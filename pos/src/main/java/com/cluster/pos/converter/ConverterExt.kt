@@ -23,9 +23,37 @@ data class TransactionDebitResponse(
     @SerialName("Message")
     val message : String?,
     @SerialName("IsSuccessful")
-    val isSuccessful : Boolean
+    val isSuccessful : Boolean,
+    @SerialName("Data")
+    val data : ResponseData
 )
 
+
+@Serializable
+data class ResponseData(
+    @SerialName("NodeName")
+    val nodeName : String? = null,
+    @SerialName("SecurityInfo")
+    val securityInfo : ByteArray? = null
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+
+        other as ResponseData
+
+        if (nodeName != other.nodeName) return false
+        if (!securityInfo.contentEquals(other.securityInfo)) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = nodeName?.hashCode() ?: 0
+        result = 31 * result + securityInfo.contentHashCode()
+        return result
+    }
+}
 
 fun TransactionDebitResponse.toISOMsg(): ISOMsg {
     val isoMsg = ISOMsg()
@@ -59,7 +87,7 @@ fun ISOMsg.toJson(): JsonElement {
         fields["MTI"] = JsonPrimitive(this.mti ?: "")
         for (i in 1..this.maxField) {
             if (this.hasField(i)) {
-                fields[i.toString()] = JsonPrimitive(this.getString(i))
+                fields["Field$i"] = JsonPrimitive(this.getString(i))
             }
         }
     } catch (e: ISOException) {
