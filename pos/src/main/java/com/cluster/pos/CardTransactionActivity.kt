@@ -10,13 +10,14 @@ import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.viewModels
-import com.cluster.core.data.MIDDLEWARE_CLIENT
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.util.*
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.card.*
 import com.cluster.pos.converter.TcpToHttpClient
 import com.cluster.pos.converter.TransactionDebit
+import com.cluster.pos.converter.convertToHttpPayload
+import com.cluster.pos.converter.isNibbsRouted
 import com.cluster.pos.converter.toISOMsg
 import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.data.create
@@ -48,7 +49,6 @@ import org.jpos.iso.ISOMsg
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
 import org.koin.core.parameter.parametersOf
-import org.koin.core.qualifier.named
 import java.net.ConnectException
 import java.time.Instant
 import java.util.*
@@ -399,32 +399,40 @@ abstract class CardTransactionActivity : PosActivity() {
             val posTransactionId = posDatabase.posTransactionDao().save(posTransaction)
             posTransaction.apply { id = posTransactionId.toInt() }
         }
-
+        var response : ISOMsg? = request
+        var error : Exception? = null
         val requeryConfig = remoteConnectionInfo.retryConfigurations
 
-        val jsonRequest = tcpToHttpClient.convertToHttpPayload(request)
-        val retrofit = tcpToHttpClient.getRetrofitInstance(ip = remoteConnectionInfo.host, port = remoteConnectionInfo.port)
-        val transactionDebitService = retrofit.create(TransactionDebit::class.java)
-
-        // check if the transaction is routed through nibbs
-        if(remoteConnectionInfo.port == "4036"){
-
+        if(isNibbsRouted(remoteConnectionInfo)){
+            val (res, err) = withContext(Dispatchers.IO) {
+                return@withContext isoSocketHelper.send(request)
+            }
+            response = res!!
+            if (err != null) {
+                error = err
+            }
         }
 
-        var (response, error) = safeRunIO {
+        if(!isNibbsRouted(remoteConnectionInfo)){
+            val jsonRequest = convertToHttpPayload(request)
+            val retrofit = tcpToHttpClient.getRetrofitInstance(ip = remoteConnectionInfo.host, port = remoteConnectionInfo.port)
+            val transactionDebitService = retrofit.create(TransactionDebit::class.java)
+            val (res, err) = safeRunIO {
             transactionDebitService.sendTransactionDebit(jsonRequest)
         }
+            response = res!!.toISOMsg()
+            if (err != null) {
+                error = err
+            }
 
-        var (res, err) = withContext(Dispatchers.IO) {
-            return@withContext isoSocketHelper.send(request)
         }
 
-        if((response == null || response.toISOMsg().hasFailed) && request.mti == "0200") {
+        if((response == null || response.hasFailed) && request.mti == "0200") {
             val (requeryResponse) = withContext(Dispatchers.IO) {
                 handleRequeryRequest(
                     isoSocketHelper = isoSocketHelper,
                     retryConfiguration = requeryConfig,
-                    responseCode = response?.toISOMsg()?.responseCode39 ?: "NULL",
+                    responseCode = response?.responseCode39 ?: "NULL",
                     request = request,
                 )
             }
@@ -432,7 +440,7 @@ abstract class CardTransactionActivity : PosActivity() {
         }
 
         response = when(RequeryTypeSingleton.getRequeryType()){
-//            RetryFilter.REQUERY.type -> { newResponse }
+            RetryFilter.REQUERY.type -> { newResponse }
             RetryFilter.REVERSAL.type -> { response }
             else -> { response }
         }
@@ -471,14 +479,14 @@ abstract class CardTransactionActivity : PosActivity() {
             }
 
             // Abort if response rrn does not match request
-            if (request.retrievalReferenceNumber37 != response.toISOMsg().retrievalReferenceNumber37) {
-                response.toISOMsg().responseCode39 = "X6"
+            if (request.retrievalReferenceNumber37 != response.retrievalReferenceNumber37) {
+                response.responseCode39 = "X6"
                 posTransaction.responseCode = "X6"
             }
 
-            response.toISOMsg().set(4, request.transactionAmount4)
+            response.set(4, request.transactionAmount4)
 
-            val transaction = FinancialTransaction(response.toISOMsg(), cardType = cardType).apply {
+            val transaction = FinancialTransaction(response, cardType = cardType).apply {
                 createdAt = Instant.now()
                 cardHolder = cardData.holder
                 aid = cardData.aid
@@ -491,14 +499,14 @@ abstract class CardTransactionActivity : PosActivity() {
             withContext(Dispatchers.IO) {
                 posDatabase.runInTransaction {
                     posDatabase.financialTransactionDao().save(transaction)
-                    posTransaction.responseCode = response.toISOMsg().responseCode39
+                    posTransaction.responseCode = response.responseCode39
                     posDatabase.posTransactionDao().save(posTransaction)
                 }
             }
 
-            if (response.toISOMsg().isSuccessful) {
+            if (response.isSuccessful) {
                 if (transactionType == TransactionType.Balance) {
-                    val additionalAmount = response.toISOMsg().additionalAmounts54?.substring(8,20)
+                    val additionalAmount = response.additionalAmounts54?.substring(8,20)
                     val amountDouble = additionalAmount?.toDoubleOrNull()?.div(100)
                     posTransaction.amount = amountDouble?.toCurrencyFormat() ?: "NGN0.00"
                 }
@@ -511,7 +519,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 )
             }
 
-            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, response.toISOMsg())
+            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, response)
 
             if (Platform.hasPrinter) {
                 val printerStatus = withContext(Dispatchers.Default) { printer.check() }
@@ -529,7 +537,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 }
             }
         } catch (ex: Exception) {
-            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, response?.toISOMsg())
+            showTransactionStatusPage(this@CardTransactionActivity, posTransaction, preferences, response)
             firebaseCrashlytics.recordException(ex)
             debugOnly { Log.e("CardTrans", ex.message, ex) }
             if (request.mti == "0200") {

@@ -6,5 +6,5 @@ import retrofit2.http.POST
 
 interface TransactionDebit {
     @POST("debit")
-    suspend fun sendTransactionDebit(@Body request: JsonElement) : ISOMsgResponse?
+    suspend fun sendTransactionDebit(@Body request: JsonElement) : TransactionDebitResponse?
 }
