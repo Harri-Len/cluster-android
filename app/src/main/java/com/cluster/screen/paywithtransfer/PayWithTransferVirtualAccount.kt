@@ -111,7 +111,7 @@ fun PayWithTransferVirtualAccount(
             item {
                 Spacer(modifier = Modifier.height(10.dp))
             }
-            items(getPosAccountList, key = {it.accountNumber!!}){
+            items(getPosAccountList){
                 VirtualAccountNumbersItem(
                     getPosAccountDetails = it,
                     onClickEditButton = { accountInformation ->

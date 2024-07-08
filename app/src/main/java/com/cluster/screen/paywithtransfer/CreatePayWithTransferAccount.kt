@@ -141,9 +141,15 @@ fun CreatePayWithTransferAccount(
                         return@sendCreateAccountRequest
                     }
 
+                    if(!response.isUssdSuccess()) {
+                        dialogProvider.showInfo(response.message){
+                            navController.navigateUp()
+                        }
+                    }
+
                     if (response.isUssdSuccess()) {
                         dialogProvider.showInfo(response.message){
-                            navController.popBackStack()
+                            navController.navigateUp()
                         }
                     }
                 }
@@ -170,6 +176,12 @@ fun CreatePayWithTransferAccount(
                     if (response == null) {
                         dialogProvider.showErrorAndWait("Internal server error, please try again")
                         return@sendUpdateAccountRequest
+                    }
+
+                    if(!response.isUssdSuccess()) {
+                        dialogProvider.showInfo(response.message){
+                            navController.navigateUp()
+                        }
                     }
 
                     if (response.isUssdSuccess()) {
