@@ -6,7 +6,7 @@ class HorizonDeviceSingleton{
     companion object {
         private var devicePrinter : IAidlDevice? = null
 
-        fun setDevice(iAidlDevice: IAidlDevice){
+        fun setDevice(iAidlDevice: IAidlDevice?){
             devicePrinter = iAidlDevice
         }
 
