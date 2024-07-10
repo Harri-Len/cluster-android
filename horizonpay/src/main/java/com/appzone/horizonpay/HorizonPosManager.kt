@@ -48,8 +48,8 @@ class HorizonPosManager(
     private val activity: CreditClubActivity
 ) : PosManager, KoinComponent {
     private val mainScope = MainScope()
-    private var device : IAidlDevice? = null
-    private val posParameter : PosParameter by inject()
+    private var device: IAidlDevice? = null
+    private val posParameter: PosParameter by inject()
     private val scope = CoroutineScope(Dispatchers.IO)
     override val sessionData = PosManager.SessionData()
     override val cardReader by lazy {
@@ -82,7 +82,6 @@ class HorizonPosManager(
     private val deathRecipient: IBinder.DeathRecipient = object : IBinder.DeathRecipient {
         override fun binderDied() {
             if (device == null) {
-                Log.d("HorizonInit", "binderDied device is null")
                 return
             }
             device!!.asBinder().unlinkToDeath(this, 0)
@@ -153,7 +152,7 @@ class HorizonPosManager(
         cardReader.endWatch()
     }
 
-    companion object : PosManagerCompanion{
+    companion object : PosManagerCompanion {
         override val id = "HorizonPOS"
         override val deviceType = 7
         override val module = module {
@@ -161,7 +160,7 @@ class HorizonPosManager(
                 HorizonPosManager(activity)
             }
 
-            factory<PosPrinter> { (context: Context, dialogProvider : DialogProvider) ->
+            factory<PosPrinter> { (context: Context, dialogProvider: DialogProvider) ->
                 HorizonPrinter(context, dialogProvider)
             }
 
@@ -178,7 +177,7 @@ class HorizonPosManager(
         override fun setup(context: Context) {
             CoroutineScope(Dispatchers.IO).launch {
                 PosAidlDeviceServiceUtil.connectDeviceService(
-                    context.applicationContext,
+                    context,
                     object : PosAidlDeviceServiceUtil.DeviceServiceListen {
                         override fun onConnected(horizonDevice: IAidlDevice?) {
                             horizonDevice?.let {
@@ -188,33 +187,10 @@ class HorizonPosManager(
 
                         override fun error(horizonDevice: Int) {}
 
-                        override fun onDisconnected() {
-                            CoroutineScope(Dispatchers.IO).launch {
-                                PosAidlDeviceServiceUtil.connectDeviceService(
-                                    context.applicationContext,
-                                    object : PosAidlDeviceServiceUtil.DeviceServiceListen {
-                                        override fun onConnected(horizonDevice: IAidlDevice?) {
-                                            horizonDevice?.let {
-                                                HorizonDeviceSingleton.setDevice(it)
-                                            }
-                                        }
+                        override fun onDisconnected() {}
 
-                                        override fun error(p0: Int) {}
+                        override fun onUnCompatibleDevice() {}
 
-                                        override fun onDisconnected() {}
-
-                                        override fun onUnCompatibleDevice() {
-                                            HorizonDeviceSingleton.setDevice(null)
-                                        }
-
-                                    }
-                                )
-                            }
-                        }
-
-                        override fun onUnCompatibleDevice() {
-                            HorizonDeviceSingleton.setDevice(null)
-                        }
                     })
             }
         }
