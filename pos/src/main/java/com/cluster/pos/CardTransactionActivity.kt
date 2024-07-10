@@ -416,13 +416,24 @@ abstract class CardTransactionActivity : PosActivity() {
 
         if(!isNibbsRouted(remoteConnectionInfo)){
             val jsonRequest = convertToHttpPayload(request)
-            val retrofit = tcpToHttpClient.getRetrofitInstance(ip = remoteConnectionInfo.host, port = remoteConnectionInfo.port)
+            val retrofit = tcpToHttpClient.getRetrofitInstance()
             val transactionDebitService = retrofit.create(POSTransactionAndKeyDownload::class.java)
             val (res, err) = safeRunIO {
-            transactionDebitService.sendRequest(mti = request.mti,  authorization = "Bearer ${localStorage.authorizationToken}", request = jsonRequest)
+            transactionDebitService.sendRequest(mti = request.mti,
+                authorization = "Bearer ${localStorage.authorizationToken}",
+                request = jsonRequest,
+                route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
         }
-            nodeName = res?.data?.nodeName
-            response = res?.toISOMsg()
+            if(res == null){
+                dialogProvider.showError("Error sending request")
+            }
+            if(res!!.isSuccessful){
+                nodeName = res.data.nodeName
+                response = res.toISOMsg(request)
+            }
+            if(!res.isSuccessful){
+                dialogProvider.showError(res.message)
+            }
             if (err != null) {
                 error = err
             }

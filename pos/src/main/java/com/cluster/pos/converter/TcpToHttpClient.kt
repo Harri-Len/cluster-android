@@ -10,13 +10,14 @@ import retrofit2.Retrofit
 import retrofit2.converter.scalars.ScalarsConverterFactory
 
 class TcpToHttpClient(private val okHttpClient: OkHttpClient) : KoinComponent {
-    fun getRetrofitInstance(ip: String, port: String): Retrofit {
+    val json = Json { ignoreUnknownKeys = true }
+    fun getRetrofitInstance(): Retrofit {
         return Retrofit.Builder()
-            .baseUrl("http://${ip}:${port}/")
+            .baseUrl("https://staging.mybankone.com/")
             .client(okHttpClient)
             .addConverterFactory(NullOnEmptyConverterFactory.create())
             .addConverterFactory(ScalarsConverterFactory.create())
-            .addConverterFactory(Json.asConverterFactory("application/json".toMediaType()))
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
     }
 

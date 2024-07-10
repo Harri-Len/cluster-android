@@ -64,7 +64,7 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
     override var updatedAt by prefs.stringStore("UpdatedAt")
     override var capkList by ManagementDataDelegate("CAPK_ARRAY", R.raw.capk_data)
     override var emvAidList by ManagementDataDelegate("EMV_APP_ARRAY", R.raw.emv_app_data)
-    val retrofit = tcpToHttpClient.getRetrofitInstance(ip = posMode.host, port = posMode.port)
+    val retrofit = tcpToHttpClient.getRetrofitInstance()
     private val keyDownloadService: POSTransactionAndKeyDownload = retrofit.create(POSTransactionAndKeyDownload::class.java)
 
     override val managementData
@@ -128,15 +128,30 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
         val isoRequestLog = isoMsg.generateRequestLog()
 
         var output : ByteArray? = null
+        var outputhttp : String? = null
         var error : Exception? = null
 
         if(!isNibbsRouted(posMode)){
             val jsonRequest = convertToHttpPayload(isoMsg)
             val (res, err) = safeRunIO {
-                keyDownloadService.sendRequest(mti = isoMsg.mti,  authorization = "Bearer ${localStorage.authorizationToken}", request = jsonRequest)
+                keyDownloadService.sendRequest(mti = isoMsg.mti,
+                    authorization = "Bearer ${localStorage.authorizationToken}",
+                    request = jsonRequest,
+                    route = "${posMode.host}:${posMode.port}")
             }
-            output = res?.data?.securityInfo
-            error = err
+
+            if (res == null) {
+                throw err ?: IOException("No response")
+            }
+            if(res.isSuccessful){
+                outputhttp = res.data.merchantDetails.toString()
+            }
+            if(!res.isSuccessful){
+                throw ParameterDownloadException(res.message!!)
+            }
+            val tlvString = outputhttp ?: throw ParameterDownloadException("No management data")
+            managementDataString = parsePrivateFieldDataBlock(tlvString = tlvString).toString()
+
         }
         if(isNibbsRouted(posMode)){
             val (res, err) = safeRun {
@@ -144,25 +159,26 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
             }
             output = res
             error = err
+
+            if (output == null) {
+                isoRequestLog.saveToDb("TE")
+                if (error != null) throw error
+            } else {
+                isoMsg.unpack(output)
+                isoRequestLog.saveToDb(isoMsg.responseCode39 ?: "XX")
+            }
+
+            debugOnly { isoMsg.log() }
+
+            if (isoMsg.hasFailed) {
+                debug("Error contacting ${posMode.label} server ${posMode.host}:${posMode.port}")
+                throw ParameterDownloadException(isoMsg.responseMessage)
+            }
+            val tlvString =
+                isoMsg.getString(62) ?: throw ParameterDownloadException("No management data")
+            managementDataString = parsePrivateFieldDataBlock(tlvString = tlvString).toString()
         }
 
-        if (output == null) {
-            isoRequestLog.saveToDb("TE")
-            if (error != null) throw error
-        } else {
-            isoMsg.unpack(output)
-            isoRequestLog.saveToDb(isoMsg.responseCode39 ?: "XX")
-        }
-
-        debugOnly { isoMsg.log() }
-
-        if (isoMsg.hasFailed) {
-            debug("Error contacting ${posMode.label} server ${posMode.host}:${posMode.port}")
-            throw ParameterDownloadException(isoMsg.responseMessage)
-        }
-        val tlvString =
-            isoMsg.getString(62) ?: throw ParameterDownloadException("No management data")
-        managementDataString = parsePrivateFieldDataBlock(tlvString = tlvString).toString()
     }
 
     override suspend fun downloadCapk() {
@@ -362,6 +378,7 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
     class EmvAidDownloadException(message: String) :
         CreditClubException("EMV Application AID Download Failed. $message")
 
+
     @Throws(CreditClubException::class)
     private suspend fun downloadKey(
         terminalId: String,
@@ -381,19 +398,11 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
         }
         debugOnly { isoMsg.log() }
 
-        var output : ByteArray? = null
-        var error : Exception? = null
+        var output: ByteArray? = null
+        var outputhttp: String? = null
+        var error: Exception? = null
 
-        if(!isNibbsRouted(posMode)){
-            val jsonRequest = convertToHttpPayload(isoMsg)
-            val (res, err) = safeRunIO {
-                keyDownloadService.sendRequest(mti = isoMsg.mti,  authorization = "Bearer ${localStorage.authorizationToken}", request = jsonRequest)
-            }
-            output = res?.data?.securityInfo
-            error = err
-        }
-
-        if(isNibbsRouted(posMode)){
+        if (isNibbsRouted(posMode)) {
             val (response, err) = safeRunIO {
                 posMode.tcp().use {
                     it.sendAndReceive(isoMsg.pack())
@@ -401,33 +410,56 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
             }
             output = response
             error = err
-        }
 
-        val isoRequestLog = isoMsg.generateRequestLog()
-        if (output == null) {
-            isoRequestLog.saveToDb("TE")
-            throw error ?: IOException("No response")
-        }
-        isoMsg.unpack(output)
-        withContext(Dispatchers.IO) {
-            isoRequestLog.saveToDb(isoMsg.responseCode39 ?: "XX")
-        }
+            val isoRequestLog = isoMsg.generateRequestLog()
+            if (output == null) {
+                isoRequestLog.saveToDb("TE")
+                throw error ?: IOException("No response")
+            }
+            isoMsg.unpack(output)
+            withContext(Dispatchers.IO) {
+                isoRequestLog.saveToDb(isoMsg.responseCode39 ?: "XX")
+            }
 
-        debugOnly { isoMsg.log() }
-        if (isoMsg.hasFailed) {
-            throw CreditClubException(
-                """
+            debugOnly { isoMsg.log() }
+            if (isoMsg.hasFailed) {
+                throw CreditClubException(
+                    """
                     |Key Download failed
                     |Error contacting ${posMode.label}. 
                     |Server ${posMode.host}:${posMode.port}. 
                     |${isoMsg.responseMessage}
                     |""".trimMargin()
-            )
-        }
-        val cryptKey = decryptionKey.asDesEdeKey
-        val cryptData = isoMsg.getString(53).substring(0, 32).hexBytes
+                )
+            }
+            val cryptKey = decryptionKey.asDesEdeKey
+            val cryptData = isoMsg.getString(53).substring(0, 32).hexBytes
 
-        return cryptKey.decrypt(cryptData).copyOf(16)
+            return cryptKey.decrypt(cryptData).copyOf(16)
+        }
+        else{
+            val jsonRequest = convertToHttpPayload(isoMsg)
+            val (res, err) = safeRunIO {
+                keyDownloadService.sendRequest(
+                    mti = isoMsg.mti,
+                    authorization = "Bearer ${localStorage.authorizationToken}",
+                    request = jsonRequest,
+                    route = "${posMode.host}:${posMode.port}"
+                )
+            }
+            if (res == null) {
+                throw err ?: IOException("No response")
+            }
+            if(res.isSuccessful){
+                outputhttp = res.data.securityInfo.toString()
+            }
+            if(!res.isSuccessful){
+                throw CreditClubException(res.message!!)
+            }
+
+            val cryptKey = decryptionKey.asDesEdeKey
+            return cryptKey.decrypt(outputhttp!!.substring(0, 32).hexBytes).copyOf(16)
+        }
     }
 
     @Serializable

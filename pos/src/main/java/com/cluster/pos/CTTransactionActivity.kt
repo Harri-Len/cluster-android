@@ -16,6 +16,11 @@ import com.cluster.core.data.model.*
 import com.cluster.core.data.prefs.newTransactionReference
 import com.cluster.core.util.*
 import com.cluster.pos.card.*
+import com.cluster.pos.converter.POSTransactionAndKeyDownload
+import com.cluster.pos.converter.TcpToHttpClient
+import com.cluster.pos.converter.convertToHttpPayload
+import com.cluster.pos.converter.isNibbsRouted
+import com.cluster.pos.converter.toISOMsg
 import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.data.create
 import com.cluster.pos.extension.*
@@ -63,6 +68,7 @@ abstract class CTTransactionActivity : PosActivity() {
     private val posPreferences: PosPreferences by inject()
     private val callHomeService: CallHomeService by inject()
     lateinit var posParameter: PosParameter
+    private val tcpToHttpClient : TcpToHttpClient by inject()
     private val retrievalReferenceNumber by lazy {
         localStorage.newTransactionReference()
     }
@@ -410,12 +416,44 @@ abstract class CTTransactionActivity : PosActivity() {
         callHomeService.stopCallHomeTimer()
 
         val requeryConfig = remoteConnectionInfo.retryConfigurations
-        var (response, error) = withContext(Dispatchers.IO) {
-            if (request.mti != "0200" || requeryConfig.isEmpty() || requeryConfig.any { it?.attempts!! < 1 }) {
+        var response : ISOMsg? = request
+        var error : Exception? = null
+
+        if(isNibbsRouted(remoteConnectionInfo)) {
+            val (res, err) = withContext(Dispatchers.IO) {
+                if (request.mti != "0200" || requeryConfig.isEmpty() || requeryConfig.any { it?.attempts!! < 1 }) {
+                    return@withContext isoSocketHelper.send(request)
+                }
+
                 return@withContext isoSocketHelper.send(request)
             }
+            response = res!!
+            if (err != null) {
+                error = err
+            }
 
-            return@withContext isoSocketHelper.send(request)
+        }
+
+        if(!isNibbsRouted(remoteConnectionInfo)){
+            val jsonRequest = convertToHttpPayload(request)
+            val retrofit = tcpToHttpClient.getRetrofitInstance()
+            val transactionDebitService = retrofit.create(POSTransactionAndKeyDownload::class.java)
+            val (res, err) = safeRunIO {
+                transactionDebitService.sendRequest(mti = request.mti,  authorization = "Bearer ${localStorage.authorizationToken}", request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
+            }
+            if(res == null){
+                dialogProvider.showError("Error sending request")
+            }
+            if(res!!.isSuccessful){
+                response = res.toISOMsg(request)
+            }
+            if(!res.isSuccessful){
+                dialogProvider.showError(res.message)
+            }
+
+            if (err != null) {
+                error = err
+            }
         }
 
         if((response == null || response.hasFailed ) && request.mti == "0200") {

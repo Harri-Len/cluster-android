@@ -13,6 +13,7 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
         consumerProguardFiles 'proguard-rules.pro'
+        buildConfigField "String", "NIBBS_IP", "\"196.6.103.18\""
     }
     buildFeatures {
         dataBinding true
