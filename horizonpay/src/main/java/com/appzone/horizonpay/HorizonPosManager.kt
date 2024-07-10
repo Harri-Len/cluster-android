@@ -178,7 +178,7 @@ class HorizonPosManager(
         override fun setup(context: Context) {
             CoroutineScope(Dispatchers.IO).launch {
                 PosAidlDeviceServiceUtil.connectDeviceService(
-                    context,
+                    context.applicationContext,
                     object : PosAidlDeviceServiceUtil.DeviceServiceListen {
                         override fun onConnected(horizonDevice: IAidlDevice?) {
                             horizonDevice?.let {
@@ -188,10 +188,33 @@ class HorizonPosManager(
 
                         override fun error(horizonDevice: Int) {}
 
-                        override fun onDisconnected() {}
+                        override fun onDisconnected() {
+                            CoroutineScope(Dispatchers.IO).launch {
+                                PosAidlDeviceServiceUtil.connectDeviceService(
+                                    context.applicationContext,
+                                    object : PosAidlDeviceServiceUtil.DeviceServiceListen {
+                                        override fun onConnected(horizonDevice: IAidlDevice?) {
+                                            horizonDevice?.let {
+                                                HorizonDeviceSingleton.setDevice(it)
+                                            }
+                                        }
 
-                        override fun onUnCompatibleDevice() {}
+                                        override fun error(p0: Int) {}
 
+                                        override fun onDisconnected() {}
+
+                                        override fun onUnCompatibleDevice() {
+                                            HorizonDeviceSingleton.setDevice(null)
+                                        }
+
+                                    }
+                                )
+                            }
+                        }
+
+                        override fun onUnCompatibleDevice() {
+                            HorizonDeviceSingleton.setDevice(null)
+                        }
                     })
             }
         }
