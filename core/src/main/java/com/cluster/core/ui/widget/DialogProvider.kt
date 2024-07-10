@@ -86,8 +86,22 @@ interface DialogProvider {
     )
 
     fun confirm(params: DialogConfirmParams, block: DialogListenerBlock<Boolean>?)
+    fun confirmApkDownload(params: DialogConfirmParams, gracePeriod : Int = 0, block: DialogListenerBlock<Boolean>?)
     fun confirm(params: LoanDialogConfirmParams, block: DialogListenerBlock<Boolean>?)
     fun confirm(params: OverdraftDialogConfirmParams, block: DialogListenerBlock<Boolean>?)
+
+    fun confirmApkDownload(
+        title: CharSequence,
+        subtitle: CharSequence? = null,
+        gracePeriod: Int = 0,
+        block: DialogListenerBlock<Boolean>?,
+    ) = confirmApkDownload(DialogConfirmParams(
+            title = title,
+            subtitle = subtitle,
+            yesButtonTex = "Ok",
+            noButtonTex = "Cancel"
+        ), gracePeriod, block
+    )
 
     fun confirm(
         title: CharSequence,
