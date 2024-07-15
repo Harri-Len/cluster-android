@@ -141,7 +141,6 @@ class HorizonCardReader(
 
     private suspend fun detectCard(): CardReaderEvent {
         val hybridDetected = false
-
         while (true) {
             if (userCancel) {
                 return CardReaderEvent.CANCELLED
@@ -151,6 +150,7 @@ class HorizonCardReader(
                 updateCardWaitingProgress(activity.getString(R.string.mag_stripe_error))
                 detectCard()
             }
+            println("OK HTTPCLIENT ---> Is NFC supported in Horizonpay SDK is $nfcSupport")
             if(ret == CardReaderEvent.NFC && nfcSupport){
                 if(sessionData.amount.div(100L) > 50000L){
                     updateCardWaitingProgress(activity.getString(R.string.contactless_error))
@@ -158,6 +158,10 @@ class HorizonCardReader(
                 }
                 val powerOn = true
                 if(powerOn) return CardReaderEvent.NFC
+            }
+            else if (ret == CardReaderEvent.NFC && !nfcSupport){
+                updateCardWaitingProgress(activity.getString(R.string.nfc_not_supported))
+                detectCard()
             }
             else if (ret == CardReaderEvent.CHIP && isCardInserted) {
                 val powerOn = true
@@ -192,7 +196,7 @@ class HorizonCardReader(
 
                 override fun onFindRFCard(p0: Int) {
                     deviceClose()
-                    nfcSupport = true
+                    nfcSupport = sessionData.isNfcFeatureEnabled
                     it.resume(CardReaderEvent.NFC)
                 }
 

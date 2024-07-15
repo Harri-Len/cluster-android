@@ -136,6 +136,7 @@ abstract class CardTransactionActivity : PosActivity() {
     fun requestCard() {
         mainScope.launch {
             dialogProvider.showProgressBar("Loading card functions")
+            sessionData.isNfcFeatureEnabled = localStorage.isNfcEnabledOrDisabled
             posManager.loadEmv()
             delay(1000)
             dialogProvider.hideProgressBar()

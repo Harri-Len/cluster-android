@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.cluster.core.data.api.retrofitService
@@ -25,6 +26,8 @@ import com.cluster.pos.databinding.PosMenuFragmentBinding
 import com.cluster.pos.extension.posParameter
 import com.cluster.pos.util.MenuPage
 import com.cluster.pos.util.MenuPages
+import com.cluster.pos.util.isNfcEnabled
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
@@ -36,6 +39,11 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
     private val posPreferences: PosPreferences by inject()
     private val defaultParameterStore: PosParameter by inject()
     private val posApiService: PosApiService by retrofitService()
+    private var isNfcFeatureState = false
+
+    companion object {
+        const val IS_NFC_FEATURE_ENABLED_KEY = "IS_NFC_FEATURE_ENABLED_KEY"
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -51,6 +59,11 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        if(savedInstanceState != null) {
+            isNfcFeatureState = savedInstanceState.getBoolean(IS_NFC_FEATURE_ENABLED_KEY, false)
+            enableOrDisableNfc()
+        }
 
         val creditClubActivity = requireActivity() as CreditClubActivity
         creditClubActivity.setSupportActionBar(binding.toolbar)
@@ -75,6 +88,11 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
                 }
                 if (returnedList.contains(CARD_BALANCE_INQUIRY)) {
                     balanceButton.cardMenu.visibility = View.VISIBLE
+                }
+                context?.isNfcEnabled()?.let {
+                    if(it && Platform.deviceType == 7) {
+                        enableTapToPay.cardMenu.visibility = View.VISIBLE
+                    }
                 }
             }
         }
@@ -109,6 +127,7 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
             binding.cont.visibility = View.VISIBLE
             checkKeysAndParameters()
             bindView()
+            enableOrDisableNfc()
         }
     }
 
@@ -134,6 +153,22 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
             putString("download_response", response.toString())
             putString("phone_number", localStorage.agentPhone)
         })
+    }
+
+    private fun enableOrDisableNfc() {
+        binding.enableTapToPay.button.setOnClickListener {
+            lifecycleScope.launch {
+                isNfcFeatureState = !isNfcFeatureState
+                println("OKHTTPCLIENT -> The value of the nfc state is -> $isNfcFeatureState")
+                if(isNfcFeatureState) {
+                    Toast.makeText(context, "NFC feature enabled", Toast.LENGTH_LONG).show()
+                    localStorage.isNfcEnabledOrDisabled = true
+                } else {
+                    Toast.makeText(context, "NFC feature disabled", Toast.LENGTH_LONG).show()
+                    localStorage.isNfcEnabledOrDisabled = false
+                }
+            }
+        }
     }
 
     private fun bindView() {
@@ -203,6 +238,7 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
         binding.unsettledButton.button.setOnClickListener {
             startActivity(UnsettledTransactionsActivity::class.java)
         }
+
         binding.chargebackButton.button.setOnClickListener {
             findNavController().navigate(R.id.action_to_chargeback)
         }
