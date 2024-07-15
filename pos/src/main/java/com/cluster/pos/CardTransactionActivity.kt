@@ -424,15 +424,9 @@ abstract class CardTransactionActivity : PosActivity() {
                 request = jsonRequest,
                 route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
         }
-            if(res == null){
-                dialogProvider.showError("Error sending request")
-            }
             if(res!!.isSuccessful){
                 nodeName = res.data.nodeName
                 response = res.toISOMsg(request)
-            }
-            if(!res.isSuccessful){
-                dialogProvider.showError(res.message)
             }
             if (err != null) {
                 error = err

@@ -441,16 +441,9 @@ abstract class CTTransactionActivity : PosActivity() {
             val (res, err) = safeRunIO {
                 transactionDebitService.sendRequest(mti = request.mti,  authorization = "Bearer ${localStorage.authorizationToken}", request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
             }
-            if(res == null){
-                dialogProvider.showError("Error sending request")
-            }
             if(res!!.isSuccessful){
                 response = res.toISOMsg(request)
             }
-            if(!res.isSuccessful){
-                dialogProvider.showError(res.message)
-            }
-
             if (err != null) {
                 error = err
             }

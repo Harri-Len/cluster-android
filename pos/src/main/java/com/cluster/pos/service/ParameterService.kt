@@ -3,6 +3,7 @@ package com.cluster.pos.service
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Looper
+import android.util.Log
 import androidx.annotation.RawRes
 import androidx.core.content.edit
 import com.cluster.core.CreditClubException
