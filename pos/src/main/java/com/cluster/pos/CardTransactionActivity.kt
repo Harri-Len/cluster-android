@@ -404,7 +404,7 @@ abstract class CardTransactionActivity : PosActivity() {
         var nodeName : String? = null
         val requeryConfig = remoteConnectionInfo.retryConfigurations
 
-        if(isNibbsRouted(remoteConnectionInfo)){
+        if(isNibbsRouted(remoteConnectionInfo) || request.mti == "0100"){
             val (res, err) = withContext(Dispatchers.IO) {
                 return@withContext isoSocketHelper.send(request)
             }
@@ -413,8 +413,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 error = err
             }
         }
-
-        if(!isNibbsRouted(remoteConnectionInfo)){
+        else {
             val jsonRequest = convertToHttpPayload(request)
             val retrofit = tcpToHttpClient.getRetrofitInstance()
             val transactionDebitService = retrofit.create(POSTransactionAndKeyDownload::class.java)
