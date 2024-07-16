@@ -795,6 +795,7 @@ abstract class CardTransactionActivity : PosActivity() {
             posManager.cardReader.endWatch()
             posManager.cleanUpEmv()
             viewModel.clearAmount()
+            dialogProvider.cancelDialogProvider()
         }
         super.onDestroy()
     }

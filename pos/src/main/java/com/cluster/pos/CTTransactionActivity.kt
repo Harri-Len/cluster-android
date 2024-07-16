@@ -206,6 +206,7 @@ abstract class CTTransactionActivity : PosActivity() {
             unregisterReceiver(screenStateReceiver)
             posManager.cardReader.endWatch()
             posManager.cleanUpEmv()
+            dialogProvider.cancelDialogProvider()
         }
         super.onDestroy()
     }
