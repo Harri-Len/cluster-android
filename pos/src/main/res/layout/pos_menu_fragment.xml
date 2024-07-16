@@ -138,13 +138,6 @@
                         app:src='@{@drawable/ic_reprint}'
                         app:text='@{"Download Parameters"}' />
 
-                    <include
-                        android:id="@+id/enable_tap_to_pay"
-                        android:visibility="gone"
-                        layout="@layout/card_menu_button"
-                        app:src='@{@drawable/ic_purchase}'
-                        app:text='@{"Enable Tap to Pay"}' />
-
                     <!---include
                         android:id="@+id/capk_download_button"
                         layout="@layout/card_menu_button"

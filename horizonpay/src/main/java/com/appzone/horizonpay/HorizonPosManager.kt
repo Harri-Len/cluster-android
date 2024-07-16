@@ -11,6 +11,7 @@ import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.pos.PosManager
 import com.cluster.pos.PosManagerCompanion
 import com.cluster.pos.PosParameter
+import com.cluster.pos.card.TransactionType
 import com.cluster.pos.extensions.aid15
 import com.cluster.pos.extensions.appVersion18
 import com.cluster.pos.extensions.ddol20
@@ -149,7 +150,16 @@ class HorizonPosManager(
 
     override fun cleanUpEmv() {
         device = null
+        sessionData.reset()
         cardReader.endWatch()
+    }
+
+    private fun PosManager.SessionData.reset() {
+        amount = 0L
+        canRunTransaction = true
+        canManageParameters = false
+        transactionType = TransactionType.Unknown
+        isNfcFeatureEnabled = false
     }
 
     companion object : PosManagerCompanion {

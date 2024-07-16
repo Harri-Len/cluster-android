@@ -1,25 +1,41 @@
 package com.cluster.components
 
+import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.cluster.R
+import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.ui.widget.DialogConfirmParams
 import com.cluster.fragment.NotificationViewModel
+import com.cluster.pos.Platform
+import com.cluster.ui.rememberBean
+import com.cluster.ui.rememberDialogProvider
 import com.google.accompanist.insets.statusBarsHeight
 
 @Composable
@@ -33,6 +49,10 @@ fun HomeAppBar(
     val badgeCount = notificationViewModel.totalNotification.collectAsState()
     var badgeValue = badgeCount.value
     val notifications by notificationViewModel.notificationList.collectAsState()
+    val localStorage : LocalStorage by rememberBean()
+    var isNfcFeatureState by remember { mutableStateOf(localStorage.isNfcEnabledOrDisabled) }
+    val context = LocalContext.current
+    val dialogProvider by rememberDialogProvider()
     // Draw a scrim over the status bar which matches the app bar
     Spacer(
         Modifier
@@ -52,8 +72,42 @@ fun HomeAppBar(
                     modifier = Modifier
                         .weight(1f),
                 )
+                if(Platform.deviceType == 7) {
+                    Image(
+                        painter = painterResource(id = R.drawable.nfc),
+                        modifier = Modifier.size(20.dp),
+                        contentDescription = ""
+                    )
+                    Switch(
+                        checked = isNfcFeatureState,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = colorResource(id = R.color.colorPrimary)
+                        ),
+                        onCheckedChange = {
+                            if (isNfcFeatureState) {
+                                val params = DialogConfirmParams(title = "Turn off NFC", subtitle = "Confirm NFC off? Customers must insert their cards.")
+                                dialogProvider.confirmNfc(params) {
+                                    onSubmit {
+                                        localStorage.isNfcEnabledOrDisabled = false
+                                        isNfcFeatureState = false
+                                    }
+                                    onClose {}
+                                }
+                            } else {
+                                val params = DialogConfirmParams(title = "Turn on NFC", subtitle = "Confirm NFC on? Customers can tap cards to pay.")
+                                dialogProvider.confirmNfc(params) {
+                                    onSubmit {confirm ->
+                                        localStorage.isNfcEnabledOrDisabled = confirm
+                                        isNfcFeatureState = it
+                                    }
+                                    onClose {}
+                                }
+                            }
+                        }
+                    )
+                }
                 for (notification in notifications) {
-                    if (notification.isRead == true) badgeValue -= 1 else badgeValue = badgeValue
+                    badgeValue = if (notification.isRead == true) badgeValue - 1 else badgeValue
                 }
                 BadgedBox(
                     modifier = Modifier

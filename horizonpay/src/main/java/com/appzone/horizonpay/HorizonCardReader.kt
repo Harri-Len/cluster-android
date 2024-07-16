@@ -150,7 +150,6 @@ class HorizonCardReader(
                 updateCardWaitingProgress(activity.getString(R.string.mag_stripe_error))
                 detectCard()
             }
-            println("OK HTTPCLIENT ---> Is NFC supported in Horizonpay SDK is $nfcSupport")
             if(ret == CardReaderEvent.NFC && nfcSupport){
                 if(sessionData.amount.div(100L) > 50000L){
                     updateCardWaitingProgress(activity.getString(R.string.contactless_error))
