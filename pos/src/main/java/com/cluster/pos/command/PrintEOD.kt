@@ -1,15 +1,20 @@
 package com.cluster.pos.command
 
 import android.content.Context
+import android.util.Log
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.format
+import com.cluster.core.util.localStorage
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.pos.Platform
 import com.cluster.pos.data.PosDatabase
 import com.cluster.pos.extension.isSuccessful
 import com.cluster.pos.extension.retrievalReferenceNumber37
 import com.cluster.pos.extension.transactionAmount4
+import com.cluster.pos.models.FinancialTransaction
+import com.cluster.pos.printer.Alignment
 import com.cluster.pos.printer.PosPrinter
+import com.cluster.pos.printer.PrintJob
 import com.cluster.pos.printer.PrinterStatus
 import com.cluster.pos.printer.printJob
 import kotlinx.coroutines.Dispatchers
@@ -57,38 +62,8 @@ suspend fun printEOD(
         return
     }
 
-    var totalAmount = 0.0
+    val printJob = eodReceipt(localDate = localDate, transactions = transactions)
 
-    val text = StringBuilder("END OF DAY RECEIPT $localDate").apply {
-        append("\n-----------------------\n")
-    }
-    for (trn in transactions) {
-        val iso = trn.isoMsg
-        val transactionAmount = iso.transactionAmount4?.toDoubleOrNull()?.div(100.0) ?: 0.0
-        if (iso.isSuccessful) {
-            totalAmount += transactionAmount
-        }
-
-        text.apply {
-            append("\nTime    ${trn.createdAt.format("dd/MM/yyyy hh:mm a", "+0100")}")
-            append("\nType    ${trn.type}")
-            append("\nPAN     ${trn.pan}")
-            append("\nAmount  ${transactionAmount.toCurrencyFormat()}")
-            append("\nRRN     ${trn.isoMsg.retrievalReferenceNumber37}")
-            append("\nStatus  ${if (iso.isSuccessful) "APPROVED" else "DECLINED"}")
-            append("\n------------------\n")
-        }
-    }
-
-    text.apply {
-        append("\n\n${totalAmount.toCurrencyFormat()} in card transactions")
-        append("\nTotal Card Transactions ${transactions.size}")
-        append("\nTotal Cash Transactions 0")
-    }
-
-    val printJob = printJob {
-        text(text.toString(), walkPaperAfterPrint = 20)
-    }
     if(Platform.deviceType in setOf(7,9)){
         val printerStatus = posPrinter.check()
         if(printerStatus != PrinterStatus.READY){
@@ -109,4 +84,48 @@ suspend fun printEOD(
     dialogProvider.showProgressBar("Receiving reply")
     delay(2000)
     dialogProvider.showSuccess("Batch reconciled")
+}
+
+fun eodReceipt(
+    localDate: LocalDate,
+    transactions : List<FinancialTransaction>
+) = printJob {
+
+    var totalAmount = 0.0
+
+    text(
+        text = "END OF DAY RECEIPT $localDate",
+        fontSize = 15,
+    )
+    text(
+        text = "\n-------------------------\n"
+    )
+    for (trn in transactions) {
+        val iso = trn.isoMsg
+        val transactionAmount = iso.transactionAmount4?.toDoubleOrNull()?.div(100.0) ?: 0.0
+        if (iso.isSuccessful) {
+            totalAmount += transactionAmount
+        }
+
+        text( """
+              Time    ${trn.createdAt.format("dd/MM/yyyy hh:mm a", "+0100")}
+              Type    ${trn.type}
+              PAN     ${trn.pan}
+              Amount  ${transactionAmount.toCurrencyFormat()}
+              RRN     ${trn.isoMsg.retrievalReferenceNumber37}
+              Status  ${if (iso.isSuccessful) "APPROVED" else "DECLINED"}
+              ------------------ 
+              """.trimIndent(), align = Alignment.LEFT
+        )
+    }
+    text(
+        """
+            ${totalAmount.toCurrencyFormat()} in card transactions
+            Total Card Transactions ${transactions.size}
+        """.trimIndent(),  align = Alignment.LEFT
+    )
+    text("""
+        
+    """.trimIndent())
+
 }
