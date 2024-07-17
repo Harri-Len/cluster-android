@@ -12,7 +12,7 @@ import org.jpos.iso.ISOMsg
 fun convertToHttpPayload(request : ISOMsg) : JsonElement {
     return request.toJson()
 }
-fun isNibbsRouted(remoteConnectionInfo: RemoteConnectionInfo) : Boolean {
+fun isNibssRouted(remoteConnectionInfo: RemoteConnectionInfo) : Boolean {
     return remoteConnectionInfo.host == BuildConfig.NIBBS_IP
 }
 fun TransactionDebitResponse.toISOMsg(isoMsg : ISOMsg): ISOMsg {

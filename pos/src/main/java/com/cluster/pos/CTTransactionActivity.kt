@@ -16,10 +16,9 @@ import com.cluster.core.data.model.*
 import com.cluster.core.data.prefs.newTransactionReference
 import com.cluster.core.util.*
 import com.cluster.pos.card.*
-import com.cluster.pos.converter.POSTransactionAndKeyDownload
 import com.cluster.pos.converter.TcpToHttpClient
 import com.cluster.pos.converter.convertToHttpPayload
-import com.cluster.pos.converter.isNibbsRouted
+import com.cluster.pos.converter.isNibssRouted
 import com.cluster.pos.converter.toISOMsg
 import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.data.create
@@ -420,30 +419,32 @@ abstract class CTTransactionActivity : PosActivity() {
         var response : ISOMsg? = request
         var error : Exception? = null
 
-        if(isNibbsRouted(remoteConnectionInfo)) {
-            val (res, err) = withContext(Dispatchers.IO) {
-                if (request.mti != "0200" || requeryConfig.isEmpty() || requeryConfig.any { it?.attempts!! < 1 }) {
-                    return@withContext isoSocketHelper.send(request)
-                }
-
+        if(isNibssRouted(remoteConnectionInfo)) {
+            val (isResponse, err) = withContext(Dispatchers.IO) {
                 return@withContext isoSocketHelper.send(request)
             }
-            response = res!!
+            response = isResponse
+
             if (err != null) {
                 error = err
             }
 
         }
 
-        if(!isNibbsRouted(remoteConnectionInfo)){
+        if(!isNibssRouted(remoteConnectionInfo)){
             val jsonRequest = convertToHttpPayload(request)
-            val retrofit = tcpToHttpClient.getRetrofitInstance()
-            val transactionDebitService = retrofit.create(POSTransactionAndKeyDownload::class.java)
-            val (res, err) = safeRunIO {
-                transactionDebitService.sendRequest(mti = request.mti,  authorization = "Bearer ${localStorage.authorizationToken}", request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
+            val (httpResponse, err) = safeRunIO {
+                tcpToHttpClient.service.sendRequest(mti = request.mti,  authorization = "Bearer ${localStorage.authorizationToken}", request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
             }
-            if(res!!.isSuccessful){
-                response = res.toISOMsg(request)
+            if (httpResponse != null && httpResponse.isSuccessful) {
+                    response = httpResponse.toISOMsg(request)
+            }
+            if(httpResponse != null && !httpResponse.isSuccessful){
+                dialogProvider.showError("Error sending request")
+            }
+
+            if(httpResponse == null){
+                response = null
             }
             if (err != null) {
                 error = err

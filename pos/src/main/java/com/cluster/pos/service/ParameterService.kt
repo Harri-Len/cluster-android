@@ -3,7 +3,6 @@ package com.cluster.pos.service
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Looper
-import android.util.Log
 import androidx.annotation.RawRes
 import androidx.core.content.edit
 import com.cluster.core.CreditClubException
@@ -14,10 +13,9 @@ import com.cluster.core.util.delegates.defaultJson
 import com.cluster.core.util.delegates.stringStore
 import com.cluster.core.util.delegates.valueStore
 import com.cluster.pos.*
-import com.cluster.pos.converter.POSTransactionAndKeyDownload
 import com.cluster.pos.converter.TcpToHttpClient
 import com.cluster.pos.converter.convertToHttpPayload
-import com.cluster.pos.converter.isNibbsRouted
+import com.cluster.pos.converter.isNibssRouted
 import com.cluster.pos.data.PosDatabase
 import com.cluster.pos.extension.*
 import com.cluster.pos.extensions.hexBytes
@@ -65,8 +63,6 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
     override var updatedAt by prefs.stringStore("UpdatedAt")
     override var capkList by ManagementDataDelegate("CAPK_ARRAY", R.raw.capk_data)
     override var emvAidList by ManagementDataDelegate("EMV_APP_ARRAY", R.raw.emv_app_data)
-    val retrofit = tcpToHttpClient.getRetrofitInstance()
-    private val keyDownloadService: POSTransactionAndKeyDownload = retrofit.create(POSTransactionAndKeyDownload::class.java)
 
     override val managementData
         get() = safeRun {
@@ -132,10 +128,10 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
         var outputhttp : String? = null
         var error : Exception? = null
 
-        if(!isNibbsRouted(posMode)){
+        if(!isNibssRouted(posMode)){
             val jsonRequest = convertToHttpPayload(isoMsg)
             val (res, err) = safeRunIO {
-                keyDownloadService.sendRequest(mti = isoMsg.mti,
+                tcpToHttpClient.service.sendRequest(mti = isoMsg.mti,
                     authorization = "Bearer ${localStorage.authorizationToken}",
                     request = jsonRequest,
                     route = "${posMode.host}:${posMode.port}")
@@ -154,7 +150,7 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
             managementDataString = parsePrivateFieldDataBlock(tlvString = tlvString).toString()
 
         }
-        if(isNibbsRouted(posMode)){
+        if(isNibssRouted(posMode)){
             val (res, err) = safeRun {
                 SocketJob.execute(posMode, finalMsgBytes)
             }
@@ -403,7 +399,7 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
         var outputhttp: String? = null
         var error: Exception? = null
 
-        if (isNibbsRouted(posMode)) {
+        if (isNibssRouted(posMode)) {
             val (response, err) = safeRunIO {
                 posMode.tcp().use {
                     it.sendAndReceive(isoMsg.pack())
@@ -441,7 +437,7 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
         else{
             val jsonRequest = convertToHttpPayload(isoMsg)
             val (res, err) = safeRunIO {
-                keyDownloadService.sendRequest(
+                tcpToHttpClient.service.sendRequest(
                     mti = isoMsg.mti,
                     authorization = "Bearer ${localStorage.authorizationToken}",
                     request = jsonRequest,

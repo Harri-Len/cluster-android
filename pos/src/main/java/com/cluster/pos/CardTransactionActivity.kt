@@ -14,10 +14,9 @@ import com.cluster.core.data.api.retrofitService
 import com.cluster.core.util.*
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.card.*
-import com.cluster.pos.converter.POSTransactionAndKeyDownload
 import com.cluster.pos.converter.TcpToHttpClient
 import com.cluster.pos.converter.convertToHttpPayload
-import com.cluster.pos.converter.isNibbsRouted
+import com.cluster.pos.converter.isNibssRouted
 import com.cluster.pos.converter.toISOMsg
 import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.data.create
@@ -404,28 +403,32 @@ abstract class CardTransactionActivity : PosActivity() {
         var nodeName : String? = null
         val requeryConfig = remoteConnectionInfo.retryConfigurations
 
-        if(isNibbsRouted(remoteConnectionInfo) || request.mti == "0100"){
-            val (res, err) = withContext(Dispatchers.IO) {
+        if(isNibssRouted(remoteConnectionInfo) || request.mti == "0100"){
+            val (isoResponse, err) = withContext(Dispatchers.IO) {
                 return@withContext isoSocketHelper.send(request)
             }
-            response = res!!
+            response = isoResponse
             if (err != null) {
                 error = err
             }
         }
         else {
             val jsonRequest = convertToHttpPayload(request)
-            val retrofit = tcpToHttpClient.getRetrofitInstance()
-            val transactionDebitService = retrofit.create(POSTransactionAndKeyDownload::class.java)
-            val (res, err) = safeRunIO {
-            transactionDebitService.sendRequest(mti = request.mti,
+            val (httpResponse, err) = safeRunIO {
+                tcpToHttpClient.service.sendRequest(mti = request.mti,
                 authorization = "Bearer ${localStorage.authorizationToken}",
                 request = jsonRequest,
                 route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
         }
-            if(res!!.isSuccessful){
-                nodeName = res.data.nodeName
-                response = res.toISOMsg(request)
+            if (httpResponse != null && httpResponse.isSuccessful) {
+                nodeName = httpResponse.data.nodeName
+                response = httpResponse.toISOMsg(request)
+            }
+            if(httpResponse != null && !httpResponse.isSuccessful){
+                dialogProvider.showError("Error sending request")
+            }
+            if(httpResponse == null){
+                response = null
             }
             if (err != null) {
                 error = err
