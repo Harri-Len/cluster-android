@@ -126,6 +126,10 @@ fun eodReceipt(
     )
     text("""
         
+        
+       
+        
+        
     """.trimIndent())
 
 }
