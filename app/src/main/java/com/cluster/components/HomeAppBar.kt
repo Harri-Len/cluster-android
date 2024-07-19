@@ -1,6 +1,5 @@
 package com.cluster.components
 
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,8 +8,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.*
+import androidx.compose.material.Badge
+import androidx.compose.material.BadgedBox
+import androidx.compose.material.Icon
+import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Switch
+import androidx.compose.material.SwitchDefaults
+import androidx.compose.material.Text
+import androidx.compose.material.TopAppBar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.runtime.Composable
@@ -22,11 +27,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.cluster.R
@@ -46,14 +49,17 @@ fun HomeAppBar(
 ) {
     val appBarColor = MaterialTheme.colors.surface.copy(alpha = 0.87f)
     val notificationViewModel: NotificationViewModel = viewModel()
-    val badgeCount = notificationViewModel.totalNotification.collectAsState()
-    var badgeValue = badgeCount.value
+    val badgeCount by notificationViewModel.totalNotification.collectAsState()
     val notifications by notificationViewModel.notificationList.collectAsState()
-    val localStorage : LocalStorage by rememberBean()
+    val localStorage: LocalStorage by rememberBean()
     var isNfcFeatureState by remember { mutableStateOf(localStorage.isNfcEnabledOrDisabled) }
-    val context = LocalContext.current
     val dialogProvider by rememberDialogProvider()
-    // Draw a scrim over the status bar which matches the app bar
+
+    // Calculate the badgeValue based on the notifications
+    val badgeValue = remember(badgeCount, notifications) {
+        badgeCount - notifications.count { it.isRead == true }
+    }
+
     Spacer(
         Modifier
             .background(appBarColor)
@@ -105,9 +111,6 @@ fun HomeAppBar(
                             }
                         }
                     )
-                }
-                for (notification in notifications) {
-                    badgeValue = if (notification.isRead == true) badgeValue - 1 else badgeValue
                 }
                 BadgedBox(
                     modifier = Modifier

@@ -135,6 +135,7 @@ abstract class CardTransactionActivity : PosActivity() {
 
     fun requestCard() {
         mainScope.launch {
+            restartTimer()
             dialogProvider.showProgressBar("Loading card functions")
             sessionData.isNfcFeatureEnabled = localStorage.isNfcEnabledOrDisabled
             posManager.loadEmv()
@@ -736,6 +737,7 @@ abstract class CardTransactionActivity : PosActivity() {
 
     internal fun onTransactionDidFinish() {
         posManager.cardReader.endWatch()
+        dialogProvider.hideProgressBar()
         val cardReaderEvent = viewModel.cardReaderEvent.value
         if (cardReaderEvent == CardReaderEvent.CHIP || cardReaderEvent == CardReaderEvent.CHIP_FAILURE) {
             mainScope.launch {

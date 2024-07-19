@@ -53,7 +53,6 @@ internal inline fun CardTransactionActivity.showAmountPage(
     initialValue: Long = 0L,
     crossinline block: (amount: Long) -> Unit
 ) {
-    restartTimer()
     val binding: PageInputAmountBinding =
         DataBindingUtil.setContentView(this, R.layout.page_input_amount)
     binding.lifecycleOwner = this
