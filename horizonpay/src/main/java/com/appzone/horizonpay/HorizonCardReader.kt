@@ -45,7 +45,7 @@ class HorizonCardReader(
                 deviceClose()
             }
         }
-        if(sessionData.amount.div(100L) > 50000L){
+        if((sessionData.amount.div(100L) > 50000L) || !sessionData.isNfcFeatureEnabled){
             updateCardWaitingProgress(activity.getString(R.string.please_insert_card))
         } else {
             updateCardWaitingProgress(activity.getString(R.string.insert_or_tap_card))
