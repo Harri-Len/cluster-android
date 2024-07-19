@@ -177,7 +177,7 @@ class HorizonPosManager(
         override fun setup(context: Context) {
             CoroutineScope(Dispatchers.IO).launch {
                 PosAidlDeviceServiceUtil.connectDeviceService(
-                    context,
+                    context.applicationContext,
                     object : PosAidlDeviceServiceUtil.DeviceServiceListen {
                         override fun onConnected(horizonDevice: IAidlDevice?) {
                             horizonDevice?.let {
