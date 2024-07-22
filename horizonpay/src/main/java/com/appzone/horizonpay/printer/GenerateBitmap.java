@@ -26,7 +26,7 @@ public class GenerateBitmap {
     private GenerateBitmap() {
     }
 
-    private static int PAPER_WIDTH = 384;  // bitmap width
+    private static int PAPER_WIDTH = 500;  // bitmap width
     //private static final Typeface FONT = Typeface.createFromAsset(BaseUtils.getApp().getAssets(), "fonts/Fangsong.ttf");
     /**
      * setPaperWidth

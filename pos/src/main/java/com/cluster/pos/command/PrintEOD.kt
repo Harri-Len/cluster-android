@@ -1,20 +1,16 @@
 package com.cluster.pos.command
 
-import android.content.Context
-import android.util.Log
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.format
-import com.cluster.core.util.localStorage
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.pos.Platform
-import com.cluster.pos.data.PosDatabase
+import com.cluster.pos.PosActivity
 import com.cluster.pos.extension.isSuccessful
 import com.cluster.pos.extension.retrievalReferenceNumber37
 import com.cluster.pos.extension.transactionAmount4
 import com.cluster.pos.models.FinancialTransaction
 import com.cluster.pos.printer.Alignment
 import com.cluster.pos.printer.PosPrinter
-import com.cluster.pos.printer.PrintJob
 import com.cluster.pos.printer.PrinterStatus
 import com.cluster.pos.printer.printJob
 import kotlinx.coroutines.Dispatchers
@@ -42,18 +38,16 @@ import java.time.ZoneOffset
  *
  */
 suspend fun printEOD(
-    context: Context,
     dialogProvider: DialogProvider,
     localDate: LocalDate,
-    posPrinter: PosPrinter,
+    printer: PosPrinter,
+    activity: PosActivity
 ) {
     val transactions = withContext(Dispatchers.IO) {
         val zoneOffset = ZoneOffset.of("+0100")
         val from: Instant = localDate.atStartOfDay().toInstant(zoneOffset)
         val to: Instant = localDate.plusDays(1).atStartOfDay().toInstant(zoneOffset)
-
-        PosDatabase
-            .getInstance(context = context)
+            activity.posDatabase
             .financialTransactionDao()
             .findAllInRange(from = from, to = to)
     }
@@ -62,28 +56,24 @@ suspend fun printEOD(
         return
     }
 
-    val printJob = eodReceipt(localDate = localDate, transactions = transactions)
+    val receipt = eodReceipt(localDate = localDate, transactions = transactions)
 
     if(Platform.deviceType in setOf(7,9)){
-        val printerStatus = posPrinter.check()
+        val printerStatus = printer.check()
         if(printerStatus != PrinterStatus.READY){
             dialogProvider.showError(printerStatus.message)
             return
         }
-        posPrinter.printAsync(printJob = printJob, message = "Printing Report")
+        showDialog(dialogProvider)
+        printer.printAsync(printJob = receipt)
     } else {
-        val printerStatus = posPrinter.print(printJob = printJob, message = "Printing Report")
-        if (printerStatus != PrinterStatus.READY) {
-            dialogProvider.showError(printerStatus.message)
-            return
+        showDialog(dialogProvider)
+        printer.printAsync(receipt) { printerStatus ->
+            if (printerStatus != PrinterStatus.READY) dialogProvider.showError(printerStatus.message)
         }
     }
+    return
 
-    dialogProvider.showProgressBar("Connecting to host")
-    delay(2000)
-    dialogProvider.showProgressBar("Receiving reply")
-    delay(2000)
-    dialogProvider.showSuccess("Batch reconciled")
 }
 
 fun eodReceipt(
@@ -124,12 +114,14 @@ fun eodReceipt(
             Total Card Transactions ${transactions.size}
         """.trimIndent(),  align = Alignment.LEFT
     )
-    text("""
-        
-        
-       
-        
-        
-    """.trimIndent())
+    walkPaper(20)
 
+}
+
+suspend fun showDialog(dialogProvider: DialogProvider){
+    dialogProvider.showProgressBar("Connecting to host")
+    delay(2000)
+    dialogProvider.showProgressBar("Receiving reply")
+    delay(2000)
+    dialogProvider.showSuccess("Batch reconciled")
 }
