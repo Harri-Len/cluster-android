@@ -88,6 +88,38 @@ fun shareButton(
    }
 }
 
+@Composable
+fun checkStatusButton(
+    checkStatus : () -> Unit
+){
+    Button(
+        modifier = Modifier
+            .padding(5.dp)
+            .height(50.dp),
+        colors = ButtonDefaults.buttonColors(
+            backgroundColor = Color.White
+        ),
+        shape = RoundedCornerShape(8.dp),
+        onClick = {
+            checkStatus()
+        }) {
+        Image(
+            painter = painterResource(id = R.drawable.printer),
+            contentDescription = null,
+            modifier = Modifier
+                .size(20.dp, 20.dp) ,
+            contentScale = ContentScale.Crop,
+            colorFilter = ColorFilter.tint(colorResource(id = R.color.colorPrimary))
+        )
+
+        Text(
+            modifier = Modifier.padding(5.dp),
+            text = "Print Receipt",
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Normal
+        )
+    }
+}
 @Preview
 @Composable
 fun showButton(){

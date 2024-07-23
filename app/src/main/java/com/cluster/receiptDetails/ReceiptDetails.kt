@@ -55,6 +55,30 @@ fun rowItem(
     }
 }
 
+@Composable
+fun receiptButton(
+    print : () -> Unit,
+    share : () -> Unit,
+    isPosCashOut : Boolean = false
+){
+    if(Platform.hasPrinter) {
+        printButton {
+            print()
+        }
+    }
+    else {
+        shareButton {
+            share()
+        }
+    }
+    if(isPosCashOut){
+        checkStatusButton {
+
+        }
+    }
+
+}
+
 
 @Composable
 fun cashInReport(
@@ -91,16 +115,10 @@ fun cashInReport(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ){
-            if(Platform.hasPrinter) {
-                printButton {
-                    print()
-                }
-            }
-            if(!Platform.hasPrinter) {
-                shareButton {
-                    share()
-                }
-            }
+          receiptButton(
+              print = { print() },
+              share = {share() }
+          )
         }
     }
 
@@ -151,16 +169,10 @@ fun PayWithTransferReport(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (Platform.hasPrinter) {
-                printButton {
-                    print()
-                }
-            }
-            if (!Platform.hasPrinter) {
-                shareButton {
-                    share()
-                }
-            }
+            receiptButton(
+                print = { print() },
+                share = {share() }
+            )
         }
     }
 }
@@ -202,16 +214,10 @@ fun cardTransferReport(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (Platform.hasPrinter) {
-                printButton {
-                    print()
-                }
-            }
-            if (!Platform.hasPrinter) {
-                shareButton {
-                    share()
-                }
-            }
+            receiptButton(
+                print = { print() },
+                share = {share() }
+            )
         }
     }
 }
@@ -249,16 +255,10 @@ fun commBankTransferReport(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (Platform.hasPrinter) {
-                printButton {
-                    print()
-                }
-            }
-            if (!Platform.hasPrinter) {
-                shareButton {
-                    share()
-                }
-            }
+            receiptButton(
+                print = { print() },
+                share = {share() }
+            )
         }
     }
 }
@@ -298,16 +298,10 @@ fun tokenWithdrawalReport(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (Platform.hasPrinter) {
-                printButton {
-                    print()
-                }
-            }
-            if (!Platform.hasPrinter) {
-                shareButton {
-                    share()
-                }
-            }
+            receiptButton(
+                print = { print() },
+                share = {share() }
+            )
         }
     }
 }
@@ -373,16 +367,10 @@ fun localFundsTransferReport(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (Platform.hasPrinter) {
-                printButton {
-                    print()
-                }
-            }
-            if (!Platform.hasPrinter) {
-                shareButton {
-                    share()
-                }
-            }
+            receiptButton(
+                print = { print() },
+                share = {share() }
+            )
         }
     }
 }
@@ -393,7 +381,9 @@ fun POSCashOutReport(
     amtSettled : String,
     dateSettled : String,
     transactionDate : String,
+    transactionStatus : String,
     tranRef: String,
+    lastStatusUpdate : String,
     print: () -> Unit,
     share: () -> Unit
 ) {
@@ -411,8 +401,10 @@ fun POSCashOutReport(
             rowItem(item = "Terminal ID", itemValue = terminalID)
             rowItem(item = "Transaction Amount", itemValue = tranAmount)
             rowItem(item = "Amount Settled", itemValue = amtSettled)
+            rowItem(item = "Transaction Status", itemValue = transactionStatus)
             rowItem(item = "Date Settled", itemValue = dateSettled)
             rowItem(item = "Date of Transaction", itemValue = transactionDate)
+            rowItem(item = "Last Status Update", itemValue = lastStatusUpdate)
             rowItem(item = "Transaction Ref.", itemValue = tranRef)
         }
         Row(
@@ -421,16 +413,10 @@ fun POSCashOutReport(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (Platform.hasPrinter) {
-                printButton {
-                    print()
-                }
-            }
-            if (!Platform.hasPrinter) {
-                shareButton {
-                    share()
-                }
-            }
+            receiptButton(
+                print = { print() },
+                share = {share() }
+            )
         }
     }
 }
@@ -472,16 +458,10 @@ fun airtimeAndBillsPayment(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (Platform.hasPrinter) {
-                printButton {
-                    print()
-                }
-            }
-            if (!Platform.hasPrinter) {
-                shareButton {
-                    share()
-                }
-            }
+            receiptButton(
+                print = { print() },
+                share = {share() }
+            )
         }
     }
 }
