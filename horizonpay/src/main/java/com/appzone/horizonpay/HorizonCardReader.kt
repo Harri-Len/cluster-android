@@ -151,12 +151,13 @@ class HorizonCardReader(
                 detectCard()
             }
             if(ret == CardReaderEvent.NFC && nfcSupport){
-                if(sessionData.amount.div(100L) > 50000L){
+                if(sessionData.amount.div(100L) >= 50000L){
                     updateCardWaitingProgress(activity.getString(R.string.contactless_error))
                     detectCard()
+                } else {
+                    val powerOn = true
+                    if(powerOn) return CardReaderEvent.NFC
                 }
-                val powerOn = true
-                if(powerOn) return CardReaderEvent.NFC
             }
             else if (ret == CardReaderEvent.NFC && !nfcSupport){
                 updateCardWaitingProgress(activity.getString(R.string.nfc_not_supported))
@@ -164,13 +165,10 @@ class HorizonCardReader(
             }
             else if (ret == CardReaderEvent.CHIP && isCardInserted) {
                 val powerOn = true
-
                 if (powerOn) return CardReaderEvent.CHIP
-
                 if (!powerOn && !hybridDetected) {
                     return CardReaderEvent.CHIP_FAILURE
                 }
-
                 updateCardWaitingProgress(activity.getString(R.string.icc_failure))
             }
         }
