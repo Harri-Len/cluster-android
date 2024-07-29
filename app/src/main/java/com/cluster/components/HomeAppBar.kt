@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -81,7 +82,9 @@ fun HomeAppBar(
                 if(Platform.deviceType == 7) {
                     Image(
                         painter = painterResource(id = R.drawable.nfc),
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier
+                            .size(20.dp)
+                            .background(colorResource(id = R.color.menuBackground)),
                         contentDescription = ""
                     )
                     Switch(
@@ -89,24 +92,30 @@ fun HomeAppBar(
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = colorResource(id = R.color.colorPrimary)
                         ),
-                        onCheckedChange = {
-                            if (isNfcFeatureState) {
-                                val params = DialogConfirmParams(title = "Turn off NFC", subtitle = "Confirm NFC off? Customers must insert their cards.")
+                        onCheckedChange = { onCheckedValueChange ->
+                            if (!onCheckedValueChange) {
+                                val params = DialogConfirmParams(
+                                    title = "Turn off NFC",
+                                    subtitle = "Confirm NFC off? Customers must insert their cards."
+                                )
                                 dialogProvider.confirmNfc(params) {
                                     onSubmit {
                                         localStorage.isNfcEnabledOrDisabled = false
                                         isNfcFeatureState = false
                                     }
-                                    onClose {}
+                                    onClose {/* no-op */}
                                 }
                             } else {
-                                val params = DialogConfirmParams(title = "Turn on NFC", subtitle = "Confirm NFC on? Customers can tap cards to pay.")
+                                val params = DialogConfirmParams(
+                                    title = "Turn on NFC",
+                                    subtitle = "Confirm NFC on? Customers can tap cards to pay."
+                                )
                                 dialogProvider.confirmNfc(params) {
-                                    onSubmit {confirm ->
-                                        localStorage.isNfcEnabledOrDisabled = confirm
-                                        isNfcFeatureState = it
+                                    onSubmit {
+                                        localStorage.isNfcEnabledOrDisabled = true
+                                        isNfcFeatureState = true
                                     }
-                                    onClose {}
+                                    onClose {/* no-op */}
                                 }
                             }
                         }

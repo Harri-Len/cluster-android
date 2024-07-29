@@ -728,7 +728,6 @@ abstract class CardTransactionActivity : PosActivity() {
             sessionData.transactionType = transactionType
             confirmAmounts(sessionData) {
                 requestCard()
-                //readCard()
             }
         }
 
