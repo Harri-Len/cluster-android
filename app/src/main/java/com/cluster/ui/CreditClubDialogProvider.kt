@@ -504,6 +504,66 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
         }
     }
 
+    override fun confirmApkDownload(
+        params: DialogConfirmParams,
+        gracePeriod: Int,
+        block: DialogListenerBlock<Boolean>?,
+    ) {
+        activity.runOnUiThread {
+            val dialog = getDialog(context)
+
+            if (gracePeriod <= 0){
+                dialog.setCancelable(false)
+                dialog.setCanceledOnTouchOutside(false)
+            } else {
+                dialog.setCancelable(true)
+                dialog.setCanceledOnTouchOutside(false)
+            }
+
+            val listener by lazy {
+                if (block != null) DialogListener.create(block)
+                else null
+            }
+            val binding = DataBindingUtil.inflate<DialogConfirmBinding>(
+                LayoutInflater.from(context),
+                R.layout.dialog_confirm,
+                null,
+                false
+            )
+            dialog.setContentView(binding.root)
+            binding.title = params.title
+            binding.subtitle = params.subtitle
+            binding.okButton.setOnClickListener {
+                if (block != null) {
+                    dialog.dismiss()
+                    listener?.submit(dialog, true)
+                }
+            }
+
+            binding.cancelButton.run {
+                if(gracePeriod <= 0){
+                    visibility = View.INVISIBLE
+                } else {
+                    this.setOnClickListener {
+                        if (block != null) {
+                            dialog.dismiss()
+                            listener?.close()
+                        }
+                    }
+                }
+            }
+
+            dialog.setOnCancelListener {
+                if (block != null) {
+                    dialog.dismiss()
+                    listener?.close()
+                }
+            }
+
+            dialog.show()
+        }
+    }
+
     override fun confirm(params: DialogConfirmParams, block: DialogListenerBlock<Boolean>?) {
         activity.runOnUiThread {
             val dialog = getDialog(context)

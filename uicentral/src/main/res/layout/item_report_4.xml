@@ -48,7 +48,7 @@
             android:layout_marginEnd="22dp"
             android:textSize="14sp"
             android:gravity="right"
-            android:textColor="@color/brightGreen"
+            android:textColor="@color/green"
             android:textStyle="bold"
             android:layout_weight="2" />
     </LinearLayout>
@@ -104,7 +104,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="5dp"
                 android:layout_marginEnd="-5dp"
-                android:layout_marginTop="-2.2dp"
+                android:layout_marginTop="-2.4dp"
                 android:src="@drawable/ic_chevron_right_black_24dp"
                 />
         </LinearLayout>
@@ -147,9 +147,10 @@
             android:id="@+id/beneficiaryBank_layout"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:visibility="gone"
             android:layout_weight="1"
             android:gravity="end"
+            android:visibility="gone"
+            android:paddingEnd="8dp"
             android:orientation="horizontal">
 
             <TextView

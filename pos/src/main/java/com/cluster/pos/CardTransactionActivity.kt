@@ -37,6 +37,7 @@ import com.cluster.pos.printer.posReceipt
 import com.cluster.pos.service.CallHomeService
 import com.cluster.pos.util.executePosNotificationTransaction
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -161,11 +162,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 else -> {
                     viewModel.cardReaderEvent.value = cardEvent
                     restartTimer()
-
-                    showSelectAccountScreen { accountType ->
-                        viewModel.accountType.value = accountType
-                        onSelectAccountType()
-                    }
+                    onSelectAccountType()
 
                     if(Platform.deviceType !in setOf(7,9)) {
                         if (cardEvent == CardReaderEvent.CHIP) {
@@ -223,7 +220,6 @@ abstract class CardTransactionActivity : PosActivity() {
                     if (cardData.pan.isEmpty()) {
                         dialogProvider.hideProgressBar()
                         renderTransactionFailure("Could not read card")
-
                         return@launch
                     }
 
@@ -544,47 +540,49 @@ abstract class CardTransactionActivity : PosActivity() {
                 }
             }
 
-            if(requeryConfig?.type == RetryFilter.REQUERY.type){
-                for(attempt in 1 .. (requeryConfig.attempts + 1)){
-                    isRetry = splitTrigger(requeryConfig.trigger, responseCode.orEmpty())
-                    if(isRetry){
-                        RequeryTypeSingleton.setRequeryType(RetryFilter.REQUERY.type)
-                        val mti = requeryConfig.messageTypeIndicator.padStart(4, '0')
-                        request.mti = if (attempt > 2 && result.error !is ConnectException) mti.plus(1) else mti
-                        timeout = requeryConfig.timeout
-                        runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
-                    }
-                    val newResult = isoSocketHelper.send(request, isRetry, timeout)
+                if(requeryConfig?.type == RetryFilter.REQUERY.type){
+                    for(attempt in 1 .. (requeryConfig.attempts + 1)){
+                        isRetry = splitTrigger(requeryConfig.trigger, responseCode.orEmpty())
+                        if(isRetry){
+                            RequeryTypeSingleton.setRequeryType(RetryFilter.REQUERY.type)
+                            val mti = requeryConfig.messageTypeIndicator.padStart(4, '0')
+                            request.mti = if (attempt > 2 && result.error !is ConnectException) mti.plus(1) else mti
+                            timeout = requeryConfig.timeout
+                            runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
+                        }
+                        val newResult = isoSocketHelper.send(request, isRetry, timeout)
 
-                    // Criteria for adopting new result
-                    if (
-                        result.data == null
-                        || result.data!!.responseCode39 != "00" // previous response code failed
-                        || request.retrievalReferenceNumber37 != result.data!!.retrievalReferenceNumber37 // previous response rrn mismatch
-                    ) {
-                        result = newResult
-                    }
+                        // Criteria for adopting new result
+                        if (
+                            result.data == null
+                            || result.data!!.responseCode39 != "00" // previous response code failed
+                            || request.retrievalReferenceNumber37 != result.data!!.retrievalReferenceNumber37 // previous response rrn mismatch
+                        ) {
+                            result = newResult
+                        }
 
-                    // Continue on error
-                    val responseMsg = result.data ?: continue
+                        // Continue on error
+                        val responseMsg = result.data ?: continue
 
-                    // Continue on rrn mismatch
-                    if (request.retrievalReferenceNumber37 != responseMsg.retrievalReferenceNumber37) {
-                        continue
-                    }
+                        // Continue on rrn mismatch
+                        if (request.retrievalReferenceNumber37 != responseMsg.retrievalReferenceNumber37) {
+                            continue
+                        }
 
-                    // Continue on "Issuer or switch" response
-                    if (responseMsg.responseCode39 == "91") {
-                        continue
-                    }
+                        // Continue on "Issuer or switch" response
+                        if (responseMsg.responseCode39 == "91") {
+                            continue
+                        }
 
-                    // Exit loop on success
-                    if (result.error == null) {
-                        break
+                        // Exit loop on success
+                        if (result.error == null) {
+                            break
+                        }
+                        delay(requeryConfig.wait?.toLong() ?: 0L)
                     }
                 }
             }
-        }
+
 
         return result
     }
@@ -711,7 +709,9 @@ abstract class CardTransactionActivity : PosActivity() {
         return result
     }
 
-    fun processingCode(code: String) = "$code${viewModel.accountType.value?.code ?: "00"}00"
+//    fun processingCode(code: String) = "$code${viewModel.accountType.value?.code ?: "00"}00"
+
+    fun processingCode(code : String) = "$code${"00"}${"00"}"
 
     fun goBack(view: View?) {
         onBackPressed()
@@ -723,7 +723,8 @@ abstract class CardTransactionActivity : PosActivity() {
             sessionData.amount = amount
             sessionData.transactionType = transactionType
             confirmAmounts(sessionData) {
-                readCard()
+                requestCard()
+                //readCard()
             }
         }
 

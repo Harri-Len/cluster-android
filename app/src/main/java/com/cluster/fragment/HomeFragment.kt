@@ -24,9 +24,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.fragment.findNavController
-import androidx.work.Constraints
-import androidx.work.NetworkType
-import androidx.work.WorkManager
 import com.bumptech.glide.Glide
 import com.cluster.R
 import com.cluster.Routes
@@ -46,18 +43,16 @@ import com.cluster.core.util.delegates.getArrayList
 import com.cluster.core.util.delegates.storeBitMap
 import com.cluster.core.util.packageInfo
 import com.cluster.core.util.safeRunIO
+import com.cluster.core.work.PWTNotificationWorker
 import com.cluster.pos.Platform
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.data.PosPreferences
 import com.cluster.screen.home.HomeScreen
 import com.cluster.subscriptionNavigation
 import com.cluster.ui.theme.CreditClubTheme
-import com.cluster.utility.extensions.registerPWTPeriodicWorker
 import com.cluster.viewmodel.AppViewModel
 import com.cluster.viewmodel.PayWithTransferViewModel
 import com.cluster.viewmodel.ProvideViewModelStoreOwner
-import com.cluster.work.PWTNotificationWorker
-import com.google.accompanist.insets.ExperimentalAnimatedInsets
 import com.google.accompanist.insets.ProvideWindowInsets
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.Dispatchers
@@ -66,30 +61,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import java.io.File
-import java.util.concurrent.ExecutionException
 
 class HomeFragment : CreditClubFragment() {
     private val notificationViewModel: NotificationViewModel by activityViewModels()
     private val payWithTransferViewModel : PayWithTransferViewModel by activityViewModels()
     private val appViewModel: AppViewModel by activityViewModels()
-    private val notificationService: NotificationService by retrofitService()
     private val agentLoanService: AgentLoansService by retrofitService()
     private val payWithTransferService : PayWithTransferService by retrofitService()
     private val posApiService : PosApiService by retrofitService()
     private val posPreferences : PosPreferences by inject()
-    private val preferences by lazy { context?.getSharedPreferences("JSON_STORAGE", 0) }
     private val appDataStorage: AppDataStorage by inject()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val getInstitutionFeatures = getArrayList("institution_features", preferences!!)
-        getInstitutionFeatures?.let {
-            if(getInstitutionFeatures.contains(PAY_WITH_TRANSFER)){
-                viewLifecycleOwner.lifecycleScope.launchWhenStarted {
-                    handlePWTWorker()
-                }
-            }
-        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             coroutineScope{
@@ -121,6 +105,34 @@ class HomeFragment : CreditClubFragment() {
                 )
             }
 
+            getInstitutionFeatures?.let { institutionFeatures ->
+                if(institutionFeatures.contains(PAY_WITH_TRANSFER)){
+                    coroutineScope {
+                        val(response, error) = safeRunIO {
+                            localStorage.authorizationToken.let {
+                                payWithTransferService.getAccount(
+                                    authorization = "Bearer $it"
+                                )
+                            }
+                        }
+
+                        if(response == null || error != null){
+                            return@coroutineScope
+                        }
+
+                        if(!response.isUssdSuccess()){
+                            localStorage.agentAccountNumber = null
+                            localStorage.agentBankName = null
+                        }
+
+                        if(response.isUssdSuccess()){
+                            localStorage.agentAccountNumber = response.data?.agentAccount
+                            localStorage.agentBankName = response.data?.agentBank
+                        }
+                    }
+                }
+            }
+
             appViewModel.agentLoan.value = localStorage.agentLoanEligibility
         }
 
@@ -137,18 +149,6 @@ class HomeFragment : CreditClubFragment() {
         }
 
         loadFcmToken(appViewModel.fcmToken)
-    }
-
-    private fun handlePWTWorker(){
-        val workManager = WorkManager.getInstance(requireContext())
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
-            .build()
-
-        workManager.registerPWTPeriodicWorker<PWTNotificationWorker>(
-            constraints = constraints,
-            uniqueWorkName = "PAY_WITH_TRANSFER_NOTIFICATION"
-        )
     }
 
     private suspend fun storeInstitutionLogo(){
@@ -346,7 +346,7 @@ class HomeFragment : CreditClubFragment() {
 
         val latestApkFile = appDataStorage.latestApkFile
         if (latestApkFile?.exists() == true) {
-            dialogProvider.confirm(DialogConfirmParams(message, subtitle)) {
+            dialogProvider.confirmApkDownload(DialogConfirmParams(message, subtitle), gracePeriod = latestVersion.gracePeriod ?: 0) {
                 onSubmit {
                     if (it) {
                         openApk(context, latestApkFile, appConfig)
@@ -367,7 +367,7 @@ class HomeFragment : CreditClubFragment() {
             return
         }
 
-        dialogProvider.confirm(DialogConfirmParams(message, subtitle)) {
+        dialogProvider.confirmApkDownload(DialogConfirmParams(message, subtitle), gracePeriod = latestVersion.gracePeriod ?: 0) {
             onSubmit {
                 if (it) {
                     val intent = Intent(context, UpdateActivity::class.java)
