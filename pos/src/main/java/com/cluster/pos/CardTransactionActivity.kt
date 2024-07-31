@@ -206,7 +206,7 @@ abstract class CardTransactionActivity : PosActivity() {
         }
 
         mainScope.launch {
-            //posManager.cardReader.endWatch()
+            posManager.cardReader.endWatch()
             val cardData = posManager.cardReader.read(viewModel.amountCurrencyFormat.value!!)
             if (cardData == null) {
                 renderTransactionFailure("Transaction Cancelled", "")

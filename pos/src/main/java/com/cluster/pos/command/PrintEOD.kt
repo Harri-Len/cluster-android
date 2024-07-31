@@ -10,11 +10,14 @@ import com.cluster.pos.extension.retrievalReferenceNumber37
 import com.cluster.pos.extension.transactionAmount4
 import com.cluster.pos.models.FinancialTransaction
 import com.cluster.pos.printer.Alignment
+import com.cluster.pos.printer.ParcelablePrintJob
 import com.cluster.pos.printer.PosPrinter
+import com.cluster.pos.printer.PrintJob
 import com.cluster.pos.printer.PrinterStatus
 import com.cluster.pos.printer.printJob
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
@@ -37,6 +40,8 @@ import java.time.ZoneOffset
  * 7. Total Cash Transaction for the day
  *
  */
+
+private const val BATCH_SIZE = 20
 suspend fun printEOD(
     dialogProvider: DialogProvider,
     localDate: LocalDate,
@@ -56,23 +61,21 @@ suspend fun printEOD(
         return
     }
 
-    val receipt = eodReceipt(localDate = localDate, transactions = transactions)
-
-    if(Platform.deviceType in setOf(7,9)){
-        val printerStatus = printer.check()
-        if(printerStatus != PrinterStatus.READY){
-            dialogProvider.showError(printerStatus.message)
-            return
-        }
-        showDialog(dialogProvider)
-        printer.printAsync(printJob = receipt)
-    } else {
-        showDialog(dialogProvider)
-        printer.printAsync(receipt) { printerStatus ->
-            if (printerStatus != PrinterStatus.READY) dialogProvider.showError(printerStatus.message)
+    if(transactions.size > 30){
+        dialogProvider.confirm(title = "Confirm", "There are ${transactions.size} transactions. The printing would be done in batches of 20. Do you want to continue ?"){
+           onSubmit {
+               if(it) {
+                   activity.mainScope.launch {
+                       printBatchTransactions(transactions,localDate,printer,dialogProvider)
+                   }
+               }
+           }
         }
     }
-    return
+    else {
+        val receipt = eodReceipt(localDate = localDate, transactions = transactions)
+        printReceipt(printer, dialogProvider, receipt)
+    }
 
 }
 
@@ -85,10 +88,10 @@ fun eodReceipt(
 
     text(
         text = "END OF DAY RECEIPT $localDate",
-        fontSize = 15,
+        fontSize = 25,
     )
     text(
-        text = "\n-------------------------\n"
+        text = "\n-------------------------------\n"
     )
     for (trn in transactions) {
         val iso = trn.isoMsg
@@ -105,16 +108,18 @@ fun eodReceipt(
               RRN     ${trn.isoMsg.retrievalReferenceNumber37}
               Status  ${if (iso.isSuccessful) "APPROVED" else "DECLINED"}
               ------------------ 
-              """.trimIndent(), align = Alignment.LEFT
+              """.trimIndent(), align = Alignment.LEFT,
+            fontSize = 20
         )
     }
     text(
         """
             ${totalAmount.toCurrencyFormat()} in card transactions
             Total Card Transactions ${transactions.size}
-        """.trimIndent(),  align = Alignment.LEFT
+        """.trimIndent(),  align = Alignment.LEFT,
+        fontSize = 20
     )
-    walkPaper(20)
+   walkPaper(20)
 
 }
 
@@ -124,4 +129,44 @@ suspend fun showDialog(dialogProvider: DialogProvider){
     dialogProvider.showProgressBar("Receiving reply")
     delay(2000)
     dialogProvider.showSuccess("Batch reconciled")
+}
+
+suspend fun printReceipt(
+    printer: PosPrinter,
+    dialogProvider: DialogProvider,
+    receipt : PrintJob
+){
+    if(Platform.deviceType in setOf(7,9)){
+        val printerStatus = printer.check()
+        if(printerStatus != PrinterStatus.READY){
+            dialogProvider.showError(printerStatus.message)
+            return
+        }
+        showDialog(dialogProvider)
+        printer.printAsync(printJob = receipt)
+    } else {
+        showDialog(dialogProvider)
+        printer.printAsync(receipt) { printerStatus ->
+            if (printerStatus != PrinterStatus.READY) dialogProvider.showError(printerStatus.message)
+        }
+    }
+}
+
+suspend fun printBatchTransactions(
+    transactions : List<FinancialTransaction>,
+    localDate: LocalDate,
+    printer: PosPrinter,
+    dialogProvider: DialogProvider,
+) {
+    val numBatches = (transactions.size + BATCH_SIZE - 1) / BATCH_SIZE
+    var batchReceipt: ParcelablePrintJob?
+    for (i in 0 until numBatches) {
+        val start = i * BATCH_SIZE
+        val end = minOf(start + BATCH_SIZE, transactions.size)
+        val batchTransactions = transactions.subList(start, end)
+        batchReceipt = eodReceipt(localDate = localDate, transactions = batchTransactions)
+        delay(2000L)
+        printReceipt(printer, dialogProvider, batchReceipt)
+        delay(20000L)
+    }
 }
