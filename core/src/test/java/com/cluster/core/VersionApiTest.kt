@@ -18,7 +18,7 @@ open class VersionApiTest : UnitTest() {
     fun `fetches app latest version`() {
         mainScope {
             val (response, error) = safeRunIO {
-                versionService.getLatestVersionAndDownloadLink("AccessPOS")
+                versionService.getLatestVersionAndDownloadLink("AccessPOS", "","",2)
             }
 
             assert(error == null)
