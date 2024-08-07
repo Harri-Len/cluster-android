@@ -19,6 +19,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cluster.R
+import com.cluster.core.type.TransactionStatus
 import com.cluster.pos.Platform
 
 
@@ -58,8 +59,7 @@ fun rowItem(
 @Composable
 fun receiptButton(
     print : () -> Unit,
-    share : () -> Unit,
-    isPosCashOut : Boolean = false
+    share : () -> Unit
 ){
     if(Platform.hasPrinter) {
         printButton {
@@ -69,11 +69,6 @@ fun receiptButton(
     else {
         shareButton {
             share()
-        }
-    }
-    if(isPosCashOut){
-        checkStatusButton {
-
         }
     }
 
@@ -382,10 +377,12 @@ fun POSCashOutReport(
     dateSettled : String,
     transactionDate : String,
     transactionStatus : String,
+    settlementStatus: String,
     tranRef: String,
     lastStatusUpdate : String,
     print: () -> Unit,
-    share: () -> Unit
+    share: () -> Unit,
+    checkCardWithdrawalStatus : () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -402,6 +399,7 @@ fun POSCashOutReport(
             rowItem(item = "Transaction Amount", itemValue = tranAmount)
             rowItem(item = "Amount Settled", itemValue = amtSettled)
             rowItem(item = "Transaction Status", itemValue = transactionStatus)
+            rowItem(item = "Settlement Status", itemValue = settlementStatus)
             rowItem(item = "Date Settled", itemValue = dateSettled)
             rowItem(item = "Date of Transaction", itemValue = transactionDate)
             rowItem(item = "Last Status Update", itemValue = lastStatusUpdate)
@@ -409,13 +407,16 @@ fun POSCashOutReport(
         }
         Row(
             modifier = Modifier
-                .padding(top = 30.dp, start = 10.dp, end = 10.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(top = 30.dp)
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
+                checkStatusButton(
+                    checkStatus = checkCardWithdrawalStatus
+                )
             receiptButton(
                 print = { print() },
-                share = {share() }
+                share = { share() }
             )
         }
     }

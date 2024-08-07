@@ -104,7 +104,7 @@ fun checkStatusButton(
             checkStatus()
         }) {
         Image(
-            painter = painterResource(id = R.drawable.printer),
+            painter = painterResource(id = R.drawable.solar_share_linear),
             contentDescription = null,
             modifier = Modifier
                 .size(20.dp, 20.dp) ,
@@ -114,7 +114,7 @@ fun checkStatusButton(
 
         Text(
             modifier = Modifier.padding(5.dp),
-            text = "Print Receipt",
+            text = "Check Status",
             fontSize = 10.sp,
             fontWeight = FontWeight.Normal
         )
@@ -123,7 +123,7 @@ fun checkStatusButton(
 @Preview
 @Composable
 fun showButton(){
-    printButton {
+    checkStatusButton {
 
     }
 }

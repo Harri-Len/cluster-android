@@ -478,7 +478,7 @@ fun posCashoutReceipt(
     transactionStatus(
         context = context,
         isSuccessful = isSuccessful,
-        responseCode = responseCode!!,
+        responseCode = responseCode ?: "06",
         reason = reason,
     )
     footer(context)

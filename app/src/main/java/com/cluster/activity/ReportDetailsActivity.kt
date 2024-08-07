@@ -8,10 +8,16 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.FileProvider
 import com.cluster.R
 import com.cluster.core.data.api.CollectionsService
+import com.cluster.core.data.api.ReportService
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.model.AccountInfo
 import com.cluster.core.data.model.CardTransferReportResponse
@@ -21,6 +27,7 @@ import com.cluster.core.data.model.PayBillResponse
 import com.cluster.core.data.model.PosTransactionReport
 import com.cluster.core.data.model.TransactionReport
 import com.cluster.core.data.request.CardTransferReceipt
+import com.cluster.core.data.request.CardWithdrawalStatusRequest
 import com.cluster.core.data.request.CollectionReportRequest
 import com.cluster.core.data.request.CrossBankRequest
 import com.cluster.core.data.request.DepositRequest
@@ -73,6 +80,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
     private var transactionType: String? = ""
     private val preferences by lazy { getSharedPreferences("JSON_STORAGE", 0) }
     private val collectionsService: CollectionsService by retrofitService()
+    private val reportService : ReportService by retrofitService()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -323,21 +331,29 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     }
                 }
                 TransactionType.POSCashOut.label -> {
+                    val coroutineScope = rememberCoroutineScope()
                     val reportItem = reportItemJson?.let {
                         Json.decodeFromString<PosTransactionReport.Report>(it)
                     }
+                    var lastStatusUpdate by remember{ mutableStateOf(reportItem?.dateUpdated?.replace("T"," ")) }
+                    var transactionStatus by remember{ mutableStateOf(reportItem?.status.toString()) }
+
                     POSCashOutReport(
-                        terminalID = reportItem?.transactionReference?.take(8) ?: "",
+                        terminalID = reportItem?.terminalId?.take(8) ?: "",
                         tranAmount = reportItem?.transactionAmount?.toCurrencyFormat() ?: "",
                         amtSettled = reportItem?.amountCreditedToAgent?.toCurrencyFormat() ?: "",
                         dateSettled = reportItem?.settlementDate?.replace("T"," ") ?: "",
                         transactionDate = reportItem?.transactionDateTime?.replace("T"," ") ?: "",
                         tranRef = reportItem?.retrievalReferenceNumber ?: "",
+                        lastStatusUpdate = lastStatusUpdate ?: "",
+                        transactionStatus = transactionStatus,
+                        settlementStatus = reportItem?.settlementStatus.toString(),
                         print = {
                             mainScope.launch {
                                 printPosCashoutReceipt(reportItem!!, TransactionType.POSCashOut)
                             }
-                        }) {
+                        },
+                        share  = {
                         mainScope.launch {
                             val receiptContent = """
                            Agent Code: ${localStorage.agent?.agentCode}
@@ -357,7 +373,43 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
 
                         shareReceipt(receiptContent, "POS Cash Out Receipt")
                         }
-                    }
+                    },
+                        checkCardWithdrawalStatus = {
+
+                            coroutineScope.launch {
+                                dialogProvider.showProgressBar("Checking status..")
+                                val request = CardWithdrawalStatusRequest(rrn = reportItem?.retrievalReferenceNumber
+                                ,date = reportItem?.transactionDateTime?.replace("T", " ")?.take(10), terminalid = reportItem?.terminalId,
+                                    amount = reportItem?.transactionAmount)
+                                val (response, error) = safeRunIO {
+                                    reportService.getCardWithdrawalStatus(authorization = "Bearer ${localStorage.authorizationToken}" , request)
+                                }
+                                dialogProvider.hideProgressBar()
+
+                                if (response != null) {
+                                    val status =  when(response.code) {
+                                        "00" -> "Successful"
+                                        "06" -> "Failed"
+                                        "24" -> "Pending"
+                                        "XX" -> "Not Found"
+                                        else -> {
+                                            "Failed"
+                                        }
+                                    }
+                                    transactionStatus = status
+                                    if(response.isSuccessful){
+                                        lastStatusUpdate = response.data?.dateUpdated.toString()
+                                        dialogProvider.showSuccess(response.message)
+                                    }
+                                    else {
+                                        dialogProvider.showError(response.message)
+                                    }
+                                }
+                                if (response == null){
+                                    dialogProvider.showError(error?.message ?: "Could not process request")
+                                }
+                            }
+                        })
                 }
                 TransactionType.Registration.label -> {
                     val reportItem = reportItemJson?.let {
@@ -539,8 +591,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     posCashoutReceipt(
                         context = this,
                         request = posCashoutRequest,
-                        transactionDate = item.transactionDateTime!!.replace("T"," "),
-                        settlementDate = item.settlementDate!!.replace("T"," "),
+                        transactionDate = item.transactionDateTime?.replace("T"," ") ?: "",
+                        settlementDate = item.settlementDate?.replace("T"," ") ?: "",
                         isSuccessful = selectedTransactionStatus == TransactionStatus.Successful.label,
                         reason = selectedTransactionStatus,
                         responseCode = item.responseCode,

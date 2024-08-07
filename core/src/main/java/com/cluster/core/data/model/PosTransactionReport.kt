@@ -26,10 +26,10 @@ class PosTransactionReport {
     @Serializable
     class Report {
         @SerialName("AgentAccountNumber")
-        var agentAccountNumber = ""
+        var agentAccountNumber : String? = null
 
         @SerialName("AgentPhoneNumber")
-        var agentPhoneNumber = ""
+        var agentPhoneNumber : String? = null
 
         @SerialName("TransactionAmount")
         var transactionAmount: Double = 0.0
@@ -41,7 +41,7 @@ class PosTransactionReport {
         var customerPhoneNumber: String? = null
 
         @SerialName("DateLogged")
-        var dateLogged = ""
+        var dateLogged : String? = null
 
         @SerialName("ID")
         var id = 0
@@ -49,11 +49,14 @@ class PosTransactionReport {
         @SerialName("SettlementDate")
         var settlementDate: String? = null
 
+        @SerialName("SettlementStatus")
+        var settlementStatus : String?  = ""
+
         @SerialName("Status")
         var status : String? = ""
 
         @SerialName("TransactionReference")
-        var transactionReference = ""
+        var transactionReference : String? = null
 
         @SerialName("AmountCreditedToAgent")
         var amountCreditedToAgent: Double = 0.0
@@ -77,16 +80,22 @@ class PosTransactionReport {
         var retrievalReferenceNumber: String? = ""
 
         @SerialName("CardHolder")
-        var cardHolderName: String? = ""
+        var cardHolderName: String? = null
 
         @SerialName("ResponseCode")
-        var responseCode: String? = ""
+        var responseCode: String? = null
 
         @SerialName("DateTime")
         var transactionDateTime: String? = ""
 
         @SerialName("StampDutyCharge")
         val stampDutyCharge: Double = 0.0
+
+        @SerialName("DateUpdated")
+        val dateUpdated : String? = null
+
+        @SerialName("TerminalID")
+        val terminalId : String? = null
     }
 }
 
@@ -188,3 +197,28 @@ class CardTransferReportResponse{
         var id : Long? = 0L
     }
 }
+
+@Serializable
+data class CardWithdrawalStatusResponse(
+    @SerialName("Data")
+    val data : DateUpdatedData? = null,
+
+    @SerialName("Message")
+    val message : String,
+
+    @SerialName("IsSuccessful")
+    val isSuccessful : Boolean,
+
+    @SerialName("Code")
+    val code : String,
+
+    @SerialName("Status")
+    val status : Int
+)
+
+@Serializable
+data class DateUpdatedData(
+    @SerialName("DateUpdated")
+    @Serializable(with = TimeInstantSerializer::class)
+    val dateUpdated : Instant
+)
