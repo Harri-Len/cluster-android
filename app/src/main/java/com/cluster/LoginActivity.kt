@@ -89,17 +89,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 localStorage = localStorage,
                 deviceType = Platform.deviceType,
             )
-
-
         }
-//        if (Platform.isPOS) {
-//            if (Platform.deviceType == 7) {
-//                ioScope.launch {
-//                    safeRunIO { posManager.loadEmv() }
-//                }
-//
-//            }
-//        }
 
         if (intent.getBooleanExtra("SESSION_TIMEOUT", false)) {
             dialogProvider.showError("Timeout due to inactivity")

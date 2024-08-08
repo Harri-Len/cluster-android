@@ -45,7 +45,6 @@ class CardlessTokenFragment : CreditClubFragment(R.layout.cardless_token_withdra
     private val viewModel : CardlessWithdrawalViewModel by viewModels()
     private val binding : CardlessTokenWithdrawalBinding by dataBinding()
     private val cardlessTokenService : CardlessWithdrawalService by retrofitService()
-    private val preferences by lazy{context?.getSharedPreferences("JSON_STORAGE", 0)}
     override val functionId = FunctionIds.CARDLESS_TOKEN
     private val validatingCustomerRequest = ValidatingCustomerRequest()
     private val sendCustomerTokenRequest = SendCustomerTokenRequest()

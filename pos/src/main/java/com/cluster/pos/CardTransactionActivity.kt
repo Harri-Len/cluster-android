@@ -425,7 +425,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 response = httpResponse.toISOMsg(request)
             }
             if(httpResponse != null && !httpResponse.isSuccessful){
-                dialogProvider.showError("Error sending request")
+                dialogProvider.showError(err?.message)
             }
             if(httpResponse == null){
                 response = null

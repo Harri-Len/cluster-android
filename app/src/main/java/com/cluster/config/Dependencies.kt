@@ -198,10 +198,4 @@ val posWorkerModule = module {
             params = workerParams
         )
     }
-    worker {(workerParams: WorkerParameters) ->
-        PWTNotificationWorker(
-            context = androidContext(),
-            params = workerParams
-        )
-    }
 }
