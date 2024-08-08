@@ -75,6 +75,7 @@ fun CreatePayWithTransferAccount(
     val coroutineScope = rememberCoroutineScope()
 
     var agentAccountName by remember { mutableStateOf(accountName) }
+    val oldAgentAccountName by remember { mutableStateOf(accountName) }
     val isCreateAccountRequest = remember(accountName, accountNumber) {
        accountName.isBlank() && accountNumber.isEmpty()
     }
@@ -356,13 +357,19 @@ fun CreatePayWithTransferAccount(
             }
 
             item {
-                CreateAccountButton(onClick = {
-                    coroutineScope.launch {
-                        when {
-                            isOtpRequestComplete -> validateOtp()
-                            isCreateAccountRequest || isEditAccountRequest -> createOrUpdateAgentAccountNumber()
+                CreateAccountButton(
+                    onClick = {
+                        coroutineScope.launch {
+                            if(agentAccountName == oldAgentAccountName) {
+                                dialogProvider.showErrorAndWait("Account name has not changed")
+                                return@launch
+                            } else {
+                                when {
+                                    isOtpRequestComplete -> validateOtp()
+                                    isCreateAccountRequest || isEditAccountRequest -> createOrUpdateAgentAccountNumber()
+                                }
+                            }
                         }
-                    }
                 }) {
                     Text(
                         text = if (isCreateAccountRequest)
@@ -370,7 +377,7 @@ fun CreatePayWithTransferAccount(
                         fontSize = 15.sp,
                         fontStyle = FontStyle.Normal,
                         fontWeight = FontWeight.Light,
-                        color = Color.Black
+                        color = Color.White
                     )
                 }
             }
@@ -380,10 +387,4 @@ fun CreatePayWithTransferAccount(
             }
         }
     }
-}
-
-@Preview
-@Composable
-fun PreviewCreateAccountScreen(){
-    CreatePayWithTransferAccount(accountName = "", accountNumber = "", navController = rememberNavController())
 }

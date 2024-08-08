@@ -122,21 +122,17 @@ fun ProfileScreen(
             )
         }
 
-        returnedList?.let {
-            if(returnedList.contains(PAY_WITH_TRANSFER)){
-                item {
-                    Text(
-                        text = localStorage.agentAccountNumber?.let { "PWT Account: $it, ${localStorage.agentBankName}" } ?: "Transfer Account not created",
-                        modifier = Modifier
-                            .padding(bottom = 5.dp)
-                            .fillMaxSize(),
-                        style = MaterialTheme.typography.body1,
-                        color = MaterialTheme.colors.primary,
-                        textAlign = TextAlign.Center,
-                        softWrap = true
-                    )
-                }
-            }
+        item {
+            Text(
+                text = localStorage.institutionName.let { "Institution Name: $it" } ,
+                modifier = Modifier
+                    .padding(bottom = 5.dp)
+                    .fillMaxSize(),
+                style = MaterialTheme.typography.body1,
+                color = MaterialTheme.colors.primary,
+                textAlign = TextAlign.Center,
+                softWrap = true
+            )
         }
 
         returnedList?.let { featureFlaggingList ->
