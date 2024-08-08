@@ -405,19 +405,33 @@ fun POSCashOutReport(
             rowItem(item = "Last Status Update", itemValue = lastStatusUpdate)
             rowItem(item = "Transaction Ref.", itemValue = tranRef)
         }
-        Row(
-            modifier = Modifier
-                .padding(top = 30.dp)
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
+        if (transactionStatus == TransactionStatus.Pending.label) {
+            Row(
+                modifier = Modifier
+                    .padding(top = 30.dp)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
                 checkStatusButton(
                     checkStatus = checkCardWithdrawalStatus
                 )
-            receiptButton(
-                print = { print() },
-                share = { share() }
-            )
+                receiptButton(
+                    print = { print() },
+                    share = { share() }
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .padding(top = 30.dp, start = 10.dp, end = 10.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                receiptButton(
+                    print = { print() },
+                    share = { share() }
+                )
+            }
         }
     }
 }

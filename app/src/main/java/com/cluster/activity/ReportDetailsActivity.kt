@@ -345,7 +345,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         dateSettled = reportItem?.settlementDate?.replace("T"," ") ?: "",
                         transactionDate = reportItem?.transactionDateTime?.replace("T"," ") ?: "",
                         tranRef = reportItem?.retrievalReferenceNumber ?: "",
-                        lastStatusUpdate = lastStatusUpdate ?: "",
+                        lastStatusUpdate = lastStatusUpdate?.replace("T"," ") ?: "",
                         transactionStatus = transactionStatus,
                         settlementStatus = reportItem?.settlementStatus.toString(),
                         print = {
