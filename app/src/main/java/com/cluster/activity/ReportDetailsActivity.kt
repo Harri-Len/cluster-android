@@ -337,6 +337,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     }
                     var lastStatusUpdate by remember{ mutableStateOf(reportItem?.dateUpdated?.replace("T"," ")) }
                     var transactionStatus by remember{ mutableStateOf(reportItem?.status.toString()) }
+                    var responseCode by remember{ mutableStateOf(reportItem?.responseCode) }
 
                     POSCashOutReport(
                         terminalID = reportItem?.terminalId?.take(8) ?: "",
@@ -350,7 +351,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         settlementStatus = reportItem?.settlementStatus.toString(),
                         print = {
                             mainScope.launch {
-                                printPosCashoutReceipt(reportItem!!, TransactionType.POSCashOut)
+                                printPosCashoutReceipt(reportItem!!, TransactionType.POSCashOut, transactionStatus, responseCode)
                             }
                         },
                         share  = {
@@ -387,7 +388,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                 dialogProvider.hideProgressBar()
 
                                 if (response != null) {
-                                    val status =  when(response.code) {
+                                    responseCode =  response.code
+                                    val status =  when(responseCode) {
                                         "00" -> "Successful"
                                         "06" -> "Failed"
                                         "24" -> "Pending"
@@ -571,7 +573,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
             )
         )
     }
-    private suspend fun printPosCashoutReceipt(item: PosTransactionReport.Report, type: TransactionType){
+    private suspend fun printPosCashoutReceipt(item: PosTransactionReport.Report, type: TransactionType, currentTransactionStatus : String?, responseCode : String?){
         when(type) {
             TransactionType.POSCashOut -> {
                 val posCashoutRequest = POSCashoutRequest(
@@ -593,9 +595,10 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         request = posCashoutRequest,
                         transactionDate = item.transactionDateTime?.replace("T"," ") ?: "",
                         settlementDate = item.settlementDate?.replace("T"," ") ?: "",
-                        isSuccessful = selectedTransactionStatus == TransactionStatus.Successful.label,
-                        reason = selectedTransactionStatus,
-                        responseCode = item.responseCode,
+                        isSuccessful = (currentTransactionStatus
+                            ?: selectedTransactionStatus) == TransactionStatus.Successful.label,
+                        reason = currentTransactionStatus ?: selectedTransactionStatus,
+                        responseCode = responseCode ?: item.responseCode,
                         preferences = preferences
                     )
                 )
