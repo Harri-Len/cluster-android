@@ -273,6 +273,8 @@ dependencies {
         exclude(group: "com.thoughtbot", module: "expandablerecyclerview")
     }
 
+    implementation "androidx.navigation:navigation-compose:${Versions.navigation}"
+
     testImplementation("junit:junit:4.13.2")
 
     // Co-routine Tests
@@ -298,6 +300,8 @@ dependencies {
     //ItextPDF
     implementation ("com.itextpdf:itextpdf:5.5.13.1")
 
+    //GSON
+    implementation 'com.google.code.gson:gson:2.8.8'
 
     // Testing Navigation
     androidTestImplementation("androidx.navigation:navigation-testing:${Versions.navigation}")

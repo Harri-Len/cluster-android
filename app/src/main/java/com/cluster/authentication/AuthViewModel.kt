@@ -17,7 +17,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class AuthViewModel() : ViewModel() {
     val isOtpDialogOpen = mutableStateOf(false)
     val isOtpDialogOpenRtp = MutableStateFlow(false)
+    val  isTransactionPinDialogOpen = MutableStateFlow(false)
     private val otpToken = mutableStateOf("")
+    private val secondOtpToken = mutableStateOf("")
     private val finalCallToken = mutableStateOf("")
 
 
@@ -220,7 +222,60 @@ class AuthViewModel() : ViewModel() {
         }
     }
 
-    suspend fun validateAgentAuthRequestForRTP(
+    suspend fun validateAgentPinWithNextAuthToken(
+        dialogProvider: DialogProvider,
+        authorizationToken: String,
+        payload : String,
+        operationCode : String,
+        onSuccess: () -> Unit,
+        pin : String,
+        authRepo: AuthenticationServiceRepository,
+        correlationId: String
+    ) : Pair<String, String> {
+
+        isOtpDialogOpen.value = false
+        dialogProvider.showProgressBar("Validating Agent Pin")
+        val (response, error) = authRepo.authenticate(
+            authorization = "Bearer $authorizationToken",
+            operationCode = operationCode,
+            agentSettings = AgentSettingsRequests(
+                type = "TransactionPin",
+                value = pin,
+                AdditionalInformation(
+                    payload = payload
+                )
+            ),
+            correlationId = correlationId
+        )
+
+        dialogProvider.hideProgressBar()
+
+        if (error != null) {
+            dialogProvider.showError(error.message!!)
+            return Pair("", "")
+        }
+
+        if (response == null) {
+            dialogProvider.showErrorAndWait("Could not send request")
+            return Pair("", "")
+        }
+
+        if (response.isUssdSuccess()) {
+            if (response.data?.next == "OTP") {
+                secondOtpToken.value = response.data?.token.toString()
+                isOtpDialogOpen.value = true
+            } else if (response.data?.next == null){
+                finalCallToken.value = response.data?.token.toString()
+                onSuccess()
+            }
+        } else {
+            close()
+            dialogProvider.showErrorAndWait(response.message ?: "Agent transaction pin incorrect")
+        }
+        return Pair(secondOtpToken.value, finalCallToken.value)
+    }
+
+    suspend fun validateAgentAuthRequest(
         localStorage: LocalStorage,
         dialogProvider: DialogProvider,
         payload : String,
@@ -261,6 +316,10 @@ class AuthViewModel() : ViewModel() {
                 otpToken.value = response.data?.token.toString()
                 isOtpDialogOpenRtp.value = true
             }
+            if(response.data?.next == "TransactionPin"){
+                otpToken.value = response.data?.token.toString()
+                isTransactionPinDialogOpen.value = true
+            }
             if (response.data?.next == null){
                 finalCallToken.value = response.data?.token.toString()
                 onSuccess()
@@ -300,6 +359,10 @@ class AuthViewModel() : ViewModel() {
                 onSuccess()
             }
         }
+    }
+
+    fun close(){
+        isTransactionPinDialogOpen.value = false
     }
 
 }

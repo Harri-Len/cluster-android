@@ -122,25 +122,21 @@ fun ProfileScreen(
             )
         }
 
-        returnedList?.let {
-            if(returnedList.contains(PAY_WITH_TRANSFER)){
-                item {
-                    Text(
-                        text = localStorage.agentAccountNumber?.let { "PWT Account: $it, ${localStorage.agentBankName}" } ?: "Transfer Account not created",
-                        modifier = Modifier
-                            .padding(bottom = 5.dp)
-                            .fillMaxSize(),
-                        style = MaterialTheme.typography.body1,
-                        color = MaterialTheme.colors.primary,
-                        textAlign = TextAlign.Center,
-                        softWrap = true
-                    )
-                }
-            }
+        item {
+            Text(
+                text = localStorage.institutionName.let { "Institution Name: $it" } ,
+                modifier = Modifier
+                    .padding(bottom = 5.dp)
+                    .fillMaxSize(),
+                style = MaterialTheme.typography.body1,
+                color = MaterialTheme.colors.primary,
+                textAlign = TextAlign.Center,
+                softWrap = true
+            )
         }
 
-        returnedList?.let {
-            if(it.contains(AGENT_MINI_STATMENT)) {
+        returnedList?.let { featureFlaggingList ->
+            if(featureFlaggingList.contains(AGENT_MINI_STATMENT)) {
                 item {
                     NavigationRow(
                         title = stringResource(R.string.title_activity_basic_mini_statement),
@@ -153,7 +149,7 @@ fun ProfileScreen(
                 }
             }
 
-            if(it.contains(CHECK_HLA_TAGGING)) {
+            if(featureFlaggingList.contains(CHECK_HLA_TAGGING)) {
                 item {
                     NavigationRow(
                         title = stringResource(R.string.online_functions),
@@ -166,7 +162,20 @@ fun ProfileScreen(
                 }
             }
 
-            if (it.contains(REPORT_CODE)) {
+            if(featureFlaggingList.contains(PAY_WITH_TRANSFER)){
+                item {
+                    NavigationRow(
+                        title = stringResource(R.string.pay_with_transfer),
+                        titleDescription = "View all pay with transfer accounts here",
+                        painter = painterResource(id = R.drawable.pay_with_transfer),
+                        onClick = {
+                            composeNavController.navigate(Routes.PayWithTransferVirtualAccount)
+                        }
+                    )
+                }
+            }
+
+            if (featureFlaggingList.contains(REPORT_CODE)) {
                 item {
                     NavigationRow(
                         title = stringResource(R.string.reports),

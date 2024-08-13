@@ -1,4 +1,4 @@
-package com.cluster.screen
+package com.cluster.screen.paywithtransfer
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FileCopy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,16 +49,19 @@ import com.cluster.core.data.api.PayWithTransferService
 import com.cluster.core.data.model.ConfirmStatusResponse
 import com.cluster.core.data.model.InitiatePayment
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.notification.PopUpNotificationService
 import com.cluster.core.util.safeRunIO
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.pos.printer.PrintJob
 import com.cluster.receipt.payWithTransferReceipt
+import com.cluster.screen.ReceiptDetails
 import com.cluster.ui.AppPWTButton
 import com.cluster.ui.AppPWTWhiteButton
 import com.cluster.ui.CreditClubAppBar
 import com.cluster.ui.rememberBean
+import com.cluster.ui.rememberDialogProvider
 import com.cluster.ui.rememberRetrofitService
 import com.cluster.ui.theme.CreditClubTheme
 import kotlinx.coroutines.CoroutineScope
@@ -365,11 +369,12 @@ fun PayWithTransferDetails(
     }
 }
 
-const val amountVar = 1000
-private val dialogProvider : DialogProvider? = null
-@Preview(showBackground = true)
+@Preview
 @Composable
 fun DefaultPreview2() {
+    val amountVar = 1000
+    val context = LocalContext.current
+    val dialogProvider by rememberDialogProvider()
     CreditClubTheme {
         PayWithTransferDetails(
             navController = rememberNavController(),
@@ -379,7 +384,7 @@ fun DefaultPreview2() {
                 virtualAccountNumber = "102345678",
                 bankName = "Cluster"
             ),
-            dialogProvider = dialogProvider!!,
+            dialogProvider = dialogProvider,
             preferences = null
         )
     }
