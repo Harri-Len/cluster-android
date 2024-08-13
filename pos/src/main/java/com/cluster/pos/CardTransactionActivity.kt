@@ -14,6 +14,10 @@ import com.cluster.core.data.api.retrofitService
 import com.cluster.core.util.*
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.card.*
+import com.cluster.pos.converter.TcpToHttpClient
+import com.cluster.pos.converter.convertToHttpPayload
+import com.cluster.pos.converter.isNibssRouted
+import com.cluster.pos.converter.toISOMsg
 import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.data.create
 import com.cluster.pos.extension.*
@@ -37,7 +41,6 @@ import com.cluster.pos.printer.posReceipt
 import com.cluster.pos.service.CallHomeService
 import com.cluster.pos.util.executePosNotificationTransaction
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -69,6 +72,7 @@ abstract class CardTransactionActivity : PosActivity() {
     private val posPreferences: PosPreferences by inject()
     private val callHomeService: CallHomeService by inject()
     lateinit var posParameter: PosParameter
+    private val tcpToHttpClient : TcpToHttpClient by inject()
 
     @SuppressLint("SetTextI18n")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -220,6 +224,7 @@ abstract class CardTransactionActivity : PosActivity() {
                     if (cardData.pan.isEmpty()) {
                         dialogProvider.hideProgressBar()
                         renderTransactionFailure("Could not read card")
+
                         return@launch
                     }
 
@@ -393,10 +398,42 @@ abstract class CardTransactionActivity : PosActivity() {
             val posTransactionId = posDatabase.posTransactionDao().save(posTransaction)
             posTransaction.apply { id = posTransactionId.toInt() }
         }
-
+        var response : ISOMsg? = request
+        var error : Exception? = null
+        var nodeName : String? = null
         val requeryConfig = remoteConnectionInfo.retryConfigurations
-        var (response, error) = withContext(Dispatchers.IO) {
-            return@withContext isoSocketHelper.send(request)
+
+        if(isNibssRouted(remoteConnectionInfo) || request.mti == "0100"){
+            val (isoResponse, err) = withContext(Dispatchers.IO) {
+                return@withContext isoSocketHelper.send(request)
+            }
+            response = isoResponse
+            if (err != null) {
+                error = err
+            }
+        }
+        else {
+            val jsonRequest = convertToHttpPayload(request)
+            val (httpResponse, err) = safeRunIO {
+                tcpToHttpClient.service.sendRequest(mti = request.mti,
+                authorization = "Bearer ${localStorage.authorizationToken}",
+                request = jsonRequest,
+                route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
+        }
+            if (httpResponse != null && httpResponse.isSuccessful) {
+                nodeName = httpResponse.data.nodeName
+                response = httpResponse.toISOMsg(request)
+            }
+            if(httpResponse != null && !httpResponse.isSuccessful){
+                dialogProvider.showError(err?.message)
+            }
+            if(httpResponse == null){
+                response = null
+            }
+            if (err != null) {
+                error = err
+            }
+
         }
 
         if((response == null || response.hasFailed) && request.mti == "0200") {
@@ -462,7 +499,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 createdAt = Instant.now()
                 cardHolder = cardData.holder
                 aid = cardData.aid
-                nodeName = remoteConnectionInfo.nodeName
+                nodeName = nodeName ?: remoteConnectionInfo.nodeName
                 if (remoteConnectionInfo is RoutingConnectionInfo) {
                     connectionInfo = remoteConnectionInfo
                 }
@@ -540,49 +577,48 @@ abstract class CardTransactionActivity : PosActivity() {
                 }
             }
 
-                if(requeryConfig?.type == RetryFilter.REQUERY.type){
-                    for(attempt in 1 .. (requeryConfig.attempts + 1)){
-                        isRetry = splitTrigger(requeryConfig.trigger, responseCode.orEmpty())
-                        if(isRetry){
-                            RequeryTypeSingleton.setRequeryType(RetryFilter.REQUERY.type)
-                            val mti = requeryConfig.messageTypeIndicator.padStart(4, '0')
-                            request.mti = if (attempt > 2 && result.error !is ConnectException) mti.plus(1) else mti
-                            timeout = requeryConfig.timeout
-                            runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
-                        }
-                        val newResult = isoSocketHelper.send(request, isRetry, timeout)
+            if(requeryConfig?.type == RetryFilter.REQUERY.type){
+                for(attempt in 1 .. (requeryConfig.attempts + 1)){
+                    isRetry = splitTrigger(requeryConfig.trigger, responseCode.orEmpty())
+                    if(isRetry){
+                        RequeryTypeSingleton.setRequeryType(RetryFilter.REQUERY.type)
+                        val mti = requeryConfig.messageTypeIndicator.padStart(4, '0')
+                        request.mti = if (attempt > 2 && result.error !is ConnectException) mti.plus(1) else mti
+                        timeout = requeryConfig.timeout
+                        runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
+                    }
 
-                        // Criteria for adopting new result
-                        if (
-                            result.data == null
-                            || result.data!!.responseCode39 != "00" // previous response code failed
-                            || request.retrievalReferenceNumber37 != result.data!!.retrievalReferenceNumber37 // previous response rrn mismatch
-                        ) {
-                            result = newResult
-                        }
+                    val newResult = isoSocketHelper.send(request, isRetry, timeout)
 
-                        // Continue on error
-                        val responseMsg = result.data ?: continue
+                    // Criteria for adopting new result
+                    if (
+                        result.data == null
+                        || result.data!!.responseCode39 != "00" // previous response code failed
+                        || request.retrievalReferenceNumber37 != result.data!!.retrievalReferenceNumber37 // previous response rrn mismatch
+                    ) {
+                        result = newResult
+                    }
 
-                        // Continue on rrn mismatch
-                        if (request.retrievalReferenceNumber37 != responseMsg.retrievalReferenceNumber37) {
-                            continue
-                        }
+                    // Continue on error
+                    val responseMsg = result.data ?: continue
 
-                        // Continue on "Issuer or switch" response
-                        if (responseMsg.responseCode39 == "91") {
-                            continue
-                        }
+                    // Continue on rrn mismatch
+                    if (request.retrievalReferenceNumber37 != responseMsg.retrievalReferenceNumber37) {
+                        continue
+                    }
 
-                        // Exit loop on success
-                        if (result.error == null) {
-                            break
-                        }
-                        delay(requeryConfig.wait?.toLong() ?: 0L)
+                    // Continue on "Issuer or switch" response
+                    if (responseMsg.responseCode39 == "91") {
+                        continue
+                    }
+
+                    // Exit loop on success
+                    if (result.error == null) {
+                        break
                     }
                 }
             }
-
+        }
 
         return result
     }
@@ -761,6 +797,7 @@ abstract class CardTransactionActivity : PosActivity() {
             posManager.cardReader.endWatch()
             posManager.cleanUpEmv()
             viewModel.clearAmount()
+            dialogProvider.cancelDialogProvider()
         }
         super.onDestroy()
     }

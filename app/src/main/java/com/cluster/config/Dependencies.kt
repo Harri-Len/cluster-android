@@ -18,6 +18,7 @@ import com.cluster.core.data.prefs.getEncryptedSharedPreferences
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.debugOnly
 import com.cluster.pos.Platform
+import com.cluster.pos.converter.TcpToHttpClient
 import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.printer.PosPrinter
 import com.cluster.receipt.PdfPrinter
@@ -104,6 +105,8 @@ val apiModule = module {
     }
 
     single { CreditClubClient(get(named(MIDDLEWARE_CLIENT)), get<AppConfig>().apiHost) }
+
+    single {TcpToHttpClient(get(named(MIDDLEWARE_CLIENT)))}
 }
 
 val uiModule = module {
