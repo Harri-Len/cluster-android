@@ -1,19 +1,23 @@
 package com.cluster.pos.command
 
-import android.content.Context
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.format
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.pos.Platform
-import com.cluster.pos.data.PosDatabase
+import com.cluster.pos.PosActivity
 import com.cluster.pos.extension.isSuccessful
 import com.cluster.pos.extension.retrievalReferenceNumber37
 import com.cluster.pos.extension.transactionAmount4
+import com.cluster.pos.models.FinancialTransaction
+import com.cluster.pos.printer.Alignment
+import com.cluster.pos.printer.ParcelablePrintJob
 import com.cluster.pos.printer.PosPrinter
+import com.cluster.pos.printer.PrintJob
 import com.cluster.pos.printer.PrinterStatus
 import com.cluster.pos.printer.printJob
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
@@ -36,19 +40,19 @@ import java.time.ZoneOffset
  * 7. Total Cash Transaction for the day
  *
  */
+
+private const val BATCH_SIZE = 20
 suspend fun printEOD(
-    context: Context,
     dialogProvider: DialogProvider,
     localDate: LocalDate,
-    posPrinter: PosPrinter,
+    printer: PosPrinter,
+    activity: PosActivity
 ) {
     val transactions = withContext(Dispatchers.IO) {
         val zoneOffset = ZoneOffset.of("+0100")
         val from: Instant = localDate.atStartOfDay().toInstant(zoneOffset)
         val to: Instant = localDate.plusDays(1).atStartOfDay().toInstant(zoneOffset)
-
-        PosDatabase
-            .getInstance(context = context)
+            activity.posDatabase
             .financialTransactionDao()
             .findAllInRange(from = from, to = to)
     }
@@ -57,11 +61,38 @@ suspend fun printEOD(
         return
     }
 
+    if(transactions.size > 30){
+        dialogProvider.confirm(title = "Confirm", "There are ${transactions.size} transactions. The printing would be done in batches of 20. Do you want to continue ?"){
+           onSubmit {
+               if(it) {
+                   activity.mainScope.launch {
+                       printBatchTransactions(transactions,localDate,printer,dialogProvider)
+                   }
+               }
+           }
+        }
+    }
+    else {
+        val receipt = eodReceipt(localDate = localDate, transactions = transactions)
+        printReceipt(printer, dialogProvider, receipt)
+    }
+
+}
+
+fun eodReceipt(
+    localDate: LocalDate,
+    transactions : List<FinancialTransaction>
+) = printJob {
+
     var totalAmount = 0.0
 
-    val text = StringBuilder("END OF DAY RECEIPT $localDate").apply {
-        append("\n-----------------------\n")
-    }
+    text(
+        text = "END OF DAY RECEIPT $localDate",
+        fontSize = 25,
+    )
+    text(
+        text = "\n-------------------------------\n"
+    )
     for (trn in transactions) {
         val iso = trn.isoMsg
         val transactionAmount = iso.transactionAmount4?.toDoubleOrNull()?.div(100.0) ?: 0.0
@@ -69,44 +100,73 @@ suspend fun printEOD(
             totalAmount += transactionAmount
         }
 
-        text.apply {
-            append("\nTime    ${trn.createdAt.format("dd/MM/yyyy hh:mm a", "+0100")}")
-            append("\nType    ${trn.type}")
-            append("\nPAN     ${trn.pan}")
-            append("\nAmount  ${transactionAmount.toCurrencyFormat()}")
-            append("\nRRN     ${trn.isoMsg.retrievalReferenceNumber37}")
-            append("\nStatus  ${if (iso.isSuccessful) "APPROVED" else "DECLINED"}")
-            append("\n------------------\n")
-        }
+        text( """
+              Time    ${trn.createdAt.format("dd/MM/yyyy hh:mm a", "+0100")}
+              Type    ${trn.type}
+              PAN     ${trn.pan}
+              Amount  ${transactionAmount.toCurrencyFormat()}
+              RRN     ${trn.isoMsg.retrievalReferenceNumber37}
+              Status  ${if (iso.isSuccessful) "APPROVED" else "DECLINED"}
+              ------------------ 
+              """.trimIndent(), align = Alignment.LEFT,
+            fontSize = 20
+        )
     }
+    text(
+        """
+            ${totalAmount.toCurrencyFormat()} in card transactions
+            Total Card Transactions ${transactions.size}
+        """.trimIndent(),  align = Alignment.LEFT,
+        fontSize = 20
+    )
+   walkPaper(20)
 
-    text.apply {
-        append("\n\n${totalAmount.toCurrencyFormat()} in card transactions")
-        append("\nTotal Card Transactions ${transactions.size}")
-        append("\nTotal Cash Transactions 0")
-    }
+}
 
-    val printJob = printJob {
-        text(text.toString(), walkPaperAfterPrint = 20)
-    }
-    if(Platform.deviceType in setOf(7,9)){
-        val printerStatus = posPrinter.check()
-        if(printerStatus != PrinterStatus.READY){
-            dialogProvider.showError(printerStatus.message)
-            return
-        }
-        posPrinter.printAsync(printJob = printJob, message = "Printing Report")
-    } else {
-        val printerStatus = posPrinter.print(printJob = printJob, message = "Printing Report")
-        if (printerStatus != PrinterStatus.READY) {
-            dialogProvider.showError(printerStatus.message)
-            return
-        }
-    }
-
+suspend fun showDialog(dialogProvider: DialogProvider){
     dialogProvider.showProgressBar("Connecting to host")
     delay(2000)
     dialogProvider.showProgressBar("Receiving reply")
     delay(2000)
     dialogProvider.showSuccess("Batch reconciled")
+}
+
+suspend fun printReceipt(
+    printer: PosPrinter,
+    dialogProvider: DialogProvider,
+    receipt : PrintJob
+){
+    if(Platform.deviceType in setOf(7,9)){
+        val printerStatus = printer.check()
+        if(printerStatus != PrinterStatus.READY){
+            dialogProvider.showError(printerStatus.message)
+            return
+        }
+        showDialog(dialogProvider)
+        printer.printAsync(printJob = receipt)
+    } else {
+        showDialog(dialogProvider)
+        printer.printAsync(receipt) { printerStatus ->
+            if (printerStatus != PrinterStatus.READY) dialogProvider.showError(printerStatus.message)
+        }
+    }
+}
+
+suspend fun printBatchTransactions(
+    transactions : List<FinancialTransaction>,
+    localDate: LocalDate,
+    printer: PosPrinter,
+    dialogProvider: DialogProvider,
+) {
+    val numBatches = (transactions.size + BATCH_SIZE - 1) / BATCH_SIZE
+    var batchReceipt: ParcelablePrintJob?
+    for (i in 0 until numBatches) {
+        val start = i * BATCH_SIZE
+        val end = minOf(start + BATCH_SIZE, transactions.size)
+        val batchTransactions = transactions.subList(start, end)
+        batchReceipt = eodReceipt(localDate = localDate, transactions = batchTransactions)
+        delay(2000L)
+        printReceipt(printer, dialogProvider, batchReceipt)
+        delay(20000L)
+    }
 }
