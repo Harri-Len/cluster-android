@@ -39,7 +39,10 @@ data class Notification(
     val imageUrl: String?,
 
     @SerialName("Type")
-    val type: Int?
+    val type: Int?,
+
+    @SerialName("Kind")
+    val kind : Int?
 )
 
 @Serializable
