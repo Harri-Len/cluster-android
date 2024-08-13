@@ -41,6 +41,7 @@ import com.cluster.core.type.TransactionType
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.util.CREDIT_CLUB_DATE_PATTERN
 import com.cluster.core.util.delegates.retrieveBitMap
+import com.cluster.core.util.localStorage
 import com.cluster.core.util.mask
 import com.cluster.core.util.safeRunIO
 import com.cluster.core.util.toCurrencyFormat
@@ -346,7 +347,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         dateSettled = reportItem?.settlementDate?.replace("T"," ") ?: "",
                         transactionDate = reportItem?.transactionDateTime?.replace("T"," ") ?: "",
                         tranRef = reportItem?.retrievalReferenceNumber ?: "",
-                        lastStatusUpdate = lastStatusUpdate?.replace("T"," ") ?: "",
+                        lastStatusUpdate = lastStatusUpdate?.replace("T"," ")?.take(19) ?: "",
                         transactionStatus = transactionStatus,
                         settlementStatus = reportItem?.settlementStatus.toString(),
                         print = {
@@ -361,7 +362,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                            Agent Phone: ${localStorage.agentPhone}
                            --------------------------------
                            Amount : ${reportItem?.transactionAmount?.toCurrencyFormat() ?: ""}
-                           Transaction Reference: ${reportItem?.transactionReference ?: ""}
+                           Transaction Reference: "${reportItem?.terminalId}-${reportItem?.retrievalReferenceNumber}-${reportItem?.transactionAmount}-${reportItem?.transactionDateTime?.replace("T", " ")}" ?: ${reportItem?.transactionReference}}
                            Date Settled: ${reportItem?.settlementDate?.replace("T", " ") ?: ""}
                            Transaction Date: ${reportItem?.transactionDateTime?.replace("T", " ") ?: ""}
                            Masked Pan : ${reportItem?.maskedPan ?: ""}
@@ -400,7 +401,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                     }
                                     transactionStatus = status
                                     if(response.isSuccessful){
-                                        lastStatusUpdate = response.data?.dateUpdated.toString()
+                                        lastStatusUpdate = response.data?.dateUpdated
                                         dialogProvider.showSuccess(response.message)
                                     }
                                     else {
@@ -594,6 +595,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         context = this,
                         request = posCashoutRequest,
                         transactionDate = item.transactionDateTime?.replace("T"," ") ?: "",
+                        terminalId = item.terminalId.toString(),
                         settlementDate = item.settlementDate?.replace("T"," ") ?: "",
                         isSuccessful = (currentTransactionStatus
                             ?: selectedTransactionStatus) == TransactionStatus.Successful.label,

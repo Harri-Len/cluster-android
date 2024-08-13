@@ -199,7 +199,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 return true
             }
             override fun onQueryTextChange(newText: String?): Boolean {
-                searchText.value = newText!!.lowercase(Locale.getDefault())
+                searchText.value = newText?.lowercase(Locale.getDefault()).toString()
                 if(searchText.value.isEmpty()){
                     mainScope.launch {
                         fetchReport()
@@ -340,8 +340,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 if (searchText.value.isNotEmpty()){
                     var data = response.reports?.toList()
                     data = data?.filter {
-                        it.retrievalReferenceNumber!!.contains(searchText.value, ignoreCase = true) ||
-                                it.cardHolderName!!.contains(searchText.value, ignoreCase = true)
+                        it.retrievalReferenceNumber?.contains(searchText.value, ignoreCase = true) == true ||
+                                it.cardHolderName?.contains(searchText.value, ignoreCase = true) == true
                     }
                     binding.content.totalCountContentTv.text = data?.size.toString()
                     posReportAdapter.setData(data)

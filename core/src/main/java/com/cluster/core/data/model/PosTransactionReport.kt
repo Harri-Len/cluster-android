@@ -219,6 +219,5 @@ data class CardWithdrawalStatusResponse(
 @Serializable
 data class DateUpdatedData(
     @SerialName("DateUpdated")
-    @Serializable(with = TimeInstantSerializer::class)
-    val dateUpdated : Instant
+    val dateUpdated : String
 )
