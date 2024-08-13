@@ -45,7 +45,7 @@ class HorizonCardReader(
                 deviceClose()
             }
         }
-        if(sessionData.amount.div(100L) > 50000L){
+        if((sessionData.amount.div(100L) > 50000L) || !sessionData.isNfcFeatureEnabled){
             updateCardWaitingProgress(activity.getString(R.string.please_insert_card))
         } else {
             updateCardWaitingProgress(activity.getString(R.string.insert_or_tap_card))
@@ -141,7 +141,6 @@ class HorizonCardReader(
 
     private suspend fun detectCard(): CardReaderEvent {
         val hybridDetected = false
-
         while (true) {
             if (userCancel) {
                 return CardReaderEvent.CANCELLED
@@ -152,22 +151,24 @@ class HorizonCardReader(
                 detectCard()
             }
             if(ret == CardReaderEvent.NFC && nfcSupport){
-                if(sessionData.amount.div(100L) > 50000L){
+                if(sessionData.amount.div(100L) >= 50000L){
                     updateCardWaitingProgress(activity.getString(R.string.contactless_error))
                     detectCard()
+                } else {
+                    val powerOn = true
+                    if(powerOn) return CardReaderEvent.NFC
                 }
-                val powerOn = true
-                if(powerOn) return CardReaderEvent.NFC
+            }
+            else if (ret == CardReaderEvent.NFC && !nfcSupport){
+                updateCardWaitingProgress(activity.getString(R.string.nfc_not_supported))
+                detectCard()
             }
             else if (ret == CardReaderEvent.CHIP && isCardInserted) {
                 val powerOn = true
-
                 if (powerOn) return CardReaderEvent.CHIP
-
                 if (!powerOn && !hybridDetected) {
                     return CardReaderEvent.CHIP_FAILURE
                 }
-
                 updateCardWaitingProgress(activity.getString(R.string.icc_failure))
             }
         }
@@ -192,7 +193,7 @@ class HorizonCardReader(
 
                 override fun onFindRFCard(p0: Int) {
                     deviceClose()
-                    nfcSupport = true
+                    nfcSupport = sessionData.isNfcFeatureEnabled
                     it.resume(CardReaderEvent.NFC)
                 }
 

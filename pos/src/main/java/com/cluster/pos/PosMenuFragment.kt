@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.cluster.core.data.api.retrofitService
@@ -25,6 +26,8 @@ import com.cluster.pos.databinding.PosMenuFragmentBinding
 import com.cluster.pos.extension.posParameter
 import com.cluster.pos.util.MenuPage
 import com.cluster.pos.util.MenuPages
+import com.cluster.pos.util.isNfcEnabled
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
@@ -62,7 +65,7 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
         binding.cont.visibility = View.INVISIBLE
 
         if (localStorage.agent == null) {
-            findNavController().popBackStack()
+            findNavController().navigateUp()
         }
         checkRequirements()
         binding.run {
@@ -203,6 +206,7 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
         binding.unsettledButton.button.setOnClickListener {
             startActivity(UnsettledTransactionsActivity::class.java)
         }
+
         binding.chargebackButton.button.setOnClickListener {
             findNavController().navigate(R.id.action_to_chargeback)
         }

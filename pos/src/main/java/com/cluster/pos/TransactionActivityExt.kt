@@ -53,7 +53,6 @@ internal inline fun CardTransactionActivity.showAmountPage(
     initialValue: Long = 0L,
     crossinline block: (amount: Long) -> Unit
 ) {
-    restartTimer()
     val binding: PageInputAmountBinding =
         DataBindingUtil.setContentView(this, R.layout.page_input_amount)
     binding.lifecycleOwner = this
@@ -78,7 +77,6 @@ internal inline fun CardTransactionActivity.showAmountPage(
         block(longAmount)
     }
     val presetNumberClickListener = View.OnClickListener { v ->
-        restartTimer()
         amountString = when (v?.id) {
             R.id.number2000 -> "200000"
             R.id.number5000 -> "500000"
@@ -89,7 +87,6 @@ internal inline fun CardTransactionActivity.showAmountPage(
     }
     val numberClickListener: (Number) -> View.OnClickListener = { num ->
         View.OnClickListener {
-            restartTimer()
             if (amountString.length > 10) return@OnClickListener
 
             amountString = "$amountString$num".toLong().toString()

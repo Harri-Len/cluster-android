@@ -21,6 +21,7 @@ interface PosManager {
         open var cashBackAmount = 0L
         open var canRunTransaction = false
         open var canManageParameters = false
+        open var isNfcFeatureEnabled = false
         open var transactionType: TransactionType = TransactionType.Unknown
         open var getDukptConfig: PanAmountFunction<DukptConfig?>? = null
         open var getPosParameter: PanAmountFunction<PosParameter?>? = null
