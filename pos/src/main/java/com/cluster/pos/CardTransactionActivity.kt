@@ -60,7 +60,7 @@ enum class RetryFilter(val type : Int, val id : String){
 
 @SuppressLint("Registered")
 abstract class CardTransactionActivity : PosActivity() {
-    private val posManager: PosManager by inject { parametersOf(this) }
+    val posManager: PosManager by inject { parametersOf(this) }
     internal val sessionData: PosManager.SessionData get() = posManager.sessionData
     internal val viewModel: PosTransactionViewModel by viewModels()
     private val preferences by lazy {getSharedPreferences("JSON_STORAGE", 0)}

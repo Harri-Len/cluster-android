@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
-import android.util.Log
 import android.view.View
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -27,7 +26,6 @@ import com.cluster.pos.models.PosTransaction
 import com.cluster.pos.printer.PrinterStatus
 import com.cluster.pos.printer.posCTReceipt
 import com.cluster.pos.printer.posReceipt
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,7 +63,7 @@ internal inline fun CardTransactionActivity.showAmountPage(
     binding.cancelButton.setOnClickListener {
         val amount = amountString.toLongOrNull() ?: 0L
         if (amount > 0) finish()
-        else renderTransactionFailure("Please Remove Card", "")
+        else renderCancelledTransactionFailure("Please Remove Card")
     }
     binding.selectAmountButton.setOnClickListener {
         val longAmount = amountString.toLongOrNull() ?: 0L
@@ -121,6 +119,21 @@ internal inline fun CardTransactionActivity.confirmAmounts(
     crossinline block: () -> Unit
 ) {
     block()
+}
+
+internal fun CardTransactionActivity.renderCancelledTransactionFailure(
+    message: String = ""
+) {
+    val binding = DataBindingUtil.setContentView<PageTransactionErrorBinding>(
+        this,
+        R.layout.page_transaction_error
+    )
+    binding.lifecycleOwner = this
+    binding.message.text = message
+
+    val closeListener = View.OnClickListener { finish() }
+    binding.closeBtn.setOnClickListener(closeListener)
+    binding.goBack.setOnClickListener(closeListener)
 }
 
 internal fun CardTransactionActivity.renderTransactionFailure(
