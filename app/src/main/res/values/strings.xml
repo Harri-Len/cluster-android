@@ -508,6 +508,8 @@
     <string name="total_count">Total Count</string>
     <string name="mini_statement">Mini Statement</string>
     <string name="date_filter">Date filter</string>
+    <string name="yes_continue">Yes, continue</string>
+    <string name="no_cancel">No, cancel</string>
     <string-array name="transaction_types">
         <item>CashIn</item>
         <item>CashOut</item>

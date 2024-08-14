@@ -86,6 +86,7 @@ interface DialogProvider {
     )
 
     fun confirm(params: DialogConfirmParams, block: DialogListenerBlock<Boolean>?)
+    fun confirmNfc(params: DialogConfirmParams, block: DialogListenerBlock<Boolean>?)
     fun confirmApkDownload(params: DialogConfirmParams, gracePeriod : Int = 0, block: DialogListenerBlock<Boolean>?)
     fun confirm(params: LoanDialogConfirmParams, block: DialogListenerBlock<Boolean>?)
     fun confirm(params: OverdraftDialogConfirmParams, block: DialogListenerBlock<Boolean>?)

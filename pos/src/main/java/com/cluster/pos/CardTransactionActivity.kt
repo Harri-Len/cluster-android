@@ -60,7 +60,7 @@ enum class RetryFilter(val type : Int, val id : String){
 
 @SuppressLint("Registered")
 abstract class CardTransactionActivity : PosActivity() {
-    private val posManager: PosManager by inject { parametersOf(this) }
+    val posManager: PosManager by inject { parametersOf(this) }
     internal val sessionData: PosManager.SessionData get() = posManager.sessionData
     internal val viewModel: PosTransactionViewModel by viewModels()
     private val preferences by lazy {getSharedPreferences("JSON_STORAGE", 0)}
@@ -139,7 +139,9 @@ abstract class CardTransactionActivity : PosActivity() {
 
     fun requestCard() {
         mainScope.launch {
+            restartTimer()
             dialogProvider.showProgressBar("Loading card functions")
+            sessionData.isNfcFeatureEnabled = localStorage.isNfcEnabledOrDisabled
             posManager.loadEmv()
             delay(1000)
             dialogProvider.hideProgressBar()
@@ -211,7 +213,9 @@ abstract class CardTransactionActivity : PosActivity() {
         }
 
         mainScope.launch {
-            posManager.cardReader.endWatch()
+            if(Platform.deviceType != 7){
+                posManager.cardReader.endWatch()
+            }
             val cardData = posManager.cardReader.read(viewModel.amountCurrencyFormat.value!!)
             if (cardData == null) {
                 renderTransactionFailure("Transaction Cancelled", "")
@@ -230,9 +234,15 @@ abstract class CardTransactionActivity : PosActivity() {
 
                     val thisMonth = Instant.now().format("yyMM").toInt()
 
-                    if (cardData.exp.substring(0, 4).toInt() < thisMonth) {
+                    val cardExpiryDate = cardData.exp.substring(0,4)
+                    val isAllNumeric = cardExpiryDate.all { it.isDigit() }
+                    if (isAllNumeric && cardExpiryDate.toInt() < thisMonth) {
                         dialogProvider.hideProgressBar()
                         renderTransactionFailure("Invalid Card")
+                        return@launch
+                    } else if(!isAllNumeric) {
+                        dialogProvider.hideProgressBar()
+                        renderTransactionFailure("Invalid Expiry Format")
                         return@launch
                     }
 
@@ -760,7 +770,6 @@ abstract class CardTransactionActivity : PosActivity() {
             sessionData.transactionType = transactionType
             confirmAmounts(sessionData) {
                 requestCard()
-                //readCard()
             }
         }
 
@@ -769,6 +778,7 @@ abstract class CardTransactionActivity : PosActivity() {
 
     internal fun onTransactionDidFinish() {
         posManager.cardReader.endWatch()
+        dialogProvider.hideProgressBar()
         val cardReaderEvent = viewModel.cardReaderEvent.value
         if (cardReaderEvent == CardReaderEvent.CHIP || cardReaderEvent == CardReaderEvent.CHIP_FAILURE) {
             mainScope.launch {

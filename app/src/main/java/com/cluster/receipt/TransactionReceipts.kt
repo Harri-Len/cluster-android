@@ -433,7 +433,7 @@ fun billsPaymentReceipt(
 fun posCashoutReceipt(
     context: Context,
     request: POSCashoutRequest,
-    transactionDate: String,
+    transactionDate: String?,
     settlementDate: String?,
     isSuccessful: Boolean = false,
     reason: String? = null,

@@ -327,19 +327,22 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         Json.decodeFromString<PosTransactionReport.Report>(it)
                     }
                     POSCashOutReport(
-                        terminalID = reportItem?.transactionReference?.take(8) ?: "",
-                        tranAmount = reportItem?.transactionAmount?.toCurrencyFormat() ?: "",
-                        amtSettled = reportItem?.amountCreditedToAgent?.toCurrencyFormat() ?: "",
-                        dateSettled = reportItem?.settlementDate?.replace("T"," ") ?: "",
-                        transactionDate = reportItem?.transactionDateTime?.replace("T"," ") ?: "",
-                        tranRef = reportItem?.retrievalReferenceNumber ?: "",
+                        terminalID = localStorage.agent?.terminalID.orEmpty(),
+                        tranAmount = reportItem?.transactionAmount?.toCurrencyFormat().orEmpty(),
+                        amtSettled = reportItem?.amountCreditedToAgent?.toCurrencyFormat().orEmpty(),
+                        dateSettled = reportItem?.settlementDate?.replace("T"," ").orEmpty(),
+                        transactionDate = reportItem?.transactionDateTime?.replace("T"," ").orEmpty(),
+                        tranRef = reportItem?.retrievalReferenceNumber.orEmpty(),
                         print = {
                             mainScope.launch {
-                                printPosCashoutReceipt(reportItem!!, TransactionType.POSCashOut)
+                                reportItem?.let {
+                                    printPosCashoutReceipt(it, TransactionType.POSCashOut)
+                                } ?: dialogProvider.showError("Error printing receipt.")
                             }
-                        }) {
-                        mainScope.launch {
-                            val receiptContent = """
+                        },
+                        share = {
+                            mainScope.launch {
+                                val receiptContent = """
                            Agent Code: ${localStorage.agent?.agentCode}
                            Agent Phone: ${localStorage.agentPhone}
                            --------------------------------
@@ -355,9 +358,10 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                            RRN : ${reportItem?.retrievalReferenceNumber ?: ""}
                         """.trimIndent()
 
-                        shareReceipt(receiptContent, "POS Cash Out Receipt")
+                                shareReceipt(receiptContent, "POS Cash Out Receipt")
+                            }
                         }
-                    }
+                    )
                 }
                 TransactionType.Registration.label -> {
                     val reportItem = reportItemJson?.let {
@@ -524,7 +528,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
             TransactionType.POSCashOut -> {
                 val posCashoutRequest = POSCashoutRequest(
                     agentPhoneNumber = item.agentPhoneNumber,
-                    agentCode = localStorage.agent?.agentCode,
+                    agentCode = localStorage.agent?.agentCode.orEmpty(),
                     amount = item.transactionAmount,
                     transactionReference = item.transactionReference,
                     deviceNumber = localStorage.deviceNumber,
@@ -539,8 +543,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     posCashoutReceipt(
                         context = this,
                         request = posCashoutRequest,
-                        transactionDate = item.transactionDateTime!!.replace("T"," "),
-                        settlementDate = item.settlementDate!!.replace("T"," "),
+                        transactionDate = item.transactionDateTime?.replace("T"," ").orEmpty(),
+                        settlementDate = item.settlementDate?.replace("T"," ").orEmpty(),
                         isSuccessful = selectedTransactionStatus == TransactionStatus.Successful.label,
                         reason = selectedTransactionStatus,
                         responseCode = item.responseCode,
