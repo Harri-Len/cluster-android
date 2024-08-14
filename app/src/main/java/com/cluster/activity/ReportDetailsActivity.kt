@@ -339,6 +339,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     var lastStatusUpdate by remember{ mutableStateOf(reportItem?.dateUpdated?.replace("T"," ")) }
                     var transactionStatus by remember{ mutableStateOf(reportItem?.status.toString()) }
                     var responseCode by remember{ mutableStateOf(reportItem?.responseCode) }
+                    var transactionRef by remember{mutableStateOf(reportItem?.retrievalReferenceNumber)}
 
                     POSCashOutReport(
                         terminalID = reportItem?.terminalId?.take(8) ?: "",
@@ -352,7 +353,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         settlementStatus = reportItem?.settlementStatus.toString(),
                         print = {
                             mainScope.launch {
-                                printPosCashoutReceipt(reportItem!!, TransactionType.POSCashOut, transactionStatus, responseCode)
+                                printPosCashoutReceipt(reportItem!!, TransactionType.POSCashOut, transactionStatus, responseCode, transactionRef)
                             }
                         },
                         share  = {
@@ -362,7 +363,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                            Agent Phone: ${localStorage.agentPhone}
                            --------------------------------
                            Amount : ${reportItem?.transactionAmount?.toCurrencyFormat() ?: ""}
-                           Transaction Reference: "${reportItem?.terminalId}-${reportItem?.retrievalReferenceNumber}-${reportItem?.transactionAmount}-${reportItem?.transactionDateTime?.replace("T", " ")}" ?: ${reportItem?.transactionReference}}
+                           Transaction Reference: ${reportItem?.transactionReference}}
                            Date Settled: ${reportItem?.settlementDate?.replace("T", " ") ?: ""}
                            Transaction Date: ${reportItem?.transactionDateTime?.replace("T", " ") ?: ""}
                            Masked Pan : ${reportItem?.maskedPan ?: ""}
@@ -402,6 +403,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                     transactionStatus = status
                                     if(response.isSuccessful){
                                         lastStatusUpdate = response.data?.dateUpdated
+                                        transactionRef = "${reportItem?.terminalId}-${reportItem?.retrievalReferenceNumber}-${reportItem?.transactionAmount}-${reportItem?.transactionDateTime?.replace("T", " ")?.take(10)?.replace("-", "")}"
                                         dialogProvider.showSuccess(response.message)
                                     }
                                     else {
@@ -574,7 +576,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
             )
         )
     }
-    private suspend fun printPosCashoutReceipt(item: PosTransactionReport.Report, type: TransactionType, currentTransactionStatus : String?, responseCode : String?){
+    private suspend fun printPosCashoutReceipt(item: PosTransactionReport.Report, type: TransactionType, currentTransactionStatus : String?, responseCode : String?, transactionReference : String?){
         when(type) {
             TransactionType.POSCashOut -> {
                 val posCashoutRequest = POSCashoutRequest(
@@ -595,7 +597,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         context = this,
                         request = posCashoutRequest,
                         transactionDate = item.transactionDateTime?.replace("T"," ") ?: "",
-                        terminalId = item.terminalId.toString(),
+                        transactionReference =  transactionReference.toString(),
                         settlementDate = item.settlementDate?.replace("T"," ") ?: "",
                         isSuccessful = (currentTransactionStatus
                             ?: selectedTransactionStatus) == TransactionStatus.Successful.label,

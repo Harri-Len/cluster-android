@@ -434,7 +434,7 @@ fun posCashoutReceipt(
     context: Context,
     request: POSCashoutRequest,
     transactionDate: String,
-    terminalId : String,
+    transactionReference : String,
     settlementDate: String?,
     isSuccessful: Boolean = false,
     reason: String? = null,
@@ -465,7 +465,7 @@ fun posCashoutReceipt(
         |Agent Phone: ${request.agentPhoneNumber}
         |--------------------------
         |Amount: NGN${request.amount}
-        |Transaction Ref: "${terminalId}-${request.retrievalReferenceNumber}-${request.amount}-${transactionDate.takeLast(5)}" ?: ${request.transactionReference}
+        |Transaction Ref: $transactionReference
         |Settlement Date: $settlementDate
         |Transaction Date: $transactionDate
         |Masked Pan : ${request.maskedPan}
