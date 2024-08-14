@@ -2,7 +2,8 @@ package com.cluster.pos.card
 
 
 fun isoResponseMessage(code: String?): String = when (code) {
-    null, "TE", "XX" -> "Transmission Error"
+    null -> "Transmission Error"
+    "TE", "XX" -> "Transaction Pending - Please wait a few minutes and get real-time status from merchant report"
     "X6" -> "Unexpected response"
     "00" -> "Approved or completed successfully"
     "01" -> "Refer to card issuer"
