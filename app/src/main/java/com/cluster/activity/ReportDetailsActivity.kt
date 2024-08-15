@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.compose.runtime.getValue
@@ -339,7 +340,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     var lastStatusUpdate by remember{ mutableStateOf(reportItem?.dateUpdated?.replace("T"," ")) }
                     var transactionStatus by remember{ mutableStateOf(reportItem?.status.toString()) }
                     var responseCode by remember{ mutableStateOf(reportItem?.responseCode) }
-                    var transactionRef by remember{mutableStateOf(reportItem?.retrievalReferenceNumber)}
+                    var transactionRef by remember{mutableStateOf(reportItem?.transactionReference)}
 
                     POSCashOutReport(
                         terminalID = reportItem?.terminalId?.take(8) ?: "",
@@ -403,7 +404,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                     transactionStatus = status
                                     if(response.isSuccessful){
                                         lastStatusUpdate = response.data?.dateUpdated
-                                        transactionRef = "${reportItem?.terminalId}-${reportItem?.retrievalReferenceNumber}-${reportItem?.transactionAmount}-${reportItem?.transactionDateTime?.replace("T", " ")?.take(10)?.replace("-", "")}"
+                                        transactionRef = "${reportItem?.terminalId}-${reportItem?.retrievalReferenceNumber}-${reportItem?.transactionAmount?.toInt().toString()}-${reportItem?.transactionDateTime?.replace("T", " ")?.replace("-", "")}"
                                         dialogProvider.showSuccess(response.message)
                                     }
                                     else {
