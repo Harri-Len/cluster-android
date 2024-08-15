@@ -61,7 +61,7 @@ suspend fun printEOD(
         return
     }
 
-    if(transactions.size > 30){
+    if(transactions.size > 20){
         dialogProvider.confirm(title = "Confirm", "There are ${transactions.size} transactions. The printing would be done in batches of 20. Do you want to continue ?"){
            onSubmit {
                if(it) {
