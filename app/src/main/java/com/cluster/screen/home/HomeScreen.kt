@@ -34,6 +34,7 @@ import com.cluster.core.data.api.AuthenticationService
 import com.cluster.core.data.api.SubscriptionService
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.LocalStorage.Companion.CUSTOMER_BALANCE_INQUIRY
+import com.cluster.core.data.prefs.LocalStorage.Companion.NFC
 import com.cluster.core.data.prefs.LocalStorage.Companion.REGISTRATION
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.delegates.getArrayList
@@ -146,6 +147,7 @@ fun HomeScreen(
             HomeAppBar(
                 mainNavController = mainNavController,
                 title = title,
+                isNfcEnabledFromFeatureFlagging = returnedList?.contains(NFC) ?: false,
                 navigationIcon = {
                     if (currentRoute != BottomNavScreens.Profile.route) {
                         IconButton(onClick = {

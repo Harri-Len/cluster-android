@@ -11,7 +11,10 @@ import android.view.View
 import android.view.WindowManager
 import androidx.activity.viewModels
 import com.cluster.core.data.api.retrofitService
+import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.NFC
 import com.cluster.core.util.*
+import com.cluster.core.util.delegates.getArrayList
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.card.*
 import com.cluster.pos.converter.TcpToHttpClient
@@ -64,6 +67,7 @@ abstract class CardTransactionActivity : PosActivity() {
     internal val sessionData: PosManager.SessionData get() = posManager.sessionData
     internal val viewModel: PosTransactionViewModel by viewModels()
     private val preferences by lazy {getSharedPreferences("JSON_STORAGE", 0)}
+    private val transactionList by lazy { getArrayList("institution_features", preferences) }
     internal var previousMessage: ISOMsg? = null
     private var newResponse : ISOMsg? = null
     abstract var transactionType: TransactionType
@@ -141,7 +145,7 @@ abstract class CardTransactionActivity : PosActivity() {
         mainScope.launch {
             restartTimer()
             dialogProvider.showProgressBar("Loading card functions")
-            sessionData.isNfcFeatureEnabled = localStorage.isNfcEnabledOrDisabled
+            sessionData.isNfcFeatureEnabled = isNfcAllowedForBothTriggers()
             posManager.loadEmv()
             delay(1000)
             dialogProvider.hideProgressBar()
@@ -761,6 +765,17 @@ abstract class CardTransactionActivity : PosActivity() {
 
     fun goBack(view: View?) {
         onBackPressed()
+    }
+
+    private fun isNfcAllowedForBothTriggers(): Boolean{
+        val isNfcAllowedForFeatureFlagging = transactionList?.contains(NFC)?: false
+        val isNfcAllowedFromHomeScreenToggle = localStorage.isNfcEnabledOrDisabled
+
+        when {
+            isNfcAllowedForFeatureFlagging && isNfcAllowedFromHomeScreenToggle  -> return true
+            !isNfcAllowedForFeatureFlagging && isNfcAllowedFromHomeScreenToggle-> return false
+        }
+        return false
     }
 
     protected fun showAmountPage() =
