@@ -773,7 +773,8 @@ abstract class CardTransactionActivity : PosActivity() {
 
         when {
             isNfcAllowedForFeatureFlagging && isNfcAllowedFromHomeScreenToggle  -> return true
-            !isNfcAllowedForFeatureFlagging && isNfcAllowedFromHomeScreenToggle-> return false
+            !isNfcAllowedForFeatureFlagging && isNfcAllowedFromHomeScreenToggle -> return false
+            isNfcAllowedForFeatureFlagging && !isNfcAllowedFromHomeScreenToggle -> return false
         }
         return false
     }
