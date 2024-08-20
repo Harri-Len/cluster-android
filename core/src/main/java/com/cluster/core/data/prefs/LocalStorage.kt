@@ -71,6 +71,8 @@ class LocalStorage(
         const val CARD_WITHDRAWAL = "CWT"
         const val PAY_WITH_TRANSFER = "PWT"
         const val CARD_TRANSFER = "CTR"
+        const val INTER_BANK_CARD_TRANSFER = "OBCT"
+        const val INTRA_BANK_CARD_TRANSFER = "SBTC"
         const val DEPOSIT = "DPS"
         const val TOKEN_WITHDRAWAL = "TWT"
         const val AIRTIME_TOPUP = "ATP"

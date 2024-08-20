@@ -1,9 +1,12 @@
 package com.cluster.screen.cardTransfer
 
 import android.content.Intent
+import android.content.SharedPreferences
 import android.util.Log
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,15 +27,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.cluster.R
 import com.cluster.Routes
+import com.cluster.components.SmallMenuButton
 import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.api.CardTransferService
 import com.cluster.core.data.api.FundsTransferService
@@ -46,6 +53,7 @@ import com.cluster.core.type.TransactionType
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.debug
 import com.cluster.core.util.debugOnly
+import com.cluster.core.util.delegates.getArrayList
 import com.cluster.core.util.format
 import com.cluster.core.util.getMessage
 import com.cluster.core.util.isKotlinNPE
@@ -55,6 +63,7 @@ import com.cluster.pos.*
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.printer.PrintJob
+import com.cluster.screen.SmallMenuButton
 import com.cluster.ui.AppCTButton
 import com.cluster.ui.CreditClubAppBar
 import com.cluster.ui.DataItem
@@ -81,7 +90,8 @@ import java.time.Instant
 @Composable
 fun CardTransfer(
     navController: NavController,
-    dialogProvider: DialogProvider
+    dialogProvider: DialogProvider,
+    preferences: SharedPreferences
 ) {
     FunctionUsageTracker(FunctionIds.CARD_TRANSFER)
     val context = LocalContext.current
@@ -113,6 +123,7 @@ fun CardTransfer(
     val isCTFeeCalculated = getCTFee != null
     val cardTransferService : CardTransferService by rememberRetrofitService()
     var withdrawalFee by remember{ mutableStateOf(0.0) }
+    val returnedList = getArrayList("institution_features", preferences);
 
     val transferAmountIsValid = remember(transferAmountString){
         with(transferAmountString.toDoubleOrNull()){
@@ -137,7 +148,7 @@ fun CardTransfer(
     var errorMessage by remember(receiverAccountNumber, transferAmountString) {
         mutableStateOf("")
     }
-    var showConfirmation by remember { mutableStateOf(false) }
+    var showConfirmation by remember(nameEnquiryResponse, isSameBank) { mutableStateOf(false) }
     var showAmountPage by remember{ mutableStateOf(false) }
     var amountPageSwitcher by remember{ mutableStateOf(false) }
     var title = when {
@@ -420,6 +431,59 @@ fun CardTransfer(
                 }
                 return@LazyColumn
             }
+
+            if (isSameBank == null && !showConfirmation) {
+                item(key = "select-type") {
+                    Row(
+                        modifier = Modifier
+                            .padding(top = 10.dp, start = 16.dp, end = 16.dp)
+                            .fillMaxWidth(),
+                    ) {
+                        if (returnedList != null) {
+                            if(returnedList.contains(LocalStorage.LOCAL_FUNDS_TRANSFER)) {
+                                SmallMenuButton(
+                                    text = stringResource(R.string.funds_transfer_same_bank),
+                                    icon = R.drawable.funds_transfer_same_bank,
+                                    onClick = {
+                                        isSameBank = true
+                                        coroutineScope.launch {
+//                                            getTransactionLimit()
+                                        }
+                                    },
+                                    draw = true
+                                )
+
+                            }
+                            if(returnedList.contains(LocalStorage.FUNDS_TRANSFER_COMMERCIAL_BANK)) {
+                                SmallMenuButton(
+                                    text = stringResource(R.string.other_bank),
+                                    icon = R.drawable.ic_bank_building,
+                                    onClick = {
+                                        isSameBank = false
+                                        coroutineScope.launch {
+//                                            getTransactionLimit()
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                        else{
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ){
+                                Text(
+                                    text = "No Transfer features available",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textAlign = TextAlign.Center,
+                                    fontSize = 20.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             if (bank != null && !showConfirmation && !showAmountPage) {
                 item(key = "bank") {
                     OutlinedTextField(
@@ -434,6 +498,8 @@ fun CardTransfer(
                     )
                 }
             }
+
+
             if (isSameBank == null && !showConfirmation && !showAmountPage) {
                 item(key = "account-number") {
                     OutlinedTextField(
