@@ -395,6 +395,7 @@ fun CardTransfer(
         }
     }
 
+    Log.d("Returned List", returnedList.toString())
 
     Column(
         modifier = Modifier
@@ -440,7 +441,7 @@ fun CardTransfer(
                             .fillMaxWidth(),
                     ) {
                         if (returnedList != null) {
-                            if(returnedList.contains(LocalStorage.LOCAL_FUNDS_TRANSFER)) {
+                            if(returnedList.contains(LocalStorage.SAME_BANK_CARD_TRANSFER)) {
                                 SmallMenuButton(
                                     text = stringResource(R.string.funds_transfer_same_bank),
                                     icon = R.drawable.funds_transfer_same_bank,
@@ -454,7 +455,7 @@ fun CardTransfer(
                                 )
 
                             }
-                            if(returnedList.contains(LocalStorage.FUNDS_TRANSFER_COMMERCIAL_BANK)) {
+                            if(returnedList.contains(LocalStorage.OTHER_BANK_CARD_TRANSFER)) {
                                 SmallMenuButton(
                                     text = stringResource(R.string.other_bank),
                                     icon = R.drawable.ic_bank_building,
