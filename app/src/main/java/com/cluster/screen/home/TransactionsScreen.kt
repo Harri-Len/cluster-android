@@ -22,7 +22,8 @@ import com.cluster.components.SmallMenuButton
 import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.prefs.LocalStorage.Companion.AIRTIME_TOPUP
 import com.cluster.core.data.prefs.LocalStorage.Companion.BILLS_PAYMENT
-import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_TRANSFER
+import com.cluster.core.data.prefs.LocalStorage.Companion.SAME_BANK_CARD_TRANSFER
+import com.cluster.core.data.prefs.LocalStorage.Companion.OTHER_BANK_CARD_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.COLLECTION
 import com.cluster.core.data.prefs.LocalStorage.Companion.CROSS_BANK_TOKEN_WITHDRAWAL
 import com.cluster.core.data.prefs.LocalStorage.Companion.DEPOSIT
@@ -58,7 +59,8 @@ fun TransactionsScreen(
             }
         }
         if (returnedList != null) {
-            if(returnedList.contains(CARD_TRANSFER) && Platform.isPOS){
+            if(returnedList.contains(SAME_BANK_CARD_TRANSFER) || returnedList.contains(
+                    OTHER_BANK_CARD_TRANSFER) && Platform.isPOS){
                 item {
                     SmallMenuButton(
                         text = "Card Transfer",
