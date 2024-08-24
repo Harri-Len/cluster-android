@@ -108,7 +108,7 @@ fun CardTransfer(
     var isSameBank: Boolean? by rememberSaveable { mutableStateOf(null) }
     var isApiCallComplete by remember{ mutableStateOf(false) }
     var keyDownloaded : Boolean by remember{ mutableStateOf(false) }
-    var bank: Bank? by remember { mutableStateOf(null) }
+    var bank:  Bank? by remember(isSameBank){ mutableStateOf(null) }
     var receiverAccountNumber by remember(bank) { mutableStateOf("") }
     var transferAmountString by remember(bank) { mutableStateOf("") }
     var nameEnquiryResponse: CtNameEnquiryResponse? by remember{ mutableStateOf(null) }
@@ -152,9 +152,10 @@ fun CardTransfer(
     var showAmountPage by remember{ mutableStateOf(false) }
     var amountPageSwitcher by remember{ mutableStateOf(false) }
     var title = when {
+        isSameBank == null -> stringResource(R.string.card_transfer)
         !isVerified -> stringResource(R.string.enter_account)
         showAmountPage -> stringResource(id = R.string.confirm)
-        showConfirmation -> stringResource(R.string.confirm)
+//        showConfirmation -> stringResource(R.string.confirm)
         else -> stringResource(R.string.card_transfer)
     }
 
@@ -373,7 +374,7 @@ fun CardTransfer(
         }
     }
 
-    if (isSameBank == null && bank == null && parameters.managementDataString.isNotBlank()) {
+    if (isSameBank == false && bank == null && parameters.managementDataString.isNotBlank()) {
         GetCTBank(
             title = "Select Bank",
             navController = navController,
@@ -394,8 +395,6 @@ fun CardTransfer(
             }
         }
     }
-
-    Log.d("Returned List", returnedList.toString())
 
     Column(
         modifier = Modifier
@@ -447,9 +446,6 @@ fun CardTransfer(
                                     icon = R.drawable.funds_transfer_same_bank,
                                     onClick = {
                                         isSameBank = true
-                                        coroutineScope.launch {
-//                                            getTransactionLimit()
-                                        }
                                     },
                                     draw = true
                                 )
@@ -461,9 +457,6 @@ fun CardTransfer(
                                     icon = R.drawable.ic_bank_building,
                                     onClick = {
                                         isSameBank = false
-                                        coroutineScope.launch {
-//                                            getTransactionLimit()
-                                        }
                                     },
                                 )
                             }
@@ -501,7 +494,7 @@ fun CardTransfer(
             }
 
 
-            if (isSameBank == null && !showConfirmation && !showAmountPage) {
+            if (isSameBank != null && !showConfirmation  && !showAmountPage) {
                 item(key = "account-number") {
                     OutlinedTextField(
                         label = { Text(text = "Recipient Account Number") },
@@ -654,7 +647,7 @@ fun CardTransfer(
                 item(key = "confirm-bank") {
                     DataItem(
                         label = "Beneficiary Bank",
-                        value = bank!!.shortName ?: ""
+                        value = if (isSameBank == true) localStorage.institutionName ?: stringResource(R.string.funds_transfer_same_bank) else bank?.shortName ?: ""
                     )
                 }
                 item(key = "confirm-transfer-amount") {
@@ -704,9 +697,9 @@ fun CardTransfer(
                                 putExtra("transferAmount", transferAmountString)
                                 putExtra("beneficiaryAccountName", beneficiaryAccountName)
                                 putExtra("beneficiaryAccountNumber", receiverAccountNumber)
-                                putExtra("beneficiaryBankName", bank!!.name)
+                                putExtra("beneficiaryBankName", if (isSameBank == true) localStorage.institutionName ?: R.string.funds_transfer_same_bank else bank?.shortName)
                                 putExtra("narration", narration)
-                                putExtra("bankCode", bank!!.bankCode)
+                                putExtra("bankCode", bank?.bankCode)
                                 putExtra("transactionCharge", withdrawalFee.toString())
                                 putExtra("agentPin", agentPin)
                             }
