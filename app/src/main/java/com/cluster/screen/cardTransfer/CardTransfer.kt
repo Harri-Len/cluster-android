@@ -155,7 +155,6 @@ fun CardTransfer(
         isSameBank == null -> stringResource(R.string.card_transfer)
         !isVerified -> stringResource(R.string.enter_account)
         showAmountPage -> stringResource(id = R.string.confirm)
-//        showConfirmation -> stringResource(R.string.confirm)
         else -> stringResource(R.string.card_transfer)
     }
 
@@ -267,9 +266,9 @@ fun CardTransfer(
                     externalTransactionReference = "${localStorage.deviceNumber}${localStorage.agent?.agentCode}$transactionReference",
                     agentPhoneNumber = localStorage.agentPhone,
                     institutionCode = localStorage.institutionCode,
-                    isToRelatedCommercialBank = true,
+                    isToRelatedCommercialBank = isSameBank == true,
                     beneficiaryAccountNumber = receiverAccountNumber,
-                    beneficiaryInstitutionCode = bank?.code,
+                    beneficiaryInstitutionCode = if (isSameBank == true) localStorage.institutionCode else bank?.bankCode,
                     retrievalReferenceNumber = transactionReference,
                     deviceNumber = localStorage.deviceNumber,
                 ).let{
@@ -699,7 +698,7 @@ fun CardTransfer(
                                 putExtra("beneficiaryAccountNumber", receiverAccountNumber)
                                 putExtra("beneficiaryBankName", if (isSameBank == true) localStorage.institutionName ?: R.string.funds_transfer_same_bank else bank?.shortName)
                                 putExtra("narration", narration)
-                                putExtra("bankCode", bank?.bankCode)
+                                putExtra("bankCode", if (isSameBank == true) localStorage.institutionCode else bank?.bankCode)
                                 putExtra("transactionCharge", withdrawalFee.toString())
                                 putExtra("agentPin", agentPin)
                             }
