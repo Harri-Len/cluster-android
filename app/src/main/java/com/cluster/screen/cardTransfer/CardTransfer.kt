@@ -2,7 +2,6 @@ package com.cluster.screen.cardTransfer
 
 import android.content.Intent
 import android.content.SharedPreferences
-import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -87,6 +86,12 @@ import java.time.Instant
  * Appzone Ltd
  */
 
+enum class CTTransactionType(val code: String) {
+    SAME_BANK_CT("41"),
+    OTHER_BANK_CT("42");
+}
+
+
 @Composable
 fun CardTransfer(
     navController: NavController,
@@ -102,6 +107,7 @@ fun CardTransfer(
     val posPreferences: PosPreferences by inject()
     val parameters: PosParameter by inject()
     val coroutineScope = rememberCoroutineScope()
+    var transactionType by remember { mutableStateOf("") }
     var activeJob: Job? by remember { mutableStateOf(null) }
     var loadingMessage by remember { mutableStateOf("") }
     var agentPin by remember{ mutableStateOf("") }
@@ -445,6 +451,7 @@ fun CardTransfer(
                                     icon = R.drawable.funds_transfer_same_bank,
                                     onClick = {
                                         isSameBank = true
+                                        transactionType = CTTransactionType.SAME_BANK_CT.code
                                     },
                                     draw = true
                                 )
@@ -456,6 +463,7 @@ fun CardTransfer(
                                     icon = R.drawable.ic_bank_building,
                                     onClick = {
                                         isSameBank = false
+                                        transactionType = CTTransactionType.OTHER_BANK_CT.code
                                     },
                                 )
                             }
@@ -571,7 +579,8 @@ fun CardTransfer(
                                         cardTransferService.getCardTransferFee(
                                             institutionCode = localStorage.institutionCode!!,
                                             phoneNumber = localStorage.agentPhone!!,
-                                            amount = it
+                                            amount = it,
+                                            transactionType = transactionType
                                         )
                                     }
                                     if(error != null){
