@@ -13,7 +13,7 @@ import com.cluster.ui.databinding.ItemCommissionBinding
  * Created by Emmanuel Nosakhare <enosakhare@appzonegroup.com> on 25/09/2019.
  * Appzone Ltd
  */
-class CommissionReportAdapter(override var values: List<CommissionReport.Report>) :
+class CommissionReportAdapter(override var values: MutableList<CommissionReport.Report>) :
     SimpleBindingAdapter<CommissionReport.Report, ItemCommissionBinding>(R.layout.item_commission) {
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {

@@ -70,7 +70,7 @@ open class CreditClubFragment : Fragment {
             context = requireContext(),
             localStorage = localStorage,
             notificationService = notificationService,
-            delay = 5000
+            delay = 50000000
         )
     }
 

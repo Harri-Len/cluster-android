@@ -11,9 +11,11 @@ import android.view.WindowManager
 import android.widget.DatePicker
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.widget.SearchView
 import androidx.compose.runtime.mutableStateOf
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.cluster.activity.ReportDetailsActivity
 import com.cluster.adapter.CardTransferAdapter
 import com.cluster.adapter.PWTReportAdapter
@@ -53,15 +55,15 @@ import java.util.Locale
 class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private val binding: ActivityReportBinding by dataBinding()
     private var startIndex = 0
-    private val maxSize = 20
+    private val maxSize = 10
     private var totalCount = 0
     private val transactionGroup = institutionConfig.transactionTypes
     private var selectedTransactionType = if(transactionGroup.isEmpty()) TransactionType.Nothing else transactionGroup.first()
     private var selectedTransactionStatus = mutableStateOf(TransactionStatus.Successful)
     private lateinit var transactionAdapter : TransactionReportAdapter
-    private var posReportAdapter = PosReportAdapter(emptyList()){}
-    private var pwtReportAdapter = PWTReportAdapter(emptyList()){}
-    private var cardTransferAdapter = CardTransferAdapter(this@ReportActivity, emptyList()){}
+    private var posReportAdapter = PosReportAdapter(mutableListOf()){}
+    private var pwtReportAdapter = PWTReportAdapter(mutableListOf()){}
+    private var cardTransferAdapter = CardTransferAdapter(this@ReportActivity, mutableListOf()){}
 
     private var endDate = LocalDate.now()
     private var startDate = endDate.minusDays(0)
@@ -75,12 +77,14 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        setAdapter()
+        settingUpAScrollListenerForRecyclerView()
         binding.content.container.layoutManager = LinearLayoutManager(this)
 
         val reportTypeOptions = transactionGroup.map { DialogOptionItem(it.label) }
         val transactionStatusOptions = TransactionStatus.values().map { DialogOptionItem(it.label) }
 
-        transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType, localStorage){}
+        transactionAdapter = TransactionReportAdapter(mutableListOf(), selectedTransactionType, localStorage){}
 
 
         binding.content.reportTypeLayout.setOnClickListener {
@@ -151,6 +155,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             }
 
         }
+
         binding.content.composeView.setContent {
             if(fromDateString.value !== "" && toDateString.value != ""){
                 Tag(value = "${fromDateString.value} - ${toDateString.value}") {
@@ -182,7 +187,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             onBackPressed()
         }
 
-        setAdapter()
         binding.content.reportTypeContentTv.text = selectedTransactionType.label
 
        mainScope.launch { fetchReport() }
@@ -230,7 +234,24 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         input.setText(sdf.format(selectedDate.time))
     }
 
-    private suspend fun fetchReport() {
+    private fun loadMoreItemsFromApi(){
+        startIndex += maxSize
+        mainScope.launch { fetchReport(isLoadingMore = true) }
+    }
+
+    private fun settingUpAScrollListenerForRecyclerView(){
+        binding.content.container.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                super.onScrollStateChanged(recyclerView, newState)
+                if(!recyclerView.canScrollVertically(RecyclerView.FOCUS_DOWN) && newState == RecyclerView.SCROLL_STATE_IDLE) {
+                    Toast.makeText(this@ReportActivity, "We're at the end of the screen", Toast.LENGTH_SHORT).show()
+                    loadMoreItemsFromApi()
+                }
+            }
+        })
+    }
+
+    private suspend fun fetchReport(isLoadingMore: Boolean = false) {
         val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
         if (Period.between(LocalDate.parse(fromDateString.value, formatter), LocalDate.parse(toDateString.value, formatter)).days > 7) {
             dialogProvider.showError("Date range cannot be more than 7 days")
@@ -353,7 +374,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             }
 
             else -> {
-                dialogProvider.showProgressBar("Getting transactions")
+                if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.VISIBLE else dialogProvider.showProgressBar("Getting transactions")
                 val (response, error) = safeRunIO {
                     reportService.getTransactions(
                         localStorage.agentPhone,
@@ -384,7 +405,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     transactionAdapter.setData(data)
                 }
                 else {
-                    transactionAdapter.setData(response.reports?.toList())
+                    if(isLoadingMore) transactionAdapter.addData(response.reports?.toList()) else transactionAdapter.setData(response.reports?.toList())
                 }
             }
         }
@@ -394,7 +415,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private fun setAdapter() {
         val intent = Intent(this, ReportDetailsActivity::class.java)
         if(selectedTransactionType == TransactionType.PayWithTransfer){
-            pwtReportAdapter = PWTReportAdapter(emptyList()){
+            pwtReportAdapter = PWTReportAdapter(mutableListOf()){
                 intent.putExtra("transactionType", selectedTransactionType.label)
                 intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
                 intent.putExtra("report_item", Json.encodeToString(PWTTransactionReportResponse.PayWithTransferReport.serializer(), it))
@@ -403,7 +424,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             binding.content.container.adapter = pwtReportAdapter
         }
         else if (selectedTransactionType == TransactionType.POSCashOut) {
-            posReportAdapter = PosReportAdapter(emptyList()){
+            posReportAdapter = PosReportAdapter(mutableListOf()){
                 intent.putExtra("transactionType", selectedTransactionType.label)
                 intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
                 intent.putExtra("report_item", Json.encodeToString(PosTransactionReport.Report.serializer(), it))
@@ -412,7 +433,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             binding.content.container.adapter = posReportAdapter
         }
         else if(selectedTransactionType == TransactionType.CardTransfer){
-            cardTransferAdapter = CardTransferAdapter(this@ReportActivity, emptyList()){
+            cardTransferAdapter = CardTransferAdapter(this@ReportActivity, mutableListOf()){
                 intent.putExtra("transactionType", selectedTransactionType.label)
                 intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
                 intent.putExtra("report_item", Json.encodeToString(CardTransferReportResponse.CardTransferReport.serializer(), it))
@@ -421,7 +442,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             binding.content.container.adapter = cardTransferAdapter
         }
         else {
-            transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType, localStorage){
+            transactionAdapter = TransactionReportAdapter(mutableListOf(), selectedTransactionType, localStorage){
                 intent.putExtra("transactionType", selectedTransactionType.label)
                 intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
                 intent.putExtra("report_item", Json.encodeToString(TransactionReport.ReportItem.serializer(), it))
