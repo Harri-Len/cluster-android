@@ -2,6 +2,7 @@ package com.cluster.screen.cardTransfer
 
 import android.content.Intent
 import android.content.SharedPreferences
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,17 +39,14 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.cluster.R
 import com.cluster.Routes
-import com.cluster.components.SmallMenuButton
 import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.api.CardTransferService
-import com.cluster.core.data.api.FundsTransferService
 import com.cluster.core.data.model.Bank
 import com.cluster.core.data.model.CardTransferNameInquiryRequest
 import com.cluster.core.data.model.CtNameEnquiryResponse
 import com.cluster.core.data.model.GetCTFee
 import com.cluster.core.data.model.ValidateTransactionPinRequest
 import com.cluster.core.data.prefs.LocalStorage
-import com.cluster.core.type.TransactionType
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.debug
 import com.cluster.core.util.debugOnly
@@ -92,6 +90,7 @@ enum class CTTransactionType(val code: String) {
 }
 
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CardTransfer(
     navController: NavController,
@@ -100,7 +99,7 @@ fun CardTransfer(
 ) {
     FunctionUsageTracker(FunctionIds.CARD_TRANSFER)
     val context = LocalContext.current
-    val posApiService : PosApiService by rememberRetrofitService()
+    val posApiService: PosApiService by rememberRetrofitService()
     val localStorage: LocalStorage by rememberBean()
     val institutionConfig: InstitutionConfig by rememberBean()
     val config: PosConfig by inject()
@@ -110,14 +109,14 @@ fun CardTransfer(
     var transactionType by remember { mutableStateOf("") }
     var activeJob: Job? by remember { mutableStateOf(null) }
     var loadingMessage by remember { mutableStateOf("") }
-    var agentPin by remember{ mutableStateOf("") }
+    var agentPin by remember { mutableStateOf("") }
     var isSameBank: Boolean? by rememberSaveable { mutableStateOf(null) }
-    var isApiCallComplete by remember{ mutableStateOf(false) }
-    var keyDownloaded : Boolean by remember{ mutableStateOf(false) }
-    var bank:  Bank? by remember(isSameBank){ mutableStateOf(null) }
+    var isApiCallComplete by remember { mutableStateOf(false) }
+    var keyDownloaded: Boolean by remember { mutableStateOf(false) }
+    var bank: Bank? by remember(isSameBank) { mutableStateOf(null) }
     var receiverAccountNumber by remember(bank) { mutableStateOf("") }
     var transferAmountString by remember(bank) { mutableStateOf("") }
-    var nameEnquiryResponse: CtNameEnquiryResponse? by remember{ mutableStateOf(null) }
+    var nameEnquiryResponse: CtNameEnquiryResponse? by remember { mutableStateOf(null) }
     val isVerified = nameEnquiryResponse != null
     var narration by remember { mutableStateOf("") }
     var receipt: PrintJob? by remember { mutableStateOf(null) }
@@ -125,22 +124,22 @@ fun CardTransfer(
     val accountNumberIsValid = remember(receiverAccountNumber) {
         receiverAccountNumber.isNotBlank() && receiverAccountNumber.length == institutionConfig.bankAccountNumberLength
     }
-    var getCTFee : GetCTFee? by remember { mutableStateOf(null) }
+    var getCTFee: GetCTFee? by remember { mutableStateOf(null) }
     val isCTFeeCalculated = getCTFee != null
-    val cardTransferService : CardTransferService by rememberRetrofitService()
-    var withdrawalFee by remember{ mutableStateOf(0.0) }
+    val cardTransferService: CardTransferService by rememberRetrofitService()
+    var withdrawalFee by remember { mutableStateOf(0.0) }
     val returnedList = getArrayList("institution_features", preferences);
 
-    val transferAmountIsValid = remember(transferAmountString){
-        with(transferAmountString.toDoubleOrNull()){
+    val transferAmountIsValid = remember(transferAmountString) {
+        with(transferAmountString.toDoubleOrNull()) {
             this != null && this > 0.0
         }
     }
 
-    val transferAmtNotBlank = remember(transferAmountString){ transferAmountString.isNotBlank() }
+    val transferAmtNotBlank = remember(transferAmountString) { transferAmountString.isNotBlank() }
 
-    val transferAmountIsZero = remember(transferAmountString){
-        with(transferAmountString.toDoubleOrNull()){
+    val transferAmountIsZero = remember(transferAmountString) {
+        with(transferAmountString.toDoubleOrNull()) {
             this != null && this == 0.0
         }
     }
@@ -148,15 +147,15 @@ fun CardTransfer(
     val transferAmount = remember(transferAmountString) {
         if (transferAmountIsValid) transferAmountString.toDouble() else 0.0
     }
-    val formattedTransferAmount = remember(transferAmount, transferAmountIsValid){
-        if(transferAmountIsValid) transferAmount.toCurrencyFormat() else ""
+    val formattedTransferAmount = remember(transferAmount, transferAmountIsValid) {
+        if (transferAmountIsValid) transferAmount.toCurrencyFormat() else ""
     }
     var errorMessage by remember(receiverAccountNumber, transferAmountString) {
         mutableStateOf("")
     }
     var showConfirmation by remember(nameEnquiryResponse, isSameBank) { mutableStateOf(false) }
-    var showAmountPage by remember{ mutableStateOf(false) }
-    var amountPageSwitcher by remember{ mutableStateOf(false) }
+    var showAmountPage by remember { mutableStateOf(false) }
+    var amountPageSwitcher by remember { mutableStateOf(false) }
     var title = when {
         isSameBank == null -> stringResource(R.string.card_transfer)
         !isVerified -> stringResource(R.string.enter_account)
@@ -277,8 +276,8 @@ fun CardTransfer(
                     beneficiaryInstitutionCode = if (isSameBank == true) localStorage.institutionCode else bank?.bankCode,
                     retrievalReferenceNumber = transactionReference,
                     deviceNumber = localStorage.deviceNumber,
-                ).let{
-                    if(nameEnquiryResponse == null) it
+                ).let {
+                    if (nameEnquiryResponse == null) it
                     else it.copy(
                         beneficiaryAccountName = nameEnquiryResponse!!.beneficiaryAccountName,
                         beneficiaryBVN = nameEnquiryResponse!!.beneficiaryBVN
@@ -314,20 +313,20 @@ fun CardTransfer(
             }
         }
     val beneficiaryAccountName = nameEnquiryResponse?.beneficiaryAccountName ?: "Unknown Account"
-    
+
     val validateAgentPin: suspend CoroutineScope.() -> Boolean =
         remember(
             transferAmountString,
             receiverAccountNumber,
             agentPin
-        ){
+        ) {
             validateAgentPin@{
                 agentPin = dialogProvider.getAgentPin("Enter Pin") ?: ""
-                if(agentPin.isBlank()){
+                if (agentPin.isBlank()) {
                     dialogProvider.showErrorAndWait("Pin cannot be empty")
                     return@validateAgentPin false
                 }
-                if(agentPin.length != 4){
+                if (agentPin.length != 4) {
                     dialogProvider.showErrorAndWait("Agent pin must be 4 digits")
                     return@validateAgentPin false
                 }
@@ -336,14 +335,14 @@ fun CardTransfer(
                     pin = agentPin,
                     phoneNumber = localStorage.agentPhone!!,
                     institutionCode = localStorage.institutionCode!!,
-                    transactionType = TransactionType.CardTransfer.code
+                    transactionType = transactionType.toInt()
                 )
                 dialogProvider.showProgressBar("Validating Agent Pin")
                 val (response, error) = safeRunIO {
                     cardTransferService.validateAgentPin(validateTransactionPinRequest)
                 }
                 dialogProvider.hideProgressBar()
-                if(error != null){
+                if (error != null) {
                     if (error is SerializationException || error.isKotlinNPE()) {
                         dialogProvider.showErrorAndWait("Unable to get transaction details")
                         return@validateAgentPin false
@@ -351,15 +350,17 @@ fun CardTransfer(
                     dialogProvider.showErrorAndWait(error.getMessage(context))
                     return@validateAgentPin false
                 }
-                if(response == null){
+                if (response == null) {
                     dialogProvider.showErrorAndWait("No response from server")
                     return@validateAgentPin false
                 }
-                if(!response.isUssdSuccess()){
-                    dialogProvider.showErrorAndWait(response.message ?: "Agent transaction pin incorrect")
+                if (!response.isUssdSuccess()) {
+                    dialogProvider.showErrorAndWait(
+                        response.message ?: "Agent transaction pin incorrect"
+                    )
                     return@validateAgentPin false
                 }
-                if(response.isUssdSuccess()){
+                if (response.isUssdSuccess()) {
                     debugOnly {
                         debug("Agent Pin validated successfully.")
                     }
@@ -369,7 +370,7 @@ fun CardTransfer(
             }
         }
 
-    LaunchedEffect(!keyDownloaded){
+    LaunchedEffect(!keyDownloaded) {
         checkRequirements()
     }
 
@@ -419,6 +420,10 @@ fun CardTransfer(
                     receiverAccountNumber = ""
                     narration = ""
                     loadingMessage = ""
+                    showAmountPage = false
+                    amountPageSwitcher = false
+                    transferAmountString = ""
+
                 }
             },
         )
@@ -439,10 +444,10 @@ fun CardTransfer(
 
             if (isSameBank == null && !showConfirmation) {
                 item(key = "select-type") {
-                    Row(
+                        Row(
                         modifier = Modifier
                             .padding(top = 10.dp, start = 16.dp, end = 16.dp)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
                     ) {
                         if (returnedList != null) {
                             if(returnedList.contains(LocalStorage.SAME_BANK_CARD_TRANSFER)) {
@@ -501,7 +506,7 @@ fun CardTransfer(
             }
 
 
-            if (isSameBank != null && !showConfirmation  && !showAmountPage) {
+            if (isSameBank != null && !showConfirmation && !showAmountPage) {
                 item(key = "account-number") {
                     OutlinedTextField(
                         label = { Text(text = "Recipient Account Number") },
@@ -564,18 +569,19 @@ fun CardTransfer(
                 }
             }
 
-            if(showAmountPage && !amountPageSwitcher){
+            if (showAmountPage && !amountPageSwitcher) {
                 item(key = "transfer-amount") {
                     OutlinedTextField(
                         label = { Text(text = "Transfer Amount") },
                         value = transferAmountString,
                         keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
-                        onValueChange = { transferAmountString = it
-                            if(it.length > 2){
+                        onValueChange = {
+                            transferAmountString = it
+                            if (it.length > 2) {
                                 coroutineScope.launch {
                                     isApiCallComplete = false
                                     errorMessage = ""
-                                    val(response, error) = safeRunIO {
+                                    val (response, error) = safeRunIO {
                                         cardTransferService.getCardTransferFee(
                                             institutionCode = localStorage.institutionCode!!,
                                             phoneNumber = localStorage.agentPhone!!,
@@ -583,28 +589,29 @@ fun CardTransfer(
                                             transactionType = transactionType
                                         )
                                     }
-                                    if(error != null){
+                                    if (error != null) {
                                         if (error is SerializationException || error.isKotlinNPE()) {
                                             errorMessage = "Unable to get transaction details"
                                             return@launch
                                         }
                                         errorMessage = error.getMessage(context)
                                     }
-                                    if(response == null){
+                                    if (response == null) {
                                         errorMessage = "No response from server"
                                         return@launch
                                     }
-                                    if(!response.isUssdSuccess()){
+                                    if (!response.isUssdSuccess()) {
                                         errorMessage = response.message ?: "Invalid amount"
                                     }
-                                    if(!response.isUssdSuccess()){
+                                    if (!response.isUssdSuccess()) {
                                         errorMessage = response.message!!
                                         return@launch
                                     }
                                     getCTFee = response.data
                                     isApiCallComplete = true
                                 }
-                            } },
+                            }
+                        },
                         maxLines = 1,
                         modifier = Modifier
                             .padding(top = 16.dp, start = 16.dp, end = 16.dp)
@@ -612,11 +619,11 @@ fun CardTransfer(
                         singleLine = true,
                     )
                 }
-                if(transferAmountIsZero){
+                if (transferAmountIsZero) {
                     errorMessage = "Invalid amount entered. Amount cannot be zero"
                 }
 
-                if(transferAmtNotBlank) {
+                if (transferAmtNotBlank) {
                     if (transferAmountString.contains(".")) {
                         if (transferAmountString.substringAfter(".").length > 2) {
                             errorMessage =
@@ -626,12 +633,12 @@ fun CardTransfer(
                 }
 
                 withdrawalFee = getCTFee?.totalFee ?: 0.0
-                if(isCTFeeCalculated){
-                    item("withdrawal-charge"){
+                if (isCTFeeCalculated) {
+                    item("withdrawal-charge") {
                         OutlinedTextField(
-                            label = {Text(text = "Transaction Charge")},
+                            label = { Text(text = "Transaction Charge") },
                             value = withdrawalFee.toString(),
-                            onValueChange = {withdrawalFee.toString()},
+                            onValueChange = { withdrawalFee.toString() },
                             keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
                             enabled = false,
                             maxLines = 1,
@@ -655,7 +662,9 @@ fun CardTransfer(
                 item(key = "confirm-bank") {
                     DataItem(
                         label = "Beneficiary Bank",
-                        value = if (isSameBank == true) localStorage.institutionName ?: stringResource(R.string.funds_transfer_same_bank) else bank?.shortName ?: ""
+                        value = if (isSameBank == true) localStorage.institutionName
+                            ?: stringResource(R.string.funds_transfer_same_bank) else bank?.shortName
+                            ?: ""
                     )
                 }
                 item(key = "confirm-transfer-amount") {
@@ -664,7 +673,7 @@ fun CardTransfer(
                         value = "NGN$transferAmountString"
                     )
                 }
-                item(key= "transfer-fee"){
+                item(key = "transfer-fee") {
                     DataItem(
                         label = "Transfer fee",
                         value = withdrawalFee.toCurrencyFormat()
@@ -683,31 +692,37 @@ fun CardTransfer(
             }
         }
 
-        val isLengthOfValueLessThanTwo = remember(transferAmountString){
+        val isLengthOfValueLessThanTwo = remember(transferAmountString) {
             transferAmountString.contains(".") || transferAmountString.substringAfter(".").length > 2
         }
 
-        if((loadingMessage.isBlank() && accountNumberIsValid)){
+        if ((loadingMessage.isBlank() && accountNumberIsValid)) {
             AppCTButton(
                 onClick = {
                     activeJob = coroutineScope.launch {
-                        if(!showAmountPage)
+                        if (!showAmountPage)
                             showAmountPage = true
-                        else if(!showConfirmation) {
+                        else if (!showConfirmation) {
                             showConfirmation = true
                             amountPageSwitcher = true
                             title = "Confirm"
-                        }
-                        else {
-                            if(!validateAgentPin()) return@launch
+                        } else {
+                            if (!validateAgentPin()) return@launch
                             val intent = Intent(context, CardTransferActivity::class.java)
                             intent.apply {
                                 putExtra("transferAmount", transferAmountString)
                                 putExtra("beneficiaryAccountName", beneficiaryAccountName)
                                 putExtra("beneficiaryAccountNumber", receiverAccountNumber)
-                                putExtra("beneficiaryBankName", if (isSameBank == true) localStorage.institutionName ?: R.string.funds_transfer_same_bank else bank?.shortName)
+                                putExtra(
+                                    "beneficiaryBankName",
+                                    if (isSameBank == true) localStorage.institutionName
+                                        ?: R.string.funds_transfer_same_bank else bank?.shortName
+                                )
                                 putExtra("narration", narration)
-                                putExtra("bankCode", if (isSameBank == true) localStorage.institutionCode else bank?.bankCode)
+                                putExtra(
+                                    "bankCode",
+                                    if (isSameBank == true) localStorage.institutionCode else bank?.bankCode
+                                )
                                 putExtra("transactionCharge", withdrawalFee.toString())
                                 putExtra("agentPin", agentPin)
                             }
