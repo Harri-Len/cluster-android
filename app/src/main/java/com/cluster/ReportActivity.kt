@@ -55,7 +55,7 @@ import java.util.Locale
 class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private val binding: ActivityReportBinding by dataBinding()
     private var startIndex = 0
-    private val maxSize = 10
+    private val maxSize = 3
     private var totalCount = 0
     private val transactionGroup = institutionConfig.transactionTypes
     private var selectedTransactionType = if(transactionGroup.isEmpty()) TransactionType.Nothing else transactionGroup.first()
@@ -244,7 +244,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                 super.onScrollStateChanged(recyclerView, newState)
                 if(!recyclerView.canScrollVertically(RecyclerView.FOCUS_DOWN) && newState == RecyclerView.SCROLL_STATE_IDLE) {
-                    Toast.makeText(this@ReportActivity, "We're at the end of the screen", Toast.LENGTH_SHORT).show()
                     loadMoreItemsFromApi()
                 }
             }
@@ -260,6 +259,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
 
         when (selectedTransactionType) {
             TransactionType.PayWithTransfer -> {
+                if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.VISIBLE else  dialogProvider.showProgressBar("Getting Pay With Transfer transactions")
                 val request = PWTTransactionReportRequest(
                     agentPhoneNumber = localStorage.agentPhone,
                     agentCode = localStorage.agent?.agentCode,
@@ -270,12 +270,10 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     startIndex = "$startIndex",
                     maxSize = "$maxSize"
                 )
-
-                dialogProvider.showProgressBar("Getting Pay With Transfer transactions")
                 val (response, error) = safeRunIO {
                     reportService.getPWTTransactions(request)
                 }
-                dialogProvider.hideProgressBar()
+                if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.GONE else dialogProvider.hideProgressBar()
                 if (error != null) return dialogProvider.showError(error)
                 response ?: return dialogProvider.showInternalError()
 
@@ -289,15 +287,28 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                         it.rrn!!.contains(searchText.value, ignoreCase = true) ||
                                 it.customerName!!.contains(searchText.value, ignoreCase = true)
                     }
+                    if(data?.isEmpty() == true && !isLoadingMore) {
+                        Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
+                        pwtReportAdapter.setData(data)
+                    }
                     binding.content.totalCountContentTv.text = data?.size.toString()
-                    pwtReportAdapter.setData(data)
+                    if(isLoadingMore) pwtReportAdapter.addData(data) else pwtReportAdapter.setData(data)
                 }
                 else {
-                    pwtReportAdapter.setData(response.payWithTransferReport?.toList())
+                    response.payWithTransferReport?.toList()?.let {
+                        if(it.isEmpty() && !isLoadingMore) {
+                            Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
+                            pwtReportAdapter.setData(it)
+                        }
+                        else {
+                            if(isLoadingMore) pwtReportAdapter.addData(it) else pwtReportAdapter.setData(it)
+                        }
+                    }
                 }
             }
 
             TransactionType.CardTransfer -> {
+                if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.VISIBLE else dialogProvider.showProgressBar("Getting Card transfer transactions")
                 val request = CTTransactionReportRequest(
                     agentPhoneNumber = localStorage.agentPhone,
                     agentCode = localStorage.agent?.agentCode,
@@ -308,12 +319,10 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     startIndex = "$startIndex",
                     maxSize = "$maxSize"
                 )
-
-                dialogProvider.showProgressBar("Getting Card transfer transactions")
                 val (response, error) = safeRunIO {
                     reportService.getCardTransferReport(request)
                 }
-                dialogProvider.hideProgressBar()
+                if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.GONE else dialogProvider.hideProgressBar()
                 if(error != null) return dialogProvider.showError(error)
                 response ?: dialogProvider.showInternalError()
 
@@ -327,15 +336,26 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                                 it.beneficiaryName!!.contains(searchText.value, ignoreCase = true)
                     }
                     binding.content.totalCountContentTv.text = data?.size.toString()
-                    cardTransferAdapter.setData(data)
+                    if(data?.isEmpty() == true && !isLoadingMore) {
+                        Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
+                        cardTransferAdapter.setData(data)
+                    }
+                    if(isLoadingMore) cardTransferAdapter.addData(data) else cardTransferAdapter.setData(data)
                 }
                 else {
-                    cardTransferAdapter.setData(response?.cardTransferReport?.toList())
+                    response?.cardTransferReport?.toList()?.let {
+                        if(it.isEmpty() && !isLoadingMore) {
+                            Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
+                            cardTransferAdapter.setData(it)
+                        } else {
+                            if(isLoadingMore) cardTransferAdapter.addData(it) else cardTransferAdapter.setData(it)
+                        }
+                    }
                 }
             }
 
             TransactionType.POSCashOut -> {
-
+                if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.VISIBLE else dialogProvider.showProgressBar("Getting POS transactions")
                 val request = POSTransactionReportRequest(
                     agentPhoneNumber = localStorage.agentPhone,
                     institutionCode = localStorage.institutionCode,
@@ -345,12 +365,10 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     startIndex = "$startIndex",
                     maxSize = "$maxSize",
                 )
-
-                dialogProvider.showProgressBar("Getting POS transactions")
                 val (response, error) = safeRunIO {
                     reportService.getPOSTransactions(request)
                 }
-                dialogProvider.hideProgressBar()
+                if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.GONE else dialogProvider.hideProgressBar()
 
                 if (error != null) return dialogProvider.showError(error)
                 response ?: return dialogProvider.showInternalError()
@@ -365,10 +383,22 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                                 it.cardHolderName!!.contains(searchText.value, ignoreCase = true)
                     }
                     binding.content.totalCountContentTv.text = data?.size.toString()
-                    posReportAdapter.setData(data)
+                    if(data?.isEmpty() == true && !isLoadingMore) {
+                        Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
+                        posReportAdapter.setData(data)
+                    }
+                    if (isLoadingMore) posReportAdapter.addData(data) else posReportAdapter.setData(data)
                 }
                 else {
-                    posReportAdapter.setData(response.reports?.toList())
+                    response.reports?.toList()?.let {
+                        if(it.isEmpty() && !isLoadingMore) {
+                            Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
+                            posReportAdapter.setData(it)
+                        }
+                        else {
+                            if(isLoadingMore) posReportAdapter.addData(it) else posReportAdapter.setData(it)
+                        }
+                    }
                 }
 
             }
@@ -387,7 +417,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                         maxSize,
                   )
                 }
-                dialogProvider.hideProgressBar()
+                if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.GONE else dialogProvider.hideProgressBar()
 
                 if (error != null) return dialogProvider.showError(error)
                 response ?: return dialogProvider.showInternalError()
@@ -397,19 +427,27 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
 
                 if (searchText.value.isNotEmpty()){
                  var data = response.reports?.toList()!!
-                   data = data.filter {
-                        it.uniqueReference.contains(searchText.value, ignoreCase = true) ||
-                                it.customerName!!.contains(searchText.value, ignoreCase = true)
-                    }
+                   data = data.filter { it.uniqueReference.contains(searchText.value, ignoreCase = true) || it.customerName!!.contains(searchText.value, ignoreCase = true) }
                     binding.content.totalCountContentTv.text = data.size.toString()
-                    transactionAdapter.setData(data)
+                    if(data.isEmpty() && !isLoadingMore) {
+                        Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
+                        transactionAdapter.setData(data)
+                    }
+                    if(isLoadingMore) transactionAdapter.addData(data) else transactionAdapter.setData(data)
                 }
                 else {
-                    if(isLoadingMore) transactionAdapter.addData(response.reports?.toList()) else transactionAdapter.setData(response.reports?.toList())
+                    response.reports?.toList()?.let {
+                        if(it.isEmpty() && !isLoadingMore) {
+                            Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
+                            transactionAdapter.setData(it)
+                        }
+                        else {
+                            if(isLoadingMore) transactionAdapter.addData(it) else transactionAdapter.setData(it)
+                        }
+                    }
                 }
             }
         }
-
     }
 
     private fun setAdapter() {

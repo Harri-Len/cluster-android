@@ -130,7 +130,7 @@
                 app:queryBackground="@null"
                 android:focusable="false"
                 app:searchIcon="@null"
-                app:queryHint="Search"
+                app:queryHint="Search by Customer name or Reference"
                 app:closeIcon="@drawable/outline_clear_24"
                 tools:ignore="RtlSymmetry" />
 
