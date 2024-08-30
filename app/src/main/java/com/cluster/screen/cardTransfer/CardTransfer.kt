@@ -423,6 +423,7 @@ fun CardTransfer(
                     showAmountPage = false
                     amountPageSwitcher = false
                     transferAmountString = ""
+                    withdrawalFee = 0.0
 
                 }
             },
@@ -559,7 +560,6 @@ fun CardTransfer(
                             onValueChange = { narration = it },
                             label = { Text(text = "Narration") },
                             keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Text),
-                            maxLines = 1,
                             singleLine = true,
                             modifier = Modifier
                                 .padding(top = 16.dp, start = 16.dp, end = 16.dp)
@@ -649,6 +649,10 @@ fun CardTransfer(
                         )
                     }
                 }
+            }
+
+            if(transferAmountString.isEmpty() || transferAmountString.length <= 2){
+                getCTFee = null
             }
 
             if (showConfirmation) {
