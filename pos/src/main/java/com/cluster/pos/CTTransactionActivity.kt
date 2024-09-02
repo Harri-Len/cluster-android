@@ -434,7 +434,8 @@ abstract class CTTransactionActivity : PosActivity() {
         if(!isNibssRouted(remoteConnectionInfo)){
             val jsonRequest = convertToHttpPayload(request)
             val (httpResponse, err) = safeRunIO {
-                tcpToHttpClient.service.sendRequest(mti = request.mti,  authorization = "Bearer ${localStorage.authorizationToken}", request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
+                tcpToHttpClient.service.sendRequest(mti = request.mti,
+                    request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
             }
             if (httpResponse != null && httpResponse.isSuccessful) {
                     response = httpResponse.toISOMsg(request)
@@ -665,7 +666,8 @@ abstract class CTTransactionActivity : PosActivity() {
                     else{
                         val jsonRequest = convertToHttpPayload(request)
                         val (httpResponse, err) = safeRunIO {
-                            tcpToHttpClient.service.sendRequest(mti = request.mti,  authorization = "Bearer ${localStorage.authorizationToken}", request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
+                            tcpToHttpClient.service.sendRequest(mti = request.mti,
+                                request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
                         }
                         if (httpResponse != null && httpResponse.isSuccessful) {
                             httpISOMsgResponse = httpResponse.toISOMsg(request)
@@ -759,7 +761,8 @@ abstract class CTTransactionActivity : PosActivity() {
                 for(attempt in 1 .. 4){
                     val jsonRequest = convertToHttpPayload(reversal)
                     val (httpResponse, err) = safeRunIO {
-                        tcpToHttpClient.service.sendRequest(mti = reversal.mti,  authorization = "Bearer ${localStorage.authorizationToken}", request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
+                        tcpToHttpClient.service.sendRequest(mti = reversal.mti,
+                            request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
                     }
                     runOnUiThread { dialogProvider.showProgressBar("Reversing...$attempt") }
                     delay(1000)

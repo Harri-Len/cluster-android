@@ -416,7 +416,6 @@ abstract class CardTransactionActivity : PosActivity() {
             val jsonRequest = convertToHttpPayload(request)
             val (httpResponse, err) = safeRunIO {
                 tcpToHttpClient.service.sendRequest(mti = request.mti,
-                authorization = "Bearer ${localStorage.authorizationToken}",
                 request = jsonRequest,
                 route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
         }
@@ -598,7 +597,8 @@ abstract class CardTransactionActivity : PosActivity() {
                     else{
                         val jsonRequest = convertToHttpPayload(request)
                         val (httpResponse, err) = safeRunIO {
-                            tcpToHttpClient.service.sendRequest(mti = request.mti,  authorization = "Bearer ${localStorage.authorizationToken}", request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
+                            tcpToHttpClient.service.sendRequest(mti = request.mti,
+                                request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
                         }
                         if (httpResponse != null && httpResponse.isSuccessful) {
                             httpISOMsgResponse = httpResponse.toISOMsg(request)
@@ -748,7 +748,8 @@ abstract class CardTransactionActivity : PosActivity() {
                 for(attempt in 1 .. 4){
                     val jsonRequest = convertToHttpPayload(reversal)
                     val (httpResponse, err) = safeRunIO {
-                        tcpToHttpClient.service.sendRequest(mti = reversal.mti,  authorization = "Bearer ${localStorage.authorizationToken}", request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
+                        tcpToHttpClient.service.sendRequest(mti = reversal.mti,
+                            request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
                     }
                     runOnUiThread { dialogProvider.showProgressBar("Reversing...$attempt") }
 
