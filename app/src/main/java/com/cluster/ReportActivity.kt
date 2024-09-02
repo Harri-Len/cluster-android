@@ -286,7 +286,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                         it.rrn!!.contains(searchText.value, ignoreCase = true) ||
                                 it.customerName!!.contains(searchText.value, ignoreCase = true)
                     }
-                    if(data?.isEmpty() == true && !isLoadingMore) {
+                    if(data?.isEmpty() == true && isLoadingMore.not()) {
                         Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
                         pwtReportAdapter.setData(data)
                     }
@@ -295,7 +295,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 }
                 else {
                     response.payWithTransferReport?.toList()?.let {
-                        if(it.isEmpty() && !isLoadingMore) {
+                        if(it.isEmpty().and(isLoadingMore.not())) {
                             Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
                             pwtReportAdapter.setData(it)
                         }
@@ -335,7 +335,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                                 it.beneficiaryName!!.contains(searchText.value, ignoreCase = true)
                     }
                     binding.content.totalCountContentTv.text = data?.size.toString()
-                    if(data?.isEmpty() == true && !isLoadingMore) {
+                    if(data?.isEmpty() == true && isLoadingMore.not()) {
                         Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
                         cardTransferAdapter.setData(data)
                     }
@@ -343,7 +343,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 }
                 else {
                     response?.cardTransferReport?.toList()?.let {
-                        if(it.isEmpty() && !isLoadingMore) {
+                        if(it.isEmpty().and(isLoadingMore.not())) {
                             Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
                             cardTransferAdapter.setData(it)
                         } else {
@@ -382,7 +382,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                                 it.cardHolderName!!.contains(searchText.value, ignoreCase = true)
                     }
                     binding.content.totalCountContentTv.text = data?.size.toString()
-                    if(data?.isEmpty() == true && !isLoadingMore) {
+                    if(data?.isEmpty() == true && isLoadingMore.not()) {
                         Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
                         posReportAdapter.setData(data)
                     }
@@ -390,7 +390,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 }
                 else {
                     response.reports?.toList()?.let {
-                        if(it.isEmpty() && !isLoadingMore) {
+                        if(it.isEmpty().and(isLoadingMore.not())) {
                             Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
                             posReportAdapter.setData(it)
                         }
@@ -428,7 +428,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                  var data = response.reports?.toList()!!
                    data = data.filter { it.uniqueReference.contains(searchText.value, ignoreCase = true) || it.customerName!!.contains(searchText.value, ignoreCase = true) }
                     binding.content.totalCountContentTv.text = data.size.toString()
-                    if(data.isEmpty() && !isLoadingMore) {
+                    if(data.isEmpty().and(isLoadingMore.not())) {
                         Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
                         transactionAdapter.setData(data)
                     }
@@ -436,7 +436,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 }
                 else {
                     response.reports?.toList()?.let {
-                        if(it.isEmpty() && !isLoadingMore) {
+                        if(it.isEmpty().and(isLoadingMore.not())) {
                             Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
                             transactionAdapter.setData(it)
                         }
