@@ -11,7 +11,6 @@ interface POSTransactionAndKeyDownload {
     @POST("cards/api/process/{mti}")
     suspend fun sendRequest(
         @Path("mti") mti : String,
-        @Header("Authorization") authorization : String,
         @Header("Route") route : String,
         @Body request: JsonElement
     ) : TransactionDebitResponse?
