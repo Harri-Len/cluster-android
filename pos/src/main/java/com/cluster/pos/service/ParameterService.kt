@@ -132,7 +132,6 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
             val jsonRequest = convertToHttpPayload(isoMsg)
             val (res, err) = safeRunIO {
                 tcpToHttpClient.service.sendRequest(mti = isoMsg.mti,
-                    authorization = "Bearer ${localStorage.authorizationToken}",
                     request = jsonRequest,
                     route = "${posMode.host}:${posMode.port}")
             }
@@ -439,7 +438,6 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
             val (res, err) = safeRunIO {
                 tcpToHttpClient.service.sendRequest(
                     mti = isoMsg.mti,
-                    authorization = "Bearer ${localStorage.authorizationToken}",
                     request = jsonRequest,
                     route = "${posMode.host}:${posMode.port}"
                 )
