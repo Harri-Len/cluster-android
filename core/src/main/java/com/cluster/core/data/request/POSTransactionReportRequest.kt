@@ -41,3 +41,11 @@ data class CTTransactionReportRequest(
     val maxSize: String? = "",
     val status: Int? = 3,
 )
+
+@Serializable
+data class CardWithdrawalStatusRequest(
+    val rrn : String? = "",
+    val terminalid : String? = "",
+    val date : String?  = "",
+    val amount : Double? = 0.0
+)

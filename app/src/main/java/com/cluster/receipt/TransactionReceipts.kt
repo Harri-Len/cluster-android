@@ -433,7 +433,8 @@ fun billsPaymentReceipt(
 fun posCashoutReceipt(
     context: Context,
     request: POSCashoutRequest,
-    transactionDate: String?,
+    transactionDate: String,
+    transactionReference : String,
     settlementDate: String?,
     isSuccessful: Boolean = false,
     reason: String? = null,
@@ -464,7 +465,7 @@ fun posCashoutReceipt(
         |Agent Phone: ${request.agentPhoneNumber}
         |--------------------------
         |Amount: NGN${request.amount}
-        |Transaction Ref: ${request.transactionReference}
+        |Transaction Ref: $transactionReference
         |Settlement Date: $settlementDate
         |Transaction Date: $transactionDate
         |Masked Pan : ${request.maskedPan}
@@ -478,7 +479,7 @@ fun posCashoutReceipt(
     transactionStatus(
         context = context,
         isSuccessful = isSuccessful,
-        responseCode = responseCode!!,
+        responseCode = responseCode ?: "06",
         reason = reason,
     )
     footer(context)
