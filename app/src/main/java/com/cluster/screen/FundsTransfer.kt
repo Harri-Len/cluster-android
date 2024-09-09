@@ -244,7 +244,7 @@ fun FundsTransfer(
                     return@agentBalanceEnquiry
                 }
 
-                isAgentBalanceInquiryFailed = true
+                isAgentBalanceInquiryFailed = false
                 availableBalance = response.availableBalance
             }
         }
