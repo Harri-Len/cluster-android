@@ -1,5 +1,6 @@
 package com.cluster.screen.notificationSettings
 
+import android.content.SharedPreferences
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,26 +32,29 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
 import com.cluster.R
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
+import com.cluster.core.data.prefs.LocalStorage.Companion.PAY_WITH_TRANSFER
+import com.cluster.core.util.delegates.getArrayList
 import com.cluster.core.util.notification.ringOut
 import com.cluster.ui.CreditClubAppBar
 import com.cluster.ui.rememberBean
-import com.cluster.ui.theme.CreditClubTheme
+import com.cluster.utility.showToast
 
 @Composable
 fun NotificationSettings(
     modifier: Modifier = Modifier,
-    navController: NavController
+    navController: NavController,
+    preferences: SharedPreferences
 ) {
     val context = LocalContext.current
     val localStorage: LocalStorage by rememberBean()
     var notificationSoundState by remember { mutableStateOf(localStorage.isNotificationSoundEnabledOrDisabled) }
+    val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
 
     Column(
         modifier = modifier.background(Color(0xFFEFF0F5))
@@ -110,6 +114,12 @@ fun NotificationSettings(
                             checkedThumbColor = colorResource(id = R.color.black)
                         ),
                         onCheckedChange = { onCheckedValueChange ->
+                            returnedList?.let {
+                                if(it.contains(PAY_WITH_TRANSFER).not()){
+                                    context.showToast("You do not have the Pay with transfer feature enabled.")
+                                    return@Switch
+                                }
+                            }
                             notificationSoundState = onCheckedValueChange
                             localStorage.isNotificationSoundEnabledOrDisabled = onCheckedValueChange
                         }
@@ -117,13 +127,5 @@ fun NotificationSettings(
                 }
             }
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun NotificationSettingsPreview() {
-    CreditClubTheme {
-        NotificationSettings(navController = rememberNavController())
     }
 }

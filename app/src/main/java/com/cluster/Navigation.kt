@@ -108,7 +108,8 @@ fun NavGraphBuilder.clusterNavigation(
 
     composable(Routes.NotificationSettings){
         NotificationSettings(
-            navController = navController
+            navController = navController,
+            preferences = preferences
         )
     }
     
