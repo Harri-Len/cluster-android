@@ -29,6 +29,7 @@ import com.cluster.screen.home.SecurityScreen
 import com.cluster.screen.loan.AgentLoanHistoryScreen
 import com.cluster.screen.loan.AgentLoanRequestScreen
 import com.cluster.screen.loan.OverdraftQualifyScreen
+import com.cluster.screen.notificationSettings.NotificationSettings
 import com.cluster.screen.paywithtransfer.CreatePayWithTransferAccount
 import com.cluster.screen.paywithtransfer.PayWithTransfer
 import com.cluster.screen.paywithtransfer.PayWithTransferVirtualAccount
@@ -102,6 +103,12 @@ fun NavGraphBuilder.clusterNavigation(
         SecurityScreen(
             navController = navController,
             dialogProvider = dialogProvider
+        )
+    }
+
+    composable(Routes.NotificationSettings){
+        NotificationSettings(
+            navController = navController
         )
     }
     
