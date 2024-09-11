@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Button
+import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.MaterialTheme
@@ -87,60 +91,72 @@ fun PayWithTransferVirtualAccount(
             title = stringResource(R.string.pay_with_transfer),
             onBackPressed = { navController.popBackStack() },
         )
-        LazyColumn(
-            modifier = Modifier
-                .background(MaterialTheme.colors.surface)
-        ) {
-            item {
-                Spacer(modifier = Modifier.height(10.dp))
-            }
-            item {
-                AppPWTButton(onClick = {
-                    navController.navigate(
-                        Routes.CreatePayWithTransferAccount
-                    )
-                }) {
-                    Text(
-                        text = "Create PWT Account",
-                        fontSize = 17.sp,
-                        fontStyle = FontStyle.Normal,
-                        fontWeight = FontWeight.Light
+        Box(modifier = Modifier.fillMaxSize()
+            .padding(10.dp)) {
+            LazyColumn(
+                modifier = Modifier
+                    .background(MaterialTheme.colors.surface)
+                    .align(Alignment.TopStart)
+            ) {
+                item {
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+                items(getPosAccountList){
+                    VirtualAccountNumbersItem(
+                        getPosAccountDetails = it,
+                        onClickEditButton = { accountInformation ->
+                            navController.navigate(
+                                Routes.editPayWithTransferAccount(
+                                    accountName = accountInformation.accountName.orEmpty(),
+                                    accountNumber = accountInformation.accountNumber.orEmpty()
+                                )
+                            )
+                        },
+                        onClickCopyButton = { accountNumber ->
+                            coroutineScope.launch {
+                                val clipboardManager =
+                                    context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                val clipData: ClipData = ClipData.newPlainText(
+                                    "Account Number",
+                                    accountNumber
+                                )
+                                clipboardManager.setPrimaryClip(clipData)
+                                Toast.makeText(
+                                    context,
+                                    "Account number has been copied",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
                     )
                 }
+                item {
+                    Spacer(modifier = Modifier.height(60.dp))
+                }
             }
-            item {
-                Spacer(modifier = Modifier.height(10.dp))
-            }
-            items(getPosAccountList){
-                VirtualAccountNumbersItem(
-                    getPosAccountDetails = it,
-                    onClickEditButton = { accountInformation ->
-                        navController.navigate(
-                            Routes.editPayWithTransferAccount(
-                                accountName = accountInformation.accountName.orEmpty(),
-                                accountNumber = accountInformation.accountNumber.orEmpty()
-                            )
-                        )
-                    },
-                    onClickCopyButton = { accountNumber ->
-                        coroutineScope.launch {
-                            val clipboardManager =
-                                context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            val clipData: ClipData = ClipData.newPlainText(
-                                "Account Number",
-                                accountNumber
-                            )
-                            clipboardManager.setPrimaryClip(clipData)
-                            Toast.makeText(
-                                context,
-                                "Account number has been copied",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    }
+            Button(
+                modifier = Modifier
+                    .padding(start = 40.dp, end = 40.dp, bottom = 20.dp)
+                    .height(50.dp)
+                    .align(Alignment.BottomEnd)
+                    .fillMaxWidth(),
+                shape = RoundedCornerShape(30.dp),
+                colors = ButtonDefaults.buttonColors(
+                    backgroundColor = colorResource(R.color.colorPrimary),
+                    contentColor = colorResource(R.color.white),
+                ),
+                onClick = {
+                navController.navigate(
+                    Routes.CreatePayWithTransferAccount
+                )
+            }) {
+                Text(
+                    text = "Create PWT Account",
+                    fontSize = 17.sp,
+                    fontStyle = FontStyle.Normal,
+                    fontWeight = FontWeight.Normal
                 )
             }
-
         }
     }
 }
@@ -179,7 +195,8 @@ fun VirtualAccountNumbersItem(
                         colorFilter = ColorFilter.tint(MaterialTheme.colors.onSurface.copy(0.7f)),
                         modifier = Modifier
                             .padding(5.dp)
-                            .size(24.dp),
+                            .size(15.dp)
+                            .align(Alignment.Center)
                     )
                 }
                 Column(
