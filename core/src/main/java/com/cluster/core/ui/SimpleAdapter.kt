@@ -5,19 +5,11 @@ import androidx.recyclerview.widget.RecyclerView
 
 abstract class SimpleAdapter<A : RecyclerView.ViewHolder, T> : RecyclerView.Adapter<A>() {
 
-    protected abstract var values: MutableList<T>
+    protected abstract var values: List<T>
 
     fun setData(newData: List<T>?) {
-        this.values = newData?.toMutableList() ?: mutableListOf()
+        this.values = newData ?: emptyList()
         notifyDataSetChanged()
-    }
-
-    fun addData(newData: List<T>?){
-        val currentSize = values.size
-        newData?.let {
-            values.addAll(it)
-            notifyItemRangeInserted(currentSize, it.size)
-        }
     }
 
     override fun getItemCount(): Int = values.size

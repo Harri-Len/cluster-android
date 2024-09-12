@@ -28,12 +28,12 @@ class BannerActivity : AppCompatActivity(R.layout.activity_banner) {
         val data = bannerImageList ?: return finish()
         if (data.isEmpty()) return finish()
 
-        binding.viewPager.adapter = SurveyAdapter(data.toMutableList())
+        binding.viewPager.adapter = SurveyAdapter(data)
         binding.indicator.setViewPager(binding.viewPager)
         binding.viewPager.adapter?.registerAdapterDataObserver(binding.indicator.adapterDataObserver)
     }
 
-    inner class SurveyAdapter(override var values: MutableList<String>) :
+    inner class SurveyAdapter(override var values: List<String>) :
         SimpleBindingAdapter<String, ItemBannerImageBinding>(R.layout.item_banner_image) {
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {

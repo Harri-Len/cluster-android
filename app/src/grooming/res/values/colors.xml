@@ -12,5 +12,4 @@
     <color name="menuBackground">#1108237e</color>
     <color name="fundsTransferSameBankTint">@color/colorAccent</color>
     <color name="colorSplashBg">#fff</color>
-    <color name="unreadColor">#FFFAFE</color>
 </resources>

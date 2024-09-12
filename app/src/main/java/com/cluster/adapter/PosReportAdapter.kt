@@ -14,7 +14,7 @@ import com.cluster.ui.databinding.ItemPosCashoutBinding
  * Created by Emmanuel Nosakhare <enosakhare@appzonegroup.com> on 25/09/2019.
  * Appzone Ltd
  */
-class PosReportAdapter(override var values: MutableList<PosTransactionReport.Report>, private val onItemClicked: (PosTransactionReport.Report) -> Unit) :
+class PosReportAdapter(override var values: List<PosTransactionReport.Report>, private val onItemClicked: (PosTransactionReport.Report) -> Unit) :
     SimpleBindingAdapter<PosTransactionReport.Report, ItemPosCashoutBinding>(R.layout.item_pos_cashout) {
 
     private var listener: OnPrintClickListener? = null
