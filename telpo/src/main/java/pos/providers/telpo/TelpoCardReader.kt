@@ -24,8 +24,7 @@ import org.koin.core.component.get
 
 class TelpoCardReader(
     private val flow: CreditClubActivity,
-    private val posManager: TelpoPosManager,
-    private val posParameter: PosParameter,
+    private val posManager: TelpoPosManager
 ) : CardReader, KoinComponent {
     private val emvService: EmvService = posManager.emvService
     private var data = arrayOfNulls<String>(3)
@@ -85,7 +84,7 @@ class TelpoCardReader(
     }
 
     override suspend fun read(amountStr: String): CardData? {
-        val emvListener = TelpoEmvListener(flow, emvService, posManager.sessionData, posParameter)
+        val emvListener = TelpoEmvListener(flow, emvService, posManager.sessionData)
         emvService.setListener(emvListener)
         try {
             when (event) {

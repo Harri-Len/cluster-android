@@ -22,7 +22,7 @@ import com.cluster.ui.databinding.ItemReport1Binding as ItemReport1Binding1
  * Appzone Ltd
  */
 class TransactionReportAdapter(
-    override var values: MutableList<TransactionReport.ReportItem>,
+    override var values: List<TransactionReport.ReportItem>,
     private val transactionType: TransactionType,
     private val localStorage : LocalStorage,
     private val onItemClicked: (TransactionReport.ReportItem) -> Unit

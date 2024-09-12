@@ -29,7 +29,7 @@ class MiniStatementActivity : CreditClubActivity(R.layout.activity_mini_statemen
     private val binding: ActivityMiniStatementBinding by dataBinding()
     override val functionId = FunctionIds.AGENT_MINI_STATEMENT
 
-    private val adapter by lazy { MiniStatementAdapter(this, mutableListOf()) }
+    private val adapter by lazy { MiniStatementAdapter(this, emptyList()) }
     private var agentPIN = ""
 
     private var currentDate = LocalDate.now()
