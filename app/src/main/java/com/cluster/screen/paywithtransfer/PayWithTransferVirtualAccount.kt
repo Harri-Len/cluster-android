@@ -85,7 +85,7 @@ fun PayWithTransferVirtualAccount(
     Column {
         CreditClubAppBar(
             title = stringResource(R.string.pay_with_transfer),
-            onBackPressed = { navController.popBackStack() },
+            onBackPressed = { navController.navigateUp() },
         )
         LazyColumn(
             modifier = Modifier
