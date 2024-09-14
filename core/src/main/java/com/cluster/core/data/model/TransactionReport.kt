@@ -9,7 +9,10 @@ data class TransactionReport(
     val reports: List<ReportItem>? = null,
 
     @SerialName("totalCount")
-    val totalCount: Int = 0
+    val totalCount: Int = 0,
+
+    @SerialName("TotalAmount")
+    var totalAmount: Double? = 0.0
 ) {
     @Serializable
     data class ReportItem(

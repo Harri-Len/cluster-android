@@ -78,6 +78,7 @@ open class CreditClubFragment : Fragment {
         mainScope.cancel()
         ioScope.cancel()
         dialogProvider.cancelDialogProvider()
+        PWTNotificationWorker.cancelJob()
         lifecycleScope.cancel()
         super.onDestroyView()
     }
