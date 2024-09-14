@@ -12,7 +12,7 @@ import com.cluster.ui.databinding.ItemMiniStatementBinding
 
 class MiniStatementAdapter(
     val context: Context,
-    override var values: MutableList<MiniStatementTransaction>
+    override var values: List<MiniStatementTransaction>
 ) :
     SimpleBindingAdapter<MiniStatementTransaction, ItemMiniStatementBinding>(R.layout.item_mini_statement) {
 

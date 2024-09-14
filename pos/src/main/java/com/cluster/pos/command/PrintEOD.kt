@@ -61,7 +61,7 @@ suspend fun printEOD(
         return
     }
 
-    if(transactions.size > 30){
+    if(transactions.size > 20){
         dialogProvider.confirm(title = "Confirm", "There are ${transactions.size} transactions. The printing would be done in batches of 20. Do you want to continue ?"){
            onSubmit {
                if(it) {
@@ -165,8 +165,8 @@ suspend fun printBatchTransactions(
         val end = minOf(start + BATCH_SIZE, transactions.size)
         val batchTransactions = transactions.subList(start, end)
         batchReceipt = eodReceipt(localDate = localDate, transactions = batchTransactions)
-        delay(2000L)
+        delay(5000L)
         printReceipt(printer, dialogProvider, batchReceipt)
-        delay(20000L)
+        delay(32000L)
     }
 }

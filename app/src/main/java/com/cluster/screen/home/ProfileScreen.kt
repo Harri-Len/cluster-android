@@ -123,16 +123,18 @@ fun ProfileScreen(
         }
 
         item {
-            Text(
-                text = localStorage.institutionName.let { "Institution Name: $it" } ,
-                modifier = Modifier
-                    .padding(bottom = 5.dp)
-                    .fillMaxSize(),
-                style = MaterialTheme.typography.body1,
-                color = MaterialTheme.colors.primary,
-                textAlign = TextAlign.Center,
-                softWrap = true
-            )
+            localStorage.institutionName?.let {
+                Text(
+                    text = it,
+                    modifier = Modifier
+                        .padding(bottom = 5.dp)
+                        .fillMaxSize(),
+                    style = MaterialTheme.typography.body1,
+                    color = MaterialTheme.colors.primary,
+                    textAlign = TextAlign.Center,
+                    softWrap = true
+                )
+            }
         }
 
         returnedList?.let { featureFlaggingList ->

@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 
 class CardTransferAdapter(
     val context: Context,
-    override var values : MutableList<CardTransferReportResponse.CardTransferReport>,
+    override var values : List<CardTransferReportResponse.CardTransferReport>,
     private val onItemClicked: (CardTransferReportResponse.CardTransferReport) -> Unit
 ): SimpleBindingAdapter<CardTransferReportResponse.CardTransferReport, ItemCardTransferBinding>(R.layout.item_card_transfer) {
 

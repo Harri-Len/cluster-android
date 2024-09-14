@@ -383,7 +383,6 @@
     <string name="previous">Previous</string>
     <string name="reference">Reference</string>
     <string name="id">ID</string>
-    <string name="no_available_data">No report is available for the date range</string>
     <string name="refresh">Refresh</string>
     <string name="please_enter_a_valid_amount">Please enter a valid amount</string>
     <string name="please_enter_an_amount">Please enter an amount</string>

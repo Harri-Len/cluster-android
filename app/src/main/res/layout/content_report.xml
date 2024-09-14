@@ -130,7 +130,7 @@
                 app:queryBackground="@null"
                 android:focusable="false"
                 app:searchIcon="@null"
-                app:queryHint="Search by Customer name or Reference"
+                app:queryHint="Search"
                 app:closeIcon="@drawable/outline_clear_24"
                 tools:ignore="RtlSymmetry" />
 
@@ -283,20 +283,10 @@
             android:layout_marginStart="10dp"
             android:layout_marginTop="15dp"
             android:layout_marginEnd="10dp"
-            app:layout_constraintBottom_toBottomOf="@id/loadingProgressBar"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/card" />
-
-        <ProgressBar
-            android:id="@+id/loadingProgressBar"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            android:visibility="gone"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintLeft_toLeftOf="parent"
-            app:layout_constraintRight_toRightOf="parent" />
 
 
     </androidx.constraintlayout.widget.ConstraintLayout>

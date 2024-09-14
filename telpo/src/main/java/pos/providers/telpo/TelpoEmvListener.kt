@@ -31,8 +31,7 @@ import java.time.Instant
 class TelpoEmvListener(
     private val context: Context,
     private val emvService: EmvService,
-    private val sessionData: PosManager.SessionData,
-    private val defaultPosParameter: PosParameter
+    private val sessionData: PosManager.SessionData
 ) : EmvServiceListener(), KoinComponent {
     private var ksnData: String? = null
     internal var cardData: TelpoEmvCardData? = null
@@ -77,7 +76,7 @@ class TelpoEmvListener(
             val dukptConfig = sessionData.getDukptConfig?.invoke(param.CardNo, amount)
             val posParameter: PosParameter =
                 sessionData.getPosParameter?.invoke(param.CardNo, sessionData.amount / 100.0)
-                    ?: defaultPosParameter
+                    ?: get()
             PinpadService.Open(context)
             wakeUpAndUnlock(context)
             if (dukptConfig != null) {
@@ -99,7 +98,6 @@ class TelpoEmvListener(
                 PinpadService.TP_PinpadDukptSessionStart(0)
             } else {
                 val pinKey = posParameter.pinKey.hexBytes
-
                 PinpadService.TP_WriteMasterKey(0, pinKey, PinpadService.KEY_WRITE_DIRECT)
 
                 val masterKey = posParameter.masterKey.hexBytes

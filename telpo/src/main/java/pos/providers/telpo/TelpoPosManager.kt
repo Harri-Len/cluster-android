@@ -31,8 +31,8 @@ import java.nio.charset.StandardCharsets
  * Appzone Ltd
  */
 class TelpoPosManager(private val activity: CreditClubActivity) : PosManager, KoinComponent {
+    override val cardReader by lazy { TelpoCardReader(activity, this) }
     private val posParameter: PosParameter by inject()
-    override val cardReader by lazy { TelpoCardReader(activity, this, posParameter) }
 
     internal val emvService by lazy { EmvService.getInstance() }
     override val sessionData = PosManager.SessionData()
