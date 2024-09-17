@@ -7,7 +7,7 @@ import com.cluster.core.util.mask
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.ui.databinding.ItemPayWithTransferBinding
 
-class PWTReportAdapter(override var values: List<PWTTransactionReportResponse.PayWithTransferReport>,
+class PWTReportAdapter(override var values: MutableList<PWTTransactionReportResponse.PayWithTransferReport>,
                        private val onItemClicked: (PWTTransactionReportResponse.PayWithTransferReport) -> Unit) :
     SimpleBindingAdapter<PWTTransactionReportResponse.PayWithTransferReport, ItemPayWithTransferBinding>(R.layout.item_pay_with_transfer){
 
