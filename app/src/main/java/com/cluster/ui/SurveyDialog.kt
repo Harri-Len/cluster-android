@@ -48,7 +48,7 @@ class SurveyDialog private constructor(context: Context, questions: List<SurveyQ
         setCanceledOnTouchOutside(false)
         setCancelable(false)
 
-        binding.viewPager.adapter = SurveyAdapter(questions)
+        binding.viewPager.adapter = SurveyAdapter(questions.toMutableList())
         binding.indicator.setViewPager(binding.viewPager)
         binding.viewPager.adapter?.registerAdapterDataObserver(binding.indicator.adapterDataObserver)
 
@@ -72,7 +72,7 @@ class SurveyDialog private constructor(context: Context, questions: List<SurveyQ
         } else viewPager.setCurrentItem(viewPager.currentItem + 1, true)
     }
 
-    inner class SurveyAdapter(override var values: List<SurveyQuestion>) :
+    inner class SurveyAdapter(override var values: MutableList<SurveyQuestion>) :
         SimpleAdapter<ViewHolder, SurveyQuestion>() {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SurveyDialog.ViewHolder {
@@ -113,7 +113,7 @@ class SurveyDialog private constructor(context: Context, questions: List<SurveyQ
 
                         title = question.name
                         list.layoutManager = LinearLayoutManager(context)
-                        list.adapter = SurveyMultipleChoiceAdapter(options, onItemClick = {
+                        list.adapter = SurveyMultipleChoiceAdapter(options.toMutableList(), onItemClick = {
                             answer.answerId = question.options!![it].id
                             onNext()
                         })

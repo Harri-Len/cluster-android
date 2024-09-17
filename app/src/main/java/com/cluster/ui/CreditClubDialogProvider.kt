@@ -491,7 +491,7 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
 
             binding.title = title
             binding.container.layoutManager = LinearLayoutManager(activity)
-            binding.container.adapter = DialogOptionAdapter(options) {
+            binding.container.adapter = DialogOptionAdapter(options.toMutableList()) {
                 dialog.dismiss()
                 listener.submit(dialog, it)
             }
