@@ -16,6 +16,10 @@ import com.cluster.core.data.model.*
 import com.cluster.core.data.prefs.newTransactionReference
 import com.cluster.core.util.*
 import com.cluster.pos.card.*
+import com.cluster.pos.converter.TcpToHttpClient
+import com.cluster.pos.converter.convertToHttpPayload
+import com.cluster.pos.converter.isNibssRouted
+import com.cluster.pos.converter.toISOMsg
 import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.data.create
 import com.cluster.pos.extension.*
@@ -63,6 +67,7 @@ abstract class CTTransactionActivity : PosActivity() {
     private val posPreferences: PosPreferences by inject()
     private val callHomeService: CallHomeService by inject()
     lateinit var posParameter: PosParameter
+    private val tcpToHttpClient : TcpToHttpClient by inject()
     private val retrievalReferenceNumber by lazy {
         localStorage.newTransactionReference()
     }
@@ -200,6 +205,7 @@ abstract class CTTransactionActivity : PosActivity() {
             unregisterReceiver(screenStateReceiver)
             posManager.cardReader.endWatch()
             posManager.cleanUpEmv()
+            dialogProvider.cancelDialogProvider()
         }
         super.onDestroy()
     }
@@ -410,12 +416,40 @@ abstract class CTTransactionActivity : PosActivity() {
         callHomeService.stopCallHomeTimer()
 
         val requeryConfig = remoteConnectionInfo.retryConfigurations
-        var (response, error) = withContext(Dispatchers.IO) {
-            if (request.mti != "0200" || requeryConfig.isEmpty() || requeryConfig.any { it?.attempts!! < 1 }) {
+        var response : ISOMsg? = request
+        var error : Exception? = null
+
+        if(isNibssRouted(remoteConnectionInfo)) {
+            val (isResponse, err) = withContext(Dispatchers.IO) {
                 return@withContext isoSocketHelper.send(request)
             }
+            response = isResponse
 
-            return@withContext isoSocketHelper.send(request)
+            if (err != null) {
+                error = err
+            }
+
+        }
+
+        if(!isNibssRouted(remoteConnectionInfo)){
+            val jsonRequest = convertToHttpPayload(request)
+            val (httpResponse, err) = safeRunIO {
+                tcpToHttpClient.service.sendRequest(mti = request.mti,
+                    request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
+            }
+            if (httpResponse != null && httpResponse.isSuccessful) {
+                    response = httpResponse.toISOMsg(request)
+            }
+            if(httpResponse != null && !httpResponse.isSuccessful){
+                dialogProvider.showError("Error sending request")
+            }
+
+            if(httpResponse == null){
+                response = null
+            }
+            if (err != null) {
+                error = err
+            }
         }
 
         if((response == null || response.hasFailed ) && request.mti == "0200") {
@@ -425,6 +459,7 @@ abstract class CTTransactionActivity : PosActivity() {
                     retryConfiguration = requeryConfig,
                     responseCode = response?.responseCode39,
                     request = request,
+                    remoteConnectionInfo = remoteConnectionInfo
                 )
             }
             newResponse = requeryResponse
@@ -552,7 +587,7 @@ abstract class CTTransactionActivity : PosActivity() {
             firebaseCrashlytics.recordException(ex)
             debugOnly { Log.e("CardTransfer", ex.message, ex) }
             if (request.mti == "0200") {
-                handleRequeryRequest(requeryConfig, request, null, isoSocketHelper)
+                handleRequeryRequest(requeryConfig, request, null, isoSocketHelper, remoteConnectionInfo = remoteConnectionInfo)
             }
         } finally {
             dialogProvider.hideProgressBar()
@@ -595,6 +630,7 @@ abstract class CTTransactionActivity : PosActivity() {
         request: ISOMsg,
         responseCode: String?,
         isoSocketHelper: IsoSocketHelper,
+        remoteConnectionInfo: RemoteConnectionInfo
     ): SafeRunResult<ISOMsg> {
         var result = SafeRunResult<ISOMsg>(null)
         var isRetry: Boolean
@@ -605,53 +641,70 @@ abstract class CTTransactionActivity : PosActivity() {
                 isReversal = splitTrigger(requeryConfig.trigger, responseCode.orEmpty())
                 if(isReversal){
                     RequeryTypeSingleton.setRequeryType(RetryFilter.REVERSAL.type)
-                    val newResult = attemptReversal(isoSocketHelper, request, requeryConfig.messageTypeIndicator)
+                    val newResult = attemptReversal(isoSocketHelper, request, requeryConfig.messageTypeIndicator, remoteConnectionInfo = remoteConnectionInfo)
                     result = newResult
                 }
             }
 
-                if(requeryConfig?.type == RetryFilter.REQUERY.type){
-                    for(attempt in 1 .. (requeryConfig.attempts + 1)){
-                        isRetry = splitTrigger(requeryConfig.trigger, responseCode.orEmpty())  && attempt > 1 == true
-                        if(isRetry){
-                            RequeryTypeSingleton.setRequeryType(RetryFilter.REQUERY.type)
-                            val mti = requeryConfig.messageTypeIndicator.padStart(4, '0')
-                            request.mti = if (attempt > 2 && result.error !is ConnectException) mti.plus(1) else mti
-                            timeout = requeryConfig.timeout
-                            runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
-                        }
-                        val newResult = isoSocketHelper.send(request, isRetry, timeout)
+            if(requeryConfig?.type == RetryFilter.REQUERY.type){
+                for(attempt in 1 .. (requeryConfig.attempts + 1)){
+                    isRetry = splitTrigger(requeryConfig.trigger, responseCode.orEmpty()) && attempt > 1 == true
+                    if(isRetry){
+                        RequeryTypeSingleton.setRequeryType(RetryFilter.REQUERY.type)
+                        val mti = requeryConfig.messageTypeIndicator.padStart(4, '0')
+                        request.mti = if (attempt > 2 && result.error !is ConnectException) mti.plus(1) else mti
+                        timeout = requeryConfig.timeout
+                        runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
+                    }
 
-                        // Criteria for adopting new result
-                        if (
-                            result.data == null
-                            || result.data!!.responseCode39 != "00" // previous response code failed
-                            || request.retrievalReferenceNumber37 != result.data!!.retrievalReferenceNumber37 // previous response rrn mismatch
-                        ) {
-                            result = newResult
-                        }
+                    var requeryResult: SafeRunResult<ISOMsg>
+                    var httpISOMsgResponse : ISOMsg? = request
 
-                        // Continue on error
-                        val responseMsg = result.data ?: continue
-
-                        // Continue on rrn mismatch
-                        if (request.retrievalReferenceNumber37 != responseMsg.retrievalReferenceNumber37) {
-                            continue
+                    if(isNibssRouted(remoteConnectionInfo)){
+                        requeryResult =  isoSocketHelper.send(request, isRetry, timeout)
+                    }
+                    else{
+                        val jsonRequest = convertToHttpPayload(request)
+                        val (httpResponse, err) = safeRunIO {
+                            tcpToHttpClient.service.sendRequest(mti = request.mti,
+                                request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
                         }
-
-                        // Continue on "Issuer or switch" response
-                        if (responseMsg.responseCode39 == "91") {
-                            continue
+                        if (httpResponse != null && httpResponse.isSuccessful) {
+                            httpISOMsgResponse = httpResponse.toISOMsg(request)
                         }
+                        requeryResult = SafeRunResult(httpISOMsgResponse)
 
-                        // Exit loop on success
-                        if (result.error == null) {
-                            break
-                        }
-                        delay(requeryConfig.wait?.toLong() ?: 0L)
+                    }
+
+                    // Criteria for adopting new result
+                    if (
+                        result.data == null
+                        || result.data!!.responseCode39 != "00" // previous response code failed
+                        || request.retrievalReferenceNumber37 != result.data!!.retrievalReferenceNumber37 // previous response rrn mismatch
+                    ) {
+                        result = requeryResult
+                    }
+
+                    // Continue on error
+                    val responseMsg = result.data ?: continue
+
+                    // Continue on rrn mismatch
+                    if (request.retrievalReferenceNumber37 != responseMsg.retrievalReferenceNumber37) {
+                        continue
+                    }
+
+                    // Continue on "Issuer or switch" response
+                    if (responseMsg.responseCode39 == "91") {
+                        continue
+                    }
+
+                    // Exit loop on success
+                    if (result.error == null) {
+                        break
                     }
                 }
             }
+        }
 
         return result
     }
@@ -665,8 +718,9 @@ abstract class CTTransactionActivity : PosActivity() {
         return trigger.split(",").any { it.equals(responseCode, ignoreCase = true) }
     }
 
-    private suspend fun attemptReversal(isoSocketHelper: IsoSocketHelper, request: ISOMsg, mti : String) : SafeRunResult<ISOMsg> {
+    private suspend fun attemptReversal(isoSocketHelper: IsoSocketHelper, request: ISOMsg, mti : String, remoteConnectionInfo: RemoteConnectionInfo) : SafeRunResult<ISOMsg> {
         var result = SafeRunResult<ISOMsg>(null)
+        var success  = false
 
         if (transactionType != TransactionType.Purchase) {
             return result
@@ -686,20 +740,43 @@ abstract class CTTransactionActivity : PosActivity() {
                 applyManagementData(isoSocketHelper.parameters.managementData)
             }
 
-            val success = isoSocketHelper.attempt(
-                request = reversal,
-                maxAttempts = 4,
-            ) {
-                runOnUiThread {
-                    dialogProvider.showProgressBar("Reversing...$it")
+            if(isNibssRouted(remoteConnectionInfo)){
+                success = isoSocketHelper.attempt(
+                    request = reversal,
+                    maxAttempts = 4,
+                ) {
+                    runOnUiThread {
+                        dialogProvider.showProgressBar("Reversing...$it")
+                    }
+
+                    delay(1000)
+
+                    reversal.mti = mti.padStart(4, '0')
                 }
 
-                delay(1000)
-
-                reversal.mti = mti.padStart(4, '0')
+                result = SafeRunResult(IsoSocketHelperSingleton.getResponse())
             }
+            else{
+                var httpISOMsgResponse : ISOMsg? = reversal
+                for(attempt in 1 .. 4){
+                    val jsonRequest = convertToHttpPayload(reversal)
+                    val (httpResponse, err) = safeRunIO {
+                        tcpToHttpClient.service.sendRequest(mti = reversal.mti,
+                            request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
+                    }
+                    runOnUiThread { dialogProvider.showProgressBar("Reversing...$attempt") }
+                    delay(1000)
+                    reversal.mti = mti.padStart(4, '0')
+                    httpResponse ?: continue
+                    if(httpResponse.isSuccessful){
+                        httpISOMsgResponse = httpResponse.toISOMsg(reversal)
+                        success = true
+                        break
+                    }
+                }
 
-            result = SafeRunResult(IsoSocketHelperSingleton.getResponse())
+                result = SafeRunResult(httpISOMsgResponse)
+            }
 
             if (!success) {
                 val reversalRecord = Reversal(

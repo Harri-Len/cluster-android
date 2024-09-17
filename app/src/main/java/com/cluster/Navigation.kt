@@ -7,13 +7,21 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavType
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import com.cluster.conversation.ConversationContent
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.setResult
 import com.cluster.pos.printer.ParcelablePrintJob
-import com.cluster.screen.*
+import com.cluster.screen.ChangePasswordScreen
+import com.cluster.screen.FundsTransfer
+import com.cluster.screen.PendingTransactions
+import com.cluster.screen.PinChange
+import com.cluster.screen.ReceiptDetails
+import com.cluster.screen.SupportCases
+import com.cluster.screen.UssdWithdrawal
 import com.cluster.screen.cardTransfer.CardTransfer
 import com.cluster.screen.cardlesswithdrawal.CardlessWithdrawal
 import com.cluster.screen.cardlesswithdrawal.USSDTokenScreen
@@ -21,6 +29,9 @@ import com.cluster.screen.home.SecurityScreen
 import com.cluster.screen.loan.AgentLoanHistoryScreen
 import com.cluster.screen.loan.AgentLoanRequestScreen
 import com.cluster.screen.loan.OverdraftQualifyScreen
+import com.cluster.screen.paywithtransfer.CreatePayWithTransferAccount
+import com.cluster.screen.paywithtransfer.PayWithTransfer
+import com.cluster.screen.paywithtransfer.PayWithTransferVirtualAccount
 import com.cluster.screen.resettransactionpin.ResetTransactionPinScreen
 import com.cluster.screen.subscription.ChooseSubscriptionScreen
 import com.cluster.screen.subscription.SubscriptionHistoryScreen
@@ -70,6 +81,16 @@ fun NavGraphBuilder.clusterNavigation(
         )
     }
 
+    composable(Routes.PayWithTransferVirtualAccount){
+        ProvideViewModelStoreOwner(
+            viewModelStoreOwner = viewModelStoreOwner
+        ) {
+            PayWithTransferVirtualAccount(
+                navController = navController
+            )
+        }
+    }
+
     composable(Routes.CardsTransfer){
         CardTransfer(
             navController = navController,
@@ -98,6 +119,36 @@ fun NavGraphBuilder.clusterNavigation(
 
     composable(Routes.SupportCases) {
         SupportCases(navController = navController)
+    }
+
+    composable(
+        route = Routes.EditPayWithTransferAccount,
+        arguments = listOf(
+            navArgument("accountName") {
+                type = NavType.StringType
+            },
+            navArgument("accountNumber") {
+                type = NavType.StringType
+            }
+        )
+    ) { navBackStackEntry ->
+        val arguments = navBackStackEntry.arguments!!
+        val accountName = arguments.getString("accountName").orEmpty()
+        val accountNumber = arguments.getString("accountNumber").orEmpty()
+
+        CreatePayWithTransferAccount(
+            accountName = accountName,
+            accountNumber = accountNumber,
+            navController = navController
+        )
+    }
+
+    composable(Routes.CreatePayWithTransferAccount){
+        CreatePayWithTransferAccount(
+            accountName = "",
+            accountNumber = "",
+            navController = navController
+        )
     }
 
     composable(Routes.SupportConversation) { backStackEntry ->
