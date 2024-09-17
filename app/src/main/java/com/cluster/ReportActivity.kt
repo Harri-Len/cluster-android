@@ -54,6 +54,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private val binding: ActivityReportBinding by dataBinding()
     private var startIndex = 0
     private val maxSize = 20
+    private var totalCount = 0
     private val transactionGroup = institutionConfig.transactionTypes
     private var selectedTransactionType = if(transactionGroup.isEmpty()) TransactionType.Nothing else transactionGroup.first()
     private var selectedTransactionStatus = mutableStateOf(TransactionStatus.Successful)
@@ -296,7 +297,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 response ?: dialogProvider.showInternalError()
 
                 binding.content.totalCountContentTv.text = response?.totalCount.toString()
-                binding.content.totalVolumeContentTv.text = response?.totalAmount?.toCurrencyFormat()
+                binding.content.totalVolumeContentTv.text = "--"
 
                 if (searchText.value.isNotEmpty()){
                     var data = response?.cardTransferReport?.toList()
@@ -371,8 +372,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 response ?: return dialogProvider.showInternalError()
 
                 binding.content.totalCountContentTv.text = response.totalCount.toString()
-                binding.content.totalVolumeContentTv.text = response.totalAmount.toCurrencyFormat()
-
+                binding.content.totalVolumeContentTv.text = "--"
 
                 if (searchText.value.isNotEmpty()){
                  var data = response.reports?.toList()!!

@@ -20,7 +20,7 @@ class PosTransactionReport {
     @SerialName("totalCount")
     var totalCount = 0
 
-    @SerialName("TotalAmount")
+    @SerialName("totalAmount")
     var totalAmount = 0.0
 
     @Serializable
@@ -98,7 +98,7 @@ class PWTTransactionReportResponse{
     @SerialName("totalCount")
     var totalCount = 0
 
-    @SerialName("TotalAmount")
+    @SerialName("totalAmount")
     var totalAmount = 0.0
 
     @Serializable
@@ -147,9 +147,6 @@ class CardTransferReportResponse{
 
     @SerialName("totalCount")
     var totalCount = 0
-
-    @SerialName("TotalAmount")
-    var totalAmount = 0.0
 
     @Serializable
     class CardTransferReport{
