@@ -326,7 +326,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 response ?: dialogProvider.showInternalError()
 
                 binding.content.totalCountContentTv.text = response?.totalCount.toString()
-                binding.content.totalVolumeContentTv.text = "--"
+                binding.content.totalVolumeContentTv.text = response?.totalAmount?.toCurrencyFormat()
 
                 if (searchText.value.isNotEmpty()){
                     var data = response?.cardTransferReport?.toList()
@@ -422,7 +422,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 response ?: return dialogProvider.showInternalError()
 
                 binding.content.totalCountContentTv.text = response.totalCount.toString()
-                binding.content.totalVolumeContentTv.text = "--"
+                binding.content.totalVolumeContentTv.text = response.totalAmount.toCurrencyFormat()
 
                 if (searchText.value.isNotEmpty()){
                  var data = response.reports?.toList()!!
