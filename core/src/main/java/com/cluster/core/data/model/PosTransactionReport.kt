@@ -149,7 +149,7 @@ class CardTransferReportResponse{
     var totalCount = 0
 
     @SerialName("TotalAmount")
-    var totalAmount: Double? = 0.0
+    var totalAmount = 0.0
 
     @Serializable
     class CardTransferReport{
