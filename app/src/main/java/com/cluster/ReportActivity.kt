@@ -199,7 +199,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 return true
             }
             override fun onQueryTextChange(newText: String?): Boolean {
-                searchText.value = newText!!.lowercase(Locale.getDefault())
+                searchText.value = newText?.lowercase(Locale.getDefault()).toString()
                 if(searchText.value.isEmpty()){
                     mainScope.launch {
                         fetchReport()
@@ -265,8 +265,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     var data = response.payWithTransferReport?.toList()
 
                     data = data?.filter {
-                        it.rrn!!.contains(searchText.value, ignoreCase = true) ||
-                                it.customerName!!.contains(searchText.value, ignoreCase = true)
+                        it.rrn?.contains(searchText.value, ignoreCase = true) == true ||
+                                it.customerName?.contains(searchText.value, ignoreCase = true) == true
                     }
                     binding.content.totalCountContentTv.text = data?.size.toString()
                     pwtReportAdapter.setData(data)
@@ -302,8 +302,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 if (searchText.value.isNotEmpty()){
                     var data = response?.cardTransferReport?.toList()
                     data = data?.filter {
-                        it.transactionReference!!.contains(searchText.value, ignoreCase = true) ||
-                                it.beneficiaryName!!.contains(searchText.value, ignoreCase = true)
+                        it.transactionReference?.contains(searchText.value, ignoreCase = true) == true ||
+                                it.beneficiaryName?.contains(searchText.value, ignoreCase = true) == true
                     }
                     binding.content.totalCountContentTv.text = data?.size.toString()
                     cardTransferAdapter.setData(data)
@@ -340,8 +340,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 if (searchText.value.isNotEmpty()){
                     var data = response.reports?.toList()
                     data = data?.filter {
-                        it.retrievalReferenceNumber!!.contains(searchText.value, ignoreCase = true) ||
-                                it.cardHolderName!!.contains(searchText.value, ignoreCase = true)
+                        it.retrievalReferenceNumber?.contains(searchText.value, ignoreCase = true) == true ||
+                                it.cardHolderName?.contains(searchText.value, ignoreCase = true) == true
                     }
                     binding.content.totalCountContentTv.text = data?.size.toString()
                     posReportAdapter.setData(data)
@@ -378,7 +378,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                  var data = response.reports?.toList()!!
                    data = data.filter {
                         it.uniqueReference.contains(searchText.value, ignoreCase = true) ||
-                                it.customerName!!.contains(searchText.value, ignoreCase = true)
+                                it.customerName?.contains(searchText.value, ignoreCase = true) == true
                     }
                     binding.content.totalCountContentTv.text = data.size.toString()
                     transactionAdapter.setData(data)
