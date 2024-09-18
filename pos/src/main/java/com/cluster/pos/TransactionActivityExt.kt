@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
-import android.util.Log
 import android.view.View
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -19,6 +18,7 @@ import com.cluster.pos.card.TransactionType
 import com.cluster.pos.card.isoResponseMessage
 import com.cluster.pos.databinding.*
 import com.cluster.pos.extension.responseCode39
+import com.cluster.pos.extension.responseDescription
 import com.cluster.pos.extension.transactionAmount4
 import com.cluster.pos.helpers.IsoSocketHelperSingleton
 import com.cluster.pos.models.FinancialTransaction
@@ -26,7 +26,6 @@ import com.cluster.pos.models.PosTransaction
 import com.cluster.pos.printer.PrinterStatus
 import com.cluster.pos.printer.posCTReceipt
 import com.cluster.pos.printer.posReceipt
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -52,7 +51,6 @@ internal inline fun CardTransactionActivity.showAmountPage(
     initialValue: Long = 0L,
     crossinline block: (amount: Long) -> Unit
 ) {
-    restartTimer()
     val binding: PageInputAmountBinding =
         DataBindingUtil.setContentView(this, R.layout.page_input_amount)
     binding.lifecycleOwner = this
@@ -65,7 +63,7 @@ internal inline fun CardTransactionActivity.showAmountPage(
     binding.cancelButton.setOnClickListener {
         val amount = amountString.toLongOrNull() ?: 0L
         if (amount > 0) finish()
-        else renderTransactionFailure("Please Remove Card", "")
+        else renderCancelledTransactionFailure("Please Remove Card")
     }
     binding.selectAmountButton.setOnClickListener {
         val longAmount = amountString.toLongOrNull() ?: 0L
@@ -77,7 +75,6 @@ internal inline fun CardTransactionActivity.showAmountPage(
         block(longAmount)
     }
     val presetNumberClickListener = View.OnClickListener { v ->
-        restartTimer()
         amountString = when (v?.id) {
             R.id.number2000 -> "200000"
             R.id.number5000 -> "500000"
@@ -88,7 +85,6 @@ internal inline fun CardTransactionActivity.showAmountPage(
     }
     val numberClickListener: (Number) -> View.OnClickListener = { num ->
         View.OnClickListener {
-            restartTimer()
             if (amountString.length > 10) return@OnClickListener
 
             amountString = "$amountString$num".toLong().toString()
@@ -123,6 +119,21 @@ internal inline fun CardTransactionActivity.confirmAmounts(
     crossinline block: () -> Unit
 ) {
     block()
+}
+
+internal fun CardTransactionActivity.renderCancelledTransactionFailure(
+    message: String = ""
+) {
+    val binding = DataBindingUtil.setContentView<PageTransactionErrorBinding>(
+        this,
+        R.layout.page_transaction_error
+    )
+    binding.lifecycleOwner = this
+    binding.message.text = message
+
+    val closeListener = View.OnClickListener { finish() }
+    binding.closeBtn.setOnClickListener(closeListener)
+    binding.goBack.setOnClickListener(closeListener)
 }
 
 internal fun CardTransactionActivity.renderTransactionFailure(
@@ -195,7 +206,7 @@ internal fun CardTransactionActivity.showTransactionStatusPage(
         (response?.responseCode39 != "00" && retryType != null) || (response?.responseCode39 == "00" && retryType != null) -> {
             binding.requeryTypeMessage.visibility = View.VISIBLE
             binding.requeryTypeMessage.text = if (retryType == RetryFilter.REVERSAL.type) RetryFilter.REVERSAL.id else ""
-            binding.message.text = isoResponseMessage(response?.responseCode39)
+            binding.message.text =  response?.responseDescription ?: isoResponseMessage(response?.responseCode39)
             binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
             ImageViewCompat.setImageTintList(
                 binding.transactionStatusIcon, ColorStateList.valueOf(
@@ -205,7 +216,7 @@ internal fun CardTransactionActivity.showTransactionStatusPage(
             binding.message.setTextColor(ContextCompat.getColor(this, R.color.app_orange))
         }
         else -> {
-            binding.message.text = isoResponseMessage(response?.responseCode39)
+            binding.message.text = response?.responseDescription ?: isoResponseMessage(response?.responseCode39)
             binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
             ImageViewCompat.setImageTintList(
                 binding.transactionStatusIcon, ColorStateList.valueOf(
@@ -303,7 +314,7 @@ internal fun CTTransactionActivity.showTransactionStatusPage(
         (response?.responseCode39 != "00" && retryType != null) || (response?.responseCode39 == "00" && retryType != null) -> {
             binding.requeryTypeMessage.visibility = View.VISIBLE
             binding.requeryTypeMessage.text = if (retryType == RetryFilter.REVERSAL.type) RetryFilter.REVERSAL.id else ""
-            binding.message.text = isoResponseMessage(response?.responseCode39)
+            binding.message.text = response?.responseDescription ?: isoResponseMessage(response?.responseCode39)
             binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
             ImageViewCompat.setImageTintList(
                 binding.transactionStatusIcon, ColorStateList.valueOf(
@@ -313,7 +324,7 @@ internal fun CTTransactionActivity.showTransactionStatusPage(
             binding.message.setTextColor(ContextCompat.getColor(this, R.color.app_orange))
         }
         else -> {
-            binding.message.text = isoResponseMessage(response?.responseCode39)
+            binding.message.text = response?.responseDescription ?: isoResponseMessage(response?.responseCode39)
             binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
             ImageViewCompat.setImageTintList(
                 binding.transactionStatusIcon, ColorStateList.valueOf(

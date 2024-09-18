@@ -1,7 +1,8 @@
 <resources>
     <string name="app_name">HorizonPay</string>
-    <string name="contactless_error">Contactless transaction amount cannot be greater than 50000, please insert your card.</string>
+    <string name="contactless_error">Contactless transaction amount must be less than 50000, please insert your card.</string>
     <string name="mag_stripe_error">Swipe not allowed, Please Insert or Tap your card.</string>
+    <string name="nfc_not_supported">NFC not allowed, Please Insert your card.</string>
     <string name="icc_failure">ICC Failure. Please Swipe Card</string>
     <string name="please_insert_card">"Please insert card"</string>
     <string name="waiting_for_card">Waiting…</string>

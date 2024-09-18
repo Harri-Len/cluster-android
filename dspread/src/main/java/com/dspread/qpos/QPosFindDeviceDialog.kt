@@ -29,7 +29,7 @@ class QPosFindDeviceDialog(
 ) :
     Dialog(context, false, null) {
 
-    private var adapter = DeviceAdapter(emptyList())
+    private var adapter = DeviceAdapter(mutableListOf())
 
     fun updateList(devices: List<BluetoothDevice>?) {
         binding.progressBar.visibility = if (devices.isNullOrEmpty()) View.VISIBLE else View.GONE
@@ -59,7 +59,7 @@ class QPosFindDeviceDialog(
         }
     }
 
-    inner class DeviceAdapter(override var values: List<BluetoothDevice>) :
+    inner class DeviceAdapter(override var values: MutableList<BluetoothDevice>) :
         SimpleBindingAdapter<BluetoothDevice, DspreadItemBluetoothDeviceBinding>(R.layout.dspread_item_bluetooth_device) {
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {

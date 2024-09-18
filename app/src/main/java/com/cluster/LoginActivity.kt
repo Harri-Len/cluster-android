@@ -89,17 +89,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 localStorage = localStorage,
                 deviceType = Platform.deviceType,
             )
-
-
         }
-//        if (Platform.isPOS) {
-//            if (Platform.deviceType == 7) {
-//                ioScope.launch {
-//                    safeRunIO { posManager.loadEmv() }
-//                }
-//
-//            }
-//        }
 
         if (intent.getBooleanExtra("SESSION_TIMEOUT", false)) {
             dialogProvider.showError("Timeout due to inactivity")
@@ -176,6 +166,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         localStorage.agentBankName = null
         localStorage.fTTransactionSettings = null
         localStorage.isSubAgent = null
+        localStorage.isNfcEnabledOrDisabled = false
         localStorage.edit { remove("ACTIVATED") }
 
         val intent = Intent(this, AgentActivationActivity::class.java)

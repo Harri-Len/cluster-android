@@ -20,6 +20,7 @@ import com.cluster.core.ui.widget.*
 import com.cluster.core.util.getMessage
 import com.cluster.core.util.safeRun
 import com.cluster.databinding.DialogConfirmBinding
+import com.cluster.databinding.DialogConfirmNfcFeatureBinding
 import com.cluster.databinding.DialogInputBinding
 import com.cluster.databinding.PinpadBinding
 import com.cluster.ui.adapter.DialogOptionAdapter
@@ -490,7 +491,7 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
 
             binding.title = title
             binding.container.layoutManager = LinearLayoutManager(activity)
-            binding.container.adapter = DialogOptionAdapter(options) {
+            binding.container.adapter = DialogOptionAdapter(options.toMutableList()) {
                 dialog.dismiss()
                 listener.submit(dialog, it)
             }
@@ -498,6 +499,66 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
             dialog.setOnCancelListener {
                 dialog.dismiss()
                 listener.close()
+            }
+
+            dialog.show()
+        }
+    }
+
+    override fun confirmApkDownload(
+        params: DialogConfirmParams,
+        gracePeriod: Int,
+        block: DialogListenerBlock<Boolean>?,
+    ) {
+        activity.runOnUiThread {
+            val dialog = getDialog(context)
+
+            if (gracePeriod <= 0){
+                dialog.setCancelable(false)
+                dialog.setCanceledOnTouchOutside(false)
+            } else {
+                dialog.setCancelable(true)
+                dialog.setCanceledOnTouchOutside(false)
+            }
+
+            val listener by lazy {
+                if (block != null) DialogListener.create(block)
+                else null
+            }
+            val binding = DataBindingUtil.inflate<DialogConfirmBinding>(
+                LayoutInflater.from(context),
+                R.layout.dialog_confirm,
+                null,
+                false
+            )
+            dialog.setContentView(binding.root)
+            binding.title = params.title
+            binding.subtitle = params.subtitle
+            binding.okButton.setOnClickListener {
+                if (block != null) {
+                    dialog.dismiss()
+                    listener?.submit(dialog, true)
+                }
+            }
+
+            binding.cancelButton.run {
+                if(gracePeriod <= 0){
+                    visibility = View.INVISIBLE
+                } else {
+                    this.setOnClickListener {
+                        if (block != null) {
+                            dialog.dismiss()
+                            listener?.close()
+                        }
+                    }
+                }
+            }
+
+            dialog.setOnCancelListener {
+                if (block != null) {
+                    dialog.dismiss()
+                    listener?.close()
+                }
             }
 
             dialog.show()
@@ -537,6 +598,50 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
                 }
             }
 
+            dialog.setOnCancelListener {
+                if (block != null) {
+                    dialog.dismiss()
+                    listener?.close()
+                }
+            }
+
+            dialog.show()
+        }
+    }
+
+    override fun confirmNfc(params: DialogConfirmParams, block: DialogListenerBlock<Boolean>?) {
+        activity.runOnUiThread {
+            val dialog = getDialog(context)
+
+            dialog.setCancelable(true)
+            dialog.setCanceledOnTouchOutside(false)
+
+            val listener by lazy {
+                if (block != null) DialogListener.create(block)
+                else null
+            }
+
+            val binding = DataBindingUtil.inflate<DialogConfirmNfcFeatureBinding>(
+                LayoutInflater.from(context),
+                R.layout.dialog_confirm_nfc_feature,
+                null,
+                false
+            )
+            dialog.setContentView(binding.root)
+            binding.title = params.title
+            binding.confirmTitle = params.subtitle
+            binding.yesContinueButton.setOnClickListener {
+                if(block != null) {
+                    dialog.dismiss()
+                    listener?.submit(dialog, true)
+                }
+            }
+            binding.buttonCancel.setOnClickListener {
+                if(block != null) {
+                    dialog.dismiss()
+                    listener?.close()
+                }
+            }
             dialog.setOnCancelListener {
                 if (block != null) {
                     dialog.dismiss()

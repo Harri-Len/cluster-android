@@ -115,6 +115,29 @@ inline fun AppPWTButton(
 ) {
     Button(
         modifier = Modifier
+            .padding(start = 40.dp, end = 40.dp)
+            .height(50.dp)
+            .fillMaxWidth()
+            .then(modifier),
+        shape = RoundedCornerShape(15.dp),
+        colors = ButtonDefaults.buttonColors(
+            backgroundColor = colorResource(R.color.darkGray),
+            contentColor = colorResource(R.color.white),
+        ),
+        onClick = onClick
+    ) {
+        content()
+    }
+}
+
+@Composable
+inline fun CreateAccountButton(
+    modifier: Modifier = Modifier,
+    noinline onClick: () -> Unit,
+    crossinline content: @Composable RowScope.() -> Unit,
+) {
+    Button(
+        modifier = Modifier
             .padding(start = 16.dp, end = 16.dp)
             .height(50.dp)
             .fillMaxWidth()

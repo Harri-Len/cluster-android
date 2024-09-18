@@ -38,6 +38,7 @@ class LocalStorage(
         AgentLoanEligibility.serializer(),
         defaultJson
     )
+    var isNfcEnabledOrDisabled: Boolean by booleanStore("enable_nfc", false)
     fun getString(key: String): String? = getString(key, null)
 
     fun putString(key: String, value: String?) = edit { putString(key, value) }

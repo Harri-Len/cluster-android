@@ -85,10 +85,10 @@ object MenuPages {
                         onClick = { activity ->
                             activity.mainScope.launch {
                                 printEOD(
-                                    context = activity,
                                     dialogProvider = activity.dialogProvider,
                                     localDate = LocalDate.now(),
-                                    posPrinter = activity.printer
+                                    printer = activity.printer,
+                                    activity = activity
                                 )
                             }
                         }
@@ -101,10 +101,10 @@ object MenuPages {
                             val localDate =
                                 activity.dialogProvider.getDate(params) ?: return@actionButton
                             printEOD(
-                                context = activity,
                                 dialogProvider = activity.dialogProvider,
                                 localDate = localDate,
-                                posPrinter = activity.printer,
+                                printer = activity.printer,
+                                activity = activity
                             )
                         },
                     )
