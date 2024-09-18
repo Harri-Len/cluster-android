@@ -190,12 +190,13 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
 
        mainScope.launch { fetchReport() }
 
-      val searchView = findViewById<SearchView>(R.id.search)
-      searchView.clearFocus()
+        val searchView = findViewById<SearchView>(R.id.search)
+        searchView.clearFocus()
 
         searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener{
             override fun onQueryTextSubmit(query: String?): Boolean {
                 mainScope.launch {
+                    startIndex = 0
                     fetchReport()
                 }
                 searchView.clearFocus()
@@ -205,6 +206,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 searchText.value = newText?.lowercase(Locale.getDefault()).toString()
                 if(searchText.value.isEmpty()){
                     mainScope.launch {
+                        startIndex = 0
                         fetchReport()
                         searchView.clearFocus()
                     }
@@ -288,7 +290,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     }
                     if(data?.isEmpty() == true && isLoadingMore.not()) {
                         Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
-                        pwtReportAdapter.setData(data)
+                        pwtReportAdapter.setData(null)
                     }
                     binding.content.totalCountContentTv.text = data?.size.toString()
                     if(isLoadingMore) pwtReportAdapter.addData(data) else pwtReportAdapter.setData(data)
@@ -337,7 +339,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     binding.content.totalCountContentTv.text = data?.size.toString()
                     if(data?.isEmpty() == true && isLoadingMore.not()) {
                         Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
-                        cardTransferAdapter.setData(data)
+                        cardTransferAdapter.setData(null)
                     }
                     if(isLoadingMore) cardTransferAdapter.addData(data) else cardTransferAdapter.setData(data)
                 }
@@ -384,7 +386,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     binding.content.totalCountContentTv.text = data?.size.toString()
                     if(data?.isEmpty() == true && isLoadingMore.not()) {
                         Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
-                        posReportAdapter.setData(data)
+                        posReportAdapter.setData(null)
                     }
                     if (isLoadingMore) posReportAdapter.addData(data) else posReportAdapter.setData(data)
                 }
@@ -399,7 +401,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                         }
                     }
                 }
-
             }
 
             else -> {
@@ -430,7 +431,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     binding.content.totalCountContentTv.text = data.size.toString()
                     if(data.isEmpty().and(isLoadingMore.not())) {
                         Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
-                        transactionAdapter.setData(data)
+                        transactionAdapter.setData(null)
+                        return
                     }
                     if(isLoadingMore) transactionAdapter.addData(data) else transactionAdapter.setData(data)
                 }
