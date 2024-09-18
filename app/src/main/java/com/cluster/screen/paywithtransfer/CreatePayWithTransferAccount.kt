@@ -320,7 +320,7 @@ fun CreatePayWithTransferAccount(
                                 shape = RoundedCornerShape(8.dp),
                                 colors = TextFieldDefaults.textFieldColors(
                                     backgroundColor = if (accountNumber.isNotEmpty())
-                                        Color.Gray else Color.White,
+                                        Color.LightGray else Color.White,
                                     disabledIndicatorColor = Color.Gray
                                 )
                             )

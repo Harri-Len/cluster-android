@@ -34,6 +34,6 @@ object Routes {
     fun supportConversation(reference: String, title: String) =
         "support/cases/${reference}/${title}/thread"
 
-    fun editPayWithTransferAccount(accountName : String, accountNumber : String) =
+    fun editPayWithTransferAccount(accountName : String?, accountNumber : String?) =
         "transactions/editpaywithtransferaccount/${accountName}/${accountNumber}"
 }

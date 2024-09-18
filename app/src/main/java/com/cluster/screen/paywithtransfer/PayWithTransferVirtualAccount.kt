@@ -107,8 +107,8 @@ fun PayWithTransferVirtualAccount(
                         onClickEditButton = { accountInformation ->
                             navController.navigate(
                                 Routes.editPayWithTransferAccount(
-                                    accountName = accountInformation.accountName.orEmpty(),
-                                    accountNumber = accountInformation.accountNumber.orEmpty()
+                                    accountName = accountInformation.accountName?.ifEmpty { "PWT" },
+                                    accountNumber = accountInformation.accountNumber?.ifEmpty { "000" }
                                 )
                             )
                         },
