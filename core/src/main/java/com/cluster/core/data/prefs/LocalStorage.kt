@@ -91,6 +91,7 @@ class LocalStorage(
         const val CUSTOMER_BALANCE_INQUIRY = "CBE"
         const val NOTHING = "Nothing"
         const val INSTITUTION_FEATURES = "institution_features"
+        const val USER_TYPE = "user_type"
     }
 }
 

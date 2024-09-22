@@ -43,6 +43,7 @@ import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_LOAN
 import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_MINI_STATMENT
 import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_SUBSCRIPTION
 import com.cluster.core.data.prefs.LocalStorage.Companion.CHECK_HLA_TAGGING
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.prefs.LocalStorage.Companion.PAY_WITH_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.REPORT_CODE
 import com.cluster.core.ui.CreditClubFragment
@@ -71,7 +72,7 @@ fun ProfileScreen(
     val context = LocalContext.current
     val subscriptionService: SubscriptionService by rememberRetrofitService()
     val agentLoanService: AgentLoansService by rememberRetrofitService()
-    val returnedList = getArrayList("institution_features", preferences)
+    val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
 
     LaunchedEffect(key1 = 1) {
         if(returnedList != null && returnedList.contains(AGENT_LOAN)){

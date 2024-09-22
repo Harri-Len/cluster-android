@@ -12,6 +12,7 @@ import com.cluster.core.data.prefs.LocalStorage.Companion.COLLECTION
 import com.cluster.core.data.prefs.LocalStorage.Companion.CROSS_BANK_TOKEN_WITHDRAWAL
 import com.cluster.core.data.prefs.LocalStorage.Companion.DEPOSIT
 import com.cluster.core.data.prefs.LocalStorage.Companion.FUNDS_TRANSFER_COMMERCIAL_BANK
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.prefs.LocalStorage.Companion.LOCAL_FUNDS_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.NOTHING
 import com.cluster.core.data.prefs.LocalStorage.Companion.PAY_WITH_TRANSFER
@@ -39,7 +40,7 @@ class LocalInstitutionConfig private constructor(
     companion object {
         fun create(context: Context): LocalInstitutionConfig {
             val preferences by lazy { context.getSharedPreferences("JSON_STORAGE", 0) }
-            val returnedList = getArrayList("institution_features", preferences)
+            val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
             val reportTransactionList : MutableList<String> = ArrayList()
             if(returnedList.isNullOrEmpty()){
                 reportTransactionList.add(NOTHING)

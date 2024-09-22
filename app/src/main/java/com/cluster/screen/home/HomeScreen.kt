@@ -34,6 +34,8 @@ import com.cluster.core.data.api.AuthenticationService
 import com.cluster.core.data.api.SubscriptionService
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.LocalStorage.Companion.CUSTOMER_BALANCE_INQUIRY
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_CODE
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.prefs.LocalStorage.Companion.REGISTRATION
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.delegates.getArrayList
@@ -53,7 +55,7 @@ fun HomeScreen(
     preferences: SharedPreferences,
     viewModel: AppViewModel
 ) {
-    val returnedList = getArrayList("institution_features", preferences)
+    val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
     val returnedODValues = viewModel.agentLoanOverdraft.collectAsState()
     val frequentlyUsedView = returnedODValues.value
     val scrollState = rememberScrollState()

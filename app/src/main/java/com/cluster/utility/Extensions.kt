@@ -16,6 +16,7 @@ import com.cluster.core.data.CoreDatabase
 import com.cluster.core.data.api.StaticService
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.model.AppFunctionUsage
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.request.BalanceEnquiryRequest
 import com.cluster.core.type.CustomerRequestOption
 import com.cluster.core.type.TransactionType
@@ -43,7 +44,7 @@ fun Activity.logout(preferences: SharedPreferences) {
                 }
             }
 
-            deleteArrayList("institution_features", preferences).run {
+            deleteArrayList(INSTITUTION_FEATURES, preferences).run {
                 debugOnly {
                     Log.d("DebugLogOut", "************Features deleted successfully.************")
                 }

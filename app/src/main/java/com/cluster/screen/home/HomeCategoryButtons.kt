@@ -13,6 +13,7 @@ import com.cluster.components.BottomNavScreens
 import com.cluster.components.SmallMenuButton
 import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.prefs.LocalStorage.Companion.CUSTOMER_BALANCE_INQUIRY
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.prefs.LocalStorage.Companion.REGISTRATION
 import com.cluster.core.util.delegates.getArrayList
 
@@ -23,7 +24,7 @@ fun HomeCategoryButtons(
     institutionConfig: InstitutionConfig,
     preferences: SharedPreferences
 ) {
-    val returnedList = getArrayList("institution_features", preferences)
+    val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
     LazyVerticalGrid(
         cells = GridCells.Adaptive(minSize = 100.dp)
     ) {

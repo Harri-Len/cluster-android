@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.cluster.core.data.api.retrofitService
@@ -14,10 +15,12 @@ import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_WITHDRAWAL
 import com.cluster.core.data.prefs.LocalStorage.Companion.CHARGE_BACK
 import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.prefs.LocalStorage.Companion.JSON_STORAGE
+import com.cluster.core.data.prefs.LocalStorage.Companion.USER_TYPE
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.widget.TextFieldParams
 import com.cluster.core.util.debug
 import com.cluster.core.util.delegates.getArrayList
+import com.cluster.core.util.delegates.retrieveHashMap
 import com.cluster.core.util.format
 import com.cluster.core.util.safeRunIO
 import com.cluster.pos.api.PosApiService
@@ -61,6 +64,7 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
 
         val preferences by lazy{ context!!.getSharedPreferences(JSON_STORAGE, 0) }
         val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
+        val retrievedFeatureCodeAndUserType = retrieveHashMap(pref = preferences, prefKey = USER_TYPE)
 
         binding.cont.visibility = View.INVISIBLE
 
@@ -75,6 +79,20 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
                 }
                 if (returnedList.contains(CARD_WITHDRAWAL)) {
                     purchaseButton.cardMenu.visibility = View.VISIBLE
+                    if(retrievedFeatureCodeAndUserType.containsKey(CARD_WITHDRAWAL)) {
+                        val userType = retrievedFeatureCodeAndUserType[CARD_WITHDRAWAL]
+                        when(userType) {
+                            0 -> {
+                                purchaseButton.text = context?.getString(R.string.pos_card_purchase)
+                            }
+                            1 -> {
+                                purchaseButton.text = context?.getString(R.string.agent_card_withdrawal)
+                            }
+                            else -> {
+                                purchaseButton.text = context?.getString(R.string.merchant_card_purchase)
+                            }
+                        }
+                    }
                 }
                 if (returnedList.contains(CARD_BALANCE_INQUIRY)) {
                     balanceButton.cardMenu.visibility = View.VISIBLE

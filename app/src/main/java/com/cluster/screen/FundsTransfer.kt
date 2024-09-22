@@ -46,6 +46,7 @@ import com.cluster.core.data.model.Bank
 import com.cluster.core.data.model.PendingTransaction
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.LocalStorage.Companion.FUNDS_TRANSFER_COMMERCIAL_BANK
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.prefs.LocalStorage.Companion.LOCAL_FUNDS_TRANSFER
 import com.cluster.core.data.request.BalanceEnquiryRequest
 import com.cluster.core.data.request.FundsTransferRequest
@@ -139,7 +140,7 @@ fun FundsTransfer(
     var isAgentBalanceInquiryFailed by rememberSaveable { mutableStateOf(false) }
 
     //Check the features for Funds transfer in the shared preference
-    val returnedList = getArrayList("institution_features", preferences);
+    val returnedList = getArrayList(INSTITUTION_FEATURES, preferences);
 
     // variables for requery
     var transactionPending by remember { mutableStateOf(false)}
