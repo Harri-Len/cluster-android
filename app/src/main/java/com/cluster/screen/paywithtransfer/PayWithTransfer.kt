@@ -1,4 +1,4 @@
-package com.cluster.screen
+package com.cluster.screen.paywithtransfer
 
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.*

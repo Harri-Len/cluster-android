@@ -42,6 +42,17 @@ class Receipt(val context: Context, val transaction: FinancialTransaction) :
     var cardType = transaction.cardType
     var aid = ""
     private val successful by lazy { transaction.isoMsg.responseCode39 == "00" }
+    val message = when (transaction.isoMsg.responseCode39) {
+        "00" -> {
+            "TRANSACTION APPROVED"
+        }
+        null, "TE", "XX" -> {
+            "TRANSACTION PENDING"
+        }
+        else -> {
+            "TRANSACTION DECLINED"
+        }
+    }
     private val cardHolder = transaction.cardHolder
     val amount by lazy {
         if (transaction.type == "BALANCE INQUIRY") CurrencyFormatter.format(transaction.isoMsg.additionalAmount)
@@ -105,7 +116,7 @@ RRN: $rrn"""
             )
 
             nodes.add(
-                TextNode(if (successful) "TRANSACTION APPROVED" else "TRANSACTION DECLINED")
+                TextNode(message)
                     .apply {
                         align = Alignment.MIDDLE
                         wordFont = 25
@@ -209,9 +220,19 @@ fun posReceipt(
         fontSize = 25,
         isBold = true
     )
-
     val isSuccessful = posTransaction.responseCode == "00"
-    val message = if (isSuccessful) "TRANSACTION APPROVED" else "TRANSACTION DECLINED"
+
+    val message = when (posTransaction.responseCode) {
+        "00" -> {
+            "TRANSACTION APPROVED"
+        }
+        null, "TE", "XX" -> {
+            "TRANSACTION PENDING"
+        }
+        else -> {
+            "TRANSACTION DECLINED"
+        }
+    }
     text(
         text = message,
         align = Alignment.MIDDLE,
@@ -318,7 +339,17 @@ fun posCTReceipt(
     )
 
     val isSuccessful = posTransaction.responseCode == "00"
-    val message = if (isSuccessful) "TRANSACTION APPROVED" else "TRANSACTION DECLINED"
+    val message = when (posTransaction.responseCode) {
+        "00" -> {
+            "TRANSACTION APPROVED"
+        }
+        null, "TE", "XX" -> {
+            "TRANSACTION PENDING"
+        }
+        else -> {
+            "TRANSACTION DECLINED"
+        }
+    }
     text(
         text = message,
         align = Alignment.MIDDLE,

@@ -165,8 +165,8 @@ suspend fun printBatchTransactions(
         val end = minOf(start + BATCH_SIZE, transactions.size)
         val batchTransactions = transactions.subList(start, end)
         batchReceipt = eodReceipt(localDate = localDate, transactions = batchTransactions)
-        delay(2000L)
+        delay(5000L)
         printReceipt(printer, dialogProvider, batchReceipt)
-        delay(20000L)
+        delay(32000L)
     }
 }

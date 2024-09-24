@@ -100,7 +100,7 @@ fun ResetTransactionPinScreen(
         remember(loginPin, confirmPin) {
             validateAgentAuthRequest@ {
                 resetTransactionPinRequest = ResetTransactionPin(newPin = loginPin, confirmNewPin = confirmPin)
-                val response = authViewModel.validateAgentAuthRequestForRTP(
+                val response = authViewModel.validateAgentAuthRequest(
                     localStorage = localStorage,
                     dialogProvider = dialogProvider,
                     payload = Json.encodeToString(resetTransactionPinRequest),
@@ -206,7 +206,7 @@ fun ResetTransactionPinScreen(
                         OutlinedTextField(
                             value = otpValue,
                             onValueChange = { if (it.length <= 5) otpValue = it },
-                            label = { Text(text = "Insert OTP sent to ${localStorage.agentPhone.mask(5,1)}") },
+                            label = { Text(text = "Enter OTP sent to ${localStorage.agentPhone.mask(5,1)}") },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 8.dp),

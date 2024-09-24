@@ -11,7 +11,7 @@ import com.cluster.ui.databinding.ItemDialogOptionBinding
  * Created by Emmanuel Nosakhare <enosakhare@appzonegroup.com> on 25/09/2019.
  * Appzone Ltd
  */
-class DialogOptionAdapter(override var values: List<DialogOptionItem>, val onItemClick: (Int)->Unit) :
+class DialogOptionAdapter(override var values: MutableList<DialogOptionItem>, val onItemClick: (Int)->Unit) :
     SimpleBindingAdapter<DialogOptionItem, ItemDialogOptionBinding>(R.layout.item_dialog_option) {
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {

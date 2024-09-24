@@ -12,7 +12,7 @@ import com.cluster.core.ui.widget.DialogOptionItem
  */
 
 class SurveyMultipleChoiceAdapter(
-    override var values: List<DialogOptionItem>,
+    override var values: MutableList<DialogOptionItem>,
     val onItemClick: (Int) -> Unit
 ) :
     SimpleBindingAdapter<DialogOptionItem, ItemSurveyChoiceBinding>(R.layout.item_survey_choice) {
