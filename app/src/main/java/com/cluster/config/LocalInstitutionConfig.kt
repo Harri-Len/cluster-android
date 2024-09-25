@@ -1,6 +1,7 @@
 package com.cluster.config
 
 import android.content.Context
+import androidx.compose.ui.text.toLowerCase
 import com.cluster.BuildConfig
 import com.cluster.R
 import com.cluster.core.config.*
@@ -18,10 +19,14 @@ import com.cluster.core.data.prefs.LocalStorage.Companion.NOTHING
 import com.cluster.core.data.prefs.LocalStorage.Companion.PAY_WITH_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.REGISTRATION
 import com.cluster.core.data.prefs.LocalStorage.Companion.TOKEN_WITHDRAWAL
+import com.cluster.core.data.prefs.LocalStorage.Companion.USER_TYPE
 import com.cluster.core.type.TransactionType
 import com.cluster.core.type.toTransactionType
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.util.delegates.getArrayList
+import com.cluster.core.util.delegates.retrieveHashMap
+import com.cluster.core.util.delegates.toReportUserTypeName
+import com.cluster.core.util.delegates.toUserTypeName
 import com.cluster.core.util.localStorage
 
 /**
@@ -40,6 +45,13 @@ class LocalInstitutionConfig private constructor(
     companion object {
         fun create(context: Context): LocalInstitutionConfig {
             val preferences by lazy { context.getSharedPreferences("JSON_STORAGE", 0) }
+            val retrievedFeatureCodeAndUserType = retrieveHashMap(pref = preferences, prefKey = USER_TYPE)
+            var transactionTypes = ""
+            if(retrievedFeatureCodeAndUserType.containsKey(CARD_WITHDRAWAL)) {
+                val userType = retrievedFeatureCodeAndUserType[CARD_WITHDRAWAL]
+                transactionTypes = userType.toReportUserTypeName()
+            }
+
             val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
             val reportTransactionList : MutableList<String> = ArrayList()
             if(returnedList.isNullOrEmpty()){
@@ -62,6 +74,9 @@ class LocalInstitutionConfig private constructor(
                 currentFeatureList.forEach { currentList ->
                     if(returnedList.contains(currentList)){
                         currentList.let {
+                            if(it == CARD_WITHDRAWAL) {
+                                TransactionType.POSCashOut.label = transactionTypes
+                            }
                             reportTransactionList.add(it.toTransactionType())
                         }
                     }

@@ -244,3 +244,11 @@ fun Int?.toUserTypeName() : String {
         else -> "CARD PURCHASE"
     }
 }
+
+fun Int?.toReportUserTypeName() : String {
+    return when(this) {
+        0 -> "Purchase"
+        1 -> "Card Withdrawal"
+        else -> "Card Purchase"
+    }
+}
