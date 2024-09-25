@@ -104,9 +104,9 @@ dependencies {
     api("com.google.firebase:firebase-analytics-ktx") {
         exclude(group: "com.google.android.gms", module: "play-services-ads-identifier")
     }
-//    api("com.google.firebase:firebase-perf-ktx")  {
-//        exclude(group: "com.google.android.gms", module: "play-services-ads-identifier")
-//    }
+    api("com.google.firebase:firebase-perf-ktx")  {
+        exclude(group: "com.google.android.gms", module: "play-services-ads-identifier")
+    }
     api "androidx.work:work-runtime-ktx:${versions.work}"
     api("com.google.android.gms:play-services-location:19.0.1") {
         exclude(group: "com.google.android.gms", module: "play-services-ads-identifier")
