@@ -23,11 +23,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.Button
 import androidx.compose.material.Card
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Scaffold
+import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.TopAppBar
 import androidx.compose.material.icons.Icons
@@ -40,8 +42,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -51,6 +55,9 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.cluster.core.util.format
 import com.cluster.core.util.toCurrencyFormat
+import com.cluster.pos.command.eodReceipt
+import com.cluster.pos.command.printBatchTransactions
+import com.cluster.pos.command.printReceipt
 import com.cluster.pos.databinding.PosEodLayoutBinding
 import com.cluster.pos.extension.isSuccessful
 import com.cluster.pos.extension.transactionAmount4
@@ -93,21 +100,22 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                 LaunchedEffect(formattedDate.value) {
                     CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
                         val zoneOffset = ZoneOffset.of("+0100")
-
                         localDate.value = LocalDate.parse(formattedDate.value, formatter)
                         val from: Instant = localDate.value.atStartOfDay().toInstant(zoneOffset)
                         val to: Instant = localDate.value.plusDays(1).atStartOfDay().toInstant(zoneOffset)
-                        val dbTransactions =
-                            posDatabase.financialTransactionDao().findAllInRange(from = from, to = to)
-                        transactions.value = dbTransactions
+                        transactions.value = posDatabase.financialTransactionDao().findAllInRange(from = from, to = to)
                     }
                 }
+                val dbTransaction = transactions.collectAsState(initial = emptyList())
                 ProvideWindowInsets {
                     Scaffold(
                         scaffoldState = rememberScaffoldState(),
                         topBar = {
                             TopAppBar(
-                                title = { Text("End Of Day") },
+                                title = {
+                                    Text(stringResource(
+                                        id = R.string.end_of_day)
+                                    ) },
                                 navigationIcon = {
                                     IconButton(
                                         onClick = { onBackPressedDispatcher.onBackPressed() }
@@ -116,7 +124,7 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                                             imageVector = Icons.Outlined.ArrowBack,
                                             contentDescription = null,
                                             tint = Color.White,
-                                            modifier = Modifier.size(30.dp)
+                                            modifier = Modifier.size(20.dp)
                                         )
                                     }
                                 },
@@ -130,7 +138,6 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                                     .padding(paddingValues)
                                     .background(Color(0xFFE8EBF0)),
                             ) {
-                                val dbTransaction = transactions.collectAsState()
                                 DateFilter()
                                 if(dbTransaction.value.isEmpty()) {
                                     Box(
@@ -138,7 +145,7 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = "No Transactions",
+                                            text = stringResource(id = R.string.no_transactions),
                                             fontSize = 22.sp,
                                             fontWeight = FontWeight.SemiBold
                                         )
@@ -147,6 +154,55 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                                     EndOfDayItem (
                                         transactions = dbTransaction.value
                                     )
+                                }
+                            }
+                        },
+                        bottomBar = {
+                            if(dbTransaction.value.isNotEmpty()){
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(13.dp)
+                                        .background(Color(0xFFE8EBF0))
+                                ) {
+                                    Button(
+                                        onClick = {
+                                            if(dbTransaction.value.size > 20) {
+                                                dialogProvider.confirm(
+                                                    title = "Confirm",
+                                                    subtitle = "There are ${dbTransaction.value.size} transactions. The printing would be done in batches of 20. Do you want to continue ?"
+                                                ){
+                                                    onSubmit {
+                                                        if(it) {
+                                                            mainScope.launch {
+                                                                printBatchTransactions(dbTransaction.value,localDate.value,printer,dialogProvider)
+                                                            }
+                                                        }
+                                                    }
+                                                    onClose {
+                                                        dialogProvider.cancelDialogProvider()
+                                                    }
+                                                }
+                                            } else {
+                                                val receipt = eodReceipt(localDate = localDate.value, transactions = dbTransaction.value)
+                                                mainScope.launch {
+                                                    printReceipt(printer, dialogProvider, receipt)
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(50.dp)
+                                            .clip(RoundedCornerShape(20.dp))
+                                    ) {
+                                        Text(
+                                            text = stringResource(id = R.string.print_eod),
+                                            fontSize = 16.sp,
+                                            fontFamily = FontFamily(
+                                                Font(R.font.inter_regular, FontWeight.Normal)
+                                            )
+                                        )
+                                    }
                                 }
                             }
                         }
