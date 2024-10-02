@@ -115,15 +115,14 @@ class NotificationFragment : CreditClubFragment(R.layout.notification_fragment) 
                     .background(MaterialTheme.colors.surface),
             ) {
                 items(notifications, key = { it.id }) {
-
-              if(it.kind == 1 && isTransactionTagSelected || it.kind == 0 && isAnnouncementTagSelected) {
-                    NotificationItem(
-                        notification = it,
-                        onClick = {
-                            showDetails(it)
-                        }
-                    )
-              }
+                  if(it.kind == 1 && isTransactionTagSelected || it.kind == 0 && isAnnouncementTagSelected) {
+                        NotificationItem(
+                            notification = it,
+                            onClick = {
+                                showDetails(it)
+                            }
+                        )
+                  }
                 }
             }
         }

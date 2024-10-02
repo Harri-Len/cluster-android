@@ -29,4 +29,5 @@
     <color name="menuButtonTextColor">@color/blue</color>
     <color name="transparent">#0000</color>
     <color name="menuBackground">#EFEFEF</color>
+    <color name="unreadColor">@color/colorSplashBg</color>
 </resources>
