@@ -61,6 +61,8 @@ import com.cluster.core.util.delegates.getArrayList
 import com.cluster.pos.printer.PrintJob
 import com.cluster.receipt.fundsTransferReceipt
 import com.cluster.ui.*
+import com.google.firebase.ktx.Firebase
+import com.google.firebase.perf.ktx.performance
 import io.objectbox.Box
 import io.objectbox.kotlin.boxFor
 import kotlinx.coroutines.CoroutineScope
@@ -90,6 +92,7 @@ fun FundsTransfer(
     val fundsTransferTransactionService: FundsTransferService by rememberRetrofitService(
         TRANSACTIONS_CLIENT
     )
+    val fundsTransferTrace = Firebase.performance.newTrace("funds_transfer_time_to_value")
     val authViewModel : AuthViewModel = viewModel()
     val authenticationService : AuthenticationService by rememberRetrofitService()
     var otpString by remember{mutableStateOf("")}
@@ -419,6 +422,7 @@ fun FundsTransfer(
                     responseCode = response.responseCode,
                     preferences = preferences
                 )
+                fundsTransferTrace.stop()
                 transferAttemptCount++
                 if (!response.isPendingOnMiddleware()) {
                     loadingMessage = ""
@@ -551,6 +555,7 @@ fun FundsTransfer(
 
     //Get the agent balance on entry
     LaunchedEffect(key1 = 1){
+        fundsTransferTrace.start()
         coroutineScope.launch {
             if(isLastLoginMoreThan24hours(LocalDateTime.parse(localStorage.lastLogin))){
                 refreshBalanceToken()
