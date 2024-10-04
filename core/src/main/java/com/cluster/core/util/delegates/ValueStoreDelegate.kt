@@ -118,6 +118,27 @@ class JsonStoreDelegate<T : Any>(
     }
 }
 
+fun SharedPreferences.booleanStore(key: String, defValue: Boolean): BooleanStoreDelegate {
+    return BooleanStoreDelegate(this, key, defValue)
+}
+
+class BooleanStoreDelegate(
+    private val pref: SharedPreferences,
+    private val key: String,
+    private val defValue: Boolean
+) : ReadWriteProperty<Any, Boolean> {
+
+    override fun getValue(thisRef: Any, property: KProperty<*>): Boolean {
+        return pref.getBoolean(key, defValue)
+    }
+
+    override fun setValue(thisRef: Any, property: KProperty<*>, value: Boolean) {
+        pref.edit {
+            putBoolean(key, value)
+        }
+    }
+}
+
 inline fun <reified T : Any> SharedPreferences.jsonStore(
     key: String,
     serializer: KSerializer<T>,

@@ -38,6 +38,7 @@ class LocalStorage(
         AgentLoanEligibility.serializer(),
         defaultJson
     )
+    var isNfcEnabledOrDisabled: Boolean by booleanStore("enable_nfc", false)
     fun getString(key: String): String? = getString(key, null)
 
     fun putString(key: String, value: String?) = edit { putString(key, value) }
@@ -88,6 +89,7 @@ class LocalStorage(
         const val CHECK_HLA_TAGGING = "HLT"
         const val REPORT_CODE = "RPT"
         const val CUSTOMER_BALANCE_INQUIRY = "CBE"
+        const val NFC = "T2P"
         const val NOTHING = "Nothing"
         const val INSTITUTION_FEATURES = "institution_features"
     }

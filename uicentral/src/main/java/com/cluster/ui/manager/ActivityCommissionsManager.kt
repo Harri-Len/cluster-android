@@ -36,7 +36,7 @@ class ActivityCommissionsManager(
     private var selectedTransactionType = transactionGroup.first()
     private var selectedPaymentStatus = PaymentStatus.Successful
 
-    private var commissionAdapter = CommissionReportAdapter(emptyList())
+    private var commissionAdapter = CommissionReportAdapter(mutableListOf())
 
     private val reportTypeOptions = transactionGroup.map { DialogOptionItem(it.label) }
     private val paymentStatusOptions = PaymentStatus.values().map { DialogOptionItem(it.label) }
@@ -182,7 +182,7 @@ class ActivityCommissionsManager(
     }
 
     private fun setAdapter() {
-        commissionAdapter = CommissionReportAdapter(emptyList())
+        commissionAdapter = CommissionReportAdapter(mutableListOf())
         binding.content.container.adapter = commissionAdapter
     }
 }

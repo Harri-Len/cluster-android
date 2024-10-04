@@ -51,6 +51,7 @@ import com.cluster.screen.home.HomeScreen
 import com.cluster.subscriptionNavigation
 import com.cluster.ui.theme.CreditClubTheme
 import com.cluster.viewmodel.AppViewModel
+import com.cluster.viewmodel.PayWithTransferViewModel
 import com.cluster.viewmodel.ProvideViewModelStoreOwner
 import com.google.accompanist.insets.ProvideWindowInsets
 import com.google.firebase.messaging.FirebaseMessaging
@@ -63,23 +64,25 @@ import java.io.File
 
 class HomeFragment : CreditClubFragment() {
     private val notificationViewModel: NotificationViewModel by activityViewModels()
+    private val payWithTransferViewModel : PayWithTransferViewModel by activityViewModels()
     private val appViewModel: AppViewModel by activityViewModels()
-    private val subscriptionService: SubscriptionService by retrofitService()
     private val agentLoanService: AgentLoansService by retrofitService()
     private val payWithTransferService : PayWithTransferService by retrofitService()
     private val posApiService : PosApiService by retrofitService()
     private val posPreferences : PosPreferences by inject()
     private val appDataStorage: AppDataStorage by inject()
-    private val expectedValidityPeriod = 5
-    private var validityPeriod = 0
-    private var daysToExpiry = 0
-    private var isCurrentActive = false
-    private var isAlreadyDisplayed = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
         viewLifecycleOwner.lifecycleScope.launch {
+            coroutineScope{
+                getPosAccounts(
+                    payWithTransferService = payWithTransferService,
+                    payWithTransferViewModel = payWithTransferViewModel
+                )
+            }
+
             coroutineScope {
                 updateCardBinRoute()
                 checkRequirements()
@@ -131,23 +134,6 @@ class HomeFragment : CreditClubFragment() {
             }
 
             appViewModel.agentLoan.value = localStorage.agentLoanEligibility
-        }
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            getValidityPeriod(appViewModel, localStorage, subscriptionService)
-            validityPeriod = appViewModel.validityPeriodCheck.value
-            daysToExpiry = appViewModel.daysToExpiry.value
-            isCurrentActive = appViewModel.isSubActive.value
-            if(!isAlreadyDisplayed) {
-                if (isCurrentActive) {
-                    if (daysToExpiry <= expectedValidityPeriod) {
-                        isAlreadyDisplayed = true
-                        return@launch dialogProvider.showInfo("You have $daysToExpiry days remaining as your Plan validity period.")
-                    }
-                }
-            }
-            else
-                return@launch
         }
 
         val hasPosUpdateManager = Platform.isPOS && Platform.deviceType != 2
@@ -301,24 +287,6 @@ class HomeFragment : CreditClubFragment() {
     }
 }
 
-    private suspend fun getValidityPeriod(
-        viewModel: AppViewModel,
-        localStorage: LocalStorage,
-        subscriptionService: SubscriptionService
-    ) {
-        val (subscription) = safeRunIO {
-            subscriptionService.getActiveSubscription(
-                institutionCode = localStorage.institutionCode,
-                agentPhoneNumber = localStorage.agentPhone,
-            )
-        }
-        if (subscription?.data != null) {
-            viewModel.validityPeriodCheck.value = subscription.data!!.plan.validityPeriod
-            viewModel.isSubActive.value = subscription.data!!.plan.isActive
-            viewModel.daysToExpiry.value = subscription.data!!.daysToExpiry
-        }
-    }
-
     private suspend fun getNotifications(
         notificationService: NotificationService,
         notificationViewModel: NotificationViewModel,
@@ -339,6 +307,19 @@ class HomeFragment : CreditClubFragment() {
             notificationViewModel.notificationList.value = response.response!!
             notificationViewModel.totalNotification.value = response.total!!
             appViewModel.notificationList.value = response.response!!
+        }
+    }
+
+    private suspend fun getPosAccounts(
+        payWithTransferService: PayWithTransferService,
+        payWithTransferViewModel: PayWithTransferViewModel
+    ){
+        val (response) = safeRunIO {
+            payWithTransferService.getPosAccounts()
+        }
+
+        response?.data?.let { apiResponse ->
+            payWithTransferViewModel.getPosAccountList.value = apiResponse
         }
     }
 

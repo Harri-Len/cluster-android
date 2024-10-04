@@ -13,6 +13,7 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
         consumerProguardFiles 'proguard-rules.pro'
+        buildConfigField "String", "NIBBS_IP", "\"196.6.103.18\""
     }
     buildFeatures {
         dataBinding true
@@ -21,9 +22,14 @@ android {
     buildTypes {
         release {
             consumerProguardFiles 'proguard-rules.pro'
+            buildConfigField("String", "API_HOST", "\"https://www.cluster.africa\"")
         }
         staging {
             matchingFallbacks = ['release', 'debug']
+            buildConfigField("String", "API_HOST", "\"https://staging.mybankone.com\"")
+        }
+        debug {
+            buildConfigField("String", "API_HOST", "\"https://staging.mybankone.com\"")
         }
     }
     kapt {

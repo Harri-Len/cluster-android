@@ -11,9 +11,11 @@ import android.view.WindowManager
 import android.widget.DatePicker
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.widget.SearchView
 import androidx.compose.runtime.mutableStateOf
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.cluster.activity.ReportDetailsActivity
 import com.cluster.adapter.CardTransferAdapter
 import com.cluster.adapter.PWTReportAdapter
@@ -54,14 +56,13 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private val binding: ActivityReportBinding by dataBinding()
     private var startIndex = 0
     private val maxSize = 20
-    private var totalCount = 0
     private val transactionGroup = institutionConfig.transactionTypes
     private var selectedTransactionType = if(transactionGroup.isEmpty()) TransactionType.Nothing else transactionGroup.first()
     private var selectedTransactionStatus = mutableStateOf(TransactionStatus.Successful)
-    private lateinit var transactionAdapter : TransactionReportAdapter
-    private var posReportAdapter = PosReportAdapter(emptyList()){}
-    private var pwtReportAdapter = PWTReportAdapter(emptyList()){}
-    private var cardTransferAdapter = CardTransferAdapter(this@ReportActivity, emptyList()){}
+    private var transactionAdapter = TransactionReportAdapter(mutableListOf(), selectedTransactionType, localStorage){}
+    private var posReportAdapter = PosReportAdapter(mutableListOf()){}
+    private var pwtReportAdapter = PWTReportAdapter(mutableListOf()){}
+    private var cardTransferAdapter = CardTransferAdapter(this@ReportActivity, mutableListOf()){}
 
     private var endDate = LocalDate.now()
     private var startDate = endDate.minusDays(0)
@@ -75,13 +76,12 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        setAdapter()
+        settingUpAScrollListenerForRecyclerView()
         binding.content.container.layoutManager = LinearLayoutManager(this)
 
         val reportTypeOptions = transactionGroup.map { DialogOptionItem(it.label) }
         val transactionStatusOptions = TransactionStatus.values().map { DialogOptionItem(it.label) }
-
-        transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType, localStorage){}
-
 
         binding.content.reportTypeLayout.setOnClickListener {
             dialogProvider.showOptions("Report types", reportTypeOptions) {
@@ -182,26 +182,27 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             onBackPressed()
         }
 
-        setAdapter()
         binding.content.reportTypeContentTv.text = selectedTransactionType.label
 
        mainScope.launch { fetchReport() }
 
-      val searchView = findViewById<SearchView>(R.id.search)
-      searchView.clearFocus()
+        val searchView = findViewById<SearchView>(R.id.search)
+        searchView.clearFocus()
 
         searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener{
             override fun onQueryTextSubmit(query: String?): Boolean {
                 mainScope.launch {
+                    startIndex = 0
                     fetchReport()
                 }
                 searchView.clearFocus()
                 return true
             }
             override fun onQueryTextChange(newText: String?): Boolean {
-                searchText.value = newText!!.lowercase(Locale.getDefault())
+                searchText.value = newText?.lowercase(Locale.getDefault()).toString()
                 if(searchText.value.isEmpty()){
                     mainScope.launch {
+                        startIndex = 0
                         fetchReport()
                         searchView.clearFocus()
                     }
@@ -230,7 +231,27 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         input.setText(sdf.format(selectedDate.time))
     }
 
-    private suspend fun fetchReport() {
+    private fun loadMoreItemsFromApi(){
+        startIndex += maxSize
+        mainScope.launch { fetchReport(isLoadingMore = true) }
+    }
+
+    private fun settingUpAScrollListenerForRecyclerView(){
+        binding.content.container.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                super.onScrollStateChanged(recyclerView, newState)
+                if(!recyclerView.canScrollVertically(RecyclerView.FOCUS_DOWN) && newState == RecyclerView.SCROLL_STATE_IDLE) {
+                    loadMoreItemsFromApi()
+                }
+            }
+        })
+    }
+
+    private fun showToastMessage(){
+        Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
+    }
+
+    private suspend fun fetchReport(isLoadingMore: Boolean = false) {
         val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
         if (Period.between(LocalDate.parse(fromDateString.value, formatter), LocalDate.parse(toDateString.value, formatter)).days > 7) {
             dialogProvider.showError("Date range cannot be more than 7 days")
@@ -239,6 +260,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
 
         when (selectedTransactionType) {
             TransactionType.PayWithTransfer -> {
+                if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.VISIBLE else  dialogProvider.showProgressBar("Getting Pay With Transfer transactions")
                 val request = PWTTransactionReportRequest(
                     agentPhoneNumber = localStorage.agentPhone,
                     agentCode = localStorage.agent?.agentCode,
@@ -249,12 +271,10 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     startIndex = "$startIndex",
                     maxSize = "$maxSize"
                 )
-
-                dialogProvider.showProgressBar("Getting Pay With Transfer transactions")
                 val (response, error) = safeRunIO {
                     reportService.getPWTTransactions(request)
                 }
-                dialogProvider.hideProgressBar()
+                if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.GONE else dialogProvider.hideProgressBar()
                 if (error != null) return dialogProvider.showError(error)
                 response ?: return dialogProvider.showInternalError()
 
@@ -265,18 +285,31 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     var data = response.payWithTransferReport?.toList()
 
                     data = data?.filter {
-                        it.rrn!!.contains(searchText.value, ignoreCase = true) ||
-                                it.customerName!!.contains(searchText.value, ignoreCase = true)
+                        it.rrn?.contains(searchText.value, ignoreCase = true) == true ||
+                                it.customerName?.contains(searchText.value, ignoreCase = true) == true
+                    }
+                    if(data?.isEmpty() == true && isLoadingMore.not()) {
+                        showToastMessage()
+                        pwtReportAdapter.setData(null)
                     }
                     binding.content.totalCountContentTv.text = data?.size.toString()
-                    pwtReportAdapter.setData(data)
+                    if(isLoadingMore) pwtReportAdapter.addData(data) else pwtReportAdapter.setData(data)
                 }
                 else {
-                    pwtReportAdapter.setData(response.payWithTransferReport?.toList())
+                    response.payWithTransferReport?.toList()?.let {
+                        if(it.isEmpty().and(isLoadingMore.not())) {
+                            showToastMessage()
+                            pwtReportAdapter.setData(it)
+                        }
+                        else {
+                            if(isLoadingMore) pwtReportAdapter.addData(it) else pwtReportAdapter.setData(it)
+                        }
+                    }
                 }
             }
 
             TransactionType.CardTransfer -> {
+                if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.VISIBLE else dialogProvider.showProgressBar("Getting Card transfer transactions")
                 val request = CTTransactionReportRequest(
                     agentPhoneNumber = localStorage.agentPhone,
                     agentCode = localStorage.agent?.agentCode,
@@ -287,34 +320,43 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     startIndex = "$startIndex",
                     maxSize = "$maxSize"
                 )
-
-                dialogProvider.showProgressBar("Getting Card transfer transactions")
                 val (response, error) = safeRunIO {
                     reportService.getCardTransferReport(request)
                 }
-                dialogProvider.hideProgressBar()
+                if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.GONE else dialogProvider.hideProgressBar()
                 if(error != null) return dialogProvider.showError(error)
                 response ?: dialogProvider.showInternalError()
 
                 binding.content.totalCountContentTv.text = response?.totalCount.toString()
-                binding.content.totalVolumeContentTv.text = "--"
+                binding.content.totalVolumeContentTv.text = response?.totalAmount?.toCurrencyFormat()
 
                 if (searchText.value.isNotEmpty()){
                     var data = response?.cardTransferReport?.toList()
                     data = data?.filter {
-                        it.transactionReference!!.contains(searchText.value, ignoreCase = true) ||
-                                it.beneficiaryName!!.contains(searchText.value, ignoreCase = true)
+                        it.transactionReference?.contains(searchText.value, ignoreCase = true) == true ||
+                                it.beneficiaryName?.contains(searchText.value, ignoreCase = true) == true
                     }
                     binding.content.totalCountContentTv.text = data?.size.toString()
-                    cardTransferAdapter.setData(data)
+                    if(data?.isEmpty() == true && isLoadingMore.not()) {
+                        showToastMessage()
+                        cardTransferAdapter.setData(null)
+                    }
+                    if(isLoadingMore) cardTransferAdapter.addData(data) else cardTransferAdapter.setData(data)
                 }
                 else {
-                    cardTransferAdapter.setData(response?.cardTransferReport?.toList())
+                    response?.cardTransferReport?.toList()?.let {
+                        if(it.isEmpty().and(isLoadingMore.not())) {
+                            showToastMessage()
+                            cardTransferAdapter.setData(it)
+                        } else {
+                            if(isLoadingMore) cardTransferAdapter.addData(it) else cardTransferAdapter.setData(it)
+                        }
+                    }
                 }
             }
 
             TransactionType.POSCashOut -> {
-
+                if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.VISIBLE else dialogProvider.showProgressBar("Getting POS transactions")
                 val request = POSTransactionReportRequest(
                     agentPhoneNumber = localStorage.agentPhone,
                     institutionCode = localStorage.institutionCode,
@@ -324,12 +366,10 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     startIndex = "$startIndex",
                     maxSize = "$maxSize",
                 )
-
-                dialogProvider.showProgressBar("Getting POS transactions")
                 val (response, error) = safeRunIO {
                     reportService.getPOSTransactions(request)
                 }
-                dialogProvider.hideProgressBar()
+                if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.GONE else dialogProvider.hideProgressBar()
 
                 if (error != null) return dialogProvider.showError(error)
                 response ?: return dialogProvider.showInternalError()
@@ -340,20 +380,31 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 if (searchText.value.isNotEmpty()){
                     var data = response.reports?.toList()
                     data = data?.filter {
-                        it.retrievalReferenceNumber!!.contains(searchText.value, ignoreCase = true) ||
-                                it.cardHolderName!!.contains(searchText.value, ignoreCase = true)
+                        it.retrievalReferenceNumber?.contains(searchText.value, ignoreCase = true) == true ||
+                                it.cardHolderName?.contains(searchText.value, ignoreCase = true) == true
                     }
                     binding.content.totalCountContentTv.text = data?.size.toString()
-                    posReportAdapter.setData(data)
+                    if(data?.isEmpty() == true && isLoadingMore.not()) {
+                        showToastMessage()
+                        posReportAdapter.setData(null)
+                    }
+                    if (isLoadingMore) posReportAdapter.addData(data) else posReportAdapter.setData(data)
                 }
                 else {
-                    posReportAdapter.setData(response.reports?.toList())
+                    response.reports?.toList()?.let {
+                        if(it.isEmpty().and(isLoadingMore.not())) {
+                            showToastMessage()
+                            posReportAdapter.setData(it)
+                        }
+                        else {
+                            if(isLoadingMore) posReportAdapter.addData(it) else posReportAdapter.setData(it)
+                        }
+                    }
                 }
-
             }
 
             else -> {
-                dialogProvider.showProgressBar("Getting transactions")
+                if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.VISIBLE else dialogProvider.showProgressBar("Getting transactions")
                 val (response, error) = safeRunIO {
                     reportService.getTransactions(
                         localStorage.agentPhone,
@@ -364,70 +415,81 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                         selectedTransactionStatus.value.code,
                         startIndex,
                         maxSize,
-                  )
+                    )
                 }
-                dialogProvider.hideProgressBar()
+                if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.GONE else dialogProvider.hideProgressBar()
 
                 if (error != null) return dialogProvider.showError(error)
                 response ?: return dialogProvider.showInternalError()
 
                 binding.content.totalCountContentTv.text = response.totalCount.toString()
-                binding.content.totalVolumeContentTv.text = "--"
+                binding.content.totalVolumeContentTv.text = response.totalAmount.toCurrencyFormat()
+
 
                 if (searchText.value.isNotEmpty()){
-                 var data = response.reports?.toList()!!
-                   data = data.filter {
-                        it.uniqueReference.contains(searchText.value, ignoreCase = true) ||
-                                it.customerName!!.contains(searchText.value, ignoreCase = true)
+                    var data = response.reports?.toList()
+                    data = data?.filter { it.uniqueReference.contains(searchText.value, ignoreCase = true) || it.customerName?.contains(searchText.value, ignoreCase = true) == true }
+                    binding.content.totalCountContentTv.text = data?.size.toString()
+                    if(data?.isEmpty() == true && isLoadingMore.not()) {
+                        showToastMessage()
+                        transactionAdapter.setData(null)
                     }
-                    binding.content.totalCountContentTv.text = data.size.toString()
-                    transactionAdapter.setData(data)
+                    if(isLoadingMore) transactionAdapter.addData(data) else transactionAdapter.setData(data)
                 }
                 else {
-                    transactionAdapter.setData(response.reports?.toList())
+                    response.reports?.toList()?.let {
+                        if(it.isEmpty().and(isLoadingMore.not())){
+                            showToastMessage()
+                            transactionAdapter.setData(it)
+                        }
+                        else {
+                            if(isLoadingMore) transactionAdapter.addData(it) else transactionAdapter.setData(it)
+                        }
+                    }
                 }
             }
         }
-
     }
 
     private fun setAdapter() {
         val intent = Intent(this, ReportDetailsActivity::class.java)
-        if(selectedTransactionType == TransactionType.PayWithTransfer){
-            pwtReportAdapter = PWTReportAdapter(emptyList()){
-                intent.putExtra("transactionType", selectedTransactionType.label)
-                intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
-                intent.putExtra("report_item", Json.encodeToString(PWTTransactionReportResponse.PayWithTransferReport.serializer(), it))
-                startActivity(intent)
+        when (selectedTransactionType) {
+            TransactionType.PayWithTransfer -> {
+                pwtReportAdapter = PWTReportAdapter(mutableListOf()){
+                    intent.putExtra("transactionType", selectedTransactionType.label)
+                    intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
+                    intent.putExtra("report_item", Json.encodeToString(PWTTransactionReportResponse.PayWithTransferReport.serializer(), it))
+                    startActivity(intent)
+                }
+                binding.content.container.adapter = pwtReportAdapter
             }
-            binding.content.container.adapter = pwtReportAdapter
-        }
-        else if (selectedTransactionType == TransactionType.POSCashOut) {
-            posReportAdapter = PosReportAdapter(emptyList()){
-                intent.putExtra("transactionType", selectedTransactionType.label)
-                intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
-                intent.putExtra("report_item", Json.encodeToString(PosTransactionReport.Report.serializer(), it))
-                startActivity(intent)
+            TransactionType.POSCashOut -> {
+                posReportAdapter = PosReportAdapter(mutableListOf()){
+                    intent.putExtra("transactionType", selectedTransactionType.label)
+                    intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
+                    intent.putExtra("report_item", Json.encodeToString(PosTransactionReport.Report.serializer(), it))
+                    startActivity(intent)
+                }
+                binding.content.container.adapter = posReportAdapter
             }
-            binding.content.container.adapter = posReportAdapter
-        }
-        else if(selectedTransactionType == TransactionType.CardTransfer){
-            cardTransferAdapter = CardTransferAdapter(this@ReportActivity, emptyList()){
-                intent.putExtra("transactionType", selectedTransactionType.label)
-                intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
-                intent.putExtra("report_item", Json.encodeToString(CardTransferReportResponse.CardTransferReport.serializer(), it))
-                startActivity(intent)
+            TransactionType.CardTransfer -> {
+                cardTransferAdapter = CardTransferAdapter(this@ReportActivity, mutableListOf()){
+                    intent.putExtra("transactionType", selectedTransactionType.label)
+                    intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
+                    intent.putExtra("report_item", Json.encodeToString(CardTransferReportResponse.CardTransferReport.serializer(), it))
+                    startActivity(intent)
+                }
+                binding.content.container.adapter = cardTransferAdapter
             }
-            binding.content.container.adapter = cardTransferAdapter
-        }
-        else {
-            transactionAdapter = TransactionReportAdapter(emptyList(), selectedTransactionType, localStorage){
-                intent.putExtra("transactionType", selectedTransactionType.label)
-                intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
-                intent.putExtra("report_item", Json.encodeToString(TransactionReport.ReportItem.serializer(), it))
-                 startActivity(intent)
+            else -> {
+                transactionAdapter = TransactionReportAdapter(mutableListOf(), selectedTransactionType, localStorage){
+                    intent.putExtra("transactionType", selectedTransactionType.label)
+                    intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
+                    intent.putExtra("report_item", Json.encodeToString(TransactionReport.ReportItem.serializer(), it))
+                    startActivity(intent)
+                }
+                binding.content.container.adapter = transactionAdapter
             }
-            binding.content.container.adapter = transactionAdapter
         }
     }
 }

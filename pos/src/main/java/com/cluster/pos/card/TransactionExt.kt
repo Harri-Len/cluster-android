@@ -7,7 +7,9 @@ import com.cluster.pos.util.TransmissionDateParams
 import org.jpos.iso.ISOMsg
 import java.security.SecureRandom
 
-fun ISOMsg.applyCardData(data: CardData): ISOMsg = apply {
+fun ISOMsg.applyCardData(data: CardData): ISOMsg =
+
+    apply {
     val dateParams = TransmissionDateParams()
     val stan = SecureRandom().nextInt(1000000)
     val rrnPart = SecureRandom().nextInt(100000)
@@ -18,14 +20,14 @@ fun ISOMsg.applyCardData(data: CardData): ISOMsg = apply {
         packager = ISO87Packager()
     }
 
-    pan = data.pan.trim { it <= ' ' }
+    pan = data.pan.trim { it <= ' ' }.take(19)
     transactionAmount4 = data.transactionAmount
     transmissionDateTime7 = dateParams.transmissionDateTime
     stan11 = stanString
     localTransactionTime12 = dateParams.localTime
     localTransactionDate13 = dateParams.localDate
     cardExpirationDate14 = data.exp.substring(0, 4)
-    posEntryMode22 = "051"
+    posEntryMode22 = if (data.cardMethod == CardReaderEvent.MAG_STRIPE) "021" else if (data.cardMethod == CardReaderEvent.NFC) "071" else "051"
 
     cardSequenceNumber23 = if (data.cardSequenceNumber.isNotEmpty()) {
         String.format("%03d", Integer.parseInt(data.cardSequenceNumber))

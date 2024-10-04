@@ -165,4 +165,5 @@ dependencies {
     api "androidx.palette:palette-ktx:1.0.0"
 
     api 'com.sagar:coroutinespermission:2.0.3'
+    testImplementation 'junit:junit:4.13.2'
 }
