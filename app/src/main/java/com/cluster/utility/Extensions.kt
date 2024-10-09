@@ -1,9 +1,11 @@
 package com.cluster.utility
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.core.os.bundleOf
@@ -68,6 +70,10 @@ fun Activity.logout(preferences: SharedPreferences) {
     finish()
     startActivity(intent)
     android.os.Process.killProcess(android.os.Process.myPid())
+}
+
+fun Context.showToast(message: String){
+    Toast.makeText(this.applicationContext, message, Toast.LENGTH_LONG).show()
 }
 
 @Composable

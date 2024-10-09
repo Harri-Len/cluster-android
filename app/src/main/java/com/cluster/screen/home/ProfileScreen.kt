@@ -261,6 +261,17 @@ fun ProfileScreen(
         }
 
         item {
+            NavigationRow(
+                title = stringResource(R.string.notification_settings),
+                titleDescription = "Customize your transaction alert and sound",
+                painter = painterResource(id = R.drawable.notification_settings_icon),
+                onClick = {
+                    composeNavController.navigate(Routes.NotificationSettings)
+                }
+            )
+        }
+
+        item {
             Spacer(modifier = Modifier.height(20.dp))
         }
 

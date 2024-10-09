@@ -8,6 +8,7 @@ import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.util.SafeRunResult
 import com.cluster.core.util.debug
 import com.cluster.core.util.notification.PopUpNotificationService
+import com.cluster.core.util.notification.ringOut
 import com.cluster.core.util.safeRunIO
 import com.cluster.core.util.safeRunSuspend
 import kotlinx.coroutines.CoroutineScope
@@ -55,27 +56,30 @@ object PWTNotificationWorker {
                         )
                     }
                 } else {
-                        for (notificationResponse in notificationResponse?.data?.response!!) {
-                        if (!notificationResponse.isRead!! && notificationResponse.useCase == PWTUseCase.PWT_USECASE.useCase) {
-                            withContext(Dispatchers.Main) {
-                                notificationResponse.message?.let{ popUpService.showNotification(it) }
-                            }
-                            val (readResponse, error) = safeRunSuspend {
-                                notificationService.markAsRead(
-                                    agentPhoneNumber = localStorage.agentPhone,
-                                    institutionCode = localStorage.institutionCode,
-                                    reference = notificationResponse.reference
-                                )
-                            }
+                    for (notificationResponse in notificationResponse?.data?.response!!) {
+                        notificationResponse.let {
+                            if (notificationResponse.isRead.not() && notificationResponse.useCase == PWTUseCase.PWT_USECASE.useCase) {
+                                withContext(Dispatchers.Main) {
+                                    if(localStorage.isNotificationSoundEnabledOrDisabled) { ringOut(context = context) }
+                                    notificationResponse.message?.let{ popUpService.showNotification(it) }
+                                }
+                                val (readResponse, error) = safeRunSuspend {
+                                    notificationService.markAsRead(
+                                        agentPhoneNumber = localStorage.agentPhone,
+                                        institutionCode = localStorage.institutionCode,
+                                        reference = notificationResponse.reference
+                                    )
+                                }
 
-                            if (readResponse == null || error != null) {
-                                notificationService.markAsRead(
-                                    agentPhoneNumber = localStorage.agentPhone,
-                                    institutionCode = localStorage.institutionCode,
-                                    reference = notificationResponse.reference
-                                )
-                            } else {
-                                debug("Notification read successfully")
+                                if (readResponse == null || error != null) {
+                                    notificationService.markAsRead(
+                                        agentPhoneNumber = localStorage.agentPhone,
+                                        institutionCode = localStorage.institutionCode,
+                                        reference = notificationResponse.reference
+                                    )
+                                } else {
+                                    debug("Notification read successfully")
+                                }
                             }
                         }
                     }
