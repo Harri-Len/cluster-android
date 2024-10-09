@@ -37,6 +37,8 @@ import com.cluster.R
 import com.cluster.Routes
 import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.model.Bank
+import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.response.NameEnquiryResponse
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.delegates.getArrayList
@@ -60,7 +62,7 @@ fun CardlessWithdrawal(
     }
     var receipt: PrintJob? by remember { mutableStateOf(null) }
     var activeJob: Job? by remember { mutableStateOf(null) }
-    val returnedList = getArrayList("institution_features", preferences);
+    val returnedList = getArrayList(INSTITUTION_FEATURES, preferences);
     val isVerified = nameEnquiryResponse != null
     var isTokenWithdrawal: Boolean? by rememberSaveable { mutableStateOf(null)}
     var selectType : Boolean? by rememberSaveable{ mutableStateOf(null) }

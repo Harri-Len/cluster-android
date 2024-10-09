@@ -15,6 +15,8 @@ import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.*
 import com.cluster.core.data.model.LoginRequest
 import com.cluster.core.data.model.SurveyQuestion
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
+import com.cluster.core.data.prefs.LocalStorage.Companion.USER_TYPE
 import com.cluster.core.data.request.SubmitSurveyRequest
 import com.cluster.core.data.response.isSuccessful
 import com.cluster.core.ui.CreditClubActivity
@@ -23,6 +25,7 @@ import com.cluster.core.util.*
 import com.cluster.core.util.delegates.addItemToList
 import com.cluster.core.util.delegates.deleteArrayList
 import com.cluster.core.util.delegates.jsonStore
+import com.cluster.core.util.delegates.saveHashMap
 import com.cluster.databinding.ActivityLoginBinding
 import com.cluster.pos.*
 import com.cluster.pos.api.PosApiService
@@ -45,6 +48,7 @@ import org.koin.android.ext.android.inject
 import org.koin.core.parameter.parametersOf
 import java.time.Instant
 import java.util.*
+import kotlin.collections.HashMap
 
 private const val PASSWORD_LENGTH = 6
 
@@ -421,10 +425,19 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         }
 
         if(features.isSuccessful){
-            deleteArrayList("institution_features", jsonPrefs)
-            for (i in features.data) {
-                Log.d("OkHttpClient", "This is a returned feature: ${i?.code}")
-                jsonPrefs.addItemToList("institution_features", i?.code)
+            deleteArrayList(INSTITUTION_FEATURES, jsonPrefs)
+            val storeUserTypeAndCode = hashMapOf<String, Int>()
+            for (data in features.data) {
+                firebaseAnalytics.logEvent(INSTITUTION_FEATURES, Bundle().apply {
+                    putString(data?.name, data?.code)
+                })
+                safeRunIO {
+                    data?.let {
+                        jsonPrefs.addItemToList(INSTITUTION_FEATURES, it.code)
+                        storeUserTypeAndCode[it.code.orEmpty()] = it.userType
+                        saveHashMap(pref = jsonPrefs, map = storeUserTypeAndCode, prefKey = USER_TYPE)
+                    }
+                }
             }
         }
         return true
