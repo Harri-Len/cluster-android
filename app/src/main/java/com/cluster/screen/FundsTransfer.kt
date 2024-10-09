@@ -744,6 +744,7 @@ fun FundsTransfer(
                     }
                 }
             }
+
             if (nameEnquiryResponse != null && !showConfirmation) {
                 item(key = "amount") {
                     OutlinedTextField(
@@ -908,7 +909,7 @@ fun isLastLoginMoreThan24hours(storedDate: LocalDateTime) : Boolean{
 }
 
 @Composable
-private fun RowScope.SmallMenuButton(
+fun RowScope.SmallMenuButton(
     text: String,
     @DrawableRes icon: Int,
     onClick: () -> Unit,

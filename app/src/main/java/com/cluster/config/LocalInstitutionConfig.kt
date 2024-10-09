@@ -14,8 +14,10 @@ import com.cluster.core.data.prefs.LocalStorage.Companion.DEPOSIT
 import com.cluster.core.data.prefs.LocalStorage.Companion.FUNDS_TRANSFER_COMMERCIAL_BANK
 import com.cluster.core.data.prefs.LocalStorage.Companion.LOCAL_FUNDS_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.NOTHING
+import com.cluster.core.data.prefs.LocalStorage.Companion.OTHER_BANK_CARD_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.PAY_WITH_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.REGISTRATION
+import com.cluster.core.data.prefs.LocalStorage.Companion.SAME_BANK_CARD_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.TOKEN_WITHDRAWAL
 import com.cluster.core.type.TransactionType
 import com.cluster.core.type.toTransactionType
@@ -58,6 +60,9 @@ class LocalInstitutionConfig private constructor(
                     CROSS_BANK_TOKEN_WITHDRAWAL,
                     REGISTRATION
                 )
+                if(returnedList.contains(SAME_BANK_CARD_TRANSFER) || returnedList.contains(OTHER_BANK_CARD_TRANSFER)){
+                    returnedList.add(CARD_TRANSFER)
+                }
                 currentFeatureList.forEach { currentList ->
                     if(returnedList.contains(currentList)){
                         currentList.let {
