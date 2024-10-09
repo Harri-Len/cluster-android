@@ -35,6 +35,8 @@ import com.cluster.pos.models.mapper.convertToPosNotificationModel
 import com.cluster.pos.util.executePosNotificationTransaction
 import com.cluster.ui.SurveyDialog
 import com.cluster.ui.dataBinding
+import com.google.firebase.ktx.Firebase
+import com.google.firebase.perf.ktx.performance
 import kotlinx.coroutines.*
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -58,10 +60,11 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     private val staticService: StaticService by retrofitService()
     private val authService: AuthService by retrofitService()
     private val versionService: VersionService by retrofitService()
-
+    private val loginTrace = Firebase.performance.newTrace("login_time_to_value")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        loginTrace.start()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             window.statusBarColor = getColor(R.color.colorLoginBg)
             window.navigationBarColor = getColor(R.color.colorLoginBg)
@@ -354,6 +357,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         val intent = Intent(this@LoginActivity, MainActivity::class.java)
         intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         startActivity(intent)
+        loginTrace.stop()
         finish()
     }
 

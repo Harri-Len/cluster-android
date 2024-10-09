@@ -29,6 +29,8 @@ import com.cluster.executeTransaction
 import com.cluster.receipt.tokenWithdrawalReceipt
 import com.cluster.ui.dataBinding
 import com.cluster.utility.FunctionIds
+import com.google.firebase.ktx.Firebase
+import com.google.firebase.perf.ktx.performance
 import io.objectbox.Box
 import io.objectbox.kotlin.boxFor
 import kotlinx.coroutines.cancel
@@ -53,6 +55,7 @@ class CardlessTokenFragment : CreditClubFragment(R.layout.cardless_token_withdra
     private val uniqueReference = UUID.randomUUID().toString()
     private val clusterObjectBox: ClusterObjectBox by inject()
     private val transactionService : StaticService by retrofitService(TRANSACTIONS_CLIENT)
+    private val tokenWithdrawalTrace = Firebase.performance.newTrace("token_withdrawal_time_to_value")
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         super.onActivityCreated(savedInstanceState)
@@ -62,7 +65,7 @@ class CardlessTokenFragment : CreditClubFragment(R.layout.cardless_token_withdra
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
+        tokenWithdrawalTrace.start()
         if(viewModel.retrievalReferenceNumber.value.isBlank()){
             viewModel.retrievalReferenceNumber.value = localStorage.newTransactionReference()
         }
@@ -371,6 +374,7 @@ class CardlessTokenFragment : CreditClubFragment(R.layout.cardless_token_withdra
         )
 
         navigateToReceipt(receipt, true)
+        tokenWithdrawalTrace.stop()
     }
 
     private suspend inline fun loadDependencies(
