@@ -56,11 +56,10 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private val binding: ActivityReportBinding by dataBinding()
     private var startIndex = 0
     private val maxSize = 20
-    private var totalCount = 0
     private val transactionGroup = institutionConfig.transactionTypes
     private var selectedTransactionType = if(transactionGroup.isEmpty()) TransactionType.Nothing else transactionGroup.first()
     private var selectedTransactionStatus = mutableStateOf(TransactionStatus.Successful)
-    private lateinit var transactionAdapter : TransactionReportAdapter
+    private var transactionAdapter = TransactionReportAdapter(mutableListOf(), selectedTransactionType, localStorage){}
     private var posReportAdapter = PosReportAdapter(mutableListOf()){}
     private var pwtReportAdapter = PWTReportAdapter(mutableListOf()){}
     private var cardTransferAdapter = CardTransferAdapter(this@ReportActivity, mutableListOf()){}
@@ -83,9 +82,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
 
         val reportTypeOptions = transactionGroup.map { DialogOptionItem(it.label) }
         val transactionStatusOptions = TransactionStatus.values().map { DialogOptionItem(it.label) }
-
-        transactionAdapter = TransactionReportAdapter(mutableListOf(), selectedTransactionType, localStorage){}
-
 
         binding.content.reportTypeLayout.setOnClickListener {
             dialogProvider.showOptions("Report types", reportTypeOptions) {
@@ -251,6 +247,10 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         })
     }
 
+    private fun showToastMessage(){
+        Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
+    }
+
     private suspend fun fetchReport(isLoadingMore: Boolean = false) {
         val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
         if (Period.between(LocalDate.parse(fromDateString.value, formatter), LocalDate.parse(toDateString.value, formatter)).days > 7) {
@@ -285,11 +285,11 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     var data = response.payWithTransferReport?.toList()
 
                     data = data?.filter {
-                        it.rrn!!.contains(searchText.value, ignoreCase = true) ||
-                                it.customerName!!.contains(searchText.value, ignoreCase = true)
+                        it.rrn?.contains(searchText.value, ignoreCase = true) == true ||
+                                it.customerName?.contains(searchText.value, ignoreCase = true) == true
                     }
                     if(data?.isEmpty() == true && isLoadingMore.not()) {
-                        Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
+                        showToastMessage()
                         pwtReportAdapter.setData(null)
                     }
                     binding.content.totalCountContentTv.text = data?.size.toString()
@@ -298,7 +298,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 else {
                     response.payWithTransferReport?.toList()?.let {
                         if(it.isEmpty().and(isLoadingMore.not())) {
-                            Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
+                            showToastMessage()
                             pwtReportAdapter.setData(it)
                         }
                         else {
@@ -333,12 +333,12 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 if (searchText.value.isNotEmpty()){
                     var data = response?.cardTransferReport?.toList()
                     data = data?.filter {
-                        it.transactionReference!!.contains(searchText.value, ignoreCase = true) ||
-                                it.beneficiaryName!!.contains(searchText.value, ignoreCase = true)
+                        it.transactionReference?.contains(searchText.value, ignoreCase = true) == true ||
+                                it.beneficiaryName?.contains(searchText.value, ignoreCase = true) == true
                     }
                     binding.content.totalCountContentTv.text = data?.size.toString()
                     if(data?.isEmpty() == true && isLoadingMore.not()) {
-                        Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
+                        showToastMessage()
                         cardTransferAdapter.setData(null)
                     }
                     if(isLoadingMore) cardTransferAdapter.addData(data) else cardTransferAdapter.setData(data)
@@ -346,7 +346,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 else {
                     response?.cardTransferReport?.toList()?.let {
                         if(it.isEmpty().and(isLoadingMore.not())) {
-                            Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
+                            showToastMessage()
                             cardTransferAdapter.setData(it)
                         } else {
                             if(isLoadingMore) cardTransferAdapter.addData(it) else cardTransferAdapter.setData(it)
@@ -380,12 +380,12 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 if (searchText.value.isNotEmpty()){
                     var data = response.reports?.toList()
                     data = data?.filter {
-                        it.retrievalReferenceNumber!!.contains(searchText.value, ignoreCase = true) ||
-                                it.cardHolderName!!.contains(searchText.value, ignoreCase = true)
+                        it.retrievalReferenceNumber?.contains(searchText.value, ignoreCase = true) == true ||
+                                it.cardHolderName?.contains(searchText.value, ignoreCase = true) == true
                     }
                     binding.content.totalCountContentTv.text = data?.size.toString()
                     if(data?.isEmpty() == true && isLoadingMore.not()) {
-                        Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
+                        showToastMessage()
                         posReportAdapter.setData(null)
                     }
                     if (isLoadingMore) posReportAdapter.addData(data) else posReportAdapter.setData(data)
@@ -393,7 +393,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 else {
                     response.reports?.toList()?.let {
                         if(it.isEmpty().and(isLoadingMore.not())) {
-                            Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
+                            showToastMessage()
                             posReportAdapter.setData(it)
                         }
                         else {
@@ -425,21 +425,21 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 binding.content.totalCountContentTv.text = response.totalCount.toString()
                 binding.content.totalVolumeContentTv.text = response.totalAmount.toCurrencyFormat()
 
+
                 if (searchText.value.isNotEmpty()){
-                    var data = response.reports?.toList()!!
-                    data = data.filter { it.uniqueReference.contains(searchText.value, ignoreCase = true) || it.customerName!!.contains(searchText.value, ignoreCase = true) }
-                    binding.content.totalCountContentTv.text = data.size.toString()
-                    if(data.isEmpty().and(isLoadingMore.not())) {
-                        Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
+                    var data = response.reports?.toList()
+                    data = data?.filter { it.uniqueReference.contains(searchText.value, ignoreCase = true) || it.customerName?.contains(searchText.value, ignoreCase = true) == true }
+                    binding.content.totalCountContentTv.text = data?.size.toString()
+                    if(data?.isEmpty() == true && isLoadingMore.not()) {
+                        showToastMessage()
                         transactionAdapter.setData(null)
-                        return
                     }
                     if(isLoadingMore) transactionAdapter.addData(data) else transactionAdapter.setData(data)
                 }
                 else {
                     response.reports?.toList()?.let {
-                        if(it.isEmpty().and(isLoadingMore.not())) {
-                            Toast.makeText(this@ReportActivity, R.string.no_available_data, Toast.LENGTH_LONG).show()
+                        if(it.isEmpty().and(isLoadingMore.not())){
+                            showToastMessage()
                             transactionAdapter.setData(it)
                         }
                         else {
@@ -453,41 +453,43 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
 
     private fun setAdapter() {
         val intent = Intent(this, ReportDetailsActivity::class.java)
-        if(selectedTransactionType == TransactionType.PayWithTransfer){
-            pwtReportAdapter = PWTReportAdapter(mutableListOf()){
-                intent.putExtra("transactionType", selectedTransactionType.label)
-                intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
-                intent.putExtra("report_item", Json.encodeToString(PWTTransactionReportResponse.PayWithTransferReport.serializer(), it))
-                startActivity(intent)
+        when (selectedTransactionType) {
+            TransactionType.PayWithTransfer -> {
+                pwtReportAdapter = PWTReportAdapter(mutableListOf()){
+                    intent.putExtra("transactionType", selectedTransactionType.label)
+                    intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
+                    intent.putExtra("report_item", Json.encodeToString(PWTTransactionReportResponse.PayWithTransferReport.serializer(), it))
+                    startActivity(intent)
+                }
+                binding.content.container.adapter = pwtReportAdapter
             }
-            binding.content.container.adapter = pwtReportAdapter
-        }
-        else if (selectedTransactionType == TransactionType.POSCashOut) {
-            posReportAdapter = PosReportAdapter(mutableListOf()){
-                intent.putExtra("transactionType", selectedTransactionType.label)
-                intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
-                intent.putExtra("report_item", Json.encodeToString(PosTransactionReport.Report.serializer(), it))
-                startActivity(intent)
+            TransactionType.POSCashOut -> {
+                posReportAdapter = PosReportAdapter(mutableListOf()){
+                    intent.putExtra("transactionType", selectedTransactionType.label)
+                    intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
+                    intent.putExtra("report_item", Json.encodeToString(PosTransactionReport.Report.serializer(), it))
+                    startActivity(intent)
+                }
+                binding.content.container.adapter = posReportAdapter
             }
-            binding.content.container.adapter = posReportAdapter
-        }
-        else if(selectedTransactionType == TransactionType.CardTransfer){
-            cardTransferAdapter = CardTransferAdapter(this@ReportActivity, mutableListOf()){
-                intent.putExtra("transactionType", selectedTransactionType.label)
-                intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
-                intent.putExtra("report_item", Json.encodeToString(CardTransferReportResponse.CardTransferReport.serializer(), it))
-                startActivity(intent)
+            TransactionType.CardTransfer -> {
+                cardTransferAdapter = CardTransferAdapter(this@ReportActivity, mutableListOf()){
+                    intent.putExtra("transactionType", selectedTransactionType.label)
+                    intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
+                    intent.putExtra("report_item", Json.encodeToString(CardTransferReportResponse.CardTransferReport.serializer(), it))
+                    startActivity(intent)
+                }
+                binding.content.container.adapter = cardTransferAdapter
             }
-            binding.content.container.adapter = cardTransferAdapter
-        }
-        else {
-            transactionAdapter = TransactionReportAdapter(mutableListOf(), selectedTransactionType, localStorage){
-                intent.putExtra("transactionType", selectedTransactionType.label)
-                intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
-                intent.putExtra("report_item", Json.encodeToString(TransactionReport.ReportItem.serializer(), it))
-                 startActivity(intent)
+            else -> {
+                transactionAdapter = TransactionReportAdapter(mutableListOf(), selectedTransactionType, localStorage){
+                    intent.putExtra("transactionType", selectedTransactionType.label)
+                    intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
+                    intent.putExtra("report_item", Json.encodeToString(TransactionReport.ReportItem.serializer(), it))
+                    startActivity(intent)
+                }
+                binding.content.container.adapter = transactionAdapter
             }
-            binding.content.container.adapter = transactionAdapter
         }
     }
 }
