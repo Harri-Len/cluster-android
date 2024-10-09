@@ -134,4 +134,5 @@
     <string name="merchant_receipt">Merchant Receipt</string>
     <string name="customer_receipt">Customer Receipt</string>
     <string name="please_remove_card">Please remove card</string>
+    <string name="select_date">Select Date</string>
 </resources>

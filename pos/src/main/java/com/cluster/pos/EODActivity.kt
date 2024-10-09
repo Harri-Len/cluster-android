@@ -69,6 +69,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.replay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import java.time.Instant
@@ -103,7 +104,7 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                         localDate.value = LocalDate.parse(formattedDate.value, formatter)
                         val from: Instant = localDate.value.atStartOfDay().toInstant(zoneOffset)
                         val to: Instant = localDate.value.plusDays(1).atStartOfDay().toInstant(zoneOffset)
-                        transactions.value = posDatabase.financialTransactionDao().findAllInRange(from = from, to = to)
+                        transactions.emit(posDatabase.financialTransactionDao().findAllInRange(from = from, to = to))
                     }
                 }
                 val dbTransaction = transactions.collectAsState(initial = emptyList())
@@ -252,7 +253,7 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                 ) {
                     Icon(
                         imageVector = Icons.Default.DateRange,
-                        contentDescription = "Select Date",
+                        contentDescription = stringResource(id = R.string.select_date),
                         tint = Color.Black
                     )
                 }
