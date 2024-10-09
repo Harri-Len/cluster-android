@@ -86,8 +86,7 @@ fun HomeScreen(
         buildList {
             add(BottomNavScreens.Home)
             if (returnedList != null) {
-                if(returnedList.contains(REGISTRATION) || returnedList.contains(CUSTOMER_BALANCE_INQUIRY))
-                add(BottomNavScreens.Customer)
+                if(returnedList.contains(REGISTRATION) || returnedList.contains(CUSTOMER_BALANCE_INQUIRY)) { add(BottomNavScreens.Customer) }
             }
             add(BottomNavScreens.Transactions)
             if (institutionConfig.categories.loans) {
