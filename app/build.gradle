@@ -7,7 +7,7 @@ apply plugin: "kotlin-kapt"
 apply plugin: "kotlinx-serialization"
 apply plugin: "com.google.gms.google-services"
 apply plugin: "com.google.firebase.crashlytics"
-//apply plugin: "com.google.firebase.firebase-perf"
+apply plugin: "com.google.firebase.firebase-perf"
 apply plugin: "io.objectbox"
 
 kapt {
@@ -25,8 +25,8 @@ android {
         ndkVersion = "21.3.6528147"
         multiDexEnabled  true
         vectorDrawables.useSupportLibrary = true
-        versionCode 81
-        versionName "1.9.8.0"
+        versionCode 82
+        versionName "1.9.8.1"
 
         javaCompileOptions {
             annotationProcessorOptions {

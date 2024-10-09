@@ -144,7 +144,7 @@ inline fun CreateAccountButton(
             .then(modifier),
         shape = RoundedCornerShape(25.dp),
         colors = ButtonDefaults.buttonColors(
-            backgroundColor = colorResource(R.color.darkGray),
+            backgroundColor = colorResource(R.color.colorPrimary),
             contentColor = colorResource(R.color.white),
         ),
         onClick = onClick

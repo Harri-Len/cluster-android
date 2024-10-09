@@ -43,8 +43,7 @@
                         android:visibility="gone"
                         android:id="@+id/purchase_button"
                         layout="@layout/card_menu_button"
-                        app:src='@{@drawable/ic_purchase}'
-                        app:text='@{@string/pos_card_purchase}' />
+                        app:src='@{@drawable/ic_purchase}' />
 
                     <include
                         android:id="@+id/cash_back_button"

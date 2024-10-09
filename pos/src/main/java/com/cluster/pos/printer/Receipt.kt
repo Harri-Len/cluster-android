@@ -6,7 +6,11 @@ import android.graphics.Bitmap
 import android.util.Log
 import com.cluster.core.data.api.AppConfig
 import com.cluster.core.data.model.CardTransferReportRequest
+import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_WITHDRAWAL
+import com.cluster.core.data.prefs.LocalStorage.Companion.USER_TYPE
 import com.cluster.core.util.delegates.retrieveBitMap
+import com.cluster.core.util.delegates.retrieveHashMap
+import com.cluster.core.util.delegates.toUserTypeName
 import com.cluster.core.util.format
 import com.cluster.core.util.localStorage
 import com.cluster.core.util.toCurrencyFormat
@@ -68,6 +72,15 @@ class Receipt(val context: Context, val transaction: FinancialTransaction) :
             } else {
                 LogoNode()
             }
+
+            val retrievedFeatureCodeAndUserType = retrieveHashMap(pref = preferences, prefKey = USER_TYPE)
+            var transactionType = transaction.type
+            if(transactionType == "PURCHASE") {
+                if(retrievedFeatureCodeAndUserType.containsKey(CARD_WITHDRAWAL)) {
+                    val userType = retrievedFeatureCodeAndUserType[CARD_WITHDRAWAL]
+                    transactionType = userType.toUserTypeName()
+                }
+            }
             val nodes = arrayListOf<PrintNode>(imageNode)
 
             if (isReprint) nodes.add(
@@ -103,7 +116,7 @@ Verification Mode: PIN"""
                 )
             )
 
-            nodes.add(TextNode(transaction.type).apply {
+            nodes.add(TextNode(transactionType).apply {
                 align = Alignment.MIDDLE
                 wordFont = 25
             })
@@ -174,6 +187,17 @@ fun posReceipt(
         logo()
     }
 
+    val retrievedFeatureCodeAndUserType = retrieveHashMap(pref = preferences, prefKey = USER_TYPE)
+
+    var transactionType = posTransaction.transactionType
+
+    if(transactionType == "PURCHASE") {
+        if(retrievedFeatureCodeAndUserType.containsKey(CARD_WITHDRAWAL)) {
+            val userType = retrievedFeatureCodeAndUserType[CARD_WITHDRAWAL]
+            transactionType = userType.toUserTypeName()
+        }
+    }
+
     if (isReprint) {
         text(
             text = "***REPRINT***",
@@ -210,7 +234,7 @@ fun posReceipt(
         fontSize = 20
     )
     text(
-        text = posTransaction.transactionType!!,
+        text = transactionType.orEmpty(),
         align = Alignment.MIDDLE,
         fontSize = 25,
     )

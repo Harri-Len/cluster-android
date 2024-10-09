@@ -47,6 +47,7 @@ fun HomeAppBar(
     mainNavController: NavController,
     title: String,
     navigationIcon: @Composable () -> Unit,
+    isNfcEnabledFromFeatureFlagging : Boolean
 ) {
     val appBarColor = MaterialTheme.colors.surface.copy(alpha = 0.87f)
     val notificationViewModel: NotificationViewModel = viewModel()
@@ -79,7 +80,7 @@ fun HomeAppBar(
                     modifier = Modifier
                         .weight(1f),
                 )
-                if(Platform.deviceType == 7) {
+                if(Platform.deviceType == 7 && isNfcEnabledFromFeatureFlagging) {
                     Image(
                         painter = painterResource(id = R.drawable.nfc),
                         modifier = Modifier

@@ -39,6 +39,7 @@ class LocalStorage(
         defaultJson
     )
     var isNfcEnabledOrDisabled: Boolean by booleanStore("enable_nfc", false)
+    var isNotificationSoundEnabledOrDisabled: Boolean by booleanStore("notification_sound", false)
     fun getString(key: String): String? = getString(key, null)
 
     fun putString(key: String, value: String?) = edit { putString(key, value) }
@@ -72,6 +73,8 @@ class LocalStorage(
         const val CARD_WITHDRAWAL = "CWT"
         const val PAY_WITH_TRANSFER = "PWT"
         const val CARD_TRANSFER = "CTR"
+        const val OTHER_BANK_CARD_TRANSFER = "OBCT"
+        const val SAME_BANK_CARD_TRANSFER = "SBCT"
         const val DEPOSIT = "DPS"
         const val TOKEN_WITHDRAWAL = "TWT"
         const val AIRTIME_TOPUP = "ATP"
@@ -85,12 +88,14 @@ class LocalStorage(
         const val AGENT_LOAN = "AGL"
         const val AGENT_SUBSCRIPTION = "SUB"
         const val AGENT_BALANCE_INQUIRY = "BEQ"
-        const val AGENT_MINI_STATMENT = "MST"
+        const val AGENT_MINI_STATEMENT = "MST"
         const val CHECK_HLA_TAGGING = "HLT"
         const val REPORT_CODE = "RPT"
         const val CUSTOMER_BALANCE_INQUIRY = "CBE"
+        const val NFC = "T2P"
         const val NOTHING = "Nothing"
         const val INSTITUTION_FEATURES = "institution_features"
+        const val USER_TYPE = "user_type"
     }
 }
 

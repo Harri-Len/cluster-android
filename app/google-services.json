@@ -66,67 +66,9 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:374244995616:android:da794f5633d67f6e114245",
-        "android_client_info": {
-          "package_name": "africa.cluster.halo"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyBxV_Hi6_sN84FD9Ha3rAFRcuK2FT2Zozs"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:374244995616:android:da794f5633d67f6e114245",
-        "android_client_info": {
-          "package_name": "com.appzonegroup.app.creditclub.congo"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyBxV_Hi6_sN84FD9Ha3rAFRcuK2FT2Zozs"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
-        }
-      }
-    },
-    {
-      "client_info": {
         "mobilesdk_app_id": "1:374244995616:android:6db71e0205700a59114245",
         "android_client_info": {
-          "package_name": "com.creditclub.pagefinancials"
+          "package_name": "com.appzonegroup.app.creditclub.congo"
         }
       },
       "oauth_client": [
@@ -211,93 +153,6 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:374244995616:android:e868969c818ffd17114245",
-        "android_client_info": {
-          "package_name": "com.creditclub.access"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyBxV_Hi6_sN84FD9Ha3rAFRcuK2FT2Zozs"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:374244995616:android:58915261ca30aa2d114245",
-        "android_client_info": {
-          "package_name": "com.creditclub.airtel"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyBxV_Hi6_sN84FD9Ha3rAFRcuK2FT2Zozs"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:374244995616:android:9e3f8ff1022d2d7b114245",
-        "android_client_info": {
-          "package_name": "com.creditclub.fcmb"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyBxV_Hi6_sN84FD9Ha3rAFRcuK2FT2Zozs"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
-        }
-      }
-    },
-    {
-      "client_info": {
         "mobilesdk_app_id": "1:374244995616:android:67d1fdff1cfb1144114245",
         "android_client_info": {
           "package_name": "com.creditclub.grooming"
@@ -327,9 +182,9 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:374244995616:android:a46de8068c9fdc94114245",
+        "mobilesdk_app_id": "1:374244995616:android:d16e5c1555b153d8114245",
         "android_client_info": {
-          "package_name": "com.creditclub.gtbank"
+          "package_name": "com.creditclub.mfbgeneric"
         }
       },
       "oauth_client": [
@@ -356,12 +211,78 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:374244995616:android:8d6242affd2fe758114245",
+        "mobilesdk_app_id": "1:374244995616:android:19851aa1b8f46f0f114245",
         "android_client_info": {
-          "package_name": "com.creditclub.pos.test"
+          "package_name": "com.creditclub.mfbgenericmpos"
         }
       },
       "oauth_client": [
+        {
+          "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBxV_Hi6_sN84FD9Ha3rAFRcuK2FT2Zozs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:374244995616:android:e92b96e722c17d81114245",
+        "android_client_info": {
+          "package_name": "com.creditclub.pagefinancials"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBxV_Hi6_sN84FD9Ha3rAFRcuK2FT2Zozs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:374244995616:android:f201406035f47807114245",
+        "android_client_info": {
+          "package_name": "com.creditclub.pristinemfb"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "374244995616-71m27q2jd3o7958039ptg9bvkg2rui9i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.creditclub.pristinemfb",
+            "certificate_hash": "635254641cf7dc7df29139886deb0db3ad7b75b6"
+          }
+        },
         {
           "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
           "client_type": 3
@@ -451,123 +372,7 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:374244995616:android:71da69290bcd0495114245",
-        "android_client_info": {
-          "package_name": "com.creditclub.mfbgeneric"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyBxV_Hi6_sN84FD9Ha3rAFRcuK2FT2Zozs"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:374244995616:android:71da69290bcd0495114245",
-        "android_client_info": {
-          "package_name": "com.creditclub.mfbgenericmpos"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyBxV_Hi6_sN84FD9Ha3rAFRcuK2FT2Zozs"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:374244995616:android:3e3abc9b1215aa66114245",
-        "android_client_info": {
-          "package_name": "com.creditclub.union"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyBxV_Hi6_sN84FD9Ha3rAFRcuK2FT2Zozs"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:374244995616:android:021955b28836a9b8114245",
-        "android_client_info": {
-          "package_name": "com.creditclub.unity"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyBxV_Hi6_sN84FD9Ha3rAFRcuK2FT2Zozs"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:374244995616:android:71da69290bcd0495114245",
+        "mobilesdk_app_id": "1:374244995616:android:3a2c533e6ceef676114245",
         "android_client_info": {
           "package_name": "com.creditclub.zikoramfb"
         }
