@@ -85,7 +85,7 @@ class LocalStorage(
         const val AGENT_LOAN = "AGL"
         const val AGENT_SUBSCRIPTION = "SUB"
         const val AGENT_BALANCE_INQUIRY = "BEQ"
-        const val AGENT_MINI_STATMENT = "MST"
+        const val AGENT_MINI_STATEMENT = "MST"
         const val CHECK_HLA_TAGGING = "HLT"
         const val REPORT_CODE = "RPT"
         const val CUSTOMER_BALANCE_INQUIRY = "CBE"

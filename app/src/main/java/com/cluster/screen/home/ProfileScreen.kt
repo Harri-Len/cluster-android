@@ -40,7 +40,7 @@ import com.cluster.core.data.api.SubscriptionService
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_BALANCE_INQUIRY
 import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_LOAN
-import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_MINI_STATMENT
+import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_MINI_STATEMENT
 import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_SUBSCRIPTION
 import com.cluster.core.data.prefs.LocalStorage.Companion.CHECK_HLA_TAGGING
 import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
@@ -139,7 +139,7 @@ fun ProfileScreen(
         }
 
         returnedList?.let { featureFlaggingList ->
-            if(featureFlaggingList.contains(AGENT_MINI_STATMENT)) {
+            if(featureFlaggingList.contains(AGENT_MINI_STATEMENT)) {
                 item {
                     NavigationRow(
                         title = stringResource(R.string.title_activity_basic_mini_statement),
