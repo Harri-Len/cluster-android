@@ -3,6 +3,7 @@ package com.cluster
 import android.app.DatePickerDialog
 import android.app.Dialog
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.ContextThemeWrapper
 import android.view.View
@@ -12,6 +13,7 @@ import android.widget.DatePicker
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.annotation.RequiresApi
 import androidx.appcompat.widget.SearchView
 import androidx.compose.runtime.mutableStateOf
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -37,6 +39,7 @@ import com.cluster.core.ui.widget.DialogOptionItem
 import com.cluster.core.util.safeRunIO
 import com.cluster.core.util.showInternalError
 import com.cluster.core.util.toCurrencyFormat
+import com.cluster.core.util.toString
 import com.cluster.databinding.ActivityReportBinding
 import com.cluster.report.Tag
 import com.cluster.report.TagStatus
@@ -65,12 +68,13 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private var pwtReportAdapter = PWTReportAdapter(mutableListOf()){}
     private var cardTransferAdapter = CardTransferAdapter(this@ReportActivity, mutableListOf()){}
 
+    private val reportService: ReportService by retrofitService()
     private var endDate = LocalDate.now()
     private var startDate = endDate.minusDays(0)
-    private val reportService: ReportService by retrofitService()
     private val selectedDate = Calendar.getInstance()
     private var fromDateString =  mutableStateOf(startDate.toString())
     private var toDateString = mutableStateOf(endDate.toString())
+    private val currentDateString = LocalDate.now()
     private var searchText = mutableStateOf("")
 
 
@@ -226,6 +230,15 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             selectedDate.set(year, month, dayOfMonth)
             updateDateInput(input)
         }, year, month, day)
+
+        val currentDate = Calendar.getInstance()
+        val fromDate = LocalDate.parse(currentDateString.toString())
+        val calendar = Calendar.getInstance().apply {
+            set(fromDate.year, fromDate.monthValue - 1, fromDate.dayOfMonth)
+        }
+        calendar.add(Calendar.DAY_OF_MONTH, -7)
+        datePickerDialog.datePicker.maxDate = currentDate.timeInMillis
+        datePickerDialog.datePicker.minDate = calendar.timeInMillis
 
         datePickerDialog.show()
     }
