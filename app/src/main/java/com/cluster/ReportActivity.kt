@@ -51,6 +51,7 @@ import kotlinx.serialization.json.Json
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.Period
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.Locale
@@ -59,7 +60,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private val binding: ActivityReportBinding by dataBinding()
     private var startIndex = 0
     private val maxSize = 20
-    private var totalCount = 0
     private val transactionGroup = institutionConfig.transactionTypes
     private var selectedTransactionType = if(transactionGroup.isEmpty()) TransactionType.Nothing else transactionGroup.first()
     private var selectedTransactionStatus = mutableStateOf(TransactionStatus.Successful)
@@ -69,14 +69,14 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private var cardTransferAdapter = CardTransferAdapter(this@ReportActivity, mutableListOf()){}
 
     private val reportService: ReportService by retrofitService()
+    private var startDate = LocalDate.now().minusDays(7)
     private var endDate = LocalDate.now()
-    private var startDate = endDate.minusDays(0)
-    private val selectedDate = Calendar.getInstance()
-    private var fromDateString =  mutableStateOf(startDate.toString())
-    private var toDateString = mutableStateOf(endDate.toString())
-    private val currentDateString = LocalDate.now()
-    private var searchText = mutableStateOf("")
 
+    private val fromDateString = mutableStateOf(startDate.toString())
+    private val toDateString = mutableStateOf(endDate.toString())
+
+    private val selectedDate = Calendar.getInstance()
+    private var searchText = mutableStateOf("")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,7 +89,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         val transactionStatusOptions = TransactionStatus.values().map { DialogOptionItem(it.label) }
 
         transactionAdapter = TransactionReportAdapter(mutableListOf(), selectedTransactionType, localStorage){}
-
 
         binding.content.reportTypeLayout.setOnClickListener {
             dialogProvider.showOptions("Report types", reportTypeOptions) {
@@ -127,11 +126,11 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             toDate.setText(toDateString.value)
 
             fromDate?.setOnClickListener {
-                showDatePickerDialog(fromDate)
+                showFromDatePickerDialog(fromDate, toDate)
             }
 
             toDate?.setOnClickListener {
-                showDatePickerDialog(toDate)
+                showToDatePickerDialog(toDate)
             }
 
             filterButton?.setOnClickListener {
@@ -146,7 +145,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             dialog.findViewById<TextView>(R.id.transactionStatusContentTv).text = selectedTransactionStatus.value.label
 
             transactionStatusLayout?.setOnClickListener {
-
                 dialogProvider.showOptions("Filter by status", transactionStatusOptions) {
                     onSubmit {
                         startIndex = 0
@@ -220,26 +218,48 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         })
     }
 
-    private fun showDatePickerDialog(input : TextInputEditText) {
+    private fun showFromDatePickerDialog(fromDate : TextInputEditText, toDate: TextInputEditText?) {
         val year = selectedDate.get(Calendar.YEAR)
         val month = selectedDate.get(Calendar.MONTH)
         val day = selectedDate.get(Calendar.DAY_OF_MONTH)
 
-        val datePickerDialog = DatePickerDialog( ContextThemeWrapper(this, R.style.DatePickerDialogTheme),
+        val datePickerDialog = DatePickerDialog(
+            ContextThemeWrapper(this, R.style.DatePickerDialogTheme),
             { _: DatePicker, year, month, dayOfMonth ->
-            selectedDate.set(year, month, dayOfMonth)
-            updateDateInput(input)
-        }, year, month, day)
+                selectedDate.set(year, month, dayOfMonth)
+                updateDateInput(fromDate)
 
-        val currentDate = Calendar.getInstance()
-        val fromDate = LocalDate.parse(currentDateString.toString())
-        val calendar = Calendar.getInstance().apply {
-            set(fromDate.year, fromDate.monthValue - 1, fromDate.dayOfMonth)
-        }
-        calendar.add(Calendar.DAY_OF_MONTH, -7)
-        datePickerDialog.datePicker.maxDate = currentDate.timeInMillis
-        datePickerDialog.datePicker.minDate = calendar.timeInMillis
+                toDate?.isEnabled = true
+                val fromDateLocal = LocalDate.of(year, month + 1, dayOfMonth)
+                startDate = fromDateLocal
 
+            }, year, month, day
+        )
+        datePickerDialog.datePicker.maxDate = System.currentTimeMillis()
+        datePickerDialog.show()
+    }
+
+    private fun showToDatePickerDialog(toDate: TextInputEditText) {
+        val year = selectedDate.get(Calendar.YEAR)
+        val month = selectedDate.get(Calendar.MONTH)
+        val day = selectedDate.get(Calendar.DAY_OF_MONTH)
+
+        val datePickerDialog = DatePickerDialog(
+            ContextThemeWrapper(this, R.style.DatePickerDialogTheme),
+            { _: DatePicker, year, month, dayOfMonth ->
+                selectedDate.set(year, month, dayOfMonth)
+                updateDateInput(toDate)
+            }, year, month, day
+        )
+
+        val minDateMillis = startDate.minusDays(7).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val maxDateMillis = minOf(
+            startDate.plusDays(7).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+            System.currentTimeMillis()
+        )
+
+        datePickerDialog.datePicker.minDate = minDateMillis
+        datePickerDialog.datePicker.maxDate = maxDateMillis
         datePickerDialog.show()
     }
 

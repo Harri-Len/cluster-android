@@ -82,7 +82,7 @@ fun PayWithTransferVirtualAccount(
         }
 
         response?.data?.let { apiResponse ->
-            payWithTransferViewModel.getPosAccountList.value = apiResponse
+            payWithTransferViewModel.getPosAccountList.emit(apiResponse)
         }
     }
 
