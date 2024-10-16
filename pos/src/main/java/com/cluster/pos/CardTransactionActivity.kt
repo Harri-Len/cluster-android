@@ -483,7 +483,7 @@ abstract class CardTransactionActivity : PosActivity() {
             var transaction : FinancialTransaction
             withContext(Dispatchers.IO + SupervisorJob()) {
                 transaction = if(response == null) {
-                    FinancialTransaction().apply {
+                    FinancialTransaction(request, cardType).apply {
                         createdAt = Instant.now()
                         cardHolder = cardData.holder
                         aid = cardData.aid
@@ -508,12 +508,6 @@ abstract class CardTransactionActivity : PosActivity() {
             if (response == null) {
                 withContext(Dispatchers.IO + SupervisorJob()) {
                     posDatabase.runInTransaction {
-                        transaction.type = transactionType.type
-                        transaction.responseCode39 = "XX"
-                        transaction.pan = cardData.pan.mask(6,4)
-                        transaction.rrn = request.retrievalReferenceNumber37.orEmpty()
-                        transaction.content = request.pack().hexString
-                        transaction.isoMsg.transactionAmount4 = request.transactionAmount4
                         posDatabase.financialTransactionDao().save(transaction)
                     }
                 }
