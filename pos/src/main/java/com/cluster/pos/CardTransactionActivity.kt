@@ -43,7 +43,10 @@ import com.cluster.pos.printer.PrinterStatus
 import com.cluster.pos.printer.posReceipt
 import com.cluster.pos.service.CallHomeService
 import com.cluster.pos.util.executePosNotificationTransaction
+import com.cluster.pos.util.hexString
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -413,40 +416,42 @@ abstract class CardTransactionActivity : PosActivity() {
             posTransaction.apply { id = posTransactionId.toInt() }
         }
         var response : ISOMsg? = request
-        var error : Exception? = null
+        var generalError : Exception? = null
         var nodeName : String? = null
         val requeryConfig = remoteConnectionInfo.retryConfigurations
 
-        if(isNibssRouted(remoteConnectionInfo) || request.mti == "0100"){
-            val (isoResponse, err) = withContext(Dispatchers.IO) {
+        if(isNibssRouted(remoteConnectionInfo) || request.mti == "0100") {
+            val (isoResponse, nibssError) = withContext(Dispatchers.IO) {
                 return@withContext isoSocketHelper.send(request)
             }
             response = isoResponse
-            if (err != null) {
-                error = err
+            if (nibssError != null) {
+                generalError = nibssError
             }
-        }
-        else {
+        } else {
             val jsonRequest = convertToHttpPayload(request)
-            val (httpResponse, err) = safeRunIO {
-                tcpToHttpClient.service.sendRequest(mti = request.mti,
-                request = jsonRequest,
-                route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
-        }
+            val (httpResponse, httpError) = safeRunIO {
+                tcpToHttpClient
+                    .service
+                    .sendRequest(
+                        mti = request.mti,
+                        request = jsonRequest,
+                        route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}"
+                    )
+            }
             if (httpResponse != null && httpResponse.isSuccessful) {
                 nodeName = httpResponse.data.nodeName
                 response = httpResponse.toISOMsg(request)
             }
             if(httpResponse != null && !httpResponse.isSuccessful){
-                dialogProvider.showError(err?.message)
+                dialogProvider.showError(httpError?.message)
             }
             if(httpResponse == null){
                 response = null
             }
-            if (err != null) {
-                error = err
+            if (httpError != null) {
+                generalError = httpError
             }
-
         }
 
         if((response == null || response.hasFailed) && request.mti == "0200") {
@@ -471,11 +476,48 @@ abstract class CardTransactionActivity : PosActivity() {
         try {
             callHomeService.startCallHomeTimer()
 
-            if (error != null) {
-                firebaseCrashlytics.recordException(error)
+            if (generalError != null) {
+                firebaseCrashlytics.recordException(generalError)
+            }
+
+            var transaction : FinancialTransaction
+            withContext(Dispatchers.IO + SupervisorJob()) {
+                transaction = if(response == null) {
+                    FinancialTransaction().apply {
+                        createdAt = Instant.now()
+                        cardHolder = cardData.holder
+                        aid = cardData.aid
+                        nodeName = nodeName ?: remoteConnectionInfo.nodeName
+                        if (remoteConnectionInfo is RoutingConnectionInfo) {
+                            connectionInfo = remoteConnectionInfo
+                        }
+                    }
+                } else {
+                    FinancialTransaction(response, cardType = cardType).apply {
+                        createdAt = Instant.now()
+                        cardHolder = cardData.holder
+                        aid = cardData.aid
+                        nodeName = nodeName ?: remoteConnectionInfo.nodeName
+                        if (remoteConnectionInfo is RoutingConnectionInfo) {
+                            connectionInfo = remoteConnectionInfo
+                        }
+                    }
+                }
             }
 
             if (response == null) {
+                withContext(Dispatchers.IO + SupervisorJob()) {
+                    posDatabase.runInTransaction {
+                        transaction.type = transactionType.type
+                        transaction.responseCode39 = "XX"
+                        transaction.pan = cardData.pan.mask(6,4)
+                        transaction.rrn = request.retrievalReferenceNumber37.orEmpty()
+                        transaction.content = request.pack().hexString
+                        transaction.isoMsg.transactionAmount4 = request.transactionAmount4
+                        posDatabase.financialTransactionDao().save(transaction)
+                    }
+                }
+
                 showTransactionStatusPage(
                     this@CardTransactionActivity,
                     posTransaction,
@@ -508,16 +550,6 @@ abstract class CardTransactionActivity : PosActivity() {
             }
 
             response.set(4, request.transactionAmount4)
-
-            val transaction = FinancialTransaction(response, cardType = cardType).apply {
-                createdAt = Instant.now()
-                cardHolder = cardData.holder
-                aid = cardData.aid
-                nodeName = nodeName ?: remoteConnectionInfo.nodeName
-                if (remoteConnectionInfo is RoutingConnectionInfo) {
-                    connectionInfo = remoteConnectionInfo
-                }
-            }
 
             withContext(Dispatchers.IO) {
                 posDatabase.runInTransaction {
@@ -607,12 +639,16 @@ abstract class CardTransactionActivity : PosActivity() {
 
                     if(isNibssRouted(remoteConnectionInfo)){
                         requeryResult =  isoSocketHelper.send(request, isRetry, timeout)
-                    }
-                    else{
+                    } else {
                         val jsonRequest = convertToHttpPayload(request)
-                        val (httpResponse, err) = safeRunIO {
-                            tcpToHttpClient.service.sendRequest(mti = request.mti,
-                                request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
+                        val (httpResponse, httpError) = safeRunIO {
+                            tcpToHttpClient
+                                .service
+                                .sendRequest(
+                                    mti = request.mti,
+                                    request = jsonRequest,
+                                    route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}"
+                                )
                         }
                         if (httpResponse != null && httpResponse.isSuccessful) {
                             httpISOMsgResponse = httpResponse.toISOMsg(request)
@@ -712,10 +748,7 @@ abstract class CardTransactionActivity : PosActivity() {
                         debug("CHECKPOINT : Transaction updated successfully")
                     }
                 }
-            }
-            else -> {
-
-            }
+            } else -> {}
         }
     }
 

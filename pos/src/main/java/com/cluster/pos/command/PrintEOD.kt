@@ -114,7 +114,7 @@ fun eodReceipt(
     }
     text(
         """
-            ${totalAmount.toCurrencyFormat()} in card transactions
+            ${totalAmount.toCurrencyFormat()} in successful card transactions
             Total Card Transactions ${transactions.size}
         """.trimIndent(),  align = Alignment.LEFT,
         fontSize = 20
