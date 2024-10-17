@@ -113,10 +113,7 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                         scaffoldState = rememberScaffoldState(),
                         topBar = {
                             TopAppBar(
-                                title = {
-                                    Text(stringResource(
-                                        id = R.string.end_of_day)
-                                    ) },
+                                title = { Text(stringResource(id = R.string.end_of_day)) },
                                 navigationIcon = {
                                     IconButton(
                                         onClick = { onBackPressedDispatcher.onBackPressed() }
@@ -307,14 +304,20 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                 .padding(13.dp)
         ) {
             item {
-                Text(
-                    text = "End of Day receipt ${formattedDate.value}",
-                    fontFamily = FontFamily(
-                        Font(R.font.inter_regular, FontWeight.SemiBold)
-                    ),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ){
+                    Text(
+                        text = "End of Day receipt ${formattedDate.value}",
+                        fontFamily = FontFamily(
+                            Font(R.font.inter_regular, FontWeight.SemiBold)
+                        ),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center
+                    )
+                }
                 Spacer(modifier = Modifier.height(16.dp))
                 Card(
                     modifier = Modifier
@@ -336,8 +339,6 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
             }
 
             items(transactions, key = { it.rrn }) { transaction ->
-                println("ISOSOCKETHELPER ==> The transaction response code : ${transaction.responseCode39}")
-                println("ISOSOCKETHELPER ==> The transaction response code : ${transaction.aid}")
                 Card(
                     modifier = Modifier.fillMaxSize(),
                     shape = RoundedCornerShape(12.dp),
@@ -351,7 +352,7 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                         RowItem(item = "PAN", itemValue = transaction.pan)
                         RowItem(item = "Amount", itemValue = "${transaction.isoMsg.transactionAmount4?.toDoubleOrNull()?.div(100.0)?.toCurrencyFormat() ?: 0.0}")
                         RowItem(item = "RRN", itemValue = transaction.rrn)
-                        RowItem(item = "Status", itemValue = if(transaction.isoMsg.isSuccessful) "APPROVED" else "DECLINED")
+                        RowItem(item = "Status", itemValue = if(transaction.isoMsg.isSuccessful) "APPROVED" else if (transaction.transmissionErrorResponse == "XX") "PENDING" else "DECLINED")
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))

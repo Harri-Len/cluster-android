@@ -487,6 +487,8 @@ abstract class CardTransactionActivity : PosActivity() {
                         createdAt = Instant.now()
                         cardHolder = cardData.holder
                         aid = cardData.aid
+                        responseCode39 = "XX"
+                        transmissionErrorResponse = "XX"
                         nodeName = nodeName ?: remoteConnectionInfo.nodeName
                         if (remoteConnectionInfo is RoutingConnectionInfo) {
                             connectionInfo = remoteConnectionInfo

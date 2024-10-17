@@ -112,3 +112,10 @@ val MIGRATION_14_15 = object : Migration(14, 15) {
     }
 }
 
+val MIGRATION_15_16 = object : Migration(15, 16) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("ALTER TABLE `FinancialTransaction` ADD COLUMN `transmissionErrorResponse` TEXT NOT NULL DEFAULT ''")
+        database.execSQL("ALTER TABLE `Reversal` ADD COLUMN `transmissionErrorResponse` TEXT NOT NULL DEFAULT ''")
+    }
+}
+
