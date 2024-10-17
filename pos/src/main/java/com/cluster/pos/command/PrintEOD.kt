@@ -106,7 +106,7 @@ fun eodReceipt(
               PAN     ${trn.pan}
               Amount  ${transactionAmount.toCurrencyFormat()}
               RRN     ${trn.isoMsg.retrievalReferenceNumber37}
-              Status  ${if (iso.isSuccessful) "APPROVED" else "DECLINED"}
+              Status  ${if (iso.isSuccessful) "APPROVED" else if (trn.transmissionErrorResponse == "XX") "PENDING" else "DECLINED"}
               ------------------ 
               """.trimIndent(), align = Alignment.LEFT,
             fontSize = 20
