@@ -252,7 +252,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
             }, year, month, day
         )
 
-        val minDateMillis = startDate.minusDays(7).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val minDateMillis = startDate.minusDays(0).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val maxDateMillis = minOf(
             startDate.plusDays(7).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
             System.currentTimeMillis()
