@@ -9,12 +9,16 @@ import android.graphics.Bitmap
 import com.cluster.BuildConfig
 import com.cluster.R
 import com.cluster.core.data.model.*
+import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_WITHDRAWAL
+import com.cluster.core.data.prefs.LocalStorage.Companion.USER_TYPE
 import com.cluster.core.data.request.*
 import com.cluster.core.data.response.ApiResponse
 import com.cluster.core.data.response.CollectionPaymentResponse
 import com.cluster.core.util.*
 import com.cluster.core.util.delegates.defaultJson
 import com.cluster.core.util.delegates.retrieveBitMap
+import com.cluster.core.util.delegates.retrieveHashMap
+import com.cluster.core.util.delegates.toUserTypeName
 import com.cluster.pos.printer.*
 import com.cluster.pos.receipt.crossBankTransactionStatus
 import com.cluster.pos.receipt.transactionStatus
@@ -449,13 +453,22 @@ fun posCashoutReceipt(
         logo()
     }
 
+    val retrievedFeatureCodeAndUserType = retrieveHashMap(pref = preferences, prefKey = USER_TYPE)
+
+    var transactionType = ""
+
+    if(retrievedFeatureCodeAndUserType.containsKey(CARD_WITHDRAWAL)) {
+        val userType = retrievedFeatureCodeAndUserType[CARD_WITHDRAWAL]
+        transactionType = userType.toUserTypeName()
+    }
+
     text(
         text = context.localStorage.institutionName.toString(),
         align = Alignment.MIDDLE,
         fontSize = 35,
     )
     text(
-        text = "POS CASHOUT",
+        text = transactionType,
         align = Alignment.MIDDLE,
         fontSize = 35,
     )

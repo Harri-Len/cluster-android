@@ -11,6 +11,7 @@ import com.cluster.core.data.api.AppConfig
 import com.cluster.core.data.api.NotificationService
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.delegates.getArrayList
 import com.cluster.core.util.logFunctionUsage
@@ -47,7 +48,7 @@ open class CreditClubFragment : Fragment {
 
     val notificationService: NotificationService by retrofitService()
     val preferences by lazy { context?.getSharedPreferences("JSON_STORAGE", 0) }
-    val getInstitutionFeatures by lazy { getArrayList("institution_features", preferences!!) }
+    val getInstitutionFeatures by lazy { getArrayList(INSTITUTION_FEATURES, preferences!!) }
 
     protected lateinit var firebaseAnalytics: FirebaseAnalytics
         private set

@@ -1,10 +1,19 @@
 package com.cluster.pos.command
 
+import android.content.SharedPreferences
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_WITHDRAWAL
+import com.cluster.core.data.prefs.LocalStorage.Companion.JSON_STORAGE
+import com.cluster.core.data.prefs.LocalStorage.Companion.USER_TYPE
 import com.cluster.core.ui.widget.DialogProvider
+import com.cluster.core.util.delegates.retrieveHashMap
+import com.cluster.core.util.delegates.toUserTypeName
 import com.cluster.core.util.format
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.pos.Platform
 import com.cluster.pos.PosActivity
+import com.cluster.pos.R
 import com.cluster.pos.extension.isSuccessful
 import com.cluster.pos.extension.retrievalReferenceNumber37
 import com.cluster.pos.extension.transactionAmount4
@@ -48,6 +57,7 @@ suspend fun printEOD(
     printer: PosPrinter,
     activity: PosActivity
 ) {
+    val preferences by lazy{ activity.getSharedPreferences(JSON_STORAGE, 0) }
     val transactions = withContext(Dispatchers.IO) {
         val zoneOffset = ZoneOffset.of("+0100")
         val from: Instant = localDate.atStartOfDay().toInstant(zoneOffset)
@@ -66,23 +76,26 @@ suspend fun printEOD(
            onSubmit {
                if(it) {
                    activity.mainScope.launch {
-                       printBatchTransactions(transactions,localDate,printer,dialogProvider)
+                       printBatchTransactions(preferences, transactions,localDate,printer,dialogProvider)
                    }
                }
            }
         }
     }
     else {
-        val receipt = eodReceipt(localDate = localDate, transactions = transactions)
+        val receipt = eodReceipt(sharedPreferences = preferences, localDate = localDate, transactions = transactions)
         printReceipt(printer, dialogProvider, receipt)
     }
 
 }
 
 fun eodReceipt(
+    sharedPreferences: SharedPreferences,
     localDate: LocalDate,
     transactions : List<FinancialTransaction>
 ) = printJob {
+
+    val retrievedFeatureCodeAndUserType = retrieveHashMap(pref = sharedPreferences, prefKey = USER_TYPE)
 
     var totalAmount = 0.0
 
@@ -94,15 +107,23 @@ fun eodReceipt(
         text = "\n-------------------------------\n"
     )
     for (trn in transactions) {
+        var transactionType = trn.type
         val iso = trn.isoMsg
         val transactionAmount = iso.transactionAmount4?.toDoubleOrNull()?.div(100.0) ?: 0.0
         if (iso.isSuccessful) {
             totalAmount += transactionAmount
         }
 
+        if(transactionType == "PURCHASE") {
+            if(retrievedFeatureCodeAndUserType.containsKey(CARD_WITHDRAWAL)) {
+                val userType = retrievedFeatureCodeAndUserType[CARD_WITHDRAWAL]
+                transactionType = userType.toUserTypeName()
+            }
+        }
+
         text( """
               Time    ${trn.createdAt.format("dd/MM/yyyy hh:mm a", "+0100")}
-              Type    ${trn.type}
+              Type    $transactionType
               PAN     ${trn.pan}
               Amount  ${transactionAmount.toCurrencyFormat()}
               RRN     ${trn.isoMsg.retrievalReferenceNumber37}
@@ -153,6 +174,7 @@ suspend fun printReceipt(
 }
 
 suspend fun printBatchTransactions(
+    sharedPreferences: SharedPreferences,
     transactions : List<FinancialTransaction>,
     localDate: LocalDate,
     printer: PosPrinter,
@@ -164,7 +186,7 @@ suspend fun printBatchTransactions(
         val start = i * BATCH_SIZE
         val end = minOf(start + BATCH_SIZE, transactions.size)
         val batchTransactions = transactions.subList(start, end)
-        batchReceipt = eodReceipt(localDate = localDate, transactions = batchTransactions)
+        batchReceipt = eodReceipt(sharedPreferences = sharedPreferences, localDate = localDate, transactions = batchTransactions)
         delay(5000L)
         printReceipt(printer, dialogProvider, batchReceipt)
         delay(32000L)

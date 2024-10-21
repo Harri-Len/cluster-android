@@ -30,6 +30,7 @@ object Routes {
     const val AgentLoanRequest = "agent/loan/request"
     const val AgentLoanHistory = "agent/loan/history"
     const val OverdraftQualify = "agent/loan/overdraftQualify"
+    const val NotificationSettings = "home/notificationSettings"
 
     fun supportConversation(reference: String, title: String) =
         "support/cases/${reference}/${title}/thread"
