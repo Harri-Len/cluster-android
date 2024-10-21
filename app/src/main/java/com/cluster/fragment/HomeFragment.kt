@@ -97,6 +97,7 @@ class HomeFragment : CreditClubFragment() {
                     localStorage = localStorage,
                 )
             }
+
             coroutineScope {
                 appViewModel.getActiveOverdrafts(
                     viewModel = appViewModel,
@@ -319,7 +320,7 @@ class HomeFragment : CreditClubFragment() {
         }
 
         response?.data?.let { apiResponse ->
-            payWithTransferViewModel.getPosAccountList.value = apiResponse
+            payWithTransferViewModel.getPosAccountList.emit(apiResponse)
         }
     }
 
