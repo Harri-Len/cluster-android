@@ -89,7 +89,7 @@ fun PayWithTransferVirtualAccount(
     Column {
         CreditClubAppBar(
             title = stringResource(R.string.pay_with_transfer),
-            onBackPressed = { navController.popBackStack() },
+            onBackPressed = { navController.navigateUp() },
         )
         Box(modifier = Modifier.fillMaxSize()
             .padding(10.dp)) {

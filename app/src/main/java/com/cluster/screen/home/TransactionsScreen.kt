@@ -22,11 +22,13 @@ import com.cluster.components.SmallMenuButton
 import com.cluster.core.config.InstitutionConfig
 import com.cluster.core.data.prefs.LocalStorage.Companion.AIRTIME_TOPUP
 import com.cluster.core.data.prefs.LocalStorage.Companion.BILLS_PAYMENT
-import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_TRANSFER
+import com.cluster.core.data.prefs.LocalStorage.Companion.SAME_BANK_CARD_TRANSFER
+import com.cluster.core.data.prefs.LocalStorage.Companion.OTHER_BANK_CARD_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.COLLECTION
 import com.cluster.core.data.prefs.LocalStorage.Companion.CROSS_BANK_TOKEN_WITHDRAWAL
 import com.cluster.core.data.prefs.LocalStorage.Companion.DEPOSIT
 import com.cluster.core.data.prefs.LocalStorage.Companion.FUNDS_TRANSFER_COMMERCIAL_BANK
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.prefs.LocalStorage.Companion.LOCAL_FUNDS_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.TOKEN_WITHDRAWAL
 import com.cluster.core.ui.CreditClubFragment
@@ -43,7 +45,7 @@ fun TransactionsScreen(
     preferences: SharedPreferences
 ) {
     val flows = institutionConfig.flows
-    val returnedList = getArrayList("institution_features", preferences)
+    val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
 
     LazyVerticalGrid(
         cells = GridCells.Adaptive(minSize = 100.dp)
@@ -58,7 +60,8 @@ fun TransactionsScreen(
             }
         }
         if (returnedList != null) {
-            if(returnedList.contains(CARD_TRANSFER) && Platform.isPOS){
+            if(returnedList.contains(SAME_BANK_CARD_TRANSFER) || returnedList.contains(
+                    OTHER_BANK_CARD_TRANSFER) && Platform.isPOS){
                 item {
                     SmallMenuButton(
                         text = "Card Transfer",

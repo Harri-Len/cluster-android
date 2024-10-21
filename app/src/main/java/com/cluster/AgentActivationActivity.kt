@@ -24,6 +24,8 @@ import com.cluster.pos.extension.posParameter
 import com.cluster.pos.model.NewPosTenant
 import com.cluster.ui.dataBinding
 import com.cluster.utility.logout
+import com.google.firebase.ktx.Firebase
+import com.google.firebase.perf.ktx.performance
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.koin.android.ext.android.inject
@@ -40,10 +42,11 @@ class AgentActivationActivity : CreditClubActivity(R.layout.activity_agent_activ
     private val appDataStorage: AppDataStorage by inject()
     private val staticService: StaticService by retrofitService()
     private val authService: AuthService by retrofitService()
+    private val agentOnboardingTrace = Firebase.performance.newTrace("agent_onboarding_time_to_value")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
+        agentOnboardingTrace.start()
         debugOnly {
             binding.skipButton.visibility = View.VISIBLE
             binding.skipButton.setOnClickListener {
@@ -196,6 +199,7 @@ class AgentActivationActivity : CreditClubActivity(R.layout.activity_agent_activ
             firebaseAnalytics.setUserId(localStorage.agent?.agentCode)
 
             logout(jsonPrefs)
+            agentOnboardingTrace.stop()
         } else {
             response.responseMessage ?: return showNetworkError()
             dialogProvider.showError(response.responseMessage)

@@ -15,6 +15,8 @@ import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.*
 import com.cluster.core.data.model.LoginRequest
 import com.cluster.core.data.model.SurveyQuestion
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
+import com.cluster.core.data.prefs.LocalStorage.Companion.USER_TYPE
 import com.cluster.core.data.request.SubmitSurveyRequest
 import com.cluster.core.data.response.isSuccessful
 import com.cluster.core.ui.CreditClubActivity
@@ -23,6 +25,7 @@ import com.cluster.core.util.*
 import com.cluster.core.util.delegates.addItemToList
 import com.cluster.core.util.delegates.deleteArrayList
 import com.cluster.core.util.delegates.jsonStore
+import com.cluster.core.util.delegates.saveHashMap
 import com.cluster.databinding.ActivityLoginBinding
 import com.cluster.pos.*
 import com.cluster.pos.api.PosApiService
@@ -35,6 +38,8 @@ import com.cluster.pos.models.mapper.convertToPosNotificationModel
 import com.cluster.pos.util.executePosNotificationTransaction
 import com.cluster.ui.SurveyDialog
 import com.cluster.ui.dataBinding
+import com.google.firebase.ktx.Firebase
+import com.google.firebase.perf.ktx.performance
 import kotlinx.coroutines.*
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -43,6 +48,7 @@ import org.koin.android.ext.android.inject
 import org.koin.core.parameter.parametersOf
 import java.time.Instant
 import java.util.*
+import kotlin.collections.HashMap
 
 private const val PASSWORD_LENGTH = 6
 
@@ -58,10 +64,11 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     private val staticService: StaticService by retrofitService()
     private val authService: AuthService by retrofitService()
     private val versionService: VersionService by retrofitService()
-
+    private val loginTrace = Firebase.performance.newTrace("login_time_to_value")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        loginTrace.start()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             window.statusBarColor = getColor(R.color.colorLoginBg)
             window.navigationBarColor = getColor(R.color.colorLoginBg)
@@ -354,6 +361,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         val intent = Intent(this@LoginActivity, MainActivity::class.java)
         intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         startActivity(intent)
+        loginTrace.stop()
         finish()
     }
 
@@ -417,10 +425,19 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         }
 
         if(features.isSuccessful){
-            deleteArrayList("institution_features", jsonPrefs)
-            for (i in features.data) {
-                Log.d("OkHttpClient", "This is a returned feature: ${i?.code}")
-                jsonPrefs.addItemToList("institution_features", i?.code)
+            deleteArrayList(INSTITUTION_FEATURES, jsonPrefs)
+            val storeUserTypeAndCode = hashMapOf<String, Int>()
+            for (data in features.data) {
+                firebaseAnalytics.logEvent(INSTITUTION_FEATURES, Bundle().apply {
+                    putString(data?.name, data?.code)
+                })
+                safeRunIO {
+                    data?.let {
+                        jsonPrefs.addItemToList(INSTITUTION_FEATURES, it.code)
+                        storeUserTypeAndCode[it.code.orEmpty()] = it.userType
+                        saveHashMap(pref = jsonPrefs, map = storeUserTypeAndCode, prefKey = USER_TYPE)
+                    }
+                }
             }
         }
         return true

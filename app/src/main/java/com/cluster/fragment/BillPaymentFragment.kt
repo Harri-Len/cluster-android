@@ -31,6 +31,8 @@ import com.cluster.executeTransaction
 import com.cluster.receipt.billsPaymentReceipt
 import com.cluster.ui.dataBinding
 import com.cluster.utility.FunctionIds
+import com.google.firebase.ktx.Firebase
+import com.google.firebase.perf.ktx.performance
 import io.objectbox.Box
 import io.objectbox.kotlin.boxFor
 import kotlinx.coroutines.cancel
@@ -48,6 +50,7 @@ class BillPaymentFragment : CreditClubFragment(R.layout.bill_payment_fragment) {
     private val uniqueReference by lazy { localStorage.newTransactionReference() }
     private val billsPaymentService: BillsPaymentService by retrofitService()
     private val clusterObjectBox: ClusterObjectBox by inject()
+    private val billsPaymentTrace = Firebase.performance.newTrace("bills_payment_time_to_value")
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         super.onActivityCreated(savedInstanceState)
@@ -57,7 +60,7 @@ class BillPaymentFragment : CreditClubFragment(R.layout.bill_payment_fragment) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
+        billsPaymentTrace.start()
         val isAirtime = arguments?.getBoolean("isAirtime") ?: false
         binding.viewModel = viewModel
         binding.toolbar.title = if (isAirtime) "Airtime Purchase" else "Bill Payment"
@@ -420,6 +423,7 @@ class BillPaymentFragment : CreditClubFragment(R.layout.bill_payment_fragment) {
             preferences = preferences!!
         )
         navigateToReceipt(receipt, popBackStack = true)
+        billsPaymentTrace.stop()
     }
 
     private fun <T> MutableStateFlow<T>.postValue(value: T) {

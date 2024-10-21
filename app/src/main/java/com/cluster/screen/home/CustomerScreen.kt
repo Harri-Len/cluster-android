@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import com.cluster.R
 import com.cluster.components.MenuButton
 import com.cluster.core.config.InstitutionConfig
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.delegates.getArrayList
 import com.cluster.utility.openPageById
@@ -20,7 +21,7 @@ fun CustomerScreen(
     preferences: SharedPreferences
 ) {
     val flows = institutionConfig.flows
-    val returnedList = getArrayList("institution_features", preferences)
+    val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
 
     SubMenu {
         if (returnedList != null) {
