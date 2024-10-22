@@ -46,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.capitalize
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +54,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
+import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_WITHDRAWAL
+import com.cluster.core.data.prefs.LocalStorage.Companion.JSON_STORAGE
+import com.cluster.core.data.prefs.LocalStorage.Companion.USER_TYPE
+import com.cluster.core.util.delegates.retrieveHashMap
+import com.cluster.core.util.delegates.toUserTypeName
 import com.cluster.core.util.format
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.pos.command.eodReceipt
@@ -78,13 +84,14 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.Date
+import java.util.Locale
 
 @RequiresApi(Build.VERSION_CODES.O)
 class EODActivity: PosActivity(R.layout.pos_eod_layout) {
     private val binding by dataBinding<PosEodLayoutBinding>()
     private var localDate = mutableStateOf(LocalDate.now())
     private var transactions = MutableStateFlow<List<FinancialTransaction>>(emptyList())
-
+    private val sharedPreferences by lazy { getSharedPreferences(JSON_STORAGE, 0) }
     private val selectedDate = mutableStateOf(Calendar.getInstance())
     private var formattedDate = mutableStateOf(formatDate(selectedDate.value.time))
     private val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
@@ -173,7 +180,7 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                                                     onSubmit {
                                                         if(it) {
                                                             mainScope.launch {
-                                                                printBatchTransactions(dbTransaction.value,localDate.value,printer,dialogProvider)
+                                                                printBatchTransactions(sharedPreferences,dbTransaction.value,localDate.value,printer,dialogProvider)
                                                             }
                                                         }
                                                     }
@@ -182,7 +189,7 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                                                     }
                                                 }
                                             } else {
-                                                val receipt = eodReceipt(localDate = localDate.value, transactions = dbTransaction.value)
+                                                val receipt = eodReceipt(sharedPreferences = sharedPreferences, localDate = localDate.value, transactions = dbTransaction.value)
                                                 mainScope.launch {
                                                     printReceipt(printer, dialogProvider, receipt)
                                                 }
@@ -284,6 +291,7 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
     private fun EndOfDayItem(
         transactions: List<FinancialTransaction>
     ) {
+        val retrievedFeatureCodeAndUserType = retrieveHashMap(pref = sharedPreferences, prefKey = USER_TYPE)
         var totalEODAmount = 0.0
         var totalSuccessfulAmount = 0.0
         val totalFailedCount = transactions.count { it.isoMsg.isSuccessful.not() }
@@ -344,11 +352,18 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                     shape = RoundedCornerShape(12.dp),
                     backgroundColor = colorResource(id = R.color.white)
                 ) {
+                    var transactionType = transaction.type
+                    if(transactionType == "PURCHASE") {
+                        if(retrievedFeatureCodeAndUserType.containsKey(CARD_WITHDRAWAL)) {
+                            val userType = retrievedFeatureCodeAndUserType[CARD_WITHDRAWAL]
+                            transactionType = userType.toUserTypeName()
+                        }
+                    }
                     Column(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         RowItem(item = "Time", itemValue = transaction.createdAt.format("dd/MM/yyyy hh:mm a", "+0100"))
-                        RowItem(item = "Type", itemValue = transaction.type)
+                        RowItem(item = "Type", itemValue = transactionType)
                         RowItem(item = "PAN", itemValue = transaction.pan)
                         RowItem(item = "Amount", itemValue = "${transaction.isoMsg.transactionAmount4?.toDoubleOrNull()?.div(100.0)?.toCurrencyFormat() ?: 0.0}")
                         RowItem(item = "RRN", itemValue = transaction.rrn)
