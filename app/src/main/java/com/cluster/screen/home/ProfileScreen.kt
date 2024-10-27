@@ -263,9 +263,9 @@ fun ProfileScreen(
 
         item {
             NavigationRow(
-                title = stringResource(R.string.notification_settings),
-                titleDescription = "Customize your transaction alert and sound",
-                painter = painterResource(id = R.drawable.notification_settings_icon),
+                title = stringResource(R.string.preferences),
+                titleDescription = stringResource(id = R.string.customize_your_experience_and_settings),
+                painter = painterResource(id = R.drawable.preferences),
                 onClick = {
                     composeNavController.navigate(Routes.NotificationSettings)
                 }
