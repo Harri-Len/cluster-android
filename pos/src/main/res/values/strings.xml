@@ -127,6 +127,11 @@
     <string name="network_parameters">Network Parameters</string>
     <string name="security">Security</string>
     <string name="notification_settings">Notification Settings</string>
+    <string name="nfc">NFC</string>
+    <string name="nfc_title">Contactless Payment</string>
+    <string name="email_preference_title">Email Preference</string>
+    <string name="email_preference_text">Transaction Emails</string>
+    <string name="pay_with_transfer_error">You do not have the Pay with transfer feature enabled.</string>
     <string name="disable_2fa">Disable 2FA</string>
     <string name="enable_2fa">Enable 2FA</string>
     <string name="device">Device</string>

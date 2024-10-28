@@ -26,6 +26,7 @@ import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.*
 import com.cluster.core.util.delegates.deleteArrayList
+import com.cluster.core.util.notification.stopSound
 import com.cluster.core.work.PWTNotificationWorker
 import com.cluster.pos.CardTransferActivity
 import com.cluster.pos.CardWithdrawalActivity
@@ -59,12 +60,14 @@ fun Activity.logout(preferences: SharedPreferences) {
             }
 
             PWTNotificationWorker.cancelJob()
+            stopSound(context = this@logout)
         }
     }
     val intent = Intent(applicationContext, LoginActivity::class.java)
     intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
     intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
 
     intent.putExtra("LOGGED_OUT", true)
 

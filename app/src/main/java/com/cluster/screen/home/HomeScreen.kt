@@ -146,7 +146,6 @@ fun HomeScreen(
             HomeAppBar(
                 mainNavController = mainNavController,
                 title = title,
-                isNfcEnabledFromFeatureFlagging = returnedList?.contains(NFC) ?: false,
                 navigationIcon = {
                     if (currentRoute != BottomNavScreens.Profile.route) {
                         IconButton(onClick = {

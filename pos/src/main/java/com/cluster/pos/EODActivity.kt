@@ -46,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.capitalize
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +54,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
+import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_WITHDRAWAL
+import com.cluster.core.data.prefs.LocalStorage.Companion.JSON_STORAGE
+import com.cluster.core.data.prefs.LocalStorage.Companion.USER_TYPE
+import com.cluster.core.util.delegates.retrieveHashMap
+import com.cluster.core.util.delegates.toUserTypeName
 import com.cluster.core.util.format
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.pos.command.eodReceipt
@@ -78,13 +84,14 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.Date
+import java.util.Locale
 
 @RequiresApi(Build.VERSION_CODES.O)
 class EODActivity: PosActivity(R.layout.pos_eod_layout) {
     private val binding by dataBinding<PosEodLayoutBinding>()
     private var localDate = mutableStateOf(LocalDate.now())
     private var transactions = MutableStateFlow<List<FinancialTransaction>>(emptyList())
-
+    private val sharedPreferences by lazy { getSharedPreferences(JSON_STORAGE, 0) }
     private val selectedDate = mutableStateOf(Calendar.getInstance())
     private var formattedDate = mutableStateOf(formatDate(selectedDate.value.time))
     private val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
@@ -113,10 +120,7 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                         scaffoldState = rememberScaffoldState(),
                         topBar = {
                             TopAppBar(
-                                title = {
-                                    Text(stringResource(
-                                        id = R.string.end_of_day)
-                                    ) },
+                                title = { Text(stringResource(id = R.string.end_of_day)) },
                                 navigationIcon = {
                                     IconButton(
                                         onClick = { onBackPressedDispatcher.onBackPressed() }
@@ -176,7 +180,7 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                                                     onSubmit {
                                                         if(it) {
                                                             mainScope.launch {
-                                                                printBatchTransactions(dbTransaction.value,localDate.value,printer,dialogProvider)
+                                                                printBatchTransactions(sharedPreferences,dbTransaction.value,localDate.value,printer,dialogProvider)
                                                             }
                                                         }
                                                     }
@@ -185,7 +189,7 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                                                     }
                                                 }
                                             } else {
-                                                val receipt = eodReceipt(localDate = localDate.value, transactions = dbTransaction.value)
+                                                val receipt = eodReceipt(sharedPreferences = sharedPreferences, localDate = localDate.value, transactions = dbTransaction.value)
                                                 mainScope.launch {
                                                     printReceipt(printer, dialogProvider, receipt)
                                                 }
@@ -287,9 +291,11 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
     private fun EndOfDayItem(
         transactions: List<FinancialTransaction>
     ) {
+        val retrievedFeatureCodeAndUserType = retrieveHashMap(pref = sharedPreferences, prefKey = USER_TYPE)
         var totalEODAmount = 0.0
         var totalSuccessfulAmount = 0.0
         val totalFailedCount = transactions.count { it.isoMsg.isSuccessful.not() }
+        val totalSuccessfulCount = transactions.count { it.isoMsg.isSuccessful }
 
         for(transaction in transactions) {
             val iso = transaction.isoMsg
@@ -306,14 +312,20 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                 .padding(13.dp)
         ) {
             item {
-                Text(
-                    text = "End of Day receipt ${formattedDate.value}",
-                    fontFamily = FontFamily(
-                        Font(R.font.inter_regular, FontWeight.SemiBold)
-                    ),
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ){
+                    Text(
+                        text = "End of Day receipt ${formattedDate.value}",
+                        fontFamily = FontFamily(
+                            Font(R.font.inter_regular, FontWeight.SemiBold)
+                        ),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center
+                    )
+                }
                 Spacer(modifier = Modifier.height(16.dp))
                 Card(
                     modifier = Modifier
@@ -326,6 +338,7 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                     ) {
                         RowItem(item = "Total transaction value", itemValue = totalEODAmount.toCurrencyFormat())
                         RowItem(item = "Total transaction count", itemValue = "${transactions.size}")
+                        RowItem(item = "Total successful count", itemValue = "$totalSuccessfulCount")
                         RowItem(item = "Total successful value", itemValue = totalSuccessfulAmount.toCurrencyFormat())
                         RowItem(item = "Total failed count", itemValue = "$totalFailedCount")
                     }
@@ -339,15 +352,22 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                     shape = RoundedCornerShape(12.dp),
                     backgroundColor = colorResource(id = R.color.white)
                 ) {
+                    var transactionType = transaction.type
+                    if(transactionType == "PURCHASE") {
+                        if(retrievedFeatureCodeAndUserType.containsKey(CARD_WITHDRAWAL)) {
+                            val userType = retrievedFeatureCodeAndUserType[CARD_WITHDRAWAL]
+                            transactionType = userType.toUserTypeName()
+                        }
+                    }
                     Column(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         RowItem(item = "Time", itemValue = transaction.createdAt.format("dd/MM/yyyy hh:mm a", "+0100"))
-                        RowItem(item = "Type", itemValue = transaction.type)
+                        RowItem(item = "Type", itemValue = transactionType)
                         RowItem(item = "PAN", itemValue = transaction.pan)
-                        RowItem(item = "Amount", itemValue = "NGN${transaction.isoMsg.transactionAmount4?.toDoubleOrNull()?.div(100.0) ?: 0.0}")
+                        RowItem(item = "Amount", itemValue = "${transaction.isoMsg.transactionAmount4?.toDoubleOrNull()?.div(100.0)?.toCurrencyFormat() ?: 0.0}")
                         RowItem(item = "RRN", itemValue = transaction.rrn)
-                        RowItem(item = "Status", itemValue = if(transaction.isoMsg.isSuccessful) "APPROVED" else "DECLINED")
+                        RowItem(item = "Status", itemValue = if(transaction.isoMsg.isSuccessful) "APPROVED" else if (transaction.transmissionErrorResponse == "XX") "PENDING" else "DECLINED")
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
@@ -381,19 +401,19 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                 fontFamily = FontFamily(
                     Font(R.font.inter_regular, FontWeight.Normal)
                 ),
-                fontSize = 16.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Normal,
                 textAlign = TextAlign.Start,
                 modifier = Modifier
                     .padding(start=10.dp, end=10.dp)
             )
-            Spacer(modifier = Modifier.width(20.dp))
+
             Text(
                 text=itemValue,
                 fontFamily = FontFamily(
                     Font(R.font.inter_regular, FontWeight.SemiBold)
                 ),
-                fontSize = 16.sp,
+                fontSize = 14.sp,
                 textAlign = TextAlign.End,
                 modifier = Modifier
                     .padding(end=10.dp)

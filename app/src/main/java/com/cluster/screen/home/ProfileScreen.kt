@@ -267,7 +267,7 @@ fun ProfileScreen(
                 titleDescription = stringResource(id = R.string.customize_your_experience_and_settings),
                 painter = painterResource(id = R.drawable.preferences),
                 onClick = {
-                    composeNavController.navigate(Routes.NotificationSettings)
+                    composeNavController.navigate(Routes.Preferences)
                 }
             )
         }

@@ -40,6 +40,7 @@ class LocalStorage(
     )
     var isNfcEnabledOrDisabled: Boolean by booleanStore("enable_nfc", false)
     var isNotificationSoundEnabledOrDisabled: Boolean by booleanStore("notification_sound", false)
+    var isEmailPreferenceEnabledOrDisabled: Boolean by booleanStore("new_email_preference_5", false)
     fun getString(key: String): String? = getString(key, null)
 
     fun putString(key: String, value: String?) = edit { putString(key, value) }

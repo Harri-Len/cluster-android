@@ -47,19 +47,15 @@ fun HomeAppBar(
     mainNavController: NavController,
     title: String,
     navigationIcon: @Composable () -> Unit,
-    isNfcEnabledFromFeatureFlagging : Boolean
 ) {
     val appBarColor = MaterialTheme.colors.surface.copy(alpha = 0.87f)
     val notificationViewModel: NotificationViewModel = viewModel()
     val badgeCount by notificationViewModel.totalNotification.collectAsState()
     val notifications by notificationViewModel.notificationList.collectAsState()
-    val localStorage: LocalStorage by rememberBean()
-    var isNfcFeatureState by remember { mutableStateOf(localStorage.isNfcEnabledOrDisabled) }
-    val dialogProvider by rememberDialogProvider()
 
     // Calculate the badgeValue based on the notifications
     val badgeValue = remember(badgeCount, notifications) {
-        badgeCount - notifications.count { it.isRead == true }
+        badgeCount - notifications.count { it.isRead }
     }
 
     Spacer(
@@ -80,48 +76,6 @@ fun HomeAppBar(
                     modifier = Modifier
                         .weight(1f),
                 )
-                if(Platform.deviceType == 7 && isNfcEnabledFromFeatureFlagging) {
-                    Image(
-                        painter = painterResource(id = R.drawable.nfc),
-                        modifier = Modifier
-                            .size(20.dp)
-                            .background(colorResource(id = R.color.menuBackground)),
-                        contentDescription = ""
-                    )
-                    Switch(
-                        checked = isNfcFeatureState,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = colorResource(id = R.color.colorPrimary)
-                        ),
-                        onCheckedChange = { onCheckedValueChange ->
-                            if (!onCheckedValueChange) {
-                                val params = DialogConfirmParams(
-                                    title = "Turn off NFC",
-                                    subtitle = "Confirm NFC off? Customers must insert their cards."
-                                )
-                                dialogProvider.confirmNfc(params) {
-                                    onSubmit {
-                                        localStorage.isNfcEnabledOrDisabled = false
-                                        isNfcFeatureState = false
-                                    }
-                                    onClose {/* no-op */}
-                                }
-                            } else {
-                                val params = DialogConfirmParams(
-                                    title = "Turn on NFC",
-                                    subtitle = "Confirm NFC on? Customers can tap cards to pay."
-                                )
-                                dialogProvider.confirmNfc(params) {
-                                    onSubmit {
-                                        localStorage.isNfcEnabledOrDisabled = true
-                                        isNfcFeatureState = true
-                                    }
-                                    onClose {/* no-op */}
-                                }
-                            }
-                        }
-                    )
-                }
                 BadgedBox(
                     modifier = Modifier
                         .padding(15.dp)
