@@ -6,16 +6,20 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cluster.core.data.prefs.LocalStorage
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.core.context.GlobalContext
+import org.koin.dsl.module
 
 class PreferenceViewModel: ViewModel() {
     var state by mutableStateOf(PreferenceState())
         private set
     val localStorage = GlobalContext.get().get<LocalStorage>()
+    private val eventChannel = Channel<PreferenceEvents>()
+    val events = eventChannel.receiveAsFlow()
 
     init {
         state = state.copy(
@@ -40,9 +44,13 @@ class PreferenceViewModel: ViewModel() {
             delay(5000L)
             localStorage.isEmailPreferenceEnabledOrDisabled = true
             state = state.copy(
-                isEmailPreferenceState = true,
+                isEmailPreferenceState = localStorage.isEmailPreferenceEnabledOrDisabled,
                 isApiLoading = false
             )
         }
     }
+}
+
+val preferenceModule = module {
+    viewModel { PreferenceViewModel() }
 }

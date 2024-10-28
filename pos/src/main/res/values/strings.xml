@@ -131,6 +131,10 @@
     <string name="nfc_title">Contactless Payment</string>
     <string name="email_preference_title">Email Preference</string>
     <string name="email_preference_text">Transaction Emails</string>
+    <string name="turn_on_nfc">Turn on NFC</string>
+    <string name="turn_off_nfc">Turn off NFC</string>
+    <string name="confirm_nfc_on">Confirm NFC on? Customers can tap cards to pay.</string>
+    <string name="confirm_nfc_off">Confirm NFC off? Customers must insert their cards.</string>
     <string name="pay_with_transfer_error">You do not have the Pay with transfer feature enabled.</string>
     <string name="disable_2fa">Disable 2FA</string>
     <string name="enable_2fa">Enable 2FA</string>

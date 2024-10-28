@@ -2,7 +2,6 @@ package com.cluster.screen.preferences
 
 import android.content.SharedPreferences
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,6 +46,7 @@ import com.cluster.core.ui.widget.DialogConfirmParams
 import com.cluster.core.util.delegates.getArrayList
 import com.cluster.core.util.notification.ringOut
 import com.cluster.ui.CreditClubAppBar
+import com.cluster.ui.ObserveAsEvents
 import com.cluster.ui.rememberBean
 import com.cluster.ui.rememberDialogProvider
 import com.cluster.utility.showToast
@@ -57,7 +57,14 @@ fun PreferenceScreen(
     navController: NavController,
     preferences: SharedPreferences,
 ) {
-    val preferenceViewModel: PreferenceViewModel = viewModel()
+    val preferenceViewModel: PreferenceViewModel by org.koin.androidx.compose.viewModel()
+
+    ObserveAsEvents(flow = preferenceViewModel.events) {
+        when(it) {
+            PreferenceEvents.EmailResponse -> TODO()
+            is PreferenceEvents.Error -> TODO()
+        }
+    }
 
     PreferencesSettings(
         modifier = modifier,
@@ -109,8 +116,8 @@ fun PreferencesSettings(
                         onCheckedChange = { onCheckedValueChange ->
                             if (!onCheckedValueChange) {
                                 val params = DialogConfirmParams(
-                                    title = "Turn off NFC",
-                                    subtitle = "Confirm NFC off? Customers must insert their cards."
+                                    title = context.getString(R.string.turn_off_nfc),
+                                    subtitle = context.getString(R.string.confirm_nfc_off)
                                 )
                                 dialogProvider.confirmNfc(params) {
                                     onSubmit {
@@ -121,8 +128,8 @@ fun PreferencesSettings(
                                 }
                             } else {
                                 val params = DialogConfirmParams(
-                                    title = "Turn on NFC",
-                                    subtitle = "Confirm NFC on? Customers can tap cards to pay."
+                                    title = context.getString(R.string.turn_on_nfc),
+                                    subtitle = context.getString(R.string.confirm_nfc_on)
                                 )
                                 dialogProvider.confirmNfc(params) {
                                     onSubmit {
@@ -137,6 +144,7 @@ fun PreferencesSettings(
                 }
             )
         }
+
         PreferencesItem(
             modifier = modifier,
             preferenceText = stringResource(id = R.string.email_preference_title),
@@ -144,7 +152,9 @@ fun PreferencesSettings(
             switch = {
                 if(state.isApiLoading) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier
+                            .size(20.dp)
+                            .padding(end = 20.dp)
                     )
                 } else {
                     Switch(
@@ -159,14 +169,13 @@ fun PreferencesSettings(
                 }
             }
         )
+
         PreferencesItem(
             preferenceText = stringResource(id = R.string.notification_sound),
             preferenceTitle = stringResource(id = R.string.pay_with_transfer),
             iconButton = {
                 IconButton(
-                    onClick = {
-                        ringOut(context = context)
-                    }
+                    onClick = { ringOut(context = context) }
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.play_sound),
