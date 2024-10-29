@@ -32,7 +32,7 @@ import com.cluster.model.online.AuthResponse
 import com.cluster.pos.Platform
 import com.cluster.pos.PosManager
 import com.cluster.pos.extension.getPosSerialNumber
-import com.cluster.screen.preferences.preferenceModule
+import com.cluster.screen.preferences.di.preferenceModule
 import com.cluster.utility.extensions.registerWorkers
 import com.cluster.utility.registerAppFunctions
 import org.koin.android.ext.android.get

@@ -35,7 +35,6 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.cluster.R
 import com.cluster.core.data.prefs.LocalStorage
@@ -58,11 +57,14 @@ fun PreferenceScreen(
     preferences: SharedPreferences,
 ) {
     val preferenceViewModel: PreferenceViewModel by org.koin.androidx.compose.viewModel()
+    val context = LocalContext.current
 
     ObserveAsEvents(flow = preferenceViewModel.events) {
         when(it) {
             PreferenceEvents.EmailResponse -> TODO()
-            is PreferenceEvents.Error -> TODO()
+            is PreferenceEvents.Error -> {
+                context.showToast(it.error)
+            }
         }
     }
 
@@ -102,7 +104,7 @@ fun PreferencesSettings(
             title = stringResource(R.string.preferences),
             onBackPressed = { navController.navigateUp() },
         )
-        if(com.cluster.pos.Platform.deviceType == 2 && isNfcEnabledFromFeatureFlagging) {
+        if(com.cluster.pos.Platform.deviceType == 7 && isNfcEnabledFromFeatureFlagging) {
             PreferencesItem(
                 modifier = modifier,
                 preferenceText = stringResource(id = R.string.nfc),
@@ -154,7 +156,6 @@ fun PreferencesSettings(
                     CircularProgressIndicator(
                         modifier = Modifier
                             .size(20.dp)
-                            .padding(end = 20.dp)
                     )
                 } else {
                     Switch(

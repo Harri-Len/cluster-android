@@ -10,14 +10,13 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import org.koin.androidx.viewmodel.dsl.viewModel
-import org.koin.core.context.GlobalContext
-import org.koin.dsl.module
 
-class PreferenceViewModel: ViewModel() {
+class PreferenceViewModel(
+    private val localStorage: LocalStorage
+): ViewModel() {
     var state by mutableStateOf(PreferenceState())
         private set
-    val localStorage = GlobalContext.get().get<LocalStorage>()
+
     private val eventChannel = Channel<PreferenceEvents>()
     val events = eventChannel.receiveAsFlow()
 
@@ -41,16 +40,16 @@ class PreferenceViewModel: ViewModel() {
             state = state.copy(
                 isApiLoading = true
             )
-            delay(5000L)
+            delay(1000L)
             localStorage.isEmailPreferenceEnabledOrDisabled = true
             state = state.copy(
-                isEmailPreferenceState = localStorage.isEmailPreferenceEnabledOrDisabled,
+                isEmailPreferenceState = false,
                 isApiLoading = false
+            )
+            eventChannel.send(
+                PreferenceEvents.Error(error = "This feature is not available as of now. Please try again later.")
             )
         }
     }
 }
 
-val preferenceModule = module {
-    viewModel { PreferenceViewModel() }
-}
