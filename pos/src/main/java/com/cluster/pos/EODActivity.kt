@@ -113,10 +113,7 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                         scaffoldState = rememberScaffoldState(),
                         topBar = {
                             TopAppBar(
-                                title = {
-                                    Text(stringResource(
-                                        id = R.string.end_of_day)
-                                    ) },
+                                title = { Text(stringResource(id = R.string.end_of_day)) },
                                 navigationIcon = {
                                     IconButton(
                                         onClick = { onBackPressedDispatcher.onBackPressed() }
@@ -290,6 +287,7 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
         var totalEODAmount = 0.0
         var totalSuccessfulAmount = 0.0
         val totalFailedCount = transactions.count { it.isoMsg.isSuccessful.not() }
+        val totalSuccessfulCount = transactions.count { it.isoMsg.isSuccessful }
 
         for(transaction in transactions) {
             val iso = transaction.isoMsg
@@ -306,14 +304,20 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                 .padding(13.dp)
         ) {
             item {
-                Text(
-                    text = "End of Day receipt ${formattedDate.value}",
-                    fontFamily = FontFamily(
-                        Font(R.font.inter_regular, FontWeight.SemiBold)
-                    ),
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ){
+                    Text(
+                        text = "End of Day receipt ${formattedDate.value}",
+                        fontFamily = FontFamily(
+                            Font(R.font.inter_regular, FontWeight.SemiBold)
+                        ),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center
+                    )
+                }
                 Spacer(modifier = Modifier.height(16.dp))
                 Card(
                     modifier = Modifier
@@ -326,6 +330,7 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                     ) {
                         RowItem(item = "Total transaction value", itemValue = totalEODAmount.toCurrencyFormat())
                         RowItem(item = "Total transaction count", itemValue = "${transactions.size}")
+                        RowItem(item = "Total successful count", itemValue = "$totalSuccessfulCount")
                         RowItem(item = "Total successful value", itemValue = totalSuccessfulAmount.toCurrencyFormat())
                         RowItem(item = "Total failed count", itemValue = "$totalFailedCount")
                     }
@@ -345,9 +350,9 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                         RowItem(item = "Time", itemValue = transaction.createdAt.format("dd/MM/yyyy hh:mm a", "+0100"))
                         RowItem(item = "Type", itemValue = transaction.type)
                         RowItem(item = "PAN", itemValue = transaction.pan)
-                        RowItem(item = "Amount", itemValue = "NGN${transaction.isoMsg.transactionAmount4?.toDoubleOrNull()?.div(100.0) ?: 0.0}")
+                        RowItem(item = "Amount", itemValue = "${transaction.isoMsg.transactionAmount4?.toDoubleOrNull()?.div(100.0)?.toCurrencyFormat() ?: 0.0}")
                         RowItem(item = "RRN", itemValue = transaction.rrn)
-                        RowItem(item = "Status", itemValue = if(transaction.isoMsg.isSuccessful) "APPROVED" else "DECLINED")
+                        RowItem(item = "Status", itemValue = if(transaction.isoMsg.isSuccessful) "APPROVED" else if (transaction.transmissionErrorResponse == "XX") "PENDING" else "DECLINED")
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
@@ -381,19 +386,19 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                 fontFamily = FontFamily(
                     Font(R.font.inter_regular, FontWeight.Normal)
                 ),
-                fontSize = 16.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Normal,
                 textAlign = TextAlign.Start,
                 modifier = Modifier
                     .padding(start=10.dp, end=10.dp)
             )
-            Spacer(modifier = Modifier.width(20.dp))
+
             Text(
                 text=itemValue,
                 fontFamily = FontFamily(
                     Font(R.font.inter_regular, FontWeight.SemiBold)
                 ),
-                fontSize = 16.sp,
+                fontSize = 14.sp,
                 textAlign = TextAlign.End,
                 modifier = Modifier
                     .padding(end=10.dp)

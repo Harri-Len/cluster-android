@@ -32,6 +32,7 @@ open class FinancialTransaction {
     var rrn = ""
     var nodeName: String? = null
     var connectionInfo: RoutingConnectionInfo? = null
+    var transmissionErrorResponse: String = ""
 
     @Ignore
     @Transient

@@ -233,7 +233,6 @@ dependencies {
     mfbgenericmposImplementation(project(":dspread"))
     pageImplementation(project(":nexgo"))
     pageImplementation(project(":horizonpay"))
-
     zikoramfbImplementation(project(":urovo_v67"))
 
     implementation("androidx.activity:activity-ktx:${Versions.activityKtx}")

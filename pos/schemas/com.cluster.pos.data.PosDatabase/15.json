@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 15,
-    "identityHash": "101fdad5f001b429bd18a78d74b0d0b0",
+    "identityHash": "271fbc0453b67a3351b459577a54c0fb",
     "entities": [
       {
         "tableName": "FinancialTransaction",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `stan` TEXT NOT NULL, `isSettled` INTEGER NOT NULL, `content` TEXT NOT NULL, `date` TEXT NOT NULL, `cardHolder` TEXT NOT NULL, `cardType` TEXT NOT NULL, `aid` TEXT NOT NULL, `rrn` TEXT NOT NULL, `nodeName` TEXT, `connectionInfo` TEXT, `type` TEXT NOT NULL, `pan` TEXT NOT NULL, `createdAt` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `stan` TEXT NOT NULL, `isSettled` INTEGER NOT NULL, `content` TEXT NOT NULL, `date` TEXT NOT NULL, `cardHolder` TEXT NOT NULL, `cardType` TEXT NOT NULL, `aid` TEXT NOT NULL, `rrn` TEXT NOT NULL, `nodeName` TEXT, `connectionInfo` TEXT, `responseCode39` TEXT NOT NULL, `type` TEXT NOT NULL, `pan` TEXT NOT NULL, `createdAt` TEXT NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -73,6 +73,12 @@
             "columnName": "connectionInfo",
             "affinity": "TEXT",
             "notNull": false
+          },
+          {
+            "fieldPath": "responseCode39",
+            "columnName": "responseCode39",
+            "affinity": "TEXT",
+            "notNull": true
           },
           {
             "fieldPath": "type",
@@ -104,7 +110,7 @@
       },
       {
         "tableName": "Reversal",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `stan` TEXT NOT NULL, `isSettled` INTEGER NOT NULL, `content` TEXT NOT NULL, `date` TEXT NOT NULL, `cardHolder` TEXT NOT NULL, `cardType` TEXT NOT NULL, `aid` TEXT NOT NULL, `rrn` TEXT NOT NULL, `nodeName` TEXT, `connectionInfo` TEXT, `type` TEXT NOT NULL, `pan` TEXT NOT NULL, `createdAt` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `stan` TEXT NOT NULL, `isSettled` INTEGER NOT NULL, `content` TEXT NOT NULL, `date` TEXT NOT NULL, `cardHolder` TEXT NOT NULL, `cardType` TEXT NOT NULL, `aid` TEXT NOT NULL, `rrn` TEXT NOT NULL, `nodeName` TEXT, `connectionInfo` TEXT, `responseCode39` TEXT NOT NULL, `type` TEXT NOT NULL, `pan` TEXT NOT NULL, `createdAt` TEXT NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -171,6 +177,12 @@
             "columnName": "connectionInfo",
             "affinity": "TEXT",
             "notNull": false
+          },
+          {
+            "fieldPath": "responseCode39",
+            "columnName": "responseCode39",
+            "affinity": "TEXT",
+            "notNull": true
           },
           {
             "fieldPath": "type",
@@ -802,7 +814,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '101fdad5f001b429bd18a78d74b0d0b0')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '271fbc0453b67a3351b459577a54c0fb')"
     ]
   }
 }
