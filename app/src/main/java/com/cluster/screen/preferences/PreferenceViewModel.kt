@@ -41,7 +41,7 @@ class PreferenceViewModel(
                 isApiLoading = true
             )
             delay(1000L)
-            localStorage.isEmailPreferenceEnabledOrDisabled = true
+            localStorage.isEmailPreferenceEnabledOrDisabled = false
             state = state.copy(
                 isEmailPreferenceState = false,
                 isApiLoading = false
