@@ -147,29 +147,29 @@ fun PreferencesSettings(
             )
         }
 
-        PreferencesItem(
-            modifier = modifier,
-            preferenceText = stringResource(id = R.string.email_preference_title),
-            preferenceTitle = stringResource(id = R.string.email_preference_text),
-            switch = {
-                if(state.isApiLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .size(20.dp)
-                    )
-                } else {
-                    Switch(
-                        checked = state.isEmailPreferenceState,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = colorResource(id = R.color.colorPrimary)
-                        ),
-                        onCheckedChange = {
-                            onAction(PreferenceAction.OnEmailPreferenceClick)
-                        }
-                    )
-                }
-            }
-        )
+//        PreferencesItem(
+//            modifier = modifier,
+//            preferenceText = stringResource(id = R.string.email_preference_title),
+//            preferenceTitle = stringResource(id = R.string.email_preference_text),
+//            switch = {
+//                if(state.isApiLoading) {
+//                    CircularProgressIndicator(
+//                        modifier = Modifier
+//                            .size(20.dp)
+//                    )
+//                } else {
+//                    Switch(
+//                        checked = state.isEmailPreferenceState,
+//                        colors = SwitchDefaults.colors(
+//                            checkedThumbColor = colorResource(id = R.color.colorPrimary)
+//                        ),
+//                        onCheckedChange = {
+//                            onAction(PreferenceAction.OnEmailPreferenceClick)
+//                        }
+//                    )
+//                }
+//            }
+//        )
 
         PreferencesItem(
             preferenceText = stringResource(id = R.string.notification_sound),
