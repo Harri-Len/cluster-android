@@ -173,7 +173,7 @@ class WithdrawActivity : CustomerBaseActivity(flowName = "withdrawal") {
             return
         }
         val request = WithdrawalRequest(
-            agentPhoneNumber = localStorage.agent?.phoneNumber,
+            agentPhoneNumber = localStorage.agentPhone,
             customerAccountNumber = accountInfo.number,
             amount = amount,
             institutionCode = localStorage.institutionCode,
