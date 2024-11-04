@@ -66,7 +66,8 @@ fun TransactionsScreen(
                     SmallMenuButton(
                         text = "Card Transfer",
                         icon = painterResource(id = R.drawable.card_transfer_icon),
-                        onClick = { composeNavController.navigate(Routes.CardsTransfer)})
+                        onClick = { composeNavController.navigate(Routes.CardsTransfer)}
+                    )
                 }
             }
             if (returnedList.contains(DEPOSIT)) {
@@ -138,8 +139,7 @@ fun TransactionsScreen(
                 }
             }
         }
-        else //onClick = { fragment.openPageById(R.id.token_withdrawal_button) }
-        {
+        else {
             if (!Platform.isPOS && returnedList == null){
                 item {
                     Box(
