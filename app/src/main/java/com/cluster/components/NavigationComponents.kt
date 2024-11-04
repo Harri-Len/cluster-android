@@ -153,6 +153,6 @@ fun PreviewNavigationRow(){
     NavigationRow(
         title = "Mini Statement",
         titleDescription = "Stay Updated with your account inflows and outflows",
-        painter = painterResource(id = R.drawable.receipt)
+        painter = painterResource(id = R.drawable.preferences)
     ){}
 }
