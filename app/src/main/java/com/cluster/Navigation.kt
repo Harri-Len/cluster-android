@@ -29,10 +29,11 @@ import com.cluster.screen.home.SecurityScreen
 import com.cluster.screen.loan.AgentLoanHistoryScreen
 import com.cluster.screen.loan.AgentLoanRequestScreen
 import com.cluster.screen.loan.OverdraftQualifyScreen
-import com.cluster.screen.notificationSettings.NotificationSettings
+import com.cluster.screen.preferences.PreferencesSettings
 import com.cluster.screen.paywithtransfer.CreatePayWithTransferAccount
 import com.cluster.screen.paywithtransfer.PayWithTransfer
 import com.cluster.screen.paywithtransfer.PayWithTransferVirtualAccount
+import com.cluster.screen.preferences.PreferenceScreen
 import com.cluster.screen.resettransactionpin.ResetTransactionPinScreen
 import com.cluster.screen.subscription.ChooseSubscriptionScreen
 import com.cluster.screen.subscription.SubscriptionHistoryScreen
@@ -107,8 +108,8 @@ fun NavGraphBuilder.clusterNavigation(
         )
     }
 
-    composable(Routes.NotificationSettings){
-        NotificationSettings(
+    composable(Routes.Preferences){
+        PreferenceScreen(
             navController = navController,
             preferences = preferences
         )
