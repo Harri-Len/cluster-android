@@ -47,6 +47,7 @@ import com.cluster.core.util.mask
 import com.cluster.core.util.safeRunIO
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.core.util.toInstant
+import com.cluster.pos.helpers.CardTransactionStatusCodeConverter
 import com.cluster.pos.printer.PosPrinter
 import com.cluster.receipt.billsPaymentReceipt
 import com.cluster.receipt.cardTransferReportReceipt
@@ -406,15 +407,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
 
                                 if (response != null) {
                                     responseCode =  response.code
-                                    val status =  when(responseCode) {
-                                        "00" -> "Successful"
-                                        "06" -> "Failed"
-                                        "24" -> "Pending"
-                                        "XX" -> "Not Found"
-                                        else -> {
-                                            "Failed"
-                                        }
-                                    }
+                                    val status =  CardTransactionStatusCodeConverter[responseCode] ?: "Failed"
                                     transactionStatus = status
                                     if(response.isSuccessful){
                                         lastStatusUpdate = response.data?.dateUpdated

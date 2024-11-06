@@ -413,7 +413,7 @@ fun POSCashOutReport(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 checkStatusButton(
-                    checkStatus = checkCardWithdrawalStatus
+                    checkStatus = { checkCardWithdrawalStatus() }
                 )
                 receiptButton(
                     print = { print() },
