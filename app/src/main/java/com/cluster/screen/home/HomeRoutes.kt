@@ -1,14 +1,17 @@
 package com.cluster.screen.home
 
+import android.content.Intent
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import com.cluster.ReportActivity
 import com.cluster.Routes
 import com.cluster.components.BottomNavScreens
 import com.cluster.core.config.InstitutionConfig
@@ -91,13 +94,6 @@ fun NavGraphBuilder.homeRoutes(
             }
         }
     }
-    composable(BottomNavScreens.Customer.route) {
-        CustomerScreen(
-            fragment = fragment,
-            institutionConfig = institutionConfig,
-            preferences = preferences
-        )
-    }
     composable(BottomNavScreens.Transactions.route) {
         TransactionsScreen(
             fragment = fragment,
@@ -118,6 +114,15 @@ fun NavGraphBuilder.homeRoutes(
                 fragment = fragment,
                 preferences = preferences
             )
+        }
+    }
+    composable(BottomNavScreens.Reports.route) {
+        ProvideViewModelStoreOwner(
+            viewModelStoreOwner = fragment.requireActivity(),
+        ) {
+            val context = LocalContext.current
+            val intent = Intent(context, ReportActivity::class.java)
+            context.startActivity(intent)
         }
     }
 }
