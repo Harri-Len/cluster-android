@@ -195,6 +195,26 @@ internal fun CardTransactionActivity.showTransactionStatusPage(
     val retryType = RequeryTypeSingleton.getRequeryType()
 
     when {
+        (response == null && transmissionErrorStatus.isNotEmpty() ) -> {
+            binding.message.text = TransactionMessageStatusCodeConverter[posTransaction.responseCode]
+            if(transmissionErrorStatus == "Successful") {
+                binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_satisfied)
+                ImageViewCompat.setImageTintList(
+                    binding.transactionStatusIcon, ColorStateList.valueOf(
+                        ContextCompat.getColor(this, R.color.colorPrimary)
+                    )
+                )
+                binding.message.setTextColor(ContextCompat.getColor(this, R.color.colorPrimary))
+            } else {
+                binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
+                ImageViewCompat.setImageTintList(
+                    binding.transactionStatusIcon, ColorStateList.valueOf(
+                        ContextCompat.getColor(this, R.color.app_orange)
+                    )
+                )
+                binding.message.setTextColor(ContextCompat.getColor(this, R.color.app_orange))
+            }
+        }
         (response?.responseCode39 == "00" && retryType == null) || (response?.responseCode39 == "00" && retryType != null) -> {
             binding.message.text = getString(R.string.transaction_successful)
             binding.amountText.text = posTransaction.amount
@@ -217,26 +237,6 @@ internal fun CardTransactionActivity.showTransactionStatusPage(
                 )
             )
             binding.message.setTextColor(ContextCompat.getColor(this, R.color.app_orange))
-        }
-        (response == null && transmissionErrorStatus.isNotEmpty() ) -> {
-            binding.message.text = TransactionMessageStatusCodeConverter[posTransaction.responseCode]
-            if(transmissionErrorStatus == "Successful") {
-                binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_satisfied)
-                ImageViewCompat.setImageTintList(
-                    binding.transactionStatusIcon, ColorStateList.valueOf(
-                        ContextCompat.getColor(this, R.color.colorPrimary)
-                    )
-                )
-                binding.message.setTextColor(ContextCompat.getColor(this, R.color.colorPrimary))
-            } else {
-                binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
-                ImageViewCompat.setImageTintList(
-                    binding.transactionStatusIcon, ColorStateList.valueOf(
-                        ContextCompat.getColor(this, R.color.app_orange)
-                    )
-                )
-                binding.message.setTextColor(ContextCompat.getColor(this, R.color.app_orange))
-            }
         }
         else -> {
             binding.message.text =  response?.responseDescription ?: isoResponseMessage(response?.responseCode39)

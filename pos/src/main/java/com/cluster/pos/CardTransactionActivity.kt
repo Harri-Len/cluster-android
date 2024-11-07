@@ -16,6 +16,7 @@ import com.cluster.core.data.model.CardWithdrawalStatusResponse
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.LocalStorage.Companion.NFC
 import com.cluster.core.data.request.CardWithdrawalStatusRequest
+import com.cluster.core.data.response.PosNotificationModelResponse
 import com.cluster.core.util.*
 import com.cluster.core.util.delegates.getArrayList
 import com.cluster.pos.api.PosApiService
@@ -39,6 +40,7 @@ import com.cluster.pos.models.MetaData
 import com.cluster.pos.models.PosNotificationModel
 import com.cluster.pos.models.PosTransaction
 import com.cluster.pos.models.Reversal
+import com.cluster.pos.models.SinglePosNotification
 import com.cluster.pos.models.TerminalInformation
 import com.cluster.pos.models.Transaction
 import com.cluster.pos.models.TransactionCardData
@@ -55,6 +57,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import okhttp3.internal.format
 import org.jpos.iso.ISOMsg
 import org.koin.android.ext.android.get
@@ -255,7 +258,6 @@ abstract class CardTransactionActivity : PosActivity() {
                     val thisMonth = Instant.now().format("yyMM").toInt()
 
                     val cardExpiryDate = cardData.exp.substring(0,4)
-                    println("System.out THE card expiry date is $cardExpiryDate")
                     val isAllNumeric = cardExpiryDate.all { it.isDigit() }
                     if (isAllNumeric && cardExpiryDate.toInt() < thisMonth) {
                         dialogProvider.hideProgressBar()
@@ -434,8 +436,6 @@ abstract class CardTransactionActivity : PosActivity() {
         var nodeName : String? = null
         val requeryConfig = remoteConnectionInfo.retryConfigurations
 
-        println("System.out The remote connection info is $remoteConnectionInfo")
-
         if(isNibssRouted(remoteConnectionInfo) || request.mti == "0100") {
             val (isoResponse, nibssError) = withContext(Dispatchers.IO) {
                 return@withContext isoSocketHelper.send(request)
@@ -446,7 +446,7 @@ abstract class CardTransactionActivity : PosActivity() {
             }
         } else {
             val jsonRequest = convertToHttpPayload(request)
-            val (httpResponse, httpError) = safeRunIO {
+            var (httpResponse, httpError) = safeRunIO {
                 tcpToHttpClient
                     .service
                     .sendRequest(
@@ -496,45 +496,31 @@ abstract class CardTransactionActivity : PosActivity() {
                 firebaseCrashlytics.recordException(generalError)
             }
 
-            var transaction : FinancialTransaction
-            withContext(Dispatchers.IO + SupervisorJob()) {
-                transaction = if(response == null) {
-                    println("System.out We entered here for the transaction db for null.")
+            val transaction = withContext(Dispatchers.IO + SupervisorJob()) {
+                val newTransaction = if (response == null) {
                     FinancialTransaction(request, cardType).apply {
-                        createdAt = Instant.now()
-                        cardHolder = cardData.holder
-                        aid = cardData.aid
                         responseCode39 = "XX"
                         transmissionErrorResponse = "XX"
-                        nodeName = nodeName ?: remoteConnectionInfo.nodeName
-                        if (remoteConnectionInfo is RoutingConnectionInfo) {
-                            connectionInfo = remoteConnectionInfo
-                        }
                     }
                 } else {
-                    FinancialTransaction(response, cardType = cardType).apply {
-                        createdAt = Instant.now()
-                        cardHolder = cardData.holder
-                        aid = cardData.aid
-                        nodeName = nodeName ?: remoteConnectionInfo.nodeName
-                        if (remoteConnectionInfo is RoutingConnectionInfo) {
-                            connectionInfo = remoteConnectionInfo
-                        }
+                    FinancialTransaction(response, cardType = cardType)
+                }
+
+                newTransaction.apply {
+                    createdAt = Instant.now()
+                    cardHolder = cardData.holder
+                    aid = cardData.aid
+                    nodeName = nodeName ?: remoteConnectionInfo.nodeName
+                    if (remoteConnectionInfo is RoutingConnectionInfo) {
+                        connectionInfo = remoteConnectionInfo
                     }
                 }
             }
 
             if (response == null) {
                 mainScope.launch {
-                    var transactionStatusResponse = getRealTransactionStatus(isoMsg = request)
+                    val transactionStatusResponse = getRealTransactionStatus(isoMsg = request, transaction = transaction)
                     if(transactionStatusResponse != null) {
-                        transactionStatusResponse = transactionStatusResponse.copy(
-                            data = null,
-                            message = "Check Status returned successfully.",
-                            isSuccessful = true,
-                            code = "00",
-                            status = 0
-                        )
                         val responseCode =  transactionStatusResponse.code
                         val status =  CardTransactionStatusCodeConverter[responseCode] ?: "Failed"
                         posTransaction.responseCode = responseCode
@@ -544,6 +530,17 @@ abstract class CardTransactionActivity : PosActivity() {
                             dialogProvider.showSuccess(transactionStatusResponse.message) {
                                 onClose {
                                     mainScope.launch {
+                                        withContext(Dispatchers.IO + SupervisorJob()) {
+                                            posDatabase.runInTransaction {
+                                                posDatabase.financialTransactionDao().save(transaction)
+                                            }
+                                        }
+                                        CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                                            if(responseCode == "00") {
+                                                transaction.isoMsg.responseCode39 = responseCode
+                                                handleSettlement(remoteConnectionInfo, transaction)
+                                            }
+                                        }
                                         showTransactionStatusPage(
                                             this@CardTransactionActivity,
                                             posTransaction,
@@ -571,12 +568,16 @@ abstract class CardTransactionActivity : PosActivity() {
                             }
                         } else {
                             dialogProvider.showError(transactionStatusResponse.message){
-                                onClose { finish() }
-                            }
-                        }
-                        withContext(Dispatchers.IO + SupervisorJob()) {
-                            posDatabase.runInTransaction {
-                                posDatabase.financialTransactionDao().save(transaction)
+                                onClose {
+                                    CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                                        withContext(Dispatchers.IO) {
+                                            posDatabase.runInTransaction {
+                                                posDatabase.financialTransactionDao().save(transaction)
+                                            }
+                                        }
+                                    }
+                                    finish()
+                                }
                             }
                         }
                     }
@@ -644,7 +645,7 @@ abstract class CardTransactionActivity : PosActivity() {
         }
     }
 
-    private suspend fun getRealTransactionStatus(isoMsg: ISOMsg): CardWithdrawalStatusResponse? {
+    private suspend fun getRealTransactionStatus(isoMsg: ISOMsg, transaction: FinancialTransaction): CardWithdrawalStatusResponse? {
         try {
             val cardWithdrawalStatusRequest = CardWithdrawalStatusRequest(
                 rrn = isoMsg.retrievalReferenceNumber37,
@@ -669,6 +670,13 @@ abstract class CardTransactionActivity : PosActivity() {
             if(response == null) {
                 dialogProvider.showError("Could not process request.\nPlease check your transaction report for the real status of this transaction.") {
                     onClose {
+                        CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                            withContext(Dispatchers.IO) {
+                                posDatabase.runInTransaction {
+                                    posDatabase.financialTransactionDao().save(transaction)
+                                }
+                            }
+                        }
                         finish()
                     }
                 }
@@ -676,23 +684,9 @@ abstract class CardTransactionActivity : PosActivity() {
             return response
         } catch(e: Exception){
             e.printStackTrace()
+            firebaseCrashlytics.recordException(e)
             return null
         }
-    }
-
-    private fun parseTransactionDateTime(isoMsg: ISOMsg): String {
-        val date =  LocalDate.now().toString().replace("-", "")
-        val time = isoMsg.localTransactionTime12
-
-        val dateFormatter = DateTimeFormatter.ofPattern("yyyyMMdd")
-        val formattedDate = LocalDate.parse(date, dateFormatter).withYear(LocalDate.now().year)
-
-        val timeFormatter = DateTimeFormatter.ofPattern("HHmmss")
-        val formattedTime = LocalTime.parse(time, timeFormatter)
-
-        val dateTime = ZonedDateTime.of(formattedDate, formattedTime, ZoneOffset.of("+01:00"))
-
-        return dateTime.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
     }
 
     private suspend fun handleRequeryRequest(
@@ -812,6 +806,9 @@ abstract class CardTransactionActivity : PosActivity() {
                 }
 
                 val singlePosNotification = posNotification.singlePosNotificationMapper()
+                firebaseAnalytics.logEvent("Pos_Transaction_Notification_Request", Bundle().apply {
+                    putString("pos_notification_request", Json.encodeToString(SinglePosNotification.serializer(), singlePosNotification))
+                })
                 withContext(Dispatchers.IO){
                     val singlePosNotificationId = posDatabase.singlePosNotificationDao().save(singlePosNotification)
                     singlePosNotification.apply { id = singlePosNotificationId.toInt() }
@@ -836,9 +833,9 @@ abstract class CardTransactionActivity : PosActivity() {
                     withContext(Dispatchers.IO) {
                         posDatabase.singlePosNotificationDao().delete(singlePosNotification.id)
                     }
-                    debugOnly {
-                        debug("CHECKPOINT : Transaction updated successfully")
-                    }
+                    firebaseAnalytics.logEvent("Pos_Transaction_Notification_Response", Bundle().apply {
+                        putString("pos_notification_response", Json.encodeToString(PosNotificationModelResponse.serializer(), response))
+                    })
                 }
             } else -> {}
         }

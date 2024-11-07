@@ -35,3 +35,10 @@ val TransactionMessageStatusCodeConverter = hashMapOf(
     "24" to "Transaction Pending",
     "XX" to "Not Found"
 )
+
+val EODReportStatusCodeConverter = hashMapOf(
+    "00" to "APPROVED",
+    "06" to "FAILED",
+    "24" to "PENDING",
+    "XX" to "PENDING"
+)

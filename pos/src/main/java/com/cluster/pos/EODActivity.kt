@@ -67,6 +67,8 @@ import com.cluster.pos.command.printReceipt
 import com.cluster.pos.databinding.PosEodLayoutBinding
 import com.cluster.pos.extension.isSuccessful
 import com.cluster.pos.extension.transactionAmount4
+import com.cluster.pos.helpers.CardTransactionStatusCodeConverter
+import com.cluster.pos.helpers.EODReportStatusCodeConverter
 import com.cluster.pos.models.FinancialTransaction
 import com.cluster.ui.dataBinding
 import com.cluster.ui.theme.CreditClubTheme
@@ -367,7 +369,7 @@ class EODActivity: PosActivity(R.layout.pos_eod_layout) {
                         RowItem(item = "PAN", itemValue = transaction.pan)
                         RowItem(item = "Amount", itemValue = "${transaction.isoMsg.transactionAmount4?.toDoubleOrNull()?.div(100.0)?.toCurrencyFormat() ?: 0.0}")
                         RowItem(item = "RRN", itemValue = transaction.rrn)
-                        RowItem(item = "Status", itemValue = if(transaction.isoMsg.isSuccessful) "APPROVED" else if (transaction.transmissionErrorResponse == "XX") "PENDING" else "DECLINED")
+                        RowItem(item = "Status", itemValue = if(transaction.isoMsg.isSuccessful) "APPROVED" else if (transaction.transmissionErrorResponse.isNotEmpty()) EODReportStatusCodeConverter[transaction.transmissionErrorResponse] ?: "PENDING" else "DECLINED")
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
