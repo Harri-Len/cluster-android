@@ -60,8 +60,7 @@ fun TransactionsScreen(
             }
         }
         if (returnedList != null) {
-            if(returnedList.contains(SAME_BANK_CARD_TRANSFER) || returnedList.contains(
-                    OTHER_BANK_CARD_TRANSFER) && Platform.isPOS){
+            if ((returnedList.contains(SAME_BANK_CARD_TRANSFER) || returnedList.contains(OTHER_BANK_CARD_TRANSFER)) && Platform.isPOS) {
                 item {
                     SmallMenuButton(
                         text = "Card Transfer",
