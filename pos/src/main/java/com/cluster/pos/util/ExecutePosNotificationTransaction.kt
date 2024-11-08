@@ -74,7 +74,7 @@ suspend inline fun executeCheckTransactionStatus(
 
     transactionLoop@ while (tryCount < 3) {
         result = if (tryCount == 0) {
-            dialogProvider?.showProgressBar("Checking transaction status...")
+            dialogProvider?.showProgressBar("Getting transaction status...")
             safeRunIO(block = fetcher)
         } else {
             dialogProvider?.showProgressBar("Retrying check status...(count = $tryCount)") {

@@ -519,24 +519,26 @@ abstract class CardTransactionActivity : PosActivity() {
 
             if (response == null) {
                 mainScope.launch {
-                    val transactionStatusResponse = getRealTransactionStatus(isoMsg = request, transaction = transaction)
-                    if(transactionStatusResponse != null) {
-                        val responseCode =  transactionStatusResponse.code
-                        val status =  CardTransactionStatusCodeConverter[responseCode] ?: "Failed"
+                    val transactionStatusResponse =
+                        getRealTransactionStatus(isoMsg = request, transaction = transaction)
+                    if (transactionStatusResponse != null) {
+                        val responseCode = transactionStatusResponse.code
+                        val status = CardTransactionStatusCodeConverter[responseCode] ?: "Failed"
                         posTransaction.responseCode = responseCode
                         transaction.transmissionErrorResponse = responseCode
                         transaction.responseCode39 = responseCode
-                        if(transactionStatusResponse.isSuccessful) {
+                        if (transactionStatusResponse.isSuccessful) {
                             dialogProvider.showSuccess(transactionStatusResponse.message) {
                                 onClose {
                                     mainScope.launch {
                                         withContext(Dispatchers.IO + SupervisorJob()) {
                                             posDatabase.runInTransaction {
-                                                posDatabase.financialTransactionDao().save(transaction)
+                                                posDatabase.financialTransactionDao()
+                                                    .save(transaction)
                                             }
                                         }
                                         CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
-                                            if(responseCode == "00") {
+                                            if (responseCode == "00") {
                                                 transaction.isoMsg.responseCode39 = responseCode
                                                 handleSettlement(remoteConnectionInfo, transaction)
                                             }
@@ -549,7 +551,8 @@ abstract class CardTransactionActivity : PosActivity() {
                                             status
                                         )
                                         if (Platform.hasPrinter) {
-                                            val printerStatus = withContext(Dispatchers.Default) { printer.check() }
+                                            val printerStatus =
+                                                withContext(Dispatchers.Default) { printer.check() }
                                             if (printerStatus != PrinterStatus.READY) {
                                                 dialogProvider.showErrorAndWait(printerStatus.message)
                                                 return@launch
@@ -567,17 +570,10 @@ abstract class CardTransactionActivity : PosActivity() {
                                 }
                             }
                         } else {
-                            dialogProvider.showError(transactionStatusResponse.message){
-                                onClose {
-                                    CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
-                                        withContext(Dispatchers.IO) {
-                                            posDatabase.runInTransaction {
-                                                posDatabase.financialTransactionDao().save(transaction)
-                                            }
-                                        }
-                                    }
-                                    finish()
-                                }
+                            if(responseCode == "25") {
+                                showErrorAndSaveTransaction(transaction, "Transaction pending, please check your transaction report for the status.")
+                            } else {
+                                showErrorAndSaveTransaction(transaction, transactionStatusResponse.message)
                             }
                         }
                     }
@@ -642,6 +638,21 @@ abstract class CardTransactionActivity : PosActivity() {
             }
         } finally {
             dialogProvider.hideProgressBar()
+        }
+    }
+
+    private fun showErrorAndSaveTransaction(transaction: FinancialTransaction, message: String) {
+        dialogProvider.showError(message) {
+            onClose {
+                CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                    withContext(Dispatchers.IO) {
+                        posDatabase.runInTransaction {
+                            posDatabase.financialTransactionDao().save(transaction)
+                        }
+                    }
+                }
+                finish()
+            }
         }
     }
 

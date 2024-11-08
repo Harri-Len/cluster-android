@@ -276,7 +276,6 @@ internal fun CardTransactionActivity.showTransactionStatusPage(
     }
 
     binding.printCustomerCopy.setOnClickListener {
-
         mainScope.launch {
             if (Platform.hasPrinter) {
                 val printerStatus =  withContext(Dispatchers.IO){ printer.check()}

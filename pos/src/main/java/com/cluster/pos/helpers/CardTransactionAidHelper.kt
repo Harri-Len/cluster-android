@@ -26,6 +26,7 @@ val CardTransactionStatusCodeConverter = hashMapOf(
     "00" to "Successful",
     "06" to "Failed",
     "24" to "Pending",
+    "25" to "Pending",
     "XX" to "Not Found"
 )
 
@@ -33,6 +34,7 @@ val TransactionMessageStatusCodeConverter = hashMapOf(
     "00" to "Transaction Successful",
     "06" to "Transaction Failed",
     "24" to "Transaction Pending",
+    "25" to "Transaction Pending",
     "XX" to "Not Found"
 )
 
@@ -40,5 +42,6 @@ val EODReportStatusCodeConverter = hashMapOf(
     "00" to "APPROVED",
     "06" to "FAILED",
     "24" to "PENDING",
+    "25" to "PENDING",
     "XX" to "PENDING"
 )
