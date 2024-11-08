@@ -215,7 +215,6 @@ dependencies {
     creditclubImplementation(project(":telpo"))
     polarisImplementation(project(":nexgo"))
     polarisImplementation(project(":telpo"))
-    polarisImplementation(project(":horizonpay"))
     accessImplementation(project(":telpo"))
     gtbankImplementation(project(":dspread"))
     purpleImplementation(project(":telpo"))
