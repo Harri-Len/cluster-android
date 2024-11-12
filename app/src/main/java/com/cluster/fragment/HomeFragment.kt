@@ -39,11 +39,9 @@ import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.ui.widget.DialogConfirmParams
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.debug
-import com.cluster.core.util.delegates.getArrayList
 import com.cluster.core.util.delegates.storeBitMap
 import com.cluster.core.util.packageInfo
 import com.cluster.core.util.safeRunIO
-import com.cluster.core.work.PWTNotificationWorker
 import com.cluster.pos.Platform
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.data.PosPreferences

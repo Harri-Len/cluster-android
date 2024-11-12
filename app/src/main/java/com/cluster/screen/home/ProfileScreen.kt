@@ -177,19 +177,6 @@ fun ProfileScreen(
                     )
                 }
             }
-
-            if (featureFlaggingList.contains(REPORT_CODE)) {
-                item {
-                    NavigationRow(
-                        title = stringResource(R.string.reports),
-                        titleDescription = "Access all your transaction reports here",
-                        painter = painterResource(id = R.drawable.medical_report),
-                        onClick = {
-                            context.startActivity(Intent(context, ReportActivity::class.java))
-                        }
-                    )
-                }
-            }
         }
 
         item {

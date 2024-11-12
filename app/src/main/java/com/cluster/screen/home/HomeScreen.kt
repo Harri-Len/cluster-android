@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
@@ -33,9 +34,8 @@ import com.cluster.core.data.api.AgentLoansService
 import com.cluster.core.data.api.AuthenticationService
 import com.cluster.core.data.api.SubscriptionService
 import com.cluster.core.data.prefs.LocalStorage
-import com.cluster.core.data.prefs.LocalStorage.Companion.CUSTOMER_BALANCE_INQUIRY
-import com.cluster.core.data.prefs.LocalStorage.Companion.NFC
-import com.cluster.core.data.prefs.LocalStorage.Companion.REGISTRATION
+import com.cluster.core.data.prefs.LocalStorage.Companion.REPORT_CODE
+import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.delegates.getArrayList
 import com.cluster.ui.rememberBean
@@ -47,7 +47,7 @@ import kotlinx.coroutines.coroutineScope
 import java.util.*
 
 @Composable
-fun HomeScreen(
+fun  HomeScreen(
     mainNavController: NavController,
     composeNavController: NavHostController,
     fragment: CreditClubFragment,
@@ -86,7 +86,7 @@ fun HomeScreen(
         buildList {
             add(BottomNavScreens.Home)
             if (returnedList != null) {
-                if(returnedList.contains(REGISTRATION) || returnedList.contains(CUSTOMER_BALANCE_INQUIRY)) { add(BottomNavScreens.Customer) }
+                if(returnedList.contains(REPORT_CODE)){ add(BottomNavScreens.Reports) }
             }
             add(BottomNavScreens.Transactions)
             if (institutionConfig.categories.loans) {
@@ -106,8 +106,8 @@ fun HomeScreen(
     }
     val title = when (currentRoute) {
         BottomNavScreens.Transactions.route -> stringResource(BottomNavScreens.Transactions.stringRes)
-        BottomNavScreens.Customer.route -> stringResource(BottomNavScreens.Customer.stringRes)
         BottomNavScreens.Loans.route -> stringResource(BottomNavScreens.Loans.stringRes)
+        BottomNavScreens.Reports.route -> stringResource(id = BottomNavScreens.Reports.stringRes)
         BottomNavScreens.Profile.route -> ""
         else -> greetingMessage
     }
