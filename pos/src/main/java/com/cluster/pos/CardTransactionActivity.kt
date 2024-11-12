@@ -446,7 +446,7 @@ abstract class CardTransactionActivity : PosActivity() {
             }
         } else {
             val jsonRequest = convertToHttpPayload(request)
-            var (httpResponse, httpError) = safeRunIO {
+            val (httpResponse, httpError) = safeRunIO {
                 tcpToHttpClient
                     .service
                     .sendRequest(
