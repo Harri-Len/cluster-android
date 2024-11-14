@@ -8,6 +8,7 @@ import androidx.core.content.edit
 import com.cluster.core.CreditClubException
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.getEncryptedSharedPreferences
+import com.cluster.core.data.request.DepositRequest
 import com.cluster.core.util.*
 import com.cluster.core.util.delegates.defaultJson
 import com.cluster.core.util.delegates.stringStore
@@ -16,6 +17,7 @@ import com.cluster.pos.*
 import com.cluster.pos.converter.TcpToHttpClient
 import com.cluster.pos.converter.convertToHttpPayload
 import com.cluster.pos.converter.isNibssRouted
+import com.cluster.pos.converter.model.TransactionDebitResponse
 import com.cluster.pos.data.PosDatabase
 import com.cluster.pos.extension.*
 import com.cluster.pos.extensions.hexBytes
@@ -29,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
 import org.jpos.iso.ISOMsg
 import org.json.JSONArray
 import org.json.JSONException
@@ -140,7 +143,7 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
                 throw err ?: IOException("No response")
             }
             if(res.isSuccessful){
-                outputhttp = res.data.merchantDetails.toString()
+                outputhttp = res.data?.merchantDetails.toString()
             }
             if(!res.isSuccessful){
                 throw ParameterDownloadException(res.message!!)
@@ -446,7 +449,7 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
                 throw err ?: IOException("No response")
             }
             if(res.isSuccessful){
-                outputhttp = res.data.securityInfo.toString()
+                outputhttp = res.data?.securityInfo.toString()
             }
             if(!res.isSuccessful){
                 throw CreditClubException(res.message!!)

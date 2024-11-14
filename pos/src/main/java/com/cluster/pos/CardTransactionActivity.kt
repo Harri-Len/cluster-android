@@ -456,7 +456,7 @@ abstract class CardTransactionActivity : PosActivity() {
                     )
             }
             if (httpResponse != null && httpResponse.isSuccessful) {
-                nodeName = httpResponse.data.nodeName
+                nodeName = httpResponse.data?.nodeName
                 response = httpResponse.toISOMsg(request)
             }
             if(httpResponse != null && !httpResponse.isSuccessful){
