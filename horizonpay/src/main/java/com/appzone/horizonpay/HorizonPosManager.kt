@@ -31,6 +31,7 @@ import com.cluster.pos.extensions.tacDenial30
 import com.cluster.pos.extensions.tacOnline31
 import com.cluster.pos.extensions.targetPercentageDomestic27
 import com.cluster.pos.printer.PosPrinter
+import com.google.firebase.analytics.FirebaseAnalytics
 import com.horizonpay.smartpossdk.PosAidlDeviceServiceUtil
 import com.horizonpay.smartpossdk.aidl.IAidlDevice
 import com.horizonpay.smartpossdk.aidl.emv.AidEntity
@@ -187,7 +188,7 @@ class HorizonPosManager(
         }
 
         override fun setup(context: Context) {
-            CoroutineScope(Dispatchers.IO).launch {
+            CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
                 PosAidlDeviceServiceUtil.connectDeviceService(
                     context.applicationContext,
                     object : PosAidlDeviceServiceUtil.DeviceServiceListen {
@@ -204,7 +205,7 @@ class HorizonPosManager(
                         override fun onUnCompatibleDevice() {}
 
                     })
-            }
+            }.start()
         }
 
         private fun createExplicitFromImplicitIntent(
