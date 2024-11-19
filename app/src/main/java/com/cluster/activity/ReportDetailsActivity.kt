@@ -120,7 +120,6 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         amountSettled = reportItem?.amountReceived?.toCurrencyFormat() ?: "",
                         settlementStatus = PWTTransactionStatus.find(reportItem?.status ?: 1).label,
-                        senderAcctNo = reportItem?.customerAccountNumber.mask(4, 2)  ?: "",
                         tranRef = reportItem?.rrn.orEmpty(),
                         pwtFee = reportItem?.pwtFee.orEmpty(),
                         virtualAccountName = reportItem?.virtualAccountName.orEmpty(),
