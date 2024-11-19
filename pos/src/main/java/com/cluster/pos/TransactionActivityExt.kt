@@ -196,7 +196,7 @@ internal fun CardTransactionActivity.showTransactionStatusPage(
 
     when {
         (response == null && transmissionErrorStatus.isNotEmpty() ) -> {
-            binding.message.text = TransactionMessageStatusCodeConverter[posTransaction.responseCode]
+            binding.message.text = TransactionMessageStatusCodeConverter[posTransaction.responseCode] ?: isoResponseMessage(posTransaction.responseCode)
             if(transmissionErrorStatus == "Successful") {
                 binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_satisfied)
                 ImageViewCompat.setImageTintList(
