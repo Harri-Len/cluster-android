@@ -54,8 +54,6 @@ private const val PASSWORD_LENGTH = 6
 
 class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     private val posTenant: NewPosTenant by inject()
-    private val posPreferences: PosPreferences by inject()
-    private val posManager : PosManager by inject { parametersOf(this) }
     private val jsonPrefs by lazy { getSharedPreferences("JSON_STORAGE", 0) }
     private val posDatabase: PosDatabase by inject()
     private val ioScope = CoroutineScope(Dispatchers.IO)
@@ -81,12 +79,9 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
             binding.welcomeMessageTv.text = "Welcome back, $agentName"
         }
 
-
         binding.emailSignInButton.setOnClickListener {
             mainScope.launch { attemptLogin() }
         }
-
-
 
         mainScope.launch {
             getLatestVersion(
@@ -174,6 +169,8 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         localStorage.fTTransactionSettings = null
         localStorage.isSubAgent = null
         localStorage.isNfcEnabledOrDisabled = false
+        localStorage.authorizationToken = null
+        localStorage.isNotificationSoundEnabledOrDisabled = false
         localStorage.edit { remove("ACTIVATED") }
 
         val intent = Intent(this, AgentActivationActivity::class.java)
@@ -481,7 +478,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
 
             if (configHasChanged) {
                 val notificationCount = withContext(Dispatchers.IO) {
-                    posDatabase.posNotificationDao().count()
+                    posDatabase.singlePosNotificationDao().count()
                 }
 
                 if (notificationCount > 0) {
