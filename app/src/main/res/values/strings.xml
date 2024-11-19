@@ -34,7 +34,7 @@
     <string name="dateOfBirth">Date of Birth</string>
     <string name="syncAccountReport">Sync Account Report</string>
     <string name="reports">Reports</string>
-    <string name="check_report">Check Reports</string>
+    <string name="transaction_report">Transaction Report</string>
     <string name="misc">Miscellaneous</string>
     <string name="placeOfBirth">Place of Birth</string>
     <string name="placeOfBirth_hint">Enter place of birth</string>
