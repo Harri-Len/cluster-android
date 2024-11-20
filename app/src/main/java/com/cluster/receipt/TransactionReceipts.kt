@@ -586,7 +586,7 @@ fun payWithTransferReceipt(
         |Received Amount: NGN${request.amountReceived}
         |Customer Name: ${request.customerName}
         |Customer Bank: ${request.customerBankName}
-        |Virtual Account : ${request.virtualAccountNumber}
+        |Virtual Account : ${request.virtualAccountNumber?.mask(4, 2).orEmpty()}
         |Transaction Date: ${request.date?.replace("T", " ")}
         |Narration: ${request.narration}
         |RRN: ${request.rrn}
