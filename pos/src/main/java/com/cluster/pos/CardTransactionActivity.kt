@@ -500,7 +500,6 @@ abstract class CardTransactionActivity : PosActivity() {
                 val newTransaction = if (response == null) {
                     FinancialTransaction(request, cardType).apply {
                         responseCode39 = "XX"
-                        transmissionErrorResponse = "XX"
                     }
                 } else {
                     FinancialTransaction(response, cardType = cardType)
@@ -519,16 +518,16 @@ abstract class CardTransactionActivity : PosActivity() {
 
             if (response == null) {
                 mainScope.launch {
-                    val transactionStatusResponse =
-                        getRealTransactionStatus(isoMsg = request, transaction = transaction)
+                    val transactionStatusResponse = getRealTransactionStatus(isoMsg = request, transaction = transaction)
                     if (transactionStatusResponse != null) {
                         val responseCode = transactionStatusResponse.code
-                        val status = CardTransactionStatusCodeConverter[responseCode] ?: "Failed"
+                        val status = CardTransactionStatusCodeConverter[responseCode] ?: isoResponseMessage(responseCode)
                         posTransaction.responseCode = responseCode
-                        transaction.transmissionErrorResponse = responseCode
                         transaction.responseCode39 = responseCode
                         if (transactionStatusResponse.isSuccessful) {
-                            dialogProvider.showSuccess(transactionStatusResponse.message) {
+                            dialogProvider.showSuccess(
+                                if(responseCode == "00") "TRANSACTION APPROVED" else "TRANSACTION FAILED \n$status"
+                            ) {
                                 onClose {
                                     mainScope.launch {
                                         withContext(Dispatchers.IO + SupervisorJob()) {
@@ -570,11 +569,8 @@ abstract class CardTransactionActivity : PosActivity() {
                                 }
                             }
                         } else {
-                            if(responseCode == "25") {
-                                showErrorAndSaveTransaction(transaction, "Transaction pending, please check your transaction report for the status.")
-                            } else {
-                                showErrorAndSaveTransaction(transaction, transactionStatusResponse.message)
-                            }
+                            transaction.transmissionErrorResponse = "XX"
+                            showErrorAndSaveTransaction(transaction, "Transaction pending, please check your transaction report for the status.")
                         }
                     }
                 }
@@ -679,6 +675,7 @@ abstract class CardTransactionActivity : PosActivity() {
             )
             dialogProvider.hideProgressBar()
             if(response == null) {
+                transaction.transmissionErrorResponse = "XX"
                 dialogProvider.showError("Could not process request.\nPlease check your transaction report for the real status of this transaction.") {
                     onClose {
                         CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
