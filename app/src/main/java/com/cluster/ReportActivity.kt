@@ -181,7 +181,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         }
 
         binding.content.home.setOnClickListener {
-            finish()
+            onBackPressed()
         }
 
         binding.content.reportTypeContentTv.text = selectedTransactionType.label

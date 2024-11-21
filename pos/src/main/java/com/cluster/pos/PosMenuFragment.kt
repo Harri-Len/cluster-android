@@ -210,18 +210,7 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
         binding.salesCompletionButton.button.setOnClickListener {
             startActivity(SalesCompleteActivity::class.java)
         }
-        binding.eodButton.button.setOnClickListener {
-            supervisorAction {
-//                startActivity(Intent(
-//                    requireContext(),
-//                    MenuActivity::class.java
-//                ).apply {
-//                    putExtra(MenuPage.TITLE, MenuPages[MenuPages.REPRINT_EODS]?.name)
-//                    putExtra(MenuPage.PAGE_NUMBER, MenuPages.REPRINT_EODS)
-//                })
-                startActivity(Intent(requireContext(), EODActivity::class.java))
-            }
-        }
+
         binding.unsettledButton.button.setOnClickListener {
             startActivity(UnsettledTransactionsActivity::class.java)
         }
