@@ -1,5 +1,6 @@
 package com.cluster.pos.util
 
+import com.cluster.core.data.model.CardWithdrawalStatusResponse
 import com.cluster.core.data.response.PosNotificationModelResponse
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.SafeRunResult
@@ -62,3 +63,45 @@ suspend inline fun <T : PosNotificationModelResponse> executePosNotificationTran
 
         return@coroutineScope result
     }
+
+suspend inline fun executeCheckTransactionStatus(
+    crossinline fetcher: suspend () -> CardWithdrawalStatusResponse,
+    crossinline reFetcher: suspend () -> CardWithdrawalStatusResponse,
+    dialogProvider: DialogProvider?,
+): SafeRunResult<CardWithdrawalStatusResponse> = coroutineScope {
+    var result: SafeRunResult<CardWithdrawalStatusResponse> = SafeRunResult(Exception("Result not initialized"))
+    var tryCount = 0
+
+    transactionLoop@ while (tryCount < 3) {
+        result = if (tryCount == 0) {
+            dialogProvider?.showProgressBar("Getting transaction status...")
+            safeRunIO(block = fetcher)
+        } else {
+            dialogProvider?.showProgressBar("Retrying check status...(count = $tryCount)") {
+                onClose {
+                    dialogProvider.hideProgressBar()
+                    this@coroutineScope.cancel()
+                }
+            }
+            safeRunIO(block = reFetcher)
+        }
+        tryCount++
+        val response = result.data
+
+        if (result.isFailure) {
+            val error = result.error
+            if (error.isTimeout() || error.isInternalServerError()) {
+                tryCount++
+                continue@transactionLoop
+            }
+            break@transactionLoop
+        }
+
+        if (response != null) {
+            break@transactionLoop
+        }
+    }
+    dialogProvider?.hideProgressBar()
+
+    return@coroutineScope result
+}

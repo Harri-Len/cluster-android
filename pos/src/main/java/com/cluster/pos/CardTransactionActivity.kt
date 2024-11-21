@@ -10,9 +10,13 @@ import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.viewModels
+import com.cluster.core.data.api.ReportService
 import com.cluster.core.data.api.retrofitService
+import com.cluster.core.data.model.CardWithdrawalStatusResponse
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.LocalStorage.Companion.NFC
+import com.cluster.core.data.request.CardWithdrawalStatusRequest
+import com.cluster.core.data.response.PosNotificationModelResponse
 import com.cluster.core.util.*
 import com.cluster.core.util.delegates.getArrayList
 import com.cluster.pos.api.PosApiService
@@ -25,6 +29,7 @@ import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.data.create
 import com.cluster.pos.extension.*
 import com.cluster.pos.helpers.CardPaymentAIDConverter
+import com.cluster.pos.helpers.CardTransactionStatusCodeConverter
 import com.cluster.pos.helpers.IsoSocketHelper
 import com.cluster.pos.helpers.IsoSocketHelperSingleton
 import com.cluster.pos.model.RoutingConnectionInfo
@@ -35,6 +40,7 @@ import com.cluster.pos.models.MetaData
 import com.cluster.pos.models.PosNotificationModel
 import com.cluster.pos.models.PosTransaction
 import com.cluster.pos.models.Reversal
+import com.cluster.pos.models.SinglePosNotification
 import com.cluster.pos.models.TerminalInformation
 import com.cluster.pos.models.Transaction
 import com.cluster.pos.models.TransactionCardData
@@ -42,6 +48,7 @@ import com.cluster.pos.models.mapper.singlePosNotificationMapper
 import com.cluster.pos.printer.PrinterStatus
 import com.cluster.pos.printer.posReceipt
 import com.cluster.pos.service.CallHomeService
+import com.cluster.pos.util.executeCheckTransactionStatus
 import com.cluster.pos.util.executePosNotificationTransaction
 import com.cluster.pos.util.hexString
 import kotlinx.coroutines.CoroutineScope
@@ -50,12 +57,20 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import okhttp3.internal.format
 import org.jpos.iso.ISOMsg
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
 import org.koin.core.parameter.parametersOf
 import java.net.ConnectException
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.*
 import kotlin.concurrent.schedule
 
@@ -76,6 +91,7 @@ abstract class CardTransactionActivity : PosActivity() {
     abstract var transactionType: TransactionType
     private lateinit var cardData: CardData
     private val posApiService: PosApiService by retrofitService()
+    private val reportService: ReportService by retrofitService()
     private val posPreferences: PosPreferences by inject()
     private val callHomeService: CallHomeService by inject()
     lateinit var posParameter: PosParameter
@@ -440,7 +456,7 @@ abstract class CardTransactionActivity : PosActivity() {
                     )
             }
             if (httpResponse != null && httpResponse.isSuccessful) {
-                nodeName = httpResponse.data.nodeName
+                nodeName = httpResponse.data?.nodeName
                 response = httpResponse.toISOMsg(request)
             }
             if(httpResponse != null && !httpResponse.isSuccessful){
@@ -480,60 +496,86 @@ abstract class CardTransactionActivity : PosActivity() {
                 firebaseCrashlytics.recordException(generalError)
             }
 
-            var transaction : FinancialTransaction
-            withContext(Dispatchers.IO + SupervisorJob()) {
-                transaction = if(response == null) {
+            val transaction = withContext(Dispatchers.IO + SupervisorJob()) {
+                val newTransaction = if (response == null) {
                     FinancialTransaction(request, cardType).apply {
-                        createdAt = Instant.now()
-                        cardHolder = cardData.holder
-                        aid = cardData.aid
                         responseCode39 = "XX"
                         transmissionErrorResponse = "XX"
-                        nodeName = nodeName ?: remoteConnectionInfo.nodeName
-                        if (remoteConnectionInfo is RoutingConnectionInfo) {
-                            connectionInfo = remoteConnectionInfo
-                        }
                     }
                 } else {
-                    FinancialTransaction(response, cardType = cardType).apply {
-                        createdAt = Instant.now()
-                        cardHolder = cardData.holder
-                        aid = cardData.aid
-                        nodeName = nodeName ?: remoteConnectionInfo.nodeName
-                        if (remoteConnectionInfo is RoutingConnectionInfo) {
-                            connectionInfo = remoteConnectionInfo
-                        }
+                    FinancialTransaction(response, cardType = cardType)
+                }
+
+                newTransaction.apply {
+                    createdAt = Instant.now()
+                    cardHolder = cardData.holder
+                    aid = cardData.aid
+                    nodeName = nodeName ?: remoteConnectionInfo.nodeName
+                    if (remoteConnectionInfo is RoutingConnectionInfo) {
+                        connectionInfo = remoteConnectionInfo
                     }
                 }
             }
 
             if (response == null) {
-                withContext(Dispatchers.IO + SupervisorJob()) {
-                    posDatabase.runInTransaction {
-                        posDatabase.financialTransactionDao().save(transaction)
-                    }
-                }
-
-                showTransactionStatusPage(
-                    this@CardTransactionActivity,
-                    posTransaction,
-                    preferences,
-                    null
-                )
-
-                if (Platform.hasPrinter) {
-                    val printerStatus = withContext(Dispatchers.Default) { printer.check() }
-                    if (printerStatus != PrinterStatus.READY) {
-                        dialogProvider.showErrorAndWait(printerStatus.message)
-                        return@launch
-                    } else {
-                        val receipt = posReceipt(
-                            this@CardTransactionActivity,
-                            posTransaction = posTransaction,
-                            isCustomerCopy = true,
-                            preferences = preferences
-                        )
-                        printer.printAsync(receipt)
+                mainScope.launch {
+                    val transactionStatusResponse =
+                        getRealTransactionStatus(isoMsg = request, transaction = transaction)
+                    if (transactionStatusResponse != null) {
+                        val responseCode = transactionStatusResponse.code
+                        val status = CardTransactionStatusCodeConverter[responseCode] ?: "Failed"
+                        posTransaction.responseCode = responseCode
+                        transaction.transmissionErrorResponse = responseCode
+                        transaction.responseCode39 = responseCode
+                        if (transactionStatusResponse.isSuccessful) {
+                            dialogProvider.showSuccess(transactionStatusResponse.message) {
+                                onClose {
+                                    mainScope.launch {
+                                        withContext(Dispatchers.IO + SupervisorJob()) {
+                                            posDatabase.runInTransaction {
+                                                posDatabase.financialTransactionDao()
+                                                    .save(transaction)
+                                            }
+                                        }
+                                        CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                                            if (responseCode == "00") {
+                                                transaction.isoMsg.responseCode39 = responseCode
+                                                handleSettlement(remoteConnectionInfo, transaction)
+                                            }
+                                        }
+                                        showTransactionStatusPage(
+                                            this@CardTransactionActivity,
+                                            posTransaction,
+                                            preferences,
+                                            null,
+                                            status
+                                        )
+                                        if (Platform.hasPrinter) {
+                                            val printerStatus =
+                                                withContext(Dispatchers.Default) { printer.check() }
+                                            if (printerStatus != PrinterStatus.READY) {
+                                                dialogProvider.showErrorAndWait(printerStatus.message)
+                                                return@launch
+                                            } else {
+                                                val receipt = posReceipt(
+                                                    this@CardTransactionActivity,
+                                                    posTransaction = posTransaction,
+                                                    isCustomerCopy = true,
+                                                    preferences = preferences
+                                                )
+                                                printer.printAsync(receipt)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            if(responseCode == "25") {
+                                showErrorAndSaveTransaction(transaction, "Transaction pending, please check your transaction report for the status.")
+                            } else {
+                                showErrorAndSaveTransaction(transaction, transactionStatusResponse.message)
+                            }
+                        }
                     }
                 }
                 return@launch
@@ -596,6 +638,65 @@ abstract class CardTransactionActivity : PosActivity() {
             }
         } finally {
             dialogProvider.hideProgressBar()
+        }
+    }
+
+    private fun showErrorAndSaveTransaction(transaction: FinancialTransaction, message: String) {
+        dialogProvider.showError(message) {
+            onClose {
+                CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                    withContext(Dispatchers.IO) {
+                        posDatabase.runInTransaction {
+                            posDatabase.financialTransactionDao().save(transaction)
+                        }
+                    }
+                }
+                finish()
+            }
+        }
+    }
+
+    private suspend fun getRealTransactionStatus(isoMsg: ISOMsg, transaction: FinancialTransaction): CardWithdrawalStatusResponse? {
+        try {
+            val cardWithdrawalStatusRequest = CardWithdrawalStatusRequest(
+                rrn = isoMsg.retrievalReferenceNumber37,
+                terminalid = localStorage.agent?.terminalID,
+                date = LocalDate.now().toString(),
+                amount = isoMsg.transactionAmount4?.toDouble()?.div(100.0)
+            )
+            val(response) = executeCheckTransactionStatus(
+                fetcher = {
+                    reportService.getCardWithdrawalStatus(
+                        authorization = "Bearer ${localStorage.authorizationToken}",
+                        request = cardWithdrawalStatusRequest
+                    )
+                },
+                reFetcher = { reportService.getCardWithdrawalStatus(
+                    authorization = "Bearer ${localStorage.authorizationToken}",
+                    request = cardWithdrawalStatusRequest
+                ) },
+                dialogProvider = dialogProvider,
+            )
+            dialogProvider.hideProgressBar()
+            if(response == null) {
+                dialogProvider.showError("Could not process request.\nPlease check your transaction report for the real status of this transaction.") {
+                    onClose {
+                        CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                            withContext(Dispatchers.IO) {
+                                posDatabase.runInTransaction {
+                                    posDatabase.financialTransactionDao().save(transaction)
+                                }
+                            }
+                        }
+                        finish()
+                    }
+                }
+            }
+            return response
+        } catch(e: Exception){
+            e.printStackTrace()
+            firebaseCrashlytics.recordException(e)
+            return null
         }
     }
 
@@ -716,6 +817,9 @@ abstract class CardTransactionActivity : PosActivity() {
                 }
 
                 val singlePosNotification = posNotification.singlePosNotificationMapper()
+                firebaseAnalytics.logEvent("Pos_Transaction_Notification_Request", Bundle().apply {
+                    putString("pos_notification_request", Json.encodeToString(SinglePosNotification.serializer(), singlePosNotification))
+                })
                 withContext(Dispatchers.IO){
                     val singlePosNotificationId = posDatabase.singlePosNotificationDao().save(singlePosNotification)
                     singlePosNotification.apply { id = singlePosNotificationId.toInt() }
@@ -740,9 +844,9 @@ abstract class CardTransactionActivity : PosActivity() {
                     withContext(Dispatchers.IO) {
                         posDatabase.singlePosNotificationDao().delete(singlePosNotification.id)
                     }
-                    debugOnly {
-                        debug("CHECKPOINT : Transaction updated successfully")
-                    }
+                    firebaseAnalytics.logEvent("Pos_Transaction_Notification_Response", Bundle().apply {
+                        putString("pos_notification_response", Json.encodeToString(PosNotificationModelResponse.serializer(), response))
+                    })
                 }
             } else -> {}
         }

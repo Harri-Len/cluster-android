@@ -7,13 +7,13 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class TransactionDebitResponse(
     @SerialName("code")
-    val code : String?,
+    val code : String? = "",
     @SerialName("message")
-    val message : String?,
+    val message : String? = "",
     @SerialName("isSuccessful")
-    val isSuccessful : Boolean,
+    val isSuccessful : Boolean = false,
     @SerialName("data")
-    val data : ResponseData
+    val data : ResponseData? = null
 )
 
 @Serializable

@@ -20,7 +20,9 @@ import com.cluster.pos.databinding.*
 import com.cluster.pos.extension.responseCode39
 import com.cluster.pos.extension.responseDescription
 import com.cluster.pos.extension.transactionAmount4
+import com.cluster.pos.helpers.CardTransactionStatusCodeConverter
 import com.cluster.pos.helpers.IsoSocketHelperSingleton
+import com.cluster.pos.helpers.TransactionMessageStatusCodeConverter
 import com.cluster.pos.models.FinancialTransaction
 import com.cluster.pos.models.PosTransaction
 import com.cluster.pos.printer.PrinterStatus
@@ -180,7 +182,8 @@ internal fun CardTransactionActivity.showTransactionStatusPage(
     context: Context,
     posTransaction: PosTransaction,
     preferences: SharedPreferences,
-    response : ISOMsg? = null
+    response : ISOMsg? = null,
+    transmissionErrorStatus: String = ""
 ) {
     onTransactionDidFinish()
     val binding = DataBindingUtil.setContentView<PageVerifyCashoutBinding>(
@@ -192,7 +195,27 @@ internal fun CardTransactionActivity.showTransactionStatusPage(
     val retryType = RequeryTypeSingleton.getRequeryType()
 
     when {
-        response?.responseCode39 == "00" && retryType == null -> {
+        (response == null && transmissionErrorStatus.isNotEmpty() ) -> {
+            binding.message.text = TransactionMessageStatusCodeConverter[posTransaction.responseCode]
+            if(transmissionErrorStatus == "Successful") {
+                binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_satisfied)
+                ImageViewCompat.setImageTintList(
+                    binding.transactionStatusIcon, ColorStateList.valueOf(
+                        ContextCompat.getColor(this, R.color.colorPrimary)
+                    )
+                )
+                binding.message.setTextColor(ContextCompat.getColor(this, R.color.colorPrimary))
+            } else {
+                binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
+                ImageViewCompat.setImageTintList(
+                    binding.transactionStatusIcon, ColorStateList.valueOf(
+                        ContextCompat.getColor(this, R.color.app_orange)
+                    )
+                )
+                binding.message.setTextColor(ContextCompat.getColor(this, R.color.app_orange))
+            }
+        }
+        (response?.responseCode39 == "00" && retryType == null) || (response?.responseCode39 == "00" && retryType != null) -> {
             binding.message.text = getString(R.string.transaction_successful)
             binding.amountText.text = posTransaction.amount
             binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_satisfied)
@@ -203,7 +226,7 @@ internal fun CardTransactionActivity.showTransactionStatusPage(
             )
             binding.message.setTextColor(ContextCompat.getColor(this, R.color.colorPrimary))
         }
-        (response?.responseCode39 != "00" && retryType != null) || (response?.responseCode39 == "00" && retryType != null) -> {
+        (response?.responseCode39 != "00" && retryType != null) -> {
             binding.requeryTypeMessage.visibility = View.VISIBLE
             binding.requeryTypeMessage.text = if (retryType == RetryFilter.REVERSAL.type) RetryFilter.REVERSAL.id else ""
             binding.message.text =  response?.responseDescription ?: isoResponseMessage(response?.responseCode39)
@@ -216,7 +239,7 @@ internal fun CardTransactionActivity.showTransactionStatusPage(
             binding.message.setTextColor(ContextCompat.getColor(this, R.color.app_orange))
         }
         else -> {
-            binding.message.text = response?.responseDescription ?: isoResponseMessage(response?.responseCode39)
+            binding.message.text =  response?.responseDescription ?: isoResponseMessage(response?.responseCode39)
             binding.transactionStatusIcon.setImageResource(R.drawable.ic_sentiment_very_dissatisfied)
             ImageViewCompat.setImageTintList(
                 binding.transactionStatusIcon, ColorStateList.valueOf(
@@ -233,7 +256,6 @@ internal fun CardTransactionActivity.showTransactionStatusPage(
     }
 
     binding.printMerchantCopy.setOnClickListener {
-
         mainScope.launch {
             if (Platform.hasPrinter) {
                 val printerStatus =  withContext(Dispatchers.IO){ printer.check()}
@@ -254,7 +276,6 @@ internal fun CardTransactionActivity.showTransactionStatusPage(
     }
 
     binding.printCustomerCopy.setOnClickListener {
-
         mainScope.launch {
             if (Platform.hasPrinter) {
                 val printerStatus =  withContext(Dispatchers.IO){ printer.check()}
