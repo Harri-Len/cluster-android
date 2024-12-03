@@ -1,9 +1,9 @@
 package com.cluster.buildsrc
 
 object Versions {
-    const val compileSdk = 31
+    const val compileSdk = 34
     const val minSdk = 21
-    const val targetSdk = 31
+    const val targetSdk = 34
 
     const val accompanist = "0.23.0"
     const val activityKtx = "1.4.0"
