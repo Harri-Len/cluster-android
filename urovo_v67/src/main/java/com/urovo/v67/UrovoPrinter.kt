@@ -27,11 +27,15 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 
 class UrovoPrinter(override val context: Context, override val dialogProvider: DialogProvider) : PosPrinter {
-    private val printer = PrinterProviderImpl.getInstance(context)
+    private val printer : PrinterProviderImpl = PrinterProviderImpl.getInstance(context)
     private val mainScope = CoroutineScope(Dispatchers.Main)
 
     init {
-        printer.initPrint()
+        try {
+            printer.initPrint()
+        } catch (e: Exception){
+            dialogProvider.showError("Error Initializing Printer")
+        }
     }
 
     override fun check(): PrinterStatus = runBlocking {
