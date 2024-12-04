@@ -152,9 +152,7 @@ fun FundsTransfer(
     var pendingTransactionId: Long? by remember { mutableStateOf(null) }
 
     val amountIsValid = remember(amountString) {
-        with(amountString.toDoubleOrNull()) {
-            this != null && this > 0.0
-        }
+        amountString.toDoubleOrNull()?.let { it > 0.0 } ?: false
     }
     val amount = remember(amountString) { if (amountIsValid) amountString.toDouble() else 0.0 }
     var availableBalance by remember{ mutableStateOf(0.0) }
@@ -454,7 +452,7 @@ fun FundsTransfer(
             agentPin = pin,
             beneficiaryAccountNumber = receiverAccountNumber,
             amountInNaira = amount,
-            beneficiaryBankName = if (isSameBank == true) localStorage.institutionName ?: bankName else bank!!.shortName,
+            beneficiaryBankName = if (isSameBank == true) localStorage.institutionName ?: bankName else bank?.shortName,
             isToRelatedCommercialBank = isSameBank ?: false,
             externalTransactionReference = transactionReference,
             geoLocation = localStorage.lastKnownLocation,
@@ -815,7 +813,7 @@ fun FundsTransfer(
                     getFTFee = null
                 }
 
-                if(amountIsValid) {
+                if(amountIsValid && amountString.isNotEmpty()) {
                     if(!transactionLimitCheck){
                         errorMessage = "You have a transaction limit of ${transactionLimit.toCurrencyFormat()} per transaction."
                     }
