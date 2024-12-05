@@ -152,7 +152,7 @@ fun FundsTransfer(
     var pendingTransactionId: Long? by remember { mutableStateOf(null) }
 
     val amountIsValid = remember(amountString) {
-        amountString.toDoubleOrNull()?.let { it > 0.0 } ?: false
+        amountString.isNotEmpty() && amountString.toDoubleOrNull()?.let { it > 0.0 } ?: false
     }
     val amount = remember(amountString) { if (amountIsValid) amountString.toDouble() else 0.0 }
     var availableBalance by remember{ mutableStateOf(0.0) }
@@ -813,7 +813,7 @@ fun FundsTransfer(
                     getFTFee = null
                 }
 
-                if(amountIsValid && amountString.isNotEmpty()) {
+                if(amountIsValid) {
                     if(!transactionLimitCheck){
                         errorMessage = "You have a transaction limit of ${transactionLimit.toCurrencyFormat()} per transaction."
                     }
