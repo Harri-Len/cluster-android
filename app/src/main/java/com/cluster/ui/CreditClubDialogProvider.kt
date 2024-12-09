@@ -5,11 +5,13 @@ import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.os.CountDownTimer
 import android.view.LayoutInflater
 import android.view.View
 import android.view.Window
 import android.widget.DatePicker
 import android.widget.EditText
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.widget.doOnTextChanged
@@ -37,6 +39,8 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
         else throw IllegalStateException("Dialog provider context must either be a fragment or activity")
 
     private var currentProgressDialog: Dialog? = null
+    private var currentCountdownDialog : Dialog? = null
+    private var timer: CountDownTimer? = null
 
     private val progressDialog: Dialog
         get() {
@@ -44,6 +48,14 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
                 currentProgressDialog = getDialog(R.layout.dialog_progress_layout, activity)
             }
             return currentProgressDialog!!
+        }
+
+    private val countdownDialog: Dialog
+        get() {
+            if (currentCountdownDialog == null) {
+                currentCountdownDialog = getDialog(R.layout.dialog_countdown, activity)
+            }
+            return currentCountdownDialog!!
         }
 
     override fun hideProgressBar() {
@@ -61,11 +73,36 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
             currentProgressDialog = null
         }
     }
+    override fun hideCountdownProgressBar() {
+        if (activity.isFinishing) {
+            currentCountdownDialog = null
+            return
+        }
+
+        activity.runOnUiThread {
+            safeRun {
+                if (countdownDialog.isShowing && !activity.isFinishing) {
+                    countdownDialog.dismiss()
+                    timer?.cancel()
+                }
+            }
+            currentCountdownDialog = null
+        }
+    }
 
     override fun cancelDialogProvider() {
         if(activity.isDestroyed){
             progressDialog.dismiss()
             currentProgressDialog = null
+            return
+        }
+    }
+
+    override fun cancelCountdownDialogProvider() {
+        if(activity.isDestroyed){
+            countdownDialog.dismiss()
+            timer?.cancel()
+            currentCountdownDialog = null
             return
         }
     }
@@ -211,6 +248,44 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
         }
 
         return progressDialog
+    }
+
+    override fun showDialogProgressBar(
+        isCancellable: Boolean,
+        message: CharSequence?,
+        totalTimeInSeconds: Int,
+        block: DialogListenerBlock<*>?
+    ) : Dialog {
+        activity.runOnUiThread {
+            val progressBar = countdownDialog.findViewById<ProgressBar>(R.id.progress_circular)
+            val countdownTime = countdownDialog.findViewById<TextView>(R.id.countdown_time)
+            val countdownMessage = countdownDialog.findViewById<TextView>(R.id.countdown_message)
+
+            countdownMessage.text = message
+            progressBar.max = totalTimeInSeconds
+
+            fun startCountdown() {
+                timer?.cancel()
+                timer = object : CountDownTimer(totalTimeInSeconds * 1000L, 1000L) {
+                    override fun onTick(millisUntilFinished: Long) {
+                        val secondsLeft = (millisUntilFinished / 1000).toInt()
+                        val minutes = secondsLeft / 60
+                        val seconds = secondsLeft % 60
+                        countdownTime.text = String.format("%02d:%02d", minutes, seconds)
+                        progressBar.progress = totalTimeInSeconds - secondsLeft
+                    }
+
+                    override fun onFinish() {
+                        startCountdown()
+                    }
+                }
+                timer?.start()
+            }
+            startCountdown()
+
+            if (!countdownDialog.isShowing) countdownDialog.show()
+        }
+        return countdownDialog
     }
 
     override fun requestPIN(title: CharSequence, subtitle: CharSequence, block: DialogListenerBlock<String>) {
@@ -560,10 +635,40 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
                     listener?.close()
                 }
             }
-
             dialog.show()
         }
     }
+
+//    override fun showDialogProgressBar(
+//        isCancellable: Boolean,
+//        block: DialogListenerBlock<*>?,
+//    ) {
+//        val dialog = Dialog(activity).apply {
+//            setCancelable(isCancellable)
+//            setCanceledOnTouchOutside(isCancellable)
+//        }
+//
+////            val binding = DataBindingUtil.inflate<DialogCountdownBinding>(
+////                LayoutInflater.from(context),
+////                R.layout.dialog_countdown,
+////                null,
+////                false
+////            )
+//            val composeView = ComposeView(activity).apply {
+//                setContent {
+//                    if (dialogState.value.first) {
+//                        CountdownDialog(
+//                            totalTimeInSeconds = 120,
+//                            onDismiss = { dialogState.value = false to "" },
+//                            message = dialogState.value.second
+//                        )
+//                    }
+//                }
+//            }
+//            dialog.setContentView(composeView)
+//
+//            dialog.show()
+//    }
 
     override fun confirm(params: DialogConfirmParams, block: DialogListenerBlock<Boolean>?) {
         activity.runOnUiThread {

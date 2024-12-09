@@ -1,5 +1,6 @@
 package com.cluster.pos.util
 
+import androidx.compose.runtime.MutableState
 import com.cluster.core.data.model.CardWithdrawalStatusResponse
 import com.cluster.core.data.response.PosNotificationModelResponse
 import com.cluster.core.ui.widget.DialogProvider
@@ -68,21 +69,23 @@ suspend inline fun executeCheckTransactionStatus(
     crossinline fetcher: suspend () -> CardWithdrawalStatusResponse,
     crossinline reFetcher: suspend () -> CardWithdrawalStatusResponse,
     dialogProvider: DialogProvider?,
+    totalTimeInSeconds: Int,
 ): SafeRunResult<CardWithdrawalStatusResponse> = coroutineScope {
     var result: SafeRunResult<CardWithdrawalStatusResponse> = SafeRunResult(Exception("Result not initialized"))
     var tryCount = 0
 
     transactionLoop@ while (tryCount < 3) {
         result = if (tryCount == 0) {
-            dialogProvider?.showProgressBar("Getting transaction status...")
+            dialogProvider?.showDialogProgressBar(message = "Still processing. Thank you for your patience.", totalTimeInSeconds=totalTimeInSeconds)
             safeRunIO(block = fetcher)
         } else {
-            dialogProvider?.showProgressBar("Retrying check status...(count = $tryCount)") {
-                onClose {
-                    dialogProvider.hideProgressBar()
-                    this@coroutineScope.cancel()
-                }
-            }
+            dialogProvider?.showDialogProgressBar(message = "Your transaction is processing, this may take up to 2mins. Thank you for your patience", totalTimeInSeconds=totalTimeInSeconds)
+//            dialogProvider?.showProgressBar("Retrying check status...(count = $tryCount)") {
+//                onClose {
+//                    dialogProvider.hideProgressBar()
+//                    this@coroutineScope.cancel()
+//                }
+//            }
             safeRunIO(block = reFetcher)
         }
         tryCount++
@@ -101,7 +104,7 @@ suspend inline fun executeCheckTransactionStatus(
             break@transactionLoop
         }
     }
-    dialogProvider?.hideProgressBar()
+   dialogProvider?.hideCountdownProgressBar()
 
     return@coroutineScope result
 }

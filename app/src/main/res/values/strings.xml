@@ -515,6 +515,7 @@
     <string name="yes_continue">Yes, continue</string>
     <string name="no_cancel">No, cancel</string>
     <string name="no_available_data">No report is available for the date range.</string>
+    <string name="countdown">Countdown</string>
     <string-array name="transaction_types">
         <item>CashIn</item>
         <item>CashOut</item>

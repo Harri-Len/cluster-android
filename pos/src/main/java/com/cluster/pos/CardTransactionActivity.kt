@@ -50,7 +50,6 @@ import com.cluster.pos.printer.posReceipt
 import com.cluster.pos.service.CallHomeService
 import com.cluster.pos.util.executeCheckTransactionStatus
 import com.cluster.pos.util.executePosNotificationTransaction
-import com.cluster.pos.util.hexString
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -58,7 +57,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import okhttp3.internal.format
 import org.jpos.iso.ISOMsg
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
@@ -66,11 +64,6 @@ import org.koin.core.parameter.parametersOf
 import java.net.ConnectException
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
-import java.time.ZoneOffset
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 import java.util.*
 import kotlin.concurrent.schedule
 
@@ -672,6 +665,7 @@ abstract class CardTransactionActivity : PosActivity() {
                     request = cardWithdrawalStatusRequest
                 ) },
                 dialogProvider = dialogProvider,
+                totalTimeInSeconds = 120
             )
             dialogProvider.hideProgressBar()
             if(response == null) {
@@ -998,6 +992,7 @@ abstract class CardTransactionActivity : PosActivity() {
             posManager.cleanUpEmv()
             viewModel.clearAmount()
             dialogProvider.cancelDialogProvider()
+            dialogProvider.cancelCountdownDialogProvider()
         }
         super.onDestroy()
     }
