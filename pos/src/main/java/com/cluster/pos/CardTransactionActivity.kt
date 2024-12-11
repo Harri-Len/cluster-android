@@ -89,6 +89,7 @@ abstract class CardTransactionActivity : PosActivity() {
     private val callHomeService: CallHomeService by inject()
     lateinit var posParameter: PosParameter
     private val tcpToHttpClient : TcpToHttpClient by inject()
+    private val totalTimeInSeconds = 120
 
     @SuppressLint("SetTextI18n")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -346,7 +347,7 @@ abstract class CardTransactionActivity : PosActivity() {
             )
         )
 
-        dialogProvider.showProgressBar("Initiating transaction..")
+        dialogProvider.showCountdownProgressBar(totalTimeInSeconds=totalTimeInSeconds)
         val(response, error) = executePosNotificationTransaction(
             fetcher = { posApiService.initiateCardWithdrawalNotification(
                 request = initiateNotificationRequest,
@@ -411,12 +412,11 @@ abstract class CardTransactionActivity : PosActivity() {
             responseCode = "XX",
             amountString = amount?.toCurrencyFormat() ?: "NGN0.00",
         )
-        if (cardData.pinBlock.isEmpty()) {
-            dialogProvider.showProgressBar("Pin Ok")
-            delay(1000)
-        }
+//        if (cardData.pinBlock.isEmpty()) {
+//            dialogProvider.showProgressBar("Pin Ok")
+//            delay(1000)
+//        }
 
-        dialogProvider.showProgressBar("Receiving...")
         callHomeService.stopCallHomeTimer()
 
         // Log transaction before making request
@@ -626,6 +626,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 handleRequeryRequest(requeryConfig, request, "NULL", isoSocketHelper, remoteConnectionInfo = remoteConnectionInfo)
             }
         } finally {
+            dialogProvider.hideCountdownProgressBar()
             dialogProvider.hideProgressBar()
         }
     }
@@ -665,9 +666,9 @@ abstract class CardTransactionActivity : PosActivity() {
                     request = cardWithdrawalStatusRequest
                 ) },
                 dialogProvider = dialogProvider,
-                totalTimeInSeconds = 120
             )
-            dialogProvider.hideProgressBar()
+            dialogProvider.hideCountdownProgressBar()
+//            dialogProvider.hideProgressBar()
             if(response == null) {
                 transaction.transmissionErrorResponse = "XX"
                 dialogProvider.showError("Could not process request.\nPlease check your transaction report for the real status of this transaction.") {
@@ -720,7 +721,7 @@ abstract class CardTransactionActivity : PosActivity() {
                         val mti = requeryConfig.messageTypeIndicator.padStart(4, '0')
                         request.mti = if (attempt > 2 && result.error !is ConnectException) mti.plus(1) else mti
                         timeout = requeryConfig.timeout
-                        runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
+//                        runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
                     }
                     var requeryResult: SafeRunResult<ISOMsg>
                     var httpISOMsgResponse : ISOMsg? = request
@@ -850,10 +851,10 @@ abstract class CardTransactionActivity : PosActivity() {
         if (transactionType != TransactionType.Purchase) {
             return result
         }
-
-        runOnUiThread {
-            dialogProvider.showProgressBar("Reversing...")
-        }
+//
+//        runOnUiThread {
+//            dialogProvider.showProgressBar("Reversing...")
+//        }
 
         withContext(Dispatchers.IO) {
             delay(1000)
@@ -870,9 +871,9 @@ abstract class CardTransactionActivity : PosActivity() {
                     request = reversal,
                     maxAttempts = 4,
                 ) {
-                    runOnUiThread {
-                        dialogProvider.showProgressBar("Reversing...$it")
-                    }
+//                    runOnUiThread {
+//                        dialogProvider.showProgressBar("Reversing...$it")
+//                    }
 
                     delay(1000)
 
@@ -889,7 +890,7 @@ abstract class CardTransactionActivity : PosActivity() {
                         tcpToHttpClient.service.sendRequest(mti = reversal.mti,
                             request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
                     }
-                    runOnUiThread { dialogProvider.showProgressBar("Reversing...$attempt") }
+//                    runOnUiThread { dialogProvider.showProgressBar("Reversing...$attempt") }
 
                     delay(1000)
 
@@ -921,7 +922,8 @@ abstract class CardTransactionActivity : PosActivity() {
         }
 
         runOnUiThread {
-            dialogProvider.hideProgressBar()
+//            dialogProvider.hideProgressBar()
+            dialogProvider.hideCountdownProgressBar()
         }
 
         return result
@@ -963,6 +965,7 @@ abstract class CardTransactionActivity : PosActivity() {
     internal fun onTransactionDidFinish() {
         posManager.cardReader.endWatch()
         dialogProvider.hideProgressBar()
+        dialogProvider.hideCountdownProgressBar()
         val cardReaderEvent = viewModel.cardReaderEvent.value
         if (cardReaderEvent == CardReaderEvent.CHIP || cardReaderEvent == CardReaderEvent.CHIP_FAILURE) {
             mainScope.launch {

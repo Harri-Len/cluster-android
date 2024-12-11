@@ -516,6 +516,8 @@
     <string name="no_cancel">No, cancel</string>
     <string name="no_available_data">No report is available for the date range.</string>
     <string name="countdown">Countdown</string>
+    <string name="transaction_processing">Your transaction is processing, this may take up to 2mins. Thank you for your patience</string>
+    <string name="still_processing">Still processing. Thank you for your patience.</string>
     <string-array name="transaction_types">
         <item>CashIn</item>
         <item>CashOut</item>

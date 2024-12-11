@@ -17,7 +17,7 @@
             app:cardElevation="@dimen/five_dp">
 
             <LinearLayout
-                android:layout_width="250dp"
+                android:layout_width="280dp"
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:orientation="vertical"
@@ -27,12 +27,12 @@
                     android:id="@+id/header_tv"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_margin="5dp"
+                    android:layout_margin="10dp"
                     android:gravity="center"
                     android:text="@string/countdown"
                     android:textAllCaps="false"
                     android:textColor="@color/black"
-                    android:textSize="15sp"
+                    android:textSize="17sp"
                     android:textStyle="bold" />
 
     <FrameLayout
@@ -59,7 +59,8 @@
             android:textSize="18sp"
             android:layout_gravity="center"
             android:gravity="center"
-            android:textColor="@color/colorPrimary" />
+            android:textColor="@color/colorPrimary"
+            android:textStyle="bold"/>
     </FrameLayout>
 
             <com.google.android.material.textview.MaterialTextView
@@ -70,8 +71,9 @@
             android:textSize="14sp"
             android:textAlignment="center"
             android:gravity="center"
+                android:layout_margin="5dp"
             android:layout_gravity="center"
-            android:paddingTop="16dp" />
+            android:paddingTop="18dp" />
 
             </LinearLayout>
         </androidx.cardview.widget.CardView>

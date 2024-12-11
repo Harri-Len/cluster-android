@@ -14,6 +14,7 @@ import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.compose.ui.res.stringResource
 import androidx.core.widget.doOnTextChanged
 import androidx.databinding.DataBindingUtil
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -117,6 +118,7 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
     override fun showError(message: CharSequence?, block: DialogListenerBlock<*>?) {
         activity.runOnUiThread {
             hideProgressBar()
+            hideCountdownProgressBar()
             val dialog = getErrorDialog(activity, message)
 
             dialog.findViewById<View>(R.id.close_btn).setOnClickListener {
@@ -132,6 +134,7 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
         suspendCoroutine<Unit> { continuation ->
             activity.runOnUiThread {
                 hideProgressBar()
+                hideCountdownProgressBar()
                 val dialog = getErrorDialog(activity, message).apply {
                     setOnDismissListener {
                         continuation.resume(Unit)
@@ -150,6 +153,7 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
         suspendCoroutine<Unit> { continuation ->
             activity.runOnUiThread {
                 hideProgressBar()
+                hideCountdownProgressBar()
                 val dialog = getErrorDialogWithTitle(activity, title, message).apply {
                     setOnDismissListener {
                         continuation.resume(Unit)
@@ -250,9 +254,8 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
         return progressDialog
     }
 
-    override fun showDialogProgressBar(
+    override fun showCountdownProgressBar(
         isCancellable: Boolean,
-        message: CharSequence?,
         totalTimeInSeconds: Int,
         block: DialogListenerBlock<*>?
     ) : Dialog {
@@ -261,7 +264,7 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
             val countdownTime = countdownDialog.findViewById<TextView>(R.id.countdown_time)
             val countdownMessage = countdownDialog.findViewById<TextView>(R.id.countdown_message)
 
-            countdownMessage.text = message
+            countdownMessage.text = context.getString( R.string.transaction_processing)
             progressBar.max = totalTimeInSeconds
 
             fun startCountdown() {
@@ -277,6 +280,7 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
 
                     override fun onFinish() {
                         startCountdown()
+                        countdownMessage.text = context.getString( R.string.still_processing)
                     }
                 }
                 timer?.start()

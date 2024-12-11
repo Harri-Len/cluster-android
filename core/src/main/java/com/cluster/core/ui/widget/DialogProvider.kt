@@ -95,18 +95,16 @@ interface DialogProvider {
     fun confirmApkDownload(params: DialogConfirmParams, gracePeriod : Int = 0, block: DialogListenerBlock<Boolean>?)
     fun confirm(params: LoanDialogConfirmParams, block: DialogListenerBlock<Boolean>?)
     fun confirm(params: OverdraftDialogConfirmParams, block: DialogListenerBlock<Boolean>?)
-    fun showDialogProgressBar(
+    fun showCountdownProgressBar(
       isCancellable: Boolean = false,
-      message: CharSequence?,
       totalTimeInSeconds: Int,
       block: DialogListenerBlock<*>? = null
     ) : Dialog
 
-    fun showDialogProgressBar(
-        message: CharSequence?,
+    fun showCountdownProgressBar(
         totalTimeInSeconds: Int,
         block: DialogListenerBlock<*>?,
-    ) : Dialog  = showDialogProgressBar(false,message,totalTimeInSeconds, null)
+    ) : Dialog  = showCountdownProgressBar(false,totalTimeInSeconds, null)
 
 
     fun confirmApkDownload(
