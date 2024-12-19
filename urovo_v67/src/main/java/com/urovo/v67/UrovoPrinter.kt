@@ -20,6 +20,7 @@ import com.cluster.pos.printer.printJob
 import com.urovo.sdk.print.PrinterProviderImpl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -31,11 +32,7 @@ class UrovoPrinter(override val context: Context, override val dialogProvider: D
     private val mainScope = CoroutineScope(Dispatchers.Main)
 
     init {
-        try {
-            printer.initPrint()
-        } catch (e: Exception){
-            dialogProvider.showError("Error Initializing Printer")
-        }
+        printer.initPrint()
     }
 
     override fun check(): PrinterStatus = runBlocking {
@@ -98,8 +95,12 @@ class UrovoPrinter(override val context: Context, override val dialogProvider: D
                 imageNodeBit(format, node)
             }
         }
-        printer.startPrint()
-        printer.close()
+        try{
+            printer.startPrint()
+            printer.close()
+        }catch (e: Exception){
+            dialogProvider.showError(e.message)
+        }
         val status = translateStatus(printer.status)
         status
     }
