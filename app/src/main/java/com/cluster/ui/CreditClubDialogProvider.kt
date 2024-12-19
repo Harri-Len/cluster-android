@@ -643,37 +643,6 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
         }
     }
 
-//    override fun showDialogProgressBar(
-//        isCancellable: Boolean,
-//        block: DialogListenerBlock<*>?,
-//    ) {
-//        val dialog = Dialog(activity).apply {
-//            setCancelable(isCancellable)
-//            setCanceledOnTouchOutside(isCancellable)
-//        }
-//
-////            val binding = DataBindingUtil.inflate<DialogCountdownBinding>(
-////                LayoutInflater.from(context),
-////                R.layout.dialog_countdown,
-////                null,
-////                false
-////            )
-//            val composeView = ComposeView(activity).apply {
-//                setContent {
-//                    if (dialogState.value.first) {
-//                        CountdownDialog(
-//                            totalTimeInSeconds = 120,
-//                            onDismiss = { dialogState.value = false to "" },
-//                            message = dialogState.value.second
-//                        )
-//                    }
-//                }
-//            }
-//            dialog.setContentView(composeView)
-//
-//            dialog.show()
-//    }
-
     override fun confirm(params: DialogConfirmParams, block: DialogListenerBlock<Boolean>?) {
         activity.runOnUiThread {
             val dialog = getDialog(context)
