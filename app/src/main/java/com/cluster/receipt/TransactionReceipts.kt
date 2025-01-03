@@ -397,8 +397,9 @@ fun billsPaymentReceipt(
         align = Alignment.MIDDLE,
         fontSize = 35,
     )
-    text(
-        """
+    if(response?.additionalInformation.isNullOrBlank()) {
+        text(
+            """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${request.agentPhoneNumber}
         |--------------------------
@@ -413,16 +414,33 @@ fun billsPaymentReceipt(
         |RRN: ${request.deviceNumber}${request.retrievalReferenceNumber}
         |Transaction ID: ${request.customerDepositSlipNumber}
         """.trimMargin()
-    )
+        )
+    }
 
-    if (!response?.additionalInformation.isNullOrBlank()) {
+    else {
         val additionalInfo = defaultJson.decodeFromString(
             deserializer = PayBillResponse.AdditionalInformation.serializer(),
             string = response!!.additionalInformation!!,
         )
-
-        text("Customer Address: ${additionalInfo.customerAddress}")
-        text("Customer Token: ${additionalInfo.customerToken}")
+        text(
+            """
+        |Agent Code: ${context.localStorage.agent?.agentCode}
+        |Agent Phone: ${request.agentPhoneNumber}
+        |--------------------------
+        |Amount NGN${request.amount}
+        |Payment Item: ${request.paymentItemName}
+        |Payment Item Code: ${request.paymentItemCode}
+        |Biller Name: ${request.billerName}
+        |Biller Category: ${request.billerCategoryName}
+        |Transaction Date: $transactionDate
+        |Customer Account: ${request.customerId?.mask(4, 2)}
+        |Customer Name: ${request.customerName}
+        |RRN: ${request.deviceNumber}${request.retrievalReferenceNumber}
+        |Transaction ID: ${request.customerDepositSlipNumber}
+        |Customer Address: ${additionalInfo.customerAddress}
+        |Customer Token: ${additionalInfo.customerToken}
+        """.trimMargin()
+        )
     }
 
     transactionStatus(

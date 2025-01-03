@@ -71,9 +71,13 @@ class NotificationFragment : CreditClubFragment(R.layout.notification_fragment) 
                 }
             }
         }
-        mainScope.launch { getNotifications() }
+        mainScope.launch {
+            viewModel.getCurrentNotifications(notificationService,localStorage)
+        }
         binding.swipeRefreshLayout.setOnRefreshListener {
-            mainScope.launch { getNotifications() }
+            mainScope.launch {
+                getNotifications()
+            }
         }
     }
 
