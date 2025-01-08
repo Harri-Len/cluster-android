@@ -50,7 +50,7 @@ class Receipt(val context: Context, val transaction: FinancialTransaction) :
         "00" -> {
             "TRANSACTION APPROVED"
         }
-        null, "TE", "XX" -> {
+        null, "TE", "XX", "68" -> {
             "TRANSACTION PENDING"
         }
         else -> {
@@ -250,7 +250,7 @@ fun posReceipt(
         "00" -> {
             "TRANSACTION APPROVED"
         }
-        null, "TE", "XX" -> {
+        null, "TE", "XX", "68" -> {
             "TRANSACTION PENDING"
         }
         else -> {
@@ -367,7 +367,7 @@ fun posCTReceipt(
         "00" -> {
             "TRANSACTION APPROVED"
         }
-        null, "TE", "XX" -> {
+        null, "TE", "XX", "68" -> {
             "TRANSACTION PENDING"
         }
         else -> {

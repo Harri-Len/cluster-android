@@ -10,6 +10,7 @@ import com.cluster.core.util.isTimeout
 import com.cluster.core.util.safeRunIO
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 
 suspend inline fun <T : PosNotificationModelResponse> executePosNotificationTransaction(
     crossinline fetcher: suspend () -> T?,
@@ -71,8 +72,10 @@ suspend inline fun executeCheckTransactionStatus(
 ): SafeRunResult<CardWithdrawalStatusResponse> = coroutineScope {
     var result: SafeRunResult<CardWithdrawalStatusResponse> = SafeRunResult(Exception("Result not initialized"))
     var tryCount = 0
+    val timeIncrement : Long = 5000
+    var mutiplier = 1
 
-    transactionLoop@ while (tryCount < 3) {
+    transactionLoop@ while (tryCount < 5) {
         result = if (tryCount == 0) {
             safeRunIO(block = fetcher)
         } else {
@@ -84,21 +87,23 @@ suspend inline fun executeCheckTransactionStatus(
 //            }
             safeRunIO(block = reFetcher)
         }
-        tryCount++
         val response = result.data
 
         if (result.isFailure) {
             val error = result.error
             if (error.isTimeout() || error.isInternalServerError()) {
-                tryCount++
+//                tryCount++
                 continue@transactionLoop
             }
             break@transactionLoop
         }
 
-        if (response != null) {
+        if (response != null && response.code != "68") {
             break@transactionLoop
         }
+        tryCount++
+        delay(timeIncrement*mutiplier)
+        mutiplier++
     }
 //    dialogProvider?.hideProgressBar()
 

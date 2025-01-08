@@ -397,7 +397,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                             coroutineScope.launch {
                                 dialogProvider.showProgressBar("Checking status..")
                                 val request = CardWithdrawalStatusRequest(rrn = reportItem?.retrievalReferenceNumber
-                                ,date = reportItem?.transactionDateTime?.replace("T", " ")?.take(10), terminalid = reportItem?.terminalId,
+                                ,date = reportItem?.transactionDateTime?.replace("T", " "), terminalid = reportItem?.terminalId,
                                     amount = reportItem?.transactionAmount)
                                 val (response, error) = safeRunIO {
                                     reportService.getCardWithdrawalStatus(authorization = "Bearer ${localStorage.authorizationToken}" , request)
