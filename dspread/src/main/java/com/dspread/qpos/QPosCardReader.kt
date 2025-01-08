@@ -6,8 +6,9 @@ import android.bluetooth.BluetoothDevice
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import com.cluster.core.config.BluetoothPermission
+import com.cluster.core.config.PermissionResult
 import com.cluster.core.config.getBluetoothMessage
-import com.cluster.core.config.requestBluetoothPermissions
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.util.format
 import com.cluster.pos.DukptConfig
@@ -19,7 +20,6 @@ import com.dspread.qpos.utils.FileUtils
 import com.dspread.qpos.utils.hexBytes
 import com.dspread.qpos.utils.hexString
 import com.dspread.xpos.QPOSService
-import com.eazypermissions.common.model.PermissionResult
 import kotlinx.coroutines.*
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -42,9 +42,11 @@ class QPosCardReader(
     private val posConfig: PosConfig by inject()
     private var watchJob: Job? = null
     private val dialogProvider = activity.dialogProvider
+    private lateinit var bluetoothPermissionHandler: BluetoothPermission
 
     override suspend fun waitForCard(): CardReaderEvent {
-        val bluetoothPermission = requestBluetoothPermissions(activity = activity)
+        bluetoothPermissionHandler = BluetoothPermission(activity)
+        val bluetoothPermission = bluetoothPermissionHandler.requestPermission()
         if (bluetoothPermission !is PermissionResult.PermissionGranted) {
             dialogProvider.showErrorAndWait(bluetoothPermission.getBluetoothMessage())
             return CardReaderEvent.CANCELLED

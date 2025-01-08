@@ -1,10 +1,13 @@
 package com.cluster.utility.extensions
 
 import android.app.Application
-import androidx.work.*
-import com.cluster.work.MobileTrackingWorker
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ListenableWorker
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import org.koin.ext.getFullName
-import java.time.Duration
 import java.util.concurrent.TimeUnit
 
 fun Application.registerWorkers() {
@@ -14,10 +17,10 @@ fun Application.registerWorkers() {
         .setRequiresBatteryNotLow(true)
         .build()
 
-    workManager.registerPeriodicWorker<MobileTrackingWorker>(
-        uniqueWorkName = "APP_MOBILE_TRACKING",
-        constraints = constraints,
-    )
+//    workManager.registerPeriodicWorker<MobileTrackingWorker>(
+//        uniqueWorkName = "APP_MOBILE_TRACKING",
+//        constraints = constraints,
+//    )
 }
 
 inline fun <reified W : ListenableWorker> WorkManager.registerPeriodicWorker(

@@ -30,9 +30,11 @@ android {
     buildTypes {
         release {
             consumerProguardFiles 'proguard-rules.pro'
+            buildConfigField("String", "API_HOST", "\"https://www.cluster.africa\"")
         }
         staging {
             matchingFallbacks = ['release', 'debug']
+            buildConfigField("String", "API_HOST", "\"https://staging.mybankone.com\"")
         }
     }
     kapt {
@@ -164,6 +166,5 @@ dependencies {
     api "com.google.accompanist:accompanist-flowlayout:${versions.accompanist}"
     api "androidx.palette:palette-ktx:1.0.0"
 
-    api 'com.sagar:coroutinespermission:2.0.3'
     testImplementation 'junit:junit:4.13.2'
 }

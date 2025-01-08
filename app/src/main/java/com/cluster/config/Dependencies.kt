@@ -154,14 +154,14 @@ val workerModule = module {
             appConfig = get(),
         )
     }
-    worker { (workerParams: WorkerParameters) ->
-        MobileTrackingWorker(
-            context = androidContext(),
-            params = workerParams,
-            localStorage = get(),
-            clusterObjectBox = get(),
-        )
-    }
+//    worker { (workerParams: WorkerParameters) ->
+//        MobileTrackingWorker(
+//            context = androidContext(),
+//            params = workerParams,
+//            localStorage = get(),
+//            clusterObjectBox = get(),
+//        )
+//    }
 }
 
 val posWorkerModule = module {

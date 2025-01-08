@@ -6,6 +6,7 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.cluster.core.config.InstitutionConfig
+import com.cluster.core.data.ClusterObjectBox
 import com.cluster.core.data.CoreDatabase
 import com.cluster.core.data.api.AppConfig
 import com.cluster.core.data.api.NotificationService
@@ -15,6 +16,7 @@ import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.delegates.getArrayList
 import com.cluster.core.util.logFunctionUsage
+import com.cluster.core.work.MobileTrackingWorkerTest
 import com.cluster.core.work.PWTNotificationWorker
 import com.google.firebase.analytics.FirebaseAnalytics
 import kotlinx.coroutines.CoroutineScope
@@ -42,6 +44,7 @@ open class CreditClubFragment : Fragment {
     open val institutionConfig: InstitutionConfig by inject()
     open val appConfig: AppConfig by inject()
     open val coreDatabase: CoreDatabase by inject()
+    private val clusterObjectBox: ClusterObjectBox by inject()
 
     open val mainScope = MainScope()
     open val ioScope by lazy { CoroutineScope(Dispatchers.IO) }
@@ -49,6 +52,7 @@ open class CreditClubFragment : Fragment {
     val notificationService: NotificationService by retrofitService()
     val preferences by lazy { context?.getSharedPreferences("JSON_STORAGE", 0) }
     val getInstitutionFeatures by lazy { getArrayList(INSTITUTION_FEATURES, preferences!!) }
+    private lateinit var mobileTrackingWorkerTest : MobileTrackingWorkerTest
 
     protected lateinit var firebaseAnalytics: FirebaseAnalytics
         private set
@@ -73,6 +77,9 @@ open class CreditClubFragment : Fragment {
             notificationService = notificationService,
             delay = 5000
         )
+
+        mobileTrackingWorkerTest = MobileTrackingWorkerTest(localStorage, clusterObjectBox)
+        mobileTrackingWorkerTest.doWork(60_000)
     }
 
     override fun onDestroyView() {
@@ -80,6 +87,7 @@ open class CreditClubFragment : Fragment {
         ioScope.cancel()
         dialogProvider.cancelDialogProvider()
         lifecycleScope.cancel()
+        mobileTrackingWorkerTest.cancelMonitoringJob()
         super.onDestroyView()
     }
 
