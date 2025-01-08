@@ -39,54 +39,12 @@ class LocalInstitutionConfig private constructor(
     override var name: String,
     override var hasOnlineFunctions: Boolean,
     override var hasHlaTagging: Boolean,
-    override var transactionTypes: List<TransactionType>,
     override val flows: FlowConfig,
     override var categories: CategoryConfig,
     override val bankAccountNumberLength: Int,
 ) : InstitutionConfig, CreditClubActivity() {
     companion object {
         fun create(context: Context): LocalInstitutionConfig {
-            val preferences by lazy { context.getSharedPreferences("JSON_STORAGE", 0) }
-            val retrievedFeatureCodeAndUserType = retrieveHashMap(pref = preferences, prefKey = USER_TYPE)
-            var transactionTypes = ""
-            if(retrievedFeatureCodeAndUserType.containsKey(CARD_WITHDRAWAL)) {
-                val userType = retrievedFeatureCodeAndUserType[CARD_WITHDRAWAL]
-                transactionTypes = userType.toReportUserTypeName()
-            }
-
-            val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
-            val reportTransactionList : MutableList<String> = ArrayList()
-            if(returnedList.isNullOrEmpty()){
-                reportTransactionList.add(NOTHING)
-            } else {
-                val currentFeatureList = arrayListOf (
-                    PAY_WITH_TRANSFER,
-                    CARD_TRANSFER,
-                    DEPOSIT,
-                    TOKEN_WITHDRAWAL,
-                    CARD_WITHDRAWAL,
-                    AIRTIME_TOPUP,
-                    BILLS_PAYMENT,
-                    FUNDS_TRANSFER_COMMERCIAL_BANK,
-                    LOCAL_FUNDS_TRANSFER,
-                    COLLECTION,
-                    CROSS_BANK_TOKEN_WITHDRAWAL,
-                    REGISTRATION
-                )
-                if(returnedList.contains(SAME_BANK_CARD_TRANSFER) || returnedList.contains(OTHER_BANK_CARD_TRANSFER)){
-                    returnedList.add(CARD_TRANSFER)
-                }
-                currentFeatureList.forEach { currentList ->
-                    if(returnedList.contains(currentList)){
-                        currentList.let {
-                            if(it == CARD_WITHDRAWAL) {
-                                TransactionType.POSCashOut.label = transactionTypes
-                            }
-                            reportTransactionList.add(it.toTransactionType())
-                        }
-                    }
-                }
-            }
             val resources = context.resources
             val config = LocalInstitutionConfig(
                 hasOnlineFunctions = true,
@@ -97,13 +55,6 @@ class LocalInstitutionConfig private constructor(
                     customers = resources.getBoolean(R.bool.category_customer),
                     subscriptions = true,
                 ),
-                transactionTypes = reportTransactionList.let{ reportTypeList ->
-                    reportTypeList.run {
-                        map {
-                            TransactionType.valueOf(it)
-                        }
-                    }
-                },
                 bankAccountNumberLength = 10,
                 flows = FlowConfig(),
             )

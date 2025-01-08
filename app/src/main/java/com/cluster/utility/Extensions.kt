@@ -34,11 +34,12 @@ import com.cluster.pos.Platform
 import com.cluster.ui.rememberBean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 fun Activity.logout(preferences: SharedPreferences) {
-    val ioScope = CoroutineScope(Dispatchers.IO)
+    val ioScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     ioScope.launch {
         safeRunIO {
             CoreDatabase.getInstance(applicationContext).appFunctionUsageDao().deleteAll().run {
@@ -73,7 +74,6 @@ fun Activity.logout(preferences: SharedPreferences) {
 
     finish()
     startActivity(intent)
-    android.os.Process.killProcess(android.os.Process.myPid())
 }
 
 fun Context.showToast(message: String){
