@@ -49,10 +49,8 @@ open class CreditClubFragment : Fragment {
     open val ioScope by lazy { CoroutineScope(Dispatchers.IO) }
 
     val notificationService: NotificationService by retrofitService()
-    val mobileTrackingService: MobileTrackingService by retrofitService()
     val preferences by lazy { context?.getSharedPreferences("JSON_STORAGE", 0) }
     val getInstitutionFeatures by lazy { getArrayList(INSTITUTION_FEATURES, preferences!!) }
-    private lateinit var mobileTrackingWorkerTest : MobileTrackingWorkerTest
 
     protected lateinit var firebaseAnalytics: FirebaseAnalytics
         private set
@@ -84,7 +82,6 @@ open class CreditClubFragment : Fragment {
         ioScope.cancel()
         dialogProvider.cancelDialogProvider()
         lifecycleScope.cancel()
-        mobileTrackingWorkerTest.cancelMonitoringJob()
         super.onDestroyView()
     }
 

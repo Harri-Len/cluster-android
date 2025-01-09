@@ -10,6 +10,7 @@ import com.cluster.R
 import com.cluster.ReportActivity
 import com.cluster.components.MenuButton
 import com.cluster.pos.EODActivity
+import com.cluster.pos.Platform
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -26,15 +27,17 @@ fun ReportScreen() {
                 }
             )
         }
-        item {
-            MenuButton(
-                text = stringResource(R.string.end_of_day),
-                icon = painterResource(R.drawable.ic_cash_out),
-                onClick = {
-                    val intent = Intent(context, EODActivity::class.java)
-                    context.startActivity(intent)
-                }
-            )
+        if(Platform.isPOS) {
+            item {
+                MenuButton(
+                    text = stringResource(R.string.end_of_day),
+                    icon = painterResource(R.drawable.ic_cash_out),
+                    onClick = {
+                        val intent = Intent(context, EODActivity::class.java)
+                        context.startActivity(intent)
+                    }
+                )
+            }
         }
     }
 }
