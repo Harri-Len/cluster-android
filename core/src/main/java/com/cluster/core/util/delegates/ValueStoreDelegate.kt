@@ -9,8 +9,11 @@ import com.cluster.core.bitmap.bitMapToString
 import com.cluster.core.bitmap.stringToBitMap
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
 import org.json.JSONObject
 import java.lang.reflect.Type
 import javax.annotation.Nonnull
@@ -138,6 +141,52 @@ class BooleanStoreDelegate(
             putBoolean(key, value)
         }
     }
+}
+
+class JsonMutableListStoreDelegate<T : Any>(
+    private val prefs: SharedPreferences,
+    private val key: String,
+    private val serializer: KSerializer<List<T>>,
+    private val json: Json,
+) {
+    private var _list: MutableList<T>? = null
+
+    private fun loadList(): MutableList<T> {
+        if (_list == null) {
+            val value = prefs.getString(key, null)
+            _list = if (value != null) {
+                json.decodeFromString(serializer, value).toMutableList()
+            } else {
+                mutableListOf()
+            }
+        }
+        return _list!!
+    }
+
+    operator fun getValue(obj: Any?, prop: KProperty<*>): MutableList<T> {
+        return loadList()
+    }
+
+    operator fun setValue(obj: Any?, prop: KProperty<*>, newValue: MutableList<T>) {
+        saveList(newValue)
+    }
+
+    private fun saveList(list: MutableList<T>) {
+        val serializedValue = json.encodeToString(serializer, list)
+        prefs.edit {
+            putString(key, serializedValue)
+        }
+        _list = list
+    }
+}
+
+@OptIn(InternalSerializationApi::class)
+inline fun <reified T : Any> SharedPreferences.jsonMutableListStore(
+    key: String,
+    json: Json = defaultJson,
+): JsonMutableListStoreDelegate<T> {
+    val serializer = ListSerializer(T::class.serializer())
+    return JsonMutableListStoreDelegate(this, key, serializer, json)
 }
 
 inline fun <reified T : Any> SharedPreferences.jsonStore(

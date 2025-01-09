@@ -16,7 +16,6 @@ import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.delegates.getArrayList
 import com.cluster.core.util.logFunctionUsage
-import com.cluster.core.work.MobileTrackingWorkerTest
 import com.cluster.core.work.PWTNotificationWorker
 import com.google.firebase.analytics.FirebaseAnalytics
 import kotlinx.coroutines.CoroutineScope
@@ -50,6 +49,7 @@ open class CreditClubFragment : Fragment {
     open val ioScope by lazy { CoroutineScope(Dispatchers.IO) }
 
     val notificationService: NotificationService by retrofitService()
+    val mobileTrackingService: MobileTrackingService by retrofitService()
     val preferences by lazy { context?.getSharedPreferences("JSON_STORAGE", 0) }
     val getInstitutionFeatures by lazy { getArrayList(INSTITUTION_FEATURES, preferences!!) }
     private lateinit var mobileTrackingWorkerTest : MobileTrackingWorkerTest
@@ -77,9 +77,6 @@ open class CreditClubFragment : Fragment {
             notificationService = notificationService,
             delay = 5000
         )
-
-        mobileTrackingWorkerTest = MobileTrackingWorkerTest(localStorage, clusterObjectBox)
-        mobileTrackingWorkerTest.doWork(60_000)
     }
 
     override fun onDestroyView() {

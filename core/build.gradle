@@ -30,11 +30,9 @@ android {
     buildTypes {
         release {
             consumerProguardFiles 'proguard-rules.pro'
-            buildConfigField("String", "API_HOST", "\"https://www.cluster.africa\"")
         }
         staging {
             matchingFallbacks = ['release', 'debug']
-            buildConfigField("String", "API_HOST", "\"https://staging.mybankone.com\"")
         }
     }
     kapt {

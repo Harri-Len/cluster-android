@@ -65,7 +65,7 @@ val apiModule = module {
 
         builder
             .addInterceptor(AuthInterceptor(get(), get(), get()))
-            .addInterceptor(NetworkMetricsInterceptor(get(), get(), get(), get()))
+            .addInterceptor(NetworkMetricsInterceptor(get(), get(), get()))
             .addInterceptor(RequestFailureInterceptor())
 
         debugOnly {
@@ -86,7 +86,7 @@ val apiModule = module {
 
         builder
             .addInterceptor(AuthInterceptor(get(), get(), get()))
-            .addInterceptor(NetworkMetricsInterceptor(get(), get(), get(), get()))
+            .addInterceptor(NetworkMetricsInterceptor(get(), get(), get()))
             .addInterceptor(RequestFailureInterceptor())
 
         debugOnly {
@@ -156,14 +156,13 @@ val workerModule = module {
             appConfig = get(),
         )
     }
-//    worker { (workerParams: WorkerParameters) ->
-//        MobileTrackingWorker(
-//            context = androidContext(),
-//            params = workerParams,
-//            localStorage = get(),
-//            clusterObjectBox = get(),
-//        )
-//    }
+    worker { (workerParams: WorkerParameters) ->
+        MobileTrackingWorker(
+            context = androidContext(),
+            params = workerParams,
+            localStorage = get()
+        )
+    }
 }
 
 val posWorkerModule = module {
