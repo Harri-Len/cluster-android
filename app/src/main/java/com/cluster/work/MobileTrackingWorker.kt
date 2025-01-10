@@ -5,19 +5,21 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.cluster.BuildConfig
 import com.cluster.analytics.api.MobileTrackingService
-import com.cluster.core.data.ClusterObjectBox
 import com.cluster.core.data.CoreDatabase
 import com.cluster.core.data.NullOnEmptyConverterFactory
 import com.cluster.core.data.model.DeviceTransactionInformation
-import com.cluster.core.data.model.NetworkMeasurement
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.util.debugOnly
 import com.cluster.core.util.delegates.defaultJson
 import com.cluster.core.util.delegates.service
+import com.cluster.core.util.safeRunIO
 import com.cluster.core.util.safeRunSuspend
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
-import io.objectbox.kotlin.boxFor
-import kotlinx.coroutines.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -31,10 +33,8 @@ import java.util.concurrent.TimeUnit
 class MobileTrackingWorker(
     context: Context, params: WorkerParameters,
     private val localStorage: LocalStorage,
-    clusterObjectBox: ClusterObjectBox,
 ) : CoroutineWorker(context, params) {
 
-    private val metricsBox = clusterObjectBox.boxStore.boxFor<NetworkMeasurement>()
     private val contentType = "application/json".toMediaType()
     private val okHttpClient = run {
         val builder = OkHttpClient().newBuilder()
@@ -67,14 +67,15 @@ class MobileTrackingWorker(
     }
 
     private suspend fun logNetworkMetrics() = coroutineScope {
-        metricsBox.all.asSequence().batch(5).map { networkMeasurements ->
+        if(localStorage.networkMeasurement.isEmpty()) return@coroutineScope
+        localStorage.networkMeasurement.asSequence().chunked(5).map { networkMeasurements ->
             val networkMeasurementList = networkMeasurements.toList()
             async {
-                val (response) = safeRunSuspend {
+                val (response) = safeRunIO {
                     mobileTrackingService.logNetworkMetrics(networkMeasurementList)
                 }
                 if (response?.isSuccessful == true) {
-                    metricsBox.remove(networkMeasurementList)
+                    localStorage.networkMeasurement.removeAll(networkMeasurementList)
                 }
             }
         }.toList().awaitAll()
@@ -93,7 +94,7 @@ class MobileTrackingWorker(
                 val sum =
                     information.successCount + information.errorResponse + information.noInternet + information.noInternet
                 if (information.requestCount > sum) {
-                    information.noInternet = information.noInternet + 1
+                    information.noInternet += 1
                 }
                 finishedTransactions.add(information)
             }
@@ -116,21 +117,6 @@ class MobileTrackingWorker(
                 allInfo[0].id,
                 allInfo[allInfo.size - 1].id
             )
-        }
-    }
-
-    private fun <T> Sequence<T>.batch(n: Int): Sequence<List<T>> {
-        return BatchingSequence(this, n)
-    }
-
-    private class BatchingSequence<T>(val source: Sequence<T>, val batchSize: Int) :
-        Sequence<List<T>> {
-        override fun iterator(): Iterator<List<T>> = object : AbstractIterator<List<T>>() {
-            val iterate = if (batchSize > 0) source.iterator() else emptyList<T>().iterator()
-            override fun computeNext() {
-                if (iterate.hasNext()) setNext(iterate.asSequence().take(batchSize).toList())
-                else done()
-            }
         }
     }
 }

@@ -16,7 +16,6 @@ import com.cluster.pos.util.SocketJob
 import com.cluster.core.data.prefs.getEncryptedSharedPreferences
 import com.cluster.core.data.prefs.moveTo
 import com.cluster.pos.work.CallHomeWorker
-import com.cluster.utility.extensions.registerPWTPeriodicWorker
 import okio.use
 import org.bouncycastle.jce.provider.BouncyCastleProvider
 import java.security.KeyStore

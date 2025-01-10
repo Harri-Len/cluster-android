@@ -7,6 +7,7 @@ import com.cluster.BuildConfig
 import com.cluster.R
 import com.cluster.analytics.NetworkMetricsInterceptor
 import com.cluster.core.config.InstitutionConfig
+import com.cluster.core.config.TransactionTypeConfig
 import com.cluster.core.data.*
 import com.cluster.core.data.api.AppConfig
 import com.cluster.core.data.api.AuthInterceptor
@@ -47,6 +48,7 @@ val dataModule = module {
     single { AppDataStorage.getInstance(androidContext()) }
     single { CoreDatabase.getInstance(androidContext()) }
     single { PosPreferences(androidContext().getEncryptedSharedPreferences("pos_preferences_0")) }
+    factory<TransactionTypeConfig> { TransactionTypeConfigImpl(androidContext()) }
 }
 
 val apiModule = module {
@@ -63,7 +65,7 @@ val apiModule = module {
 
         builder
             .addInterceptor(AuthInterceptor(get(), get(), get()))
-            .addInterceptor(NetworkMetricsInterceptor(get(), get(), get(), get()))
+            .addInterceptor(NetworkMetricsInterceptor(get(), get(), get()))
             .addInterceptor(RequestFailureInterceptor())
 
         debugOnly {
@@ -84,7 +86,7 @@ val apiModule = module {
 
         builder
             .addInterceptor(AuthInterceptor(get(), get(), get()))
-            .addInterceptor(NetworkMetricsInterceptor(get(), get(), get(), get()))
+            .addInterceptor(NetworkMetricsInterceptor(get(), get(), get()))
             .addInterceptor(RequestFailureInterceptor())
 
         debugOnly {
@@ -158,8 +160,7 @@ val workerModule = module {
         MobileTrackingWorker(
             context = androidContext(),
             params = workerParams,
-            localStorage = get(),
-            clusterObjectBox = get(),
+            localStorage = get()
         )
     }
 }

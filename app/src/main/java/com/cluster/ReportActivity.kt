@@ -57,7 +57,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private val binding: ActivityReportBinding by dataBinding()
     private var startIndex = 0
     private val maxSize = 20
-    private val transactionGroup = institutionConfig.transactionTypes
+    private val transactionGroup = transactionTypeConfig.getTransactionType()
     private var selectedTransactionType = if(transactionGroup.isEmpty()) TransactionType.Nothing else transactionGroup.first()
     private var selectedTransactionStatus = mutableStateOf(TransactionStatus.Successful)
     private var transactionAdapter = TransactionReportAdapter(mutableListOf(), selectedTransactionType, localStorage){}
