@@ -9,8 +9,12 @@ import com.cluster.core.bitmap.bitMapToString
 import com.cluster.core.bitmap.stringToBitMap
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
+import org.json.JSONObject
 import java.lang.reflect.Type
 import javax.annotation.Nonnull
 import kotlin.properties.ReadWriteProperty
@@ -118,6 +122,73 @@ class JsonStoreDelegate<T : Any>(
     }
 }
 
+fun SharedPreferences.booleanStore(key: String, defValue: Boolean): BooleanStoreDelegate {
+    return BooleanStoreDelegate(this, key, defValue)
+}
+
+class BooleanStoreDelegate(
+    private val pref: SharedPreferences,
+    private val key: String,
+    private val defValue: Boolean
+) : ReadWriteProperty<Any, Boolean> {
+
+    override fun getValue(thisRef: Any, property: KProperty<*>): Boolean {
+        return pref.getBoolean(key, defValue)
+    }
+
+    override fun setValue(thisRef: Any, property: KProperty<*>, value: Boolean) {
+        pref.edit {
+            putBoolean(key, value)
+        }
+    }
+}
+
+class JsonMutableListStoreDelegate<T : Any>(
+    private val prefs: SharedPreferences,
+    private val key: String,
+    private val serializer: KSerializer<List<T>>,
+    private val json: Json,
+) {
+    private var _list: MutableList<T>? = null
+
+    private fun loadList(): MutableList<T> {
+        if (_list == null) {
+            val value = prefs.getString(key, null)
+            _list = if (value != null) {
+                json.decodeFromString(serializer, value).toMutableList()
+            } else {
+                mutableListOf()
+            }
+        }
+        return _list!!
+    }
+
+    operator fun getValue(obj: Any?, prop: KProperty<*>): MutableList<T> {
+        return loadList()
+    }
+
+    operator fun setValue(obj: Any?, prop: KProperty<*>, newValue: MutableList<T>) {
+        saveList(newValue)
+    }
+
+    private fun saveList(list: MutableList<T>) {
+        val serializedValue = json.encodeToString(serializer, list)
+        prefs.edit {
+            putString(key, serializedValue)
+        }
+        _list = list
+    }
+}
+
+@OptIn(InternalSerializationApi::class)
+inline fun <reified T : Any> SharedPreferences.jsonMutableListStore(
+    key: String,
+    json: Json = defaultJson,
+): JsonMutableListStoreDelegate<T> {
+    val serializer = ListSerializer(T::class.serializer())
+    return JsonMutableListStoreDelegate(this, key, serializer, json)
+}
+
 inline fun <reified T : Any> SharedPreferences.jsonStore(
     key: String,
     serializer: KSerializer<T>,
@@ -194,4 +265,39 @@ fun retrieveBitMap(key: String?, pref: SharedPreferences, isRetryFail : Boolean 
         encodedString = pref.getString("INSTITUTION_LOGO_BITMAP", null)
     }
     return stringToBitMap(encodedString.orEmpty())
+}
+
+fun saveHashMap(pref: SharedPreferences, map: HashMap<String, Int>, prefKey: String) {
+    val editor = pref.edit()
+    val jsonObject = JSONObject(map as Map<String, Int>)
+    editor.putString(prefKey, jsonObject.toString())
+    editor.apply()
+}
+
+fun retrieveHashMap(pref: SharedPreferences,  prefKey: String): HashMap<String, Int> {
+    val jsonString = pref.getString(prefKey, null)
+    val map = HashMap<String, Int>()
+    if (!jsonString.isNullOrEmpty()) {
+        val jsonObject = JSONObject(jsonString)
+        jsonObject.keys().forEach {
+            map[it] = jsonObject.getInt(it)
+        }
+    }
+    return map
+}
+
+fun Int?.toUserTypeName() : String {
+    return when(this) {
+        0 -> "PURCHASE"
+        1 -> "CARD WITHDRAWAL"
+        else -> "CARD PURCHASE"
+    }
+}
+
+fun Int?.toReportUserTypeName() : String {
+    return when(this) {
+        0 -> "Purchase"
+        1 -> "Card Withdrawal"
+        else -> "Card Purchase"
+    }
 }

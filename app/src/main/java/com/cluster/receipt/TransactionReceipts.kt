@@ -9,12 +9,16 @@ import android.graphics.Bitmap
 import com.cluster.BuildConfig
 import com.cluster.R
 import com.cluster.core.data.model.*
+import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_WITHDRAWAL
+import com.cluster.core.data.prefs.LocalStorage.Companion.USER_TYPE
 import com.cluster.core.data.request.*
 import com.cluster.core.data.response.ApiResponse
 import com.cluster.core.data.response.CollectionPaymentResponse
 import com.cluster.core.util.*
 import com.cluster.core.util.delegates.defaultJson
 import com.cluster.core.util.delegates.retrieveBitMap
+import com.cluster.core.util.delegates.retrieveHashMap
+import com.cluster.core.util.delegates.toUserTypeName
 import com.cluster.pos.printer.*
 import com.cluster.pos.receipt.crossBankTransactionStatus
 import com.cluster.pos.receipt.transactionStatus
@@ -393,8 +397,9 @@ fun billsPaymentReceipt(
         align = Alignment.MIDDLE,
         fontSize = 35,
     )
-    text(
-        """
+    if(response?.additionalInformation.isNullOrBlank()) {
+        text(
+            """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${request.agentPhoneNumber}
         |--------------------------
@@ -409,16 +414,33 @@ fun billsPaymentReceipt(
         |RRN: ${request.deviceNumber}${request.retrievalReferenceNumber}
         |Transaction ID: ${request.customerDepositSlipNumber}
         """.trimMargin()
-    )
+        )
+    }
 
-    if (!response?.additionalInformation.isNullOrBlank()) {
+    else {
         val additionalInfo = defaultJson.decodeFromString(
             deserializer = PayBillResponse.AdditionalInformation.serializer(),
             string = response!!.additionalInformation!!,
         )
-
-        text("Customer Address: ${additionalInfo.customerAddress}")
-        text("Customer Token: ${additionalInfo.customerToken}")
+        text(
+            """
+        |Agent Code: ${context.localStorage.agent?.agentCode}
+        |Agent Phone: ${request.agentPhoneNumber}
+        |--------------------------
+        |Amount NGN${request.amount}
+        |Payment Item: ${request.paymentItemName}
+        |Payment Item Code: ${request.paymentItemCode}
+        |Biller Name: ${request.billerName}
+        |Biller Category: ${request.billerCategoryName}
+        |Transaction Date: $transactionDate
+        |Customer Account: ${request.customerId?.mask(4, 2)}
+        |Customer Name: ${request.customerName}
+        |RRN: ${request.deviceNumber}${request.retrievalReferenceNumber}
+        |Transaction ID: ${request.customerDepositSlipNumber}
+        |Customer Address: ${additionalInfo.customerAddress}
+        |Customer Token: ${additionalInfo.customerToken}
+        """.trimMargin()
+        )
     }
 
     transactionStatus(
@@ -434,6 +456,7 @@ fun posCashoutReceipt(
     context: Context,
     request: POSCashoutRequest,
     transactionDate: String,
+    transactionReference : String,
     settlementDate: String?,
     isSuccessful: Boolean = false,
     reason: String? = null,
@@ -448,13 +471,22 @@ fun posCashoutReceipt(
         logo()
     }
 
+    val retrievedFeatureCodeAndUserType = retrieveHashMap(pref = preferences, prefKey = USER_TYPE)
+
+    var transactionType = ""
+
+    if(retrievedFeatureCodeAndUserType.containsKey(CARD_WITHDRAWAL)) {
+        val userType = retrievedFeatureCodeAndUserType[CARD_WITHDRAWAL]
+        transactionType = userType.toUserTypeName()
+    }
+
     text(
         text = context.localStorage.institutionName.toString(),
         align = Alignment.MIDDLE,
         fontSize = 35,
     )
     text(
-        text = "POS CASHOUT",
+        text = transactionType,
         align = Alignment.MIDDLE,
         fontSize = 35,
     )
@@ -464,7 +496,7 @@ fun posCashoutReceipt(
         |Agent Phone: ${request.agentPhoneNumber}
         |--------------------------
         |Amount: NGN${request.amount}
-        |Transaction Ref: ${request.transactionReference}
+        |Transaction Ref: $transactionReference
         |Settlement Date: $settlementDate
         |Transaction Date: $transactionDate
         |Masked Pan : ${request.maskedPan}
@@ -478,7 +510,7 @@ fun posCashoutReceipt(
     transactionStatus(
         context = context,
         isSuccessful = isSuccessful,
-        responseCode = responseCode!!,
+        responseCode = responseCode ?: "06",
         reason = reason,
     )
     footer(context)
@@ -572,7 +604,7 @@ fun payWithTransferReceipt(
         |Received Amount: NGN${request.amountReceived}
         |Customer Name: ${request.customerName}
         |Customer Bank: ${request.customerBankName}
-        |Virtual Account : ${request.virtualAccountNumber}
+        |Virtual Account : ${request.virtualAccountNumber?.mask(4, 2).orEmpty()}
         |Transaction Date: ${request.date?.replace("T", " ")}
         |Narration: ${request.narration}
         |RRN: ${request.rrn}

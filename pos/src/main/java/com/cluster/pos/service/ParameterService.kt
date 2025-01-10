@@ -8,11 +8,16 @@ import androidx.core.content.edit
 import com.cluster.core.CreditClubException
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.getEncryptedSharedPreferences
+import com.cluster.core.data.request.DepositRequest
 import com.cluster.core.util.*
 import com.cluster.core.util.delegates.defaultJson
 import com.cluster.core.util.delegates.stringStore
 import com.cluster.core.util.delegates.valueStore
 import com.cluster.pos.*
+import com.cluster.pos.converter.TcpToHttpClient
+import com.cluster.pos.converter.convertToHttpPayload
+import com.cluster.pos.converter.isNibssRouted
+import com.cluster.pos.converter.model.TransactionDebitResponse
 import com.cluster.pos.data.PosDatabase
 import com.cluster.pos.extension.*
 import com.cluster.pos.extensions.hexBytes
@@ -26,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
 import org.jpos.iso.ISOMsg
 import org.json.JSONArray
 import org.json.JSONException
@@ -49,6 +55,7 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
     private val config: PosConfig by inject()
     private val database: PosDatabase by inject()
     private val localStorage: LocalStorage by inject()
+    private val tcpToHttpClient : TcpToHttpClient by inject()
     private val resources = context.resources
 
     override var masterKey: String by prefs.valueStore("MasterKey", "")
@@ -119,26 +126,58 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
         debugOnly { isoMsg.log() }
 
         val isoRequestLog = isoMsg.generateRequestLog()
-        val (output, error) = safeRun {
-            SocketJob.execute(posMode, finalMsgBytes)
+
+        var output : ByteArray? = null
+        var outputhttp : String? = null
+        var error : Exception? = null
+
+        if(!isNibssRouted(posMode)){
+            val jsonRequest = convertToHttpPayload(isoMsg)
+            val (res, err) = safeRunIO {
+                tcpToHttpClient.service.sendRequest(mti = isoMsg.mti,
+                    request = jsonRequest,
+                    route = "${posMode.host}:${posMode.port}")
+            }
+
+            if (res == null) {
+                throw err ?: IOException("No response")
+            }
+            if(res.isSuccessful){
+                outputhttp = res.data?.merchantDetails.toString()
+            }
+            if(!res.isSuccessful){
+                throw ParameterDownloadException(res.message!!)
+            }
+            val tlvString = outputhttp ?: throw ParameterDownloadException("No management data")
+            managementDataString = parsePrivateFieldDataBlock(tlvString = tlvString).toString()
+
         }
-        if (output == null) {
-            isoRequestLog.saveToDb("TE")
-            if (error != null) throw error
-        } else {
-            isoMsg.unpack(output)
-            isoRequestLog.saveToDb(isoMsg.responseCode39 ?: "XX")
+        if(isNibssRouted(posMode)){
+            val (res, err) = safeRun {
+                SocketJob.execute(posMode, finalMsgBytes)
+            }
+            output = res
+            error = err
+
+            if (output == null) {
+                isoRequestLog.saveToDb("TE")
+                if (error != null) throw error
+            } else {
+                isoMsg.unpack(output)
+                isoRequestLog.saveToDb(isoMsg.responseCode39 ?: "XX")
+            }
+
+            debugOnly { isoMsg.log() }
+
+            if (isoMsg.hasFailed) {
+                debug("Error contacting ${posMode.label} server ${posMode.host}:${posMode.port}")
+                throw ParameterDownloadException(isoMsg.responseMessage)
+            }
+            val tlvString =
+                isoMsg.getString(62) ?: throw ParameterDownloadException("No management data")
+            managementDataString = parsePrivateFieldDataBlock(tlvString = tlvString).toString()
         }
 
-        debugOnly { isoMsg.log() }
-
-        if (isoMsg.hasFailed) {
-            debug("Error contacting ${posMode.label} server ${posMode.host}:${posMode.port}")
-            throw ParameterDownloadException(isoMsg.responseMessage)
-        }
-        val tlvString =
-            isoMsg.getString(62) ?: throw ParameterDownloadException("No management data")
-        managementDataString = parsePrivateFieldDataBlock(tlvString = tlvString).toString()
     }
 
     override suspend fun downloadCapk() {
@@ -225,6 +264,8 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
         debugOnly { isoMsg.log() }
 
         val isoRequestLog = isoMsg.generateRequestLog()
+
+
         val (output, error) = safeRun {
             SocketJob.execute(posMode, finalMsgBytes)
         }
@@ -336,6 +377,7 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
     class EmvAidDownloadException(message: String) :
         CreditClubException("EMV Application AID Download Failed. $message")
 
+
     @Throws(CreditClubException::class)
     private suspend fun downloadKey(
         terminalId: String,
@@ -354,36 +396,68 @@ class ParameterService(context: Context, val posMode: RemoteConnectionInfo) : Po
             terminalId41 = terminalId
         }
         debugOnly { isoMsg.log() }
-        val (output, error) = safeRunIO {
-            posMode.tcp().use {
-                it.sendAndReceive(isoMsg.pack())
-            }
-        }
-        val isoRequestLog = isoMsg.generateRequestLog()
-        if (output == null) {
-            isoRequestLog.saveToDb("TE")
-            throw error ?: IOException("No response")
-        }
-        isoMsg.unpack(output)
-        withContext(Dispatchers.IO) {
-            isoRequestLog.saveToDb(isoMsg.responseCode39 ?: "XX")
-        }
 
-        debugOnly { isoMsg.log() }
-        if (isoMsg.hasFailed) {
-            throw CreditClubException(
-                """
+        var output: ByteArray? = null
+        var outputhttp: String? = null
+        var error: Exception? = null
+
+        if (isNibssRouted(posMode)) {
+            val (response, err) = safeRunIO {
+                posMode.tcp().use {
+                    it.sendAndReceive(isoMsg.pack())
+                }
+            }
+            output = response
+            error = err
+
+            val isoRequestLog = isoMsg.generateRequestLog()
+            if (output == null) {
+                isoRequestLog.saveToDb("TE")
+                throw error ?: IOException("No response")
+            }
+            isoMsg.unpack(output)
+            withContext(Dispatchers.IO) {
+                isoRequestLog.saveToDb(isoMsg.responseCode39 ?: "XX")
+            }
+
+            debugOnly { isoMsg.log() }
+            if (isoMsg.hasFailed) {
+                throw CreditClubException(
+                    """
                     |Key Download failed
                     |Error contacting ${posMode.label}. 
                     |Server ${posMode.host}:${posMode.port}. 
                     |${isoMsg.responseMessage}
                     |""".trimMargin()
-            )
-        }
-        val cryptKey = decryptionKey.asDesEdeKey
-        val cryptData = isoMsg.getString(53).substring(0, 32).hexBytes
+                )
+            }
+            val cryptKey = decryptionKey.asDesEdeKey
+            val cryptData = isoMsg.getString(53).substring(0, 32).hexBytes
 
-        return cryptKey.decrypt(cryptData).copyOf(16)
+            return cryptKey.decrypt(cryptData).copyOf(16)
+        }
+        else{
+            val jsonRequest = convertToHttpPayload(isoMsg)
+            val (res, err) = safeRunIO {
+                tcpToHttpClient.service.sendRequest(
+                    mti = isoMsg.mti,
+                    request = jsonRequest,
+                    route = "${posMode.host}:${posMode.port}"
+                )
+            }
+            if (res == null) {
+                throw err ?: IOException("No response")
+            }
+            if(res.isSuccessful){
+                outputhttp = res.data?.securityInfo.toString()
+            }
+            if(!res.isSuccessful){
+                throw CreditClubException(res.message!!)
+            }
+
+            val cryptKey = decryptionKey.asDesEdeKey
+            return cryptKey.decrypt(outputhttp!!.substring(0, 32).hexBytes).copyOf(16)
+        }
     }
 
     @Serializable

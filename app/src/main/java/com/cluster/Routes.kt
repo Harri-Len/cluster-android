@@ -22,12 +22,19 @@ object Routes {
     const val ExtendSubscription = "subscription/extend"
     const val USSDTokenWithdrawal = "cardlessWithdrawal/ussdtokenwithdrawal"
     const val PayWithTransfer = "transactions/paywithtransfer"
+    const val PayWithTransferVirtualAccount = "transactions/paywithtransfervirtualaccount"
+    const val EditPayWithTransferAccount = "transactions/editpaywithtransferaccount/{accountName}/{accountNumber}"
+    const val CreatePayWithTransferAccount = "transactions/createpaywithtransferaccount"
     const val CardsTransfer = "transactions/cardsTransfer"
     const val SubscriptionHistory = "subscription/history"
     const val AgentLoanRequest = "agent/loan/request"
     const val AgentLoanHistory = "agent/loan/history"
     const val OverdraftQualify = "agent/loan/overdraftQualify"
+    const val Preferences = "home/notificationSettings"
 
     fun supportConversation(reference: String, title: String) =
         "support/cases/${reference}/${title}/thread"
+
+    fun editPayWithTransferAccount(accountName : String?, accountNumber : String?) =
+        "transactions/editpaywithtransferaccount/${accountName}/${accountNumber}"
 }

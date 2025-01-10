@@ -64,7 +64,7 @@
     },
     {
       "id": "2:3370428315851265837",
-      "lastPropertyId": "20:3713713119483635030",
+      "lastPropertyId": "21:6889468732813118788",
       "name": "NetworkMeasurement",
       "properties": [
         {
@@ -166,6 +166,11 @@
         {
           "id": "20:3713713119483635030",
           "name": "terminalId",
+          "type": 9
+        },
+        {
+          "id": "21:6889468732813118788",
+          "name": "responseCode",
           "type": 9
         }
       ],

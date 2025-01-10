@@ -20,6 +20,7 @@ import com.cluster.pos.printer.printJob
 import com.urovo.sdk.print.PrinterProviderImpl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -27,7 +28,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 
 class UrovoPrinter(override val context: Context, override val dialogProvider: DialogProvider) : PosPrinter {
-    private val printer = PrinterProviderImpl.getInstance(context)
+    private val printer : PrinterProviderImpl = PrinterProviderImpl.getInstance(context)
     private val mainScope = CoroutineScope(Dispatchers.Main)
 
     init {
@@ -94,8 +95,12 @@ class UrovoPrinter(override val context: Context, override val dialogProvider: D
                 imageNodeBit(format, node)
             }
         }
-        printer.startPrint()
-        printer.close()
+        try{
+            printer.startPrint()
+            printer.close()
+        }catch (e: Exception){
+            dialogProvider.showError(e.message)
+        }
         val status = translateStatus(printer.status)
         status
     }

@@ -16,6 +16,7 @@ import com.cluster.core.data.api.AgentLoansService
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_BALANCE_INQUIRY
 import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_LOAN
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.delegates.getArrayList
 import com.cluster.ui.rememberBean
@@ -33,7 +34,7 @@ fun NavGraphBuilder.homeRoutes(
     preferences: SharedPreferences,
     appViewModel: AppViewModel
 ) {
-    val returnedList = getArrayList("institution_features", preferences)
+    val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
     composable(BottomNavScreens.Home.route) {
         val agentODValue = appViewModel.agentLoanOverdraft.collectAsState()
         val localStorage : LocalStorage by rememberBean()
@@ -117,6 +118,13 @@ fun NavGraphBuilder.homeRoutes(
                 fragment = fragment,
                 preferences = preferences
             )
+        }
+    }
+    composable(BottomNavScreens.Reports.route) {
+        ProvideViewModelStoreOwner(
+            viewModelStoreOwner = fragment.requireActivity(),
+        ) {
+            ReportScreen()
         }
     }
 }

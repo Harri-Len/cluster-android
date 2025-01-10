@@ -37,7 +37,7 @@ inline fun <reified T : OkHttpClient> Module.okHttpClient(
 
         builder.addInterceptor(AuthInterceptor(get(), get(), get()))
         if (configuration.traceEnabled) {
-            builder.addInterceptor(NetworkMetricsInterceptor(get(), get(), get(), get()))
+            builder.addInterceptor(NetworkMetricsInterceptor(get(), get(), get()))
         }
         builder.addInterceptor(RequestFailureInterceptor())
 

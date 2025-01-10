@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.cluster.core.data.api.retrofitService
@@ -13,10 +15,12 @@ import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_WITHDRAWAL
 import com.cluster.core.data.prefs.LocalStorage.Companion.CHARGE_BACK
 import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.prefs.LocalStorage.Companion.JSON_STORAGE
+import com.cluster.core.data.prefs.LocalStorage.Companion.USER_TYPE
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.widget.TextFieldParams
 import com.cluster.core.util.debug
 import com.cluster.core.util.delegates.getArrayList
+import com.cluster.core.util.delegates.retrieveHashMap
 import com.cluster.core.util.format
 import com.cluster.core.util.safeRunIO
 import com.cluster.pos.api.PosApiService
@@ -25,6 +29,8 @@ import com.cluster.pos.databinding.PosMenuFragmentBinding
 import com.cluster.pos.extension.posParameter
 import com.cluster.pos.util.MenuPage
 import com.cluster.pos.util.MenuPages
+import com.cluster.pos.util.isNfcEnabled
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
@@ -58,11 +64,12 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
 
         val preferences by lazy{ context!!.getSharedPreferences(JSON_STORAGE, 0) }
         val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
+        val retrievedFeatureCodeAndUserType = retrieveHashMap(pref = preferences, prefKey = USER_TYPE)
 
         binding.cont.visibility = View.INVISIBLE
 
         if (localStorage.agent == null) {
-            findNavController().popBackStack()
+            findNavController().navigateUp()
         }
         checkRequirements()
         binding.run {
@@ -72,6 +79,20 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
                 }
                 if (returnedList.contains(CARD_WITHDRAWAL)) {
                     purchaseButton.cardMenu.visibility = View.VISIBLE
+                    if(retrievedFeatureCodeAndUserType.containsKey(CARD_WITHDRAWAL)) {
+                        val userType = retrievedFeatureCodeAndUserType[CARD_WITHDRAWAL]
+                        when(userType) {
+                            0 -> {
+                                purchaseButton.text = context?.getString(R.string.pos_card_purchase)
+                            }
+                            1 -> {
+                                purchaseButton.text = context?.getString(R.string.agent_card_withdrawal)
+                            }
+                            else -> {
+                                purchaseButton.text = context?.getString(R.string.merchant_card_purchase)
+                            }
+                        }
+                    }
                 }
                 if (returnedList.contains(CARD_BALANCE_INQUIRY)) {
                     balanceButton.cardMenu.visibility = View.VISIBLE
@@ -189,20 +210,11 @@ class PosMenuFragment : PosFragment(R.layout.pos_menu_fragment) {
         binding.salesCompletionButton.button.setOnClickListener {
             startActivity(SalesCompleteActivity::class.java)
         }
-        binding.eodButton.button.setOnClickListener {
-            supervisorAction {
-                startActivity(Intent(
-                    requireContext(),
-                    MenuActivity::class.java
-                ).apply {
-                    putExtra(MenuPage.TITLE, MenuPages[MenuPages.REPRINT_EODS]?.name)
-                    putExtra(MenuPage.PAGE_NUMBER, MenuPages.REPRINT_EODS)
-                })
-            }
-        }
+
         binding.unsettledButton.button.setOnClickListener {
             startActivity(UnsettledTransactionsActivity::class.java)
         }
+
         binding.chargebackButton.button.setOnClickListener {
             findNavController().navigate(R.id.action_to_chargeback)
         }

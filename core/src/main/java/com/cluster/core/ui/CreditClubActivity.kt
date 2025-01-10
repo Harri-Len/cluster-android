@@ -12,6 +12,7 @@ import androidx.lifecycle.lifecycleScope
 import com.cluster.core.AppFunctions
 import com.cluster.core.R
 import com.cluster.core.config.InstitutionConfig
+import com.cluster.core.config.TransactionTypeConfig
 import com.cluster.core.data.api.AppConfig
 import com.cluster.core.data.api.VersionService
 import com.cluster.core.data.prefs.AppDataStorage
@@ -42,6 +43,7 @@ abstract class CreditClubActivity : AppCompatActivity {
     val localStorage: LocalStorage by inject()
     val institutionConfig: InstitutionConfig by inject()
     val appConfig: AppConfig by inject()
+    val transactionTypeConfig: TransactionTypeConfig by inject()
 
     open val functionId: Int? = null
 

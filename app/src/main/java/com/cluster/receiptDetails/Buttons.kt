@@ -1,6 +1,7 @@
 package com.cluster.receiptDetails
 
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -23,10 +24,12 @@ import androidx.compose.ui.unit.sp
 import com.cluster.R
 
 
-
 @Composable
-fun printButton(
-    print : () -> Unit
+fun BaseReceiptButton(
+    @DrawableRes drawableRes : Int,
+    onClick : () -> Unit,
+    buttonText : String
+
 ){
     Button(
         modifier = Modifier
@@ -37,61 +40,50 @@ fun printButton(
         ),
         shape = RoundedCornerShape(8.dp),
         onClick = {
-            print()
-        }) {
+           onClick()
+        }){
         Image(
-            painter = painterResource(id = R.drawable.printer),
-            contentDescription = null,
+            painter = painterResource(id = drawableRes),
+            contentDescription = "$buttonText icon",
             modifier = Modifier
                 .size(20.dp, 20.dp) ,
             contentScale = ContentScale.Crop,
             colorFilter = ColorFilter.tint(colorResource(id = R.color.colorPrimary))
         )
-
         Text(
             modifier = Modifier.padding(5.dp),
-            text = "Print Receipt",
+            text = buttonText,
             fontSize = 10.sp,
             fontWeight = FontWeight.Normal
         )
     }
 }
 
+
+@Composable
+fun printButton(
+    print : () -> Unit
+){
+    BaseReceiptButton(drawableRes = R.drawable.printer, onClick = { print()}, buttonText = "Print Receipt")
+}
+
 @Composable
 fun shareButton(
     share : () -> Unit
 ){
-   Button(
-       modifier = Modifier
-           .padding(5.dp)
-           .height(50.dp),
-       shape = RoundedCornerShape(8.dp),
-       colors = ButtonDefaults.buttonColors(
-           backgroundColor = Color.White
-       ),
-       onClick = {
-       share()
-   }) {
-       Image(
-           painter = painterResource(id = R.drawable.ic_menu_share),
-           contentDescription = null,
-           modifier = Modifier,
-           contentScale = ContentScale.Crop,
-           colorFilter = ColorFilter.tint(colorResource(id = R.color.colorPrimary))
-       )
-       Text(
-           modifier = Modifier.padding(5.dp),
-           text = "Share E-Receipt",
-           fontSize = 10.sp,
-           fontWeight = FontWeight.Normal
-       )
-   }
+    BaseReceiptButton(drawableRes = R.drawable.ic_menu_share, onClick = { share()}, buttonText = "Share E-Receipt")
 }
 
+@Composable
+fun checkStatusButton(
+    checkStatus : () -> Unit
+){
+    BaseReceiptButton(drawableRes = R.drawable.solar_share_linear, onClick = { checkStatus()}, buttonText = "Check Status")
+}
 @Preview
 @Composable
 fun showButton(){
-    printButton {
+    checkStatusButton {
 
     }
 }

@@ -51,6 +51,13 @@
             android:theme="@style/AppTheme.NoActionBar"
             android:windowSoftInputMode="adjustUnspecified|stateHidden" />
         <activity
+            android:name="com.cluster.pos.EODActivity"
+            android:configChanges="orientation|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:windowSoftInputMode="adjustUnspecified|stateHidden" />
+        <activity
             android:name="com.cluster.pos.CardWithdrawalActivity"
             android:configChanges="orientation|keyboardHidden"
             android:exported="false"

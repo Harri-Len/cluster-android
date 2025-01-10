@@ -1,9 +1,11 @@
 package com.cluster.utility
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.core.os.bundleOf
@@ -16,6 +18,7 @@ import com.cluster.core.data.CoreDatabase
 import com.cluster.core.data.api.StaticService
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.model.AppFunctionUsage
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.request.BalanceEnquiryRequest
 import com.cluster.core.type.CustomerRequestOption
 import com.cluster.core.type.TransactionType
@@ -23,17 +26,20 @@ import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.*
 import com.cluster.core.util.delegates.deleteArrayList
+import com.cluster.core.util.notification.stopSound
+import com.cluster.core.work.PWTNotificationWorker
 import com.cluster.pos.CardTransferActivity
 import com.cluster.pos.CardWithdrawalActivity
 import com.cluster.pos.Platform
 import com.cluster.ui.rememberBean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 fun Activity.logout(preferences: SharedPreferences) {
-    val ioScope = CoroutineScope(Dispatchers.IO)
+    val ioScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     ioScope.launch {
         safeRunIO {
             CoreDatabase.getInstance(applicationContext).appFunctionUsageDao().deleteAll().run {
@@ -42,7 +48,7 @@ fun Activity.logout(preferences: SharedPreferences) {
                 }
             }
 
-            deleteArrayList("institution_features", preferences).run {
+            deleteArrayList(INSTITUTION_FEATURES, preferences).run {
                 debugOnly {
                     Log.d("DebugLogOut", "************Features deleted successfully.************")
                 }
@@ -53,6 +59,9 @@ fun Activity.logout(preferences: SharedPreferences) {
                     Log.d("DebugLogOut", "************Institution Logo deleted successfully.************")
                 }
             }
+
+            PWTNotificationWorker.cancelJob()
+            stopSound(context = this@logout)
         }
     }
     val intent = Intent(applicationContext, LoginActivity::class.java)
@@ -60,11 +69,15 @@ fun Activity.logout(preferences: SharedPreferences) {
     intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
+
     intent.putExtra("LOGGED_OUT", true)
 
     finish()
     startActivity(intent)
-    android.os.Process.killProcess(android.os.Process.myPid())
+}
+
+fun Context.showToast(message: String){
+    Toast.makeText(this.applicationContext, message, Toast.LENGTH_LONG).show()
 }
 
 @Composable

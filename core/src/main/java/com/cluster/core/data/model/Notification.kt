@@ -24,7 +24,7 @@ data class Notification(
     val isActive: Boolean?,
 
     @SerialName("IsRead")
-    val isRead: Boolean?,
+    val isRead: Boolean = false,
 
     @SerialName("UseCase")
     val useCase: String?,
@@ -39,7 +39,10 @@ data class Notification(
     val imageUrl: String?,
 
     @SerialName("Type")
-    val type: Int?
+    val type: Int?,
+
+    @SerialName("Kind")
+    val kind : Int?
 )
 
 @Serializable

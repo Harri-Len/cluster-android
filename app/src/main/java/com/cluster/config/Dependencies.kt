@@ -7,6 +7,7 @@ import com.cluster.BuildConfig
 import com.cluster.R
 import com.cluster.analytics.NetworkMetricsInterceptor
 import com.cluster.core.config.InstitutionConfig
+import com.cluster.core.config.TransactionTypeConfig
 import com.cluster.core.data.*
 import com.cluster.core.data.api.AppConfig
 import com.cluster.core.data.api.AuthInterceptor
@@ -18,6 +19,7 @@ import com.cluster.core.data.prefs.getEncryptedSharedPreferences
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.debugOnly
 import com.cluster.pos.Platform
+import com.cluster.pos.converter.TcpToHttpClient
 import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.printer.PosPrinter
 import com.cluster.receipt.PdfPrinter
@@ -46,6 +48,7 @@ val dataModule = module {
     single { AppDataStorage.getInstance(androidContext()) }
     single { CoreDatabase.getInstance(androidContext()) }
     single { PosPreferences(androidContext().getEncryptedSharedPreferences("pos_preferences_0")) }
+    factory<TransactionTypeConfig> { TransactionTypeConfigImpl(androidContext()) }
 }
 
 val apiModule = module {
@@ -62,7 +65,7 @@ val apiModule = module {
 
         builder
             .addInterceptor(AuthInterceptor(get(), get(), get()))
-            .addInterceptor(NetworkMetricsInterceptor(get(), get(), get(), get()))
+            .addInterceptor(NetworkMetricsInterceptor(get(), get(), get()))
             .addInterceptor(RequestFailureInterceptor())
 
         debugOnly {
@@ -83,7 +86,7 @@ val apiModule = module {
 
         builder
             .addInterceptor(AuthInterceptor(get(), get(), get()))
-            .addInterceptor(NetworkMetricsInterceptor(get(), get(), get(), get()))
+            .addInterceptor(NetworkMetricsInterceptor(get(), get(), get()))
             .addInterceptor(RequestFailureInterceptor())
 
         debugOnly {
@@ -104,6 +107,8 @@ val apiModule = module {
     }
 
     single { CreditClubClient(get(named(MIDDLEWARE_CLIENT)), get<AppConfig>().apiHost) }
+
+    single {TcpToHttpClient(get(named(MIDDLEWARE_CLIENT)))}
 }
 
 val uiModule = module {
@@ -155,8 +160,7 @@ val workerModule = module {
         MobileTrackingWorker(
             context = androidContext(),
             params = workerParams,
-            localStorage = get(),
-            clusterObjectBox = get(),
+            localStorage = get()
         )
     }
 }
@@ -191,12 +195,6 @@ val posWorkerModule = module {
     }
     worker { (workerParams: WorkerParameters) ->
         CardTransferStatusUpdateWorker(
-            context = androidContext(),
-            params = workerParams
-        )
-    }
-    worker {(workerParams: WorkerParameters) ->
-        PWTNotificationWorker(
             context = androidContext(),
             params = workerParams
         )

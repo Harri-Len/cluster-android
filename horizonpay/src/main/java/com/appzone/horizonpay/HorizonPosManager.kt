@@ -11,6 +11,8 @@ import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.pos.PosManager
 import com.cluster.pos.PosManagerCompanion
 import com.cluster.pos.PosParameter
+import com.cluster.pos.card.CardReader
+import com.cluster.pos.card.TransactionType
 import com.cluster.pos.extensions.aid15
 import com.cluster.pos.extensions.appVersion18
 import com.cluster.pos.extensions.ddol20
@@ -29,6 +31,7 @@ import com.cluster.pos.extensions.tacDenial30
 import com.cluster.pos.extensions.tacOnline31
 import com.cluster.pos.extensions.targetPercentageDomestic27
 import com.cluster.pos.printer.PosPrinter
+import com.google.firebase.analytics.FirebaseAnalytics
 import com.horizonpay.smartpossdk.PosAidlDeviceServiceUtil
 import com.horizonpay.smartpossdk.aidl.IAidlDevice
 import com.horizonpay.smartpossdk.aidl.emv.AidEntity
@@ -36,6 +39,7 @@ import com.horizonpay.smartpossdk.aidl.emv.CapkEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
@@ -50,12 +54,12 @@ class HorizonPosManager(
     private val mainScope = MainScope()
     private var device: IAidlDevice? = null
     private val posParameter: PosParameter by inject()
-    private val scope = CoroutineScope(Dispatchers.IO)
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     override val sessionData = PosManager.SessionData()
-    override val cardReader by lazy {
+    override val cardReader: CardReader by lazy {
         HorizonCardReader(
             activity = activity,
-            device = device!!,
+            device = device ?: HorizonDeviceSingleton.getDevice()!!,
             sessionData = sessionData,
             posParameter = posParameter
         )
@@ -149,7 +153,16 @@ class HorizonPosManager(
 
     override fun cleanUpEmv() {
         device = null
+        sessionData.reset()
         cardReader.endWatch()
+    }
+
+    private fun PosManager.SessionData.reset() {
+        amount = 0L
+        canRunTransaction = true
+        canManageParameters = false
+        transactionType = TransactionType.Unknown
+        isNfcFeatureEnabled = false
     }
 
     companion object : PosManagerCompanion {
@@ -175,9 +188,9 @@ class HorizonPosManager(
         }
 
         override fun setup(context: Context) {
-            CoroutineScope(Dispatchers.IO).launch {
+            CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
                 PosAidlDeviceServiceUtil.connectDeviceService(
-                    context,
+                    context.applicationContext,
                     object : PosAidlDeviceServiceUtil.DeviceServiceListen {
                         override fun onConnected(horizonDevice: IAidlDevice?) {
                             horizonDevice?.let {
@@ -192,7 +205,7 @@ class HorizonPosManager(
                         override fun onUnCompatibleDevice() {}
 
                     })
-            }
+            }.start()
         }
 
         private fun createExplicitFromImplicitIntent(

@@ -64,7 +64,7 @@
     },
     {
       "id": "2:3370428315851265837",
-      "lastPropertyId": "20:3713713119483635030",
+      "lastPropertyId": "21:6889468732813118788",
       "name": "NetworkMeasurement",
       "properties": [
         {
@@ -180,7 +180,9 @@
   "modelVersionParserMinimum": 5,
   "retiredEntityUids": [],
   "retiredIndexUids": [],
-  "retiredPropertyUids": [],
+  "retiredPropertyUids": [
+    6889468732813118788
+  ],
   "retiredRelationUids": [],
   "version": 1
 }

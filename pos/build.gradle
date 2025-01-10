@@ -13,6 +13,7 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
         consumerProguardFiles 'proguard-rules.pro'
+        buildConfigField "String", "NIBBS_IP", "\"196.6.103.18\""
     }
     buildFeatures {
         dataBinding true
@@ -21,9 +22,14 @@ android {
     buildTypes {
         release {
             consumerProguardFiles 'proguard-rules.pro'
+            buildConfigField("String", "API_HOST", "\"https://www.cluster.africa\"")
         }
         staging {
             matchingFallbacks = ['release', 'debug']
+            buildConfigField("String", "API_HOST", "\"https://staging.mybankone.com\"")
+        }
+        debug {
+            buildConfigField("String", "API_HOST", "\"https://staging.mybankone.com\"")
         }
     }
     kapt {
@@ -76,6 +82,7 @@ dependencies {
     implementation "androidx.constraintlayout:constraintlayout:${versions.constraintLayout}"
     implementation "androidx.navigation:navigation-fragment-ktx:${versions.navigation}"
     implementation "androidx.navigation:navigation-ui-ktx:${versions.navigation}"
+    implementation 'com.google.firebase:firebase-perf:19.0.10'
     testImplementation 'androidx.test.ext:junit-ktx:1.1.3'
     kapt "androidx.room:room-compiler:${versions.room}"
 

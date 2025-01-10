@@ -183,7 +183,7 @@ class UrovoListener(
     }
 
     override fun onRequestDisplayText(p0: ContantPara.DisplayText?) {
-        TODO("Not yet implemented")
+        Log.d("Display Text", "")
     }
 
     override fun onRequestOfflinePINVerify(

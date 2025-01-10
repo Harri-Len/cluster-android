@@ -17,7 +17,8 @@ interface CardTransferService {
     suspend fun getCardTransferFee(
         @Query("institutionCode") institutionCode : String,
         @Query("phoneNumber") phoneNumber : String,
-        @Query("amount") amount : String
+        @Query("amount") amount : String,
+        @Query("transactionType") transactionType : String
     ) : ApiResponse<GetCTFee>
 
     @POST("api/CardTransfer/NameEnquiry")

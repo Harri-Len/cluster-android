@@ -28,7 +28,7 @@ import kotlinx.serialization.Serializable
 internal annotation class ReportTypeField
 
 @Serializable(with = TransactionTypeSerializer::class)
-enum class TransactionType(val code: Int, val label: String) {
+enum class TransactionType(val code: Int, var label: String) {
     BalanceEnquiry(1, "Balance Enquiry"),
     MiniStatement(2, "Mini Statement"),
     Recharge(3, "Recharge"),

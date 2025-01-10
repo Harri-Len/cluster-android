@@ -6,7 +6,11 @@ import android.graphics.Bitmap
 import android.util.Log
 import com.cluster.core.data.api.AppConfig
 import com.cluster.core.data.model.CardTransferReportRequest
+import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_WITHDRAWAL
+import com.cluster.core.data.prefs.LocalStorage.Companion.USER_TYPE
 import com.cluster.core.util.delegates.retrieveBitMap
+import com.cluster.core.util.delegates.retrieveHashMap
+import com.cluster.core.util.delegates.toUserTypeName
 import com.cluster.core.util.format
 import com.cluster.core.util.localStorage
 import com.cluster.core.util.toCurrencyFormat
@@ -42,6 +46,17 @@ class Receipt(val context: Context, val transaction: FinancialTransaction) :
     var cardType = transaction.cardType
     var aid = ""
     private val successful by lazy { transaction.isoMsg.responseCode39 == "00" }
+    val message = when (transaction.isoMsg.responseCode39) {
+        "00" -> {
+            "TRANSACTION APPROVED"
+        }
+        null, "TE", "XX", "68" -> {
+            "TRANSACTION PENDING"
+        }
+        else -> {
+            "TRANSACTION DECLINED"
+        }
+    }
     private val cardHolder = transaction.cardHolder
     val amount by lazy {
         if (transaction.type == "BALANCE INQUIRY") CurrencyFormatter.format(transaction.isoMsg.additionalAmount)
@@ -56,6 +71,15 @@ class Receipt(val context: Context, val transaction: FinancialTransaction) :
                 LogoNodeBitmap(institutionLogo)
             } else {
                 LogoNode()
+            }
+
+            val retrievedFeatureCodeAndUserType = retrieveHashMap(pref = preferences, prefKey = USER_TYPE)
+            var transactionType = transaction.type
+            if(transactionType == "PURCHASE") {
+                if(retrievedFeatureCodeAndUserType.containsKey(CARD_WITHDRAWAL)) {
+                    val userType = retrievedFeatureCodeAndUserType[CARD_WITHDRAWAL]
+                    transactionType = userType.toUserTypeName()
+                }
             }
             val nodes = arrayListOf<PrintNode>(imageNode)
 
@@ -92,7 +116,7 @@ Verification Mode: PIN"""
                 )
             )
 
-            nodes.add(TextNode(transaction.type).apply {
+            nodes.add(TextNode(transactionType).apply {
                 align = Alignment.MIDDLE
                 wordFont = 25
             })
@@ -105,7 +129,7 @@ RRN: $rrn"""
             )
 
             nodes.add(
-                TextNode(if (successful) "TRANSACTION APPROVED" else "TRANSACTION DECLINED")
+                TextNode(message)
                     .apply {
                         align = Alignment.MIDDLE
                         wordFont = 25
@@ -163,6 +187,17 @@ fun posReceipt(
         logo()
     }
 
+    val retrievedFeatureCodeAndUserType = retrieveHashMap(pref = preferences, prefKey = USER_TYPE)
+
+    var transactionType = posTransaction.transactionType
+
+    if(transactionType == "PURCHASE") {
+        if(retrievedFeatureCodeAndUserType.containsKey(CARD_WITHDRAWAL)) {
+            val userType = retrievedFeatureCodeAndUserType[CARD_WITHDRAWAL]
+            transactionType = userType.toUserTypeName()
+        }
+    }
+
     if (isReprint) {
         text(
             text = "***REPRINT***",
@@ -199,7 +234,7 @@ fun posReceipt(
         fontSize = 20
     )
     text(
-        text = posTransaction.transactionType!!,
+        text = transactionType.orEmpty(),
         align = Alignment.MIDDLE,
         fontSize = 25,
     )
@@ -209,9 +244,19 @@ fun posReceipt(
         fontSize = 25,
         isBold = true
     )
-
     val isSuccessful = posTransaction.responseCode == "00"
-    val message = if (isSuccessful) "TRANSACTION APPROVED" else "TRANSACTION DECLINED"
+
+    val message = when (posTransaction.responseCode) {
+        "00" -> {
+            "TRANSACTION APPROVED"
+        }
+        null, "TE", "XX", "68" -> {
+            "TRANSACTION PENDING"
+        }
+        else -> {
+            "TRANSACTION DECLINED"
+        }
+    }
     text(
         text = message,
         align = Alignment.MIDDLE,
@@ -318,7 +363,17 @@ fun posCTReceipt(
     )
 
     val isSuccessful = posTransaction.responseCode == "00"
-    val message = if (isSuccessful) "TRANSACTION APPROVED" else "TRANSACTION DECLINED"
+    val message = when (posTransaction.responseCode) {
+        "00" -> {
+            "TRANSACTION APPROVED"
+        }
+        null, "TE", "XX", "68" -> {
+            "TRANSACTION PENDING"
+        }
+        else -> {
+            "TRANSACTION DECLINED"
+        }
+    }
     text(
         text = message,
         align = Alignment.MIDDLE,

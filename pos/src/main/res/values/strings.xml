@@ -96,6 +96,9 @@
     <string name="pref_title_vibrate">Vibrate</string>
     <string name="enter_pin">Enter Pin</string>
     <string name="print">Print</string>
+    <string name="print_eod">Print EOD</string>
+    <string name="no_transactions">No Transactions</string>
+    <string name="end_of_day">End Of Day</string>
     <string name="month_label">Month</string>
     <string name="day_label">Day</string>
     <string name="year_label">Year</string>
@@ -106,6 +109,8 @@
     <string name="pos_confirm_supervisor_pin">Confirm Device PIN</string>
     <string name="pos_supervisor_pin">Device PIN</string>
     <string name="pos_card_purchase">Withdrawal</string>
+    <string name="agent_card_withdrawal">Card Withdrawal</string>
+    <string name="merchant_card_purchase">Card Purchase</string>
     <string name="pos_transaction_declined">Transaction Declined</string>
     <string name="pos_transaction_approved">Transaction Approved</string>
     <string name="pos_transaction_not_found">Transaction Not Found</string>
@@ -121,6 +126,16 @@
     <string name="reset">Reset</string>
     <string name="network_parameters">Network Parameters</string>
     <string name="security">Security</string>
+    <string name="notification_settings">Notification Settings</string>
+    <string name="nfc">NFC</string>
+    <string name="nfc_title">Contactless Payment</string>
+    <string name="email_preference_title">Email Preference</string>
+    <string name="email_preference_text">Transaction Emails</string>
+    <string name="turn_on_nfc">Turn on NFC</string>
+    <string name="turn_off_nfc">Turn off NFC</string>
+    <string name="confirm_nfc_on">Confirm NFC on? Customers can tap cards to pay.</string>
+    <string name="confirm_nfc_off">Confirm NFC off? Customers must insert their cards.</string>
+    <string name="pay_with_transfer_error">You do not have the Pay with transfer feature enabled.</string>
     <string name="disable_2fa">Disable 2FA</string>
     <string name="enable_2fa">Enable 2FA</string>
     <string name="device">Device</string>
@@ -131,4 +146,5 @@
     <string name="merchant_receipt">Merchant Receipt</string>
     <string name="customer_receipt">Customer Receipt</string>
     <string name="please_remove_card">Please remove card</string>
+    <string name="select_date">Select Date</string>
 </resources>

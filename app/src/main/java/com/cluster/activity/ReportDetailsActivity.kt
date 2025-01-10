@@ -6,12 +6,19 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.FileProvider
 import com.cluster.R
 import com.cluster.core.data.api.CollectionsService
+import com.cluster.core.data.api.ReportService
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.model.AccountInfo
 import com.cluster.core.data.model.CardTransferReportResponse
@@ -21,6 +28,7 @@ import com.cluster.core.data.model.PayBillResponse
 import com.cluster.core.data.model.PosTransactionReport
 import com.cluster.core.data.model.TransactionReport
 import com.cluster.core.data.request.CardTransferReceipt
+import com.cluster.core.data.request.CardWithdrawalStatusRequest
 import com.cluster.core.data.request.CollectionReportRequest
 import com.cluster.core.data.request.CrossBankRequest
 import com.cluster.core.data.request.DepositRequest
@@ -34,10 +42,12 @@ import com.cluster.core.type.TransactionType
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.util.CREDIT_CLUB_DATE_PATTERN
 import com.cluster.core.util.delegates.retrieveBitMap
+import com.cluster.core.util.localStorage
 import com.cluster.core.util.mask
 import com.cluster.core.util.safeRunIO
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.core.util.toInstant
+import com.cluster.pos.helpers.CardTransactionStatusCodeConverter
 import com.cluster.pos.printer.PosPrinter
 import com.cluster.receipt.billsPaymentReceipt
 import com.cluster.receipt.cardTransferReportReceipt
@@ -73,6 +83,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
     private var transactionType: String? = ""
     private val preferences by lazy { getSharedPreferences("JSON_STORAGE", 0) }
     private val collectionsService: CollectionsService by retrofitService()
+    private val reportService : ReportService by retrofitService()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -110,13 +121,14 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         amountSettled = reportItem?.amountReceived?.toCurrencyFormat() ?: "",
                         settlementStatus = PWTTransactionStatus.find(reportItem?.status ?: 1).label,
-                        senderAcctNo = reportItem?.customerAccountNumber.mask(4, 2)  ?: "",
                         tranRef = reportItem?.rrn.orEmpty(),
                         pwtFee = reportItem?.pwtFee.orEmpty(),
                         virtualAccountName = reportItem?.virtualAccountName.orEmpty(),
                         print = {
                             mainScope.launch {
-                                printPayWithTransferReceipt(reportItem!!)
+                                if (reportItem != null) {
+                                    printPayWithTransferReceipt(reportItem)
+                                }
                             }
                         },
                         share = {
@@ -126,17 +138,17 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                  Agent Phone: ${localStorage.agentPhone}
                                  Agent Name: ${localStorage.agent?.agentName}
                                  ---------------------------------------
-                                 Amount Expected: ${reportItem?.expectedAmount?.toCurrencyFormat() ?: ""}
-                                 Amount Received: ${reportItem?.amountReceived?.toCurrencyFormat() ?: ""}
+                                 Amount Expected: ${reportItem?.expectedAmount?.toCurrencyFormat().orEmpty()}
+                                 Amount Received: ${reportItem?.amountReceived?.toCurrencyFormat().orEmpty()}
                                  
-                                 Date: ${reportItem?.date?.replace("T", " ") ?: ""}
+                                 Date: ${reportItem?.date?.replace("T", " ").orEmpty()}
                                  Agent Account : ${reportItem?.virtualAccountNumber?.mask(4, 2) }
                                  Account Name : ${reportItem?.virtualAccountName}
-                                 Customer Bank Name: ${reportItem?.customerBankName ?: ""}
-                                 Customer Name: ${reportItem?.customerName ?: ""} 
-                                 Transaction Reference: ${reportItem?.rrn ?: ""}
+                                 Customer Bank Name: ${reportItem?.customerBankName.orEmpty()}
+                                 Customer Name: ${reportItem?.customerName.orEmpty()} 
+                                 Transaction Reference: ${reportItem?.rrn.orEmpty()}
                                  Transaction Fee : ${reportItem?.pwtFee.orEmpty()}
-                                 Narration : ${reportItem?.narration ?: ""}
+                                 Narration : ${reportItem?.narration.orEmpty()}
                             """.trimIndent()
 
                                 shareReceipt(receiptContent, "Pay With Transfer Receipt")
@@ -157,7 +169,9 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         tranRef = reportItem?.uniqueReference.orEmpty(),
                         print = {
                             mainScope.launch {
-                                printReceipt(reportItem!!, TransactionType.LocalFundsTransfer)
+                                if (reportItem != null) {
+                                    printReceipt(reportItem, TransactionType.LocalFundsTransfer)
+                                }
                             }
                         },
                         share = {
@@ -169,8 +183,8 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                   Amount: ${reportItem?.amount?.toCurrencyFormat().orEmpty()}
                                   Beneficiary : ${reportItem?.customerName} ${reportItem?.to.mask(4,2)}
                                   Beneficiary Bank : ${reportItem?.beneficiaryBank}
-                                  Transaction Date: ${reportItem?.date?.replace("T", " ") ?: ""}
-                                  RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}
+                                  Transaction Date: ${reportItem?.date?.replace("T", " ").orEmpty()}
+                                  RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference.orEmpty()}
                                 """.trimIndent()
 
                                 shareReceipt(receiptContent, "Funds Transfer Receipt")
@@ -183,14 +197,16 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     val reportItem = reportItemJson?.let {
                         Json.decodeFromString<TransactionReport.ReportItem>(it)
                     }
-                    cashInReport(custName = reportItem?.customerName ?: "",
+                    cashInReport(custName = reportItem?.customerName.orEmpty(),
                         phoneNum = reportItem?.customerPhone ?: "",
                         acctNum = reportItem?.to?.mask(4, 2).orEmpty() , amount = reportItem?.amount?.toCurrencyFormat() ?: "",
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         tranRef = reportItem?.uniqueReference ?: "",
                         print = {
                             mainScope.launch {
-                                printReceipt(reportItem!!, TransactionType.CashIn)
+                                if (reportItem != null) {
+                                    printReceipt(reportItem, TransactionType.CashIn)
+                                }
                             }
                         },
                         share = {
@@ -199,12 +215,12 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                 Agent Code: ${localStorage.agent?.agentCode}
                                 Agent Phone: ${localStorage.agentPhone}
                                 --------------------------------
-                                Amount: ${reportItem?.amount?.toCurrencyFormat() ?: ""}
-                                Customer Account: ${reportItem?.to?.mask(4,2) ?: ""}
+                                Amount: ${reportItem?.amount?.toCurrencyFormat().orEmpty()}
+                                Customer Account: ${reportItem?.to?.mask(4,2).orEmpty()}
                                 Customer Name: ${reportItem?.customerName ?: ""}
                                 
-                                Transaction Date: ${reportItem?.date?.replace("T", " ") ?: ""}
-                                RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference ?: ""}
+                                Transaction Date: ${reportItem?.date?.replace("T", " ").orEmpty()}
+                                RRN: ${localStorage.deviceNumber}${reportItem?.uniqueReference.orEmpty()}
                             """.trimIndent()
 
                           shareReceipt(receiptContent, "Deposit Receipt")
@@ -218,16 +234,18 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         Json.decodeFromString<CardTransferReportResponse.CardTransferReport>(it)
                     }
                     cardTransferReport(
-                        name = reportItem?.beneficiaryName ?: "",
-                        accNum = reportItem?.beneficiaryAccount?.mask(4, 2)  ?: "",
+                        name = reportItem?.beneficiaryName.orEmpty(),
+                        accNum = reportItem?.beneficiaryAccount?.mask(4, 2).orEmpty(),
                         bank = reportItem?.beneficiaryBank ?: "",
-                        amountWithdrawn = reportItem?.withdrawalAmount?.toCurrencyFormat() ?: "",
-                        amountSent = reportItem?.transferAmount?.toCurrencyFormat() ?: "",
+                        amountWithdrawn = reportItem?.withdrawalAmount?.toCurrencyFormat().orEmpty(),
+                        amountSent = reportItem?.transferAmount?.toCurrencyFormat().orEmpty(),
                         transferStatus = reportItem?.transferStatus.orEmpty(),
-                        tranRef = reportItem?.transactionReference ?: "",
+                        tranRef = reportItem?.transactionReference.orEmpty(),
                         print = {
                             mainScope.launch {
-                                printCardTransferReceipt(reportItem!!)
+                                if (reportItem != null) {
+                                    printCardTransferReceipt(reportItem)
+                                }
                             }
                         },
                         share = {
@@ -267,7 +285,9 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         beneficiaryBankName = reportItem?.beneficiaryBank.orEmpty(),
                         print = {
                             mainScope.launch {
-                                printReceipt(reportItem!!, TransactionType.FundsTransferCommercialBank)
+                                if (reportItem != null) {
+                                    printReceipt(reportItem, TransactionType.FundsTransferCommercialBank)
+                                }
                             }
                         }) {
                         mainScope.launch {
@@ -293,15 +313,17 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         Json.decodeFromString<TransactionReport.ReportItem>(it)
                     }
                     tokenWithdrawalReport(
-                        name = reportItem?.customerName ?: "",
-                        phoneNum = reportItem?.customerPhone ?: "",
-                        acctNum = reportItem?.to.mask(4, 2)  ?: "",
-                        amount = reportItem?.amount?.toCurrencyFormat() ?: "",
-                        date = reportItem?.date?.replace("T", " ") ?: "",
-                        tranRef = reportItem?.uniqueReference ?: "",
+                        name = reportItem?.customerName.orEmpty(),
+                        phoneNum = reportItem?.customerPhone.orEmpty(),
+                        acctNum = reportItem?.to.mask(4, 2).orEmpty(),
+                        amount = reportItem?.amount?.toCurrencyFormat().orEmpty(),
+                        date = reportItem?.date?.replace("T", " ").orEmpty(),
+                        tranRef = reportItem?.uniqueReference.orEmpty(),
                         print = {
                             mainScope.launch {
-                                printReceipt(reportItem!!, TransactionType.CrossBankTokenWithdrawal)
+                                if (reportItem != null) {
+                                    printReceipt(reportItem, TransactionType.CrossBankTokenWithdrawal)
+                                }
                             }
                         }) {
                         mainScope.launch {
@@ -323,28 +345,40 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     }
                 }
                 TransactionType.POSCashOut.label -> {
+                    val coroutineScope = rememberCoroutineScope()
                     val reportItem = reportItemJson?.let {
                         Json.decodeFromString<PosTransactionReport.Report>(it)
                     }
+                    var lastStatusUpdate by remember{ mutableStateOf(reportItem?.dateUpdated?.replace("T"," ")) }
+                    var transactionStatus by remember{ mutableStateOf(reportItem?.status.toString()) }
+                    var responseCode by remember{ mutableStateOf(reportItem?.responseCode) }
+                    var transactionRef by remember{mutableStateOf(reportItem?.transactionReference)}
+
                     POSCashOutReport(
-                        terminalID = reportItem?.transactionReference?.take(8) ?: "",
-                        tranAmount = reportItem?.transactionAmount?.toCurrencyFormat() ?: "",
-                        amtSettled = reportItem?.amountCreditedToAgent?.toCurrencyFormat() ?: "",
-                        dateSettled = reportItem?.settlementDate?.replace("T"," ") ?: "",
-                        transactionDate = reportItem?.transactionDateTime?.replace("T"," ") ?: "",
-                        tranRef = reportItem?.retrievalReferenceNumber ?: "",
+                        terminalID = reportItem?.terminalId?.take(8).orEmpty(),
+                        tranAmount = reportItem?.transactionAmount?.toCurrencyFormat().orEmpty(),
+                        amtSettled = reportItem?.amountCreditedToAgent?.toCurrencyFormat().orEmpty(),
+                        dateSettled = reportItem?.settlementDate?.replace("T"," ").orEmpty(),
+                        transactionDate = reportItem?.transactionDateTime?.replace("T"," ").orEmpty(),
+                        tranRef = reportItem?.retrievalReferenceNumber.orEmpty(),
+                        lastStatusUpdate = lastStatusUpdate?.replace("T"," ")?.take(19).orEmpty(),
+                        transactionStatus = transactionStatus,
+                        settlementStatus = reportItem?.settlementStatus.toString(),
                         print = {
                             mainScope.launch {
-                                printPosCashoutReceipt(reportItem!!, TransactionType.POSCashOut)
+                                if (reportItem != null) {
+                                    printPosCashoutReceipt(reportItem, TransactionType.POSCashOut, transactionStatus, responseCode, transactionRef)
+                                }
                             }
-                        }) {
+                        },
+                        share  = {
                         mainScope.launch {
                             val receiptContent = """
                            Agent Code: ${localStorage.agent?.agentCode}
                            Agent Phone: ${localStorage.agentPhone}
                            --------------------------------
                            Amount : ${reportItem?.transactionAmount?.toCurrencyFormat() ?: ""}
-                           Transaction Reference: ${reportItem?.transactionReference ?: ""}
+                           Transaction Reference: ${reportItem?.transactionReference}}
                            Date Settled: ${reportItem?.settlementDate?.replace("T", " ") ?: ""}
                            Transaction Date: ${reportItem?.transactionDateTime?.replace("T", " ") ?: ""}
                            Masked Pan : ${reportItem?.maskedPan ?: ""}
@@ -357,7 +391,37 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
 
                         shareReceipt(receiptContent, "POS Cash Out Receipt")
                         }
-                    }
+                    },
+                        checkCardWithdrawalStatus = {
+
+                            coroutineScope.launch {
+                                dialogProvider.showProgressBar("Checking status..")
+                                val request = CardWithdrawalStatusRequest(rrn = reportItem?.retrievalReferenceNumber
+                                ,date = reportItem?.transactionDateTime?.replace("T", " "), terminalid = reportItem?.terminalId,
+                                    amount = reportItem?.transactionAmount)
+                                val (response, error) = safeRunIO {
+                                    reportService.getCardWithdrawalStatus(authorization = "Bearer ${localStorage.authorizationToken}" , request)
+                                }
+                                dialogProvider.hideProgressBar()
+
+                                if (response != null) {
+                                    responseCode =  response.code
+                                    val status =  CardTransactionStatusCodeConverter[responseCode] ?: "Failed"
+                                    transactionStatus = status
+                                    if(response.isSuccessful){
+                                        lastStatusUpdate = response.data?.dateUpdated
+                                        transactionRef = "${reportItem?.terminalId}-${reportItem?.retrievalReferenceNumber}-${reportItem?.transactionAmount?.toInt().toString()}-${reportItem?.transactionDateTime?.replace("T", " ")?.replace("-", "")}"
+                                        dialogProvider.showSuccess(response.message)
+                                    }
+                                    else {
+                                        dialogProvider.showError(response.message)
+                                    }
+                                }
+                                if (response == null){
+                                    dialogProvider.showError(error?.message ?: "Could not process request")
+                                }
+                            }
+                        })
                 }
                 TransactionType.Registration.label -> {
                     val reportItem = reportItemJson?.let {
@@ -383,7 +447,9 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         tranRef = reportItem?.uniqueReference ?: "",
                         print = {
                             mainScope.launch {
-                                printReceipt(reportItem!!, TransactionType.BillsPayment)
+                                if (reportItem != null) {
+                                    printReceipt(reportItem, TransactionType.BillsPayment)
+                                }
                             }
                         }) {
                         mainScope.launch {
@@ -410,16 +476,18 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         Json.decodeFromString<TransactionReport.ReportItem>(it)
                     }
                     airtimeAndBillsPayment(
-                        custName = reportItem?.customerName ?: "",
-                        phoneNum = reportItem?.customerPhone ?: "",
-                        agentAcctNum = reportItem?.to?.mask(4, 2)  ?: "",
-                        product = reportItem?.productName ?: "",
-                        amount = reportItem?.amount?.toCurrencyFormat()?: "",
-                        date = reportItem?.date?.replace("T", " ") ?: "",
-                        tranRef = reportItem?.uniqueReference ?: "",
+                        custName = reportItem?.customerName.orEmpty(),
+                        phoneNum = reportItem?.customerPhone.orEmpty(),
+                        agentAcctNum = reportItem?.to?.mask(4, 2).orEmpty(),
+                        product = reportItem?.productName.orEmpty(),
+                        amount = reportItem?.amount?.toCurrencyFormat().orEmpty(),
+                        date = reportItem?.date?.replace("T", " ").orEmpty(),
+                        tranRef = reportItem?.uniqueReference.orEmpty(),
                         print = {
                             mainScope.launch {
-                                printReceipt(reportItem!!, TransactionType.BillsPayment)
+                                if (reportItem != null) {
+                                    printReceipt(reportItem, TransactionType.BillsPayment)
+                                }
                             }
                         }) {
 
@@ -519,7 +587,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
             )
         )
     }
-    private suspend fun printPosCashoutReceipt(item: PosTransactionReport.Report, type: TransactionType){
+    private suspend fun printPosCashoutReceipt(item: PosTransactionReport.Report, type: TransactionType, currentTransactionStatus : String?, responseCode : String?, transactionReference : String?){
         when(type) {
             TransactionType.POSCashOut -> {
                 val posCashoutRequest = POSCashoutRequest(
@@ -539,11 +607,13 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                     posCashoutReceipt(
                         context = this,
                         request = posCashoutRequest,
-                        transactionDate = item.transactionDateTime!!.replace("T"," "),
-                        settlementDate = item.settlementDate!!.replace("T"," "),
-                        isSuccessful = selectedTransactionStatus == TransactionStatus.Successful.label,
-                        reason = selectedTransactionStatus,
-                        responseCode = item.responseCode,
+                        transactionDate = item.transactionDateTime?.replace("T"," ") ?: "",
+                        transactionReference =  transactionReference.toString(),
+                        settlementDate = item.settlementDate?.replace("T"," ") ?: "",
+                        isSuccessful = (currentTransactionStatus
+                            ?: selectedTransactionStatus) == TransactionStatus.Successful.label,
+                        reason = currentTransactionStatus ?: selectedTransactionStatus,
+                        responseCode = responseCode ?: item.responseCode,
                         preferences = preferences
                     )
                 )

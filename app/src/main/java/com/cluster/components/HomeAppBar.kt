@@ -1,25 +1,45 @@
 package com.cluster.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.*
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.Badge
+import androidx.compose.material.BadgedBox
+import androidx.compose.material.Icon
+import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Switch
+import androidx.compose.material.SwitchDefaults
+import androidx.compose.material.Text
+import androidx.compose.material.TopAppBar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.cluster.R
+import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.ui.widget.DialogConfirmParams
 import com.cluster.fragment.NotificationViewModel
+import com.cluster.pos.Platform
+import com.cluster.ui.rememberBean
+import com.cluster.ui.rememberDialogProvider
 import com.google.accompanist.insets.statusBarsHeight
 
 @Composable
@@ -30,10 +50,14 @@ fun HomeAppBar(
 ) {
     val appBarColor = MaterialTheme.colors.surface.copy(alpha = 0.87f)
     val notificationViewModel: NotificationViewModel = viewModel()
-    val badgeCount = notificationViewModel.totalNotification.collectAsState()
-    var badgeValue = badgeCount.value
+    val badgeCount by notificationViewModel.totalNotification.collectAsState()
     val notifications by notificationViewModel.notificationList.collectAsState()
-    // Draw a scrim over the status bar which matches the app bar
+
+    // Calculate the badgeValue based on the notifications
+    val badgeValue = remember(badgeCount, notifications) {
+        badgeCount - notifications.count { it.isRead }
+    }
+
     Spacer(
         Modifier
             .background(appBarColor)
@@ -52,9 +76,6 @@ fun HomeAppBar(
                     modifier = Modifier
                         .weight(1f),
                 )
-                for (notification in notifications) {
-                    if (notification.isRead == true) badgeValue -= 1 else badgeValue = badgeValue
-                }
                 BadgedBox(
                     modifier = Modifier
                         .padding(15.dp)

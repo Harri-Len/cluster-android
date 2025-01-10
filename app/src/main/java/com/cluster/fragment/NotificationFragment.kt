@@ -19,7 +19,9 @@ import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +44,7 @@ import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.*
 import com.cluster.databinding.NotificationDetailDialogBinding
 import com.cluster.databinding.NotificationFragmentBinding
+import com.cluster.fragment.notification.NotificationTag
 import com.cluster.ui.dataBinding
 import com.cluster.ui.theme.CreditClubTheme
 import com.google.accompanist.insets.ProvideWindowInsets
@@ -55,7 +58,6 @@ import java.util.*
 class NotificationFragment : CreditClubFragment(R.layout.notification_fragment) {
     private val binding by dataBinding<NotificationFragmentBinding>()
     private val viewModel by activityViewModels<NotificationViewModel>()
-    private val notificationService: NotificationService by retrofitService()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -69,26 +71,63 @@ class NotificationFragment : CreditClubFragment(R.layout.notification_fragment) 
                 }
             }
         }
-        mainScope.launch { getNotifications() }
+        mainScope.launch {
+            viewModel.getCurrentNotifications(notificationService,localStorage)
+        }
         binding.swipeRefreshLayout.setOnRefreshListener {
-            mainScope.launch { getNotifications() }
+            mainScope.launch {
+                getNotifications()
+            }
         }
     }
 
     @Composable
     private fun NotificationsContent() {
         val notifications by viewModel.notificationList.collectAsState()
-        LazyColumn(
+        var isTransactionTagSelected by remember { mutableStateOf(true) }
+        var isAnnouncementTagSelected by remember { mutableStateOf(false) }
+
+        Column(
             modifier = Modifier
-                .background(MaterialTheme.colors.surface),
         ) {
-            items(notifications, key = { it.id }) {
-                NotificationItem(
-                    notification = it,
+            Row(
+                modifier = Modifier
+                    .padding(top = 10.dp, bottom = 15.dp, start = 10.dp, end = 10.dp)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                NotificationTag(
+                    value = "Transactions",
+                    isSelected = isTransactionTagSelected,
                     onClick = {
-                        showDetails(it)
+                        isTransactionTagSelected = true
+                        isAnnouncementTagSelected = false
                     }
                 )
+
+                NotificationTag(
+                    value = "Updates",
+                    isSelected = isAnnouncementTagSelected,
+                    onClick = {
+                        isTransactionTagSelected = false
+                        isAnnouncementTagSelected = true
+                    }
+                )
+            }
+            LazyColumn(
+                modifier = Modifier
+                    .background(MaterialTheme.colors.surface),
+            ) {
+                items(notifications, key = { it.id }) {
+                  if(it.kind == 1 && isTransactionTagSelected || it.kind == 0 && isAnnouncementTagSelected) {
+                        NotificationItem(
+                            notification = it,
+                            onClick = {
+                                showDetails(it)
+                            }
+                        )
+                  }
+                }
             }
         }
     }
@@ -280,8 +319,10 @@ private fun NotificationItemPreview() {
                 reference = "234APPZONEREF",
                 type = 1,
                 useCase = "PWT_Payment",
-                imageUrl = "https://clusterafrica.blob.core.windows.net/cluster-container/TestMFB-logo.jpg"
+                imageUrl = "https://clusterafrica.blob.core.windows.net/cluster-container/TestMFB-logo.jpg",
+                kind = 1
             )
+
             NotificationItem(notification = notification, onClick = {})
         }
     }

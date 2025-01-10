@@ -40,9 +40,10 @@ import com.cluster.core.data.api.SubscriptionService
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_BALANCE_INQUIRY
 import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_LOAN
-import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_MINI_STATMENT
+import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_MINI_STATEMENT
 import com.cluster.core.data.prefs.LocalStorage.Companion.AGENT_SUBSCRIPTION
 import com.cluster.core.data.prefs.LocalStorage.Companion.CHECK_HLA_TAGGING
+import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.prefs.LocalStorage.Companion.PAY_WITH_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.REPORT_CODE
 import com.cluster.core.ui.CreditClubFragment
@@ -71,7 +72,7 @@ fun ProfileScreen(
     val context = LocalContext.current
     val subscriptionService: SubscriptionService by rememberRetrofitService()
     val agentLoanService: AgentLoansService by rememberRetrofitService()
-    val returnedList = getArrayList("institution_features", preferences)
+    val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
 
     LaunchedEffect(key1 = 1) {
         if(returnedList != null && returnedList.contains(AGENT_LOAN)){
@@ -122,25 +123,23 @@ fun ProfileScreen(
             )
         }
 
-        returnedList?.let {
-            if(returnedList.contains(PAY_WITH_TRANSFER)){
-                item {
-                    Text(
-                        text = localStorage.agentAccountNumber?.let { "PWT Account: $it, ${localStorage.agentBankName}" } ?: "Transfer Account not created",
-                        modifier = Modifier
-                            .padding(bottom = 5.dp)
-                            .fillMaxSize(),
-                        style = MaterialTheme.typography.body1,
-                        color = MaterialTheme.colors.primary,
-                        textAlign = TextAlign.Center,
-                        softWrap = true
-                    )
-                }
+        item {
+            localStorage.institutionName?.let {
+                Text(
+                    text = it,
+                    modifier = Modifier
+                        .padding(bottom = 5.dp)
+                        .fillMaxSize(),
+                    style = MaterialTheme.typography.body1,
+                    color = MaterialTheme.colors.primary,
+                    textAlign = TextAlign.Center,
+                    softWrap = true
+                )
             }
         }
 
-        returnedList?.let {
-            if(it.contains(AGENT_MINI_STATMENT)) {
+        returnedList?.let { featureFlaggingList ->
+            if(featureFlaggingList.contains(AGENT_MINI_STATEMENT)) {
                 item {
                     NavigationRow(
                         title = stringResource(R.string.title_activity_basic_mini_statement),
@@ -153,7 +152,7 @@ fun ProfileScreen(
                 }
             }
 
-            if(it.contains(CHECK_HLA_TAGGING)) {
+            if(featureFlaggingList.contains(CHECK_HLA_TAGGING)) {
                 item {
                     NavigationRow(
                         title = stringResource(R.string.online_functions),
@@ -166,14 +165,14 @@ fun ProfileScreen(
                 }
             }
 
-            if (it.contains(REPORT_CODE)) {
+            if(featureFlaggingList.contains(PAY_WITH_TRANSFER)){
                 item {
                     NavigationRow(
-                        title = stringResource(R.string.reports),
-                        titleDescription = "Access all your transaction reports here",
-                        painter = painterResource(id = R.drawable.medical_report),
+                        title = stringResource(R.string.pay_with_transfer),
+                        titleDescription = "View all pay with transfer accounts here",
+                        painter = painterResource(id = R.drawable.pay_with_transfer),
                         onClick = {
-                            context.startActivity(Intent(context, ReportActivity::class.java))
+                            composeNavController.navigate(Routes.PayWithTransferVirtualAccount)
                         }
                     )
                 }
@@ -247,6 +246,17 @@ fun ProfileScreen(
                     }
                 )
             }
+        }
+
+        item {
+            NavigationRow(
+                title = stringResource(R.string.preferences),
+                titleDescription = stringResource(id = R.string.customize_your_experience_and_settings),
+                painter = painterResource(id = R.drawable.preferences),
+                onClick = {
+                    composeNavController.navigate(Routes.Preferences)
+                }
+            )
         }
 
         item {
