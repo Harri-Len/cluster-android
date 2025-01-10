@@ -5,6 +5,7 @@ import android.app.Dialog
 import android.content.Context
 import android.widget.EditText
 import androidx.annotation.StringRes
+import androidx.compose.runtime.MutableState
 import com.cluster.core.R
 import java.time.LocalDate
 import kotlin.coroutines.resume
@@ -18,6 +19,10 @@ interface DialogProvider {
     fun hideProgressBar()
 
     fun cancelDialogProvider()
+
+    fun hideCountdownProgressBar()
+
+    fun cancelCountdownDialogProvider()
 
     fun showError(message: CharSequence?) = showError(message, null)
 
@@ -90,6 +95,17 @@ interface DialogProvider {
     fun confirmApkDownload(params: DialogConfirmParams, gracePeriod : Int = 0, block: DialogListenerBlock<Boolean>?)
     fun confirm(params: LoanDialogConfirmParams, block: DialogListenerBlock<Boolean>?)
     fun confirm(params: OverdraftDialogConfirmParams, block: DialogListenerBlock<Boolean>?)
+    fun showCountdownProgressBar(
+      isCancellable: Boolean = false,
+      totalTimeInSeconds: Int,
+      block: DialogListenerBlock<*>? = null
+    ) : Dialog
+
+    fun showCountdownProgressBar(
+        totalTimeInSeconds: Int,
+        block: DialogListenerBlock<*>?,
+    ) : Dialog  = showCountdownProgressBar(false,totalTimeInSeconds, null)
+
 
     fun confirmApkDownload(
         title: CharSequence,

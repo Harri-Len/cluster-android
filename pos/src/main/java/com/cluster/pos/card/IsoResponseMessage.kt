@@ -2,7 +2,7 @@ package com.cluster.pos.card
 
 
 fun isoResponseMessage(code: String?): String = when (code) {
-   null, "TE", "XX" -> "Transaction Pending - Please wait a few minutes and get real-time status from merchant report"
+   null, "TE", "XX", "68" -> "Transaction Pending - Please wait a few minutes and get real-time status from merchant report"
     "X6" -> "Unexpected response"
     "00" -> "Approved or completed successfully"
     "01" -> "Refer to card issuer"
@@ -66,7 +66,7 @@ fun isoResponseMessage(code: String?): String = when (code) {
     "65" -> "Exceeds withdrawal frequency"
     "66" -> "Call acquirer security"
     "67" -> "Hard capture"
-    "68" -> "Response received too late"
+//    "68" -> "Response received too late"
     "75" -> "PIN tries exceeded"
     "77" -> "Intervene, bank approval required"
     "78" -> "Intervene, bank approval required for partial amount"
