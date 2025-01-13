@@ -108,7 +108,7 @@ class DepositActivity : CustomerBaseActivity() {
     private suspend fun attemptDeposit(request: DepositRequest) {
         dialogProvider.showProgressBar("Processing Transaction", "Please wait...")
         val requestTime = Instant.now()
-        val pendingTransactionsBox: Box<PendingTransaction> = clusterObjectBox.boxStore.boxFor()
+//        val pendingTransactionsBox: Box<PendingTransaction> = clusterObjectBox.boxStore.boxFor()
         val pendingTransaction = PendingTransaction(
             transactionType = TransactionType.CashIn,
             requestJson = defaultJson.encodeToString(
@@ -133,7 +133,8 @@ class DepositActivity : CustomerBaseActivity() {
                 )
             },
             pendingTransaction = pendingTransaction,
-            pendingTransactionsBox = pendingTransactionsBox,
+            localStorage = localStorage,
+//            pendingTransactionsBox = pendingTransactionsBox,
             dialogProvider = dialogProvider,
         )
         dialogProvider.hideProgressBar()

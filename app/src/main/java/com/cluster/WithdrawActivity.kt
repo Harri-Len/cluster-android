@@ -46,7 +46,8 @@ class WithdrawActivity : CustomerBaseActivity(flowName = "withdrawal") {
     private val staticService: StaticService by retrofitService()
     private val transactionService: StaticService by retrofitService(TRANSACTIONS_CLIENT)
     private val preferences by lazy{getSharedPreferences("JSON_STORAGE", 0)}
-    private val clusterObjectBox: ClusterObjectBox by inject()
+
+//    private val clusterObjectBox: ClusterObjectBox by inject()
 
     override fun onCustomerReady(savedInstanceState: Bundle?) {
         binding.lifecycleOwner = this
@@ -205,7 +206,7 @@ class WithdrawActivity : CustomerBaseActivity(flowName = "withdrawal") {
     private suspend fun withdraw(request: WithdrawalRequest) {
         dialogProvider.showProgressBar("Processing transaction")
         val requestTime = Instant.now()
-        val pendingTransactionsBox: Box<PendingTransaction> = clusterObjectBox.boxStore.boxFor()
+//        val pendingTransactionsBox: Box<PendingTransaction> = clusterObjectBox.boxStore.boxFor()
         val pendingTransaction = PendingTransaction(
             transactionType = TransactionType.CashOut,
             requestJson = defaultJson.encodeToString(
@@ -230,7 +231,8 @@ class WithdrawActivity : CustomerBaseActivity(flowName = "withdrawal") {
                 )
                         },
             pendingTransaction = pendingTransaction,
-            pendingTransactionsBox = pendingTransactionsBox,
+            localStorage = localStorage,
+//            pendingTransactionsBox = pendingTransactionsBox,
             dialogProvider = dialogProvider,
         )
         dialogProvider.hideProgressBar()
