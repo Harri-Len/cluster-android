@@ -6,6 +6,7 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.cluster.core.config.InstitutionConfig
+import com.cluster.core.data.ClusterObjectBox
 import com.cluster.core.data.CoreDatabase
 import com.cluster.core.data.api.AppConfig
 import com.cluster.core.data.api.NotificationService
@@ -42,6 +43,7 @@ open class CreditClubFragment : Fragment {
     open val institutionConfig: InstitutionConfig by inject()
     open val appConfig: AppConfig by inject()
     open val coreDatabase: CoreDatabase by inject()
+    private val clusterObjectBox: ClusterObjectBox by inject()
 
     open val mainScope = MainScope()
     open val ioScope by lazy { CoroutineScope(Dispatchers.IO) }

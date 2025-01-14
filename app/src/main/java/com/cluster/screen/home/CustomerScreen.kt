@@ -25,7 +25,7 @@ fun CustomerScreen(
 
     SubMenu {
         if (returnedList != null) {
-            if(returnedList.contains("ACC")) {
+            if (returnedList.contains("ACC")) {
                 item {
                     MenuButton(
                         text = stringResource(R.string.account_opening),
@@ -34,18 +34,16 @@ fun CustomerScreen(
                     )
                 }
             }
-        }
-        if (flows.walletOpening != null) {
-            item {
-                MenuButton(
-                    text = stringResource(R.string.title_activity_new_wallet),
-                    icon = painterResource(R.drawable.payday_loan),
-                    onClick = { fragment.openPageById(R.id.new_wallet_button) }
-                )
+            if (returnedList.contains("ACW")) {
+                item {
+                    MenuButton(
+                        text = stringResource(R.string.title_activity_new_wallet),
+                        icon = painterResource(R.drawable.payday_loan),
+                        onClick = { fragment.openPageById(R.id.new_wallet_button) }
+                    )
+                }
             }
-        }
-        if(returnedList != null) {
-            if(returnedList.contains("CBE")) {
+            if (returnedList.contains("CBE")) {
                 item {
                     MenuButton(
                         text = "Balance Enquiry",

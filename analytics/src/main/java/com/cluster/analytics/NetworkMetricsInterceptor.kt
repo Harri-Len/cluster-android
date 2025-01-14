@@ -6,25 +6,25 @@ import com.cluster.core.data.api.RequestFailureException
 import com.cluster.core.data.model.NetworkMeasurement
 import com.cluster.core.data.prefs.AppDataStorage
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.pos.Platform
 import io.objectbox.kotlin.boxFor
 import okhttp3.Interceptor
 import okhttp3.Response
 import java.time.Duration
 import java.time.Instant
+import java.util.UUID
 
 class NetworkMetricsInterceptor(
     private val appConfig: AppConfig,
     private val appDataStorage: AppDataStorage,
-    private val localStorage: LocalStorage,
-    private val clusterObjectBox: ClusterObjectBox,
+    private val localStorage: LocalStorage
 ) : Interceptor {
-    private val metricsBox by lazy { clusterObjectBox.boxStore.boxFor<NetworkMeasurement>() }
-
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val url = request.url
+        val traceId = UUID.randomUUID().toString()
+        val newRequest = request.newBuilder().addHeader("x-trace-id", traceId).build()
         val flowName = url.queryParameter("FlowName")
-        val flowId = url.queryParameter("FlowID")
         val newUrl = url.newBuilder()
             .removeAllQueryParameters("FlowName")
             .removeAllQueryParameters("FlowID")
@@ -43,16 +43,17 @@ class NetworkMetricsInterceptor(
             appName = appConfig.appName,
             appVersion = appConfig.versionName,
             flowName = flowName,
-            flowId = flowId,
+            flowId = traceId,
             networkState = appDataStorage.networkState,
             networkCarrier = appDataStorage.networkCarrier,
             terminalId = agent?.terminalID,
+            deviceType = Platform.deviceType
         )
 
         var response: Response? = null
         var error: Throwable? = null
         try {
-            response = chain.proceed(request)
+            response = chain.proceed(newRequest)
         } catch (e: RequestFailureException) {
             error = e
             if (e.httpStatusCode != null) {
@@ -74,10 +75,11 @@ class NetworkMetricsInterceptor(
         }
         if (error != null) {
             networkMeasurement.message = error.message
-            metricsBox.put(networkMeasurement)
+            localStorage.networkMeasurement.add(networkMeasurement)
             throw error
         }
-        metricsBox.put(networkMeasurement)
+        localStorage.networkMeasurement.add(networkMeasurement)
+        println("CHECKMETRICS -> ${localStorage.networkMeasurement.toList()}")
         return response!!
     }
 }

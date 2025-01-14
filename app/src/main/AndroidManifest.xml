@@ -70,11 +70,11 @@
             android:name=".ReportActivity"
             android:exported="false"
             android:label="@string/reports"
-            android:parentActivityName=".MainActivity"
-            android:theme="@style/AppTheme.NoActionBar">
+            android:theme="@style/AppTheme.NoActionBar"
+            android:parentActivityName=".MainActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value="com.cluster.MainActivity" />
+                android:value="com.cluster.MainActivity"/>
         </activity>
         <activity
             android:name=".DepositActivity"

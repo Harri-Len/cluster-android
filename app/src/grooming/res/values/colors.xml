@@ -11,5 +11,6 @@
     <color name="colorAccentContrast">@color/white</color>
     <color name="menuBackground">#1108237e</color>
     <color name="fundsTransferSameBankTint">@color/colorAccent</color>
+    <color name="unreadColor">#FEE8D6</color>
     <color name="colorSplashBg">#fff</color>
 </resources>

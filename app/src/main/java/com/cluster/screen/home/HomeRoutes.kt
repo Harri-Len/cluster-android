@@ -120,4 +120,11 @@ fun NavGraphBuilder.homeRoutes(
             )
         }
     }
+    composable(BottomNavScreens.Reports.route) {
+        ProvideViewModelStoreOwner(
+            viewModelStoreOwner = fragment.requireActivity(),
+        ) {
+            ReportScreen()
+        }
+    }
 }

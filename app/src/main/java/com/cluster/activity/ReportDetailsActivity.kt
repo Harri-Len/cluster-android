@@ -47,6 +47,7 @@ import com.cluster.core.util.mask
 import com.cluster.core.util.safeRunIO
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.core.util.toInstant
+import com.cluster.pos.helpers.CardTransactionStatusCodeConverter
 import com.cluster.pos.printer.PosPrinter
 import com.cluster.receipt.billsPaymentReceipt
 import com.cluster.receipt.cardTransferReportReceipt
@@ -120,7 +121,6 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                         date = reportItem?.date?.replace("T", " ") ?: "",
                         amountSettled = reportItem?.amountReceived?.toCurrencyFormat() ?: "",
                         settlementStatus = PWTTransactionStatus.find(reportItem?.status ?: 1).label,
-                        senderAcctNo = reportItem?.customerAccountNumber.mask(4, 2)  ?: "",
                         tranRef = reportItem?.rrn.orEmpty(),
                         pwtFee = reportItem?.pwtFee.orEmpty(),
                         virtualAccountName = reportItem?.virtualAccountName.orEmpty(),
@@ -397,7 +397,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                             coroutineScope.launch {
                                 dialogProvider.showProgressBar("Checking status..")
                                 val request = CardWithdrawalStatusRequest(rrn = reportItem?.retrievalReferenceNumber
-                                ,date = reportItem?.transactionDateTime?.replace("T", " ")?.take(10), terminalid = reportItem?.terminalId,
+                                ,date = reportItem?.transactionDateTime?.replace("T", " "), terminalid = reportItem?.terminalId,
                                     amount = reportItem?.transactionAmount)
                                 val (response, error) = safeRunIO {
                                     reportService.getCardWithdrawalStatus(authorization = "Bearer ${localStorage.authorizationToken}" , request)
@@ -406,15 +406,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
 
                                 if (response != null) {
                                     responseCode =  response.code
-                                    val status =  when(responseCode) {
-                                        "00" -> "Successful"
-                                        "06" -> "Failed"
-                                        "24" -> "Pending"
-                                        "XX" -> "Not Found"
-                                        else -> {
-                                            "Failed"
-                                        }
-                                    }
+                                    val status =  CardTransactionStatusCodeConverter[responseCode] ?: "Failed"
                                     transactionStatus = status
                                     if(response.isSuccessful){
                                         lastStatusUpdate = response.data?.dateUpdated

@@ -6,7 +6,10 @@ import androidx.core.content.edit
 import com.cluster.core.data.model.AgentInfo
 import com.cluster.core.data.model.AgentLoanEligibility
 import com.cluster.core.data.model.AuthResponse
+import com.cluster.core.data.model.NetworkMeasurement
 import com.cluster.core.util.delegates.*
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 
 /**
  * Created by Emmanuel Nosakhare <enosakhare@appzonegroup.com> on 8/5/2019.
@@ -38,8 +41,14 @@ class LocalStorage(
         AgentLoanEligibility.serializer(),
         defaultJson
     )
+    var networkMeasurement by jsonMutableListStore<NetworkMeasurement>(
+        "MOBILE_TRACKER",
+        defaultJson
+    )
+
     var isNfcEnabledOrDisabled: Boolean by booleanStore("enable_nfc", false)
     var isNotificationSoundEnabledOrDisabled: Boolean by booleanStore("notification_sound", false)
+    var isEmailPreferenceEnabledOrDisabled: Boolean by booleanStore("new_email_preference_5", false)
     fun getString(key: String): String? = getString(key, null)
 
     fun putString(key: String, value: String?) = edit { putString(key, value) }

@@ -17,6 +17,7 @@ import com.cluster.pos.R
 import com.cluster.pos.extension.isSuccessful
 import com.cluster.pos.extension.retrievalReferenceNumber37
 import com.cluster.pos.extension.transactionAmount4
+import com.cluster.pos.helpers.EODReportStatusCodeConverter
 import com.cluster.pos.models.FinancialTransaction
 import com.cluster.pos.printer.Alignment
 import com.cluster.pos.printer.ParcelablePrintJob
@@ -127,7 +128,7 @@ fun eodReceipt(
               PAN     ${trn.pan}
               Amount  ${transactionAmount.toCurrencyFormat()}
               RRN     ${trn.isoMsg.retrievalReferenceNumber37}
-              Status  ${if (iso.isSuccessful) "APPROVED" else "DECLINED"}
+              Status  ${if (iso.isSuccessful) "APPROVED" else if (trn.transmissionErrorResponse.isNotEmpty()) EODReportStatusCodeConverter[trn.transmissionErrorResponse] ?: "PENDING" else "DECLINED"}
               ------------------ 
               """.trimIndent(), align = Alignment.LEFT,
             fontSize = 20
@@ -135,7 +136,7 @@ fun eodReceipt(
     }
     text(
         """
-            ${totalAmount.toCurrencyFormat()} in card transactions
+            ${totalAmount.toCurrencyFormat()} in successful card transactions
             Total Card Transactions ${transactions.size}
         """.trimIndent(),  align = Alignment.LEFT,
         fontSize = 20

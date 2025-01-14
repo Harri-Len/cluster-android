@@ -34,6 +34,7 @@
     <string name="dateOfBirth">Date of Birth</string>
     <string name="syncAccountReport">Sync Account Report</string>
     <string name="reports">Reports</string>
+    <string name="transaction_report">Transaction Report</string>
     <string name="misc">Miscellaneous</string>
     <string name="placeOfBirth">Place of Birth</string>
     <string name="placeOfBirth_hint">Enter place of birth</string>
@@ -330,6 +331,7 @@
     <string name="title_activity_card_based_withdrawal2">CardBasedWithdrawalActivity2</string>
     <string name="transaction_summary">Please enter your PIN to cash out =N=<b>%s</b></string>
     <string name="title_activity_card_hotlist">Card Hot-list</string>
+    <string name="customize_your_experience_and_settings">Customize your experience and settings</string>
 
     <string name="card_pan">Card PAN</string>
     <string name="card_pan_hint">Enter Card PAN&#8230;</string>
@@ -339,7 +341,7 @@
     <string name="hotlist_reason_hint">Why do you want to hot-list the card?</string>
     <string name="question">Question</string>
     <string name="pay_with_transfer">Pay With Transfer</string>
-    <string name="notification_settings">Notification Settings</string>
+    <string name="preferences">Preferences</string>
     <string name="notification_sound">Notification Sounds</string>
     <string name="title_activity_token_cash_out">Token-based CashOut</string>
     <string name="online_functions">Online Functions</string>
@@ -513,6 +515,9 @@
     <string name="yes_continue">Yes, continue</string>
     <string name="no_cancel">No, cancel</string>
     <string name="no_available_data">No report is available for the date range.</string>
+    <string name="countdown">Countdown</string>
+    <string name="transaction_processing">Your transaction is processing, this may take up to 2mins. Thank you for your patience</string>
+    <string name="still_processing">Still processing. Thank you for your patience.</string>
     <string-array name="transaction_types">
         <item>CashIn</item>
         <item>CashOut</item>

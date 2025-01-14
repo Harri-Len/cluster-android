@@ -25,9 +25,8 @@ android {
         ndkVersion = "21.3.6528147"
         multiDexEnabled  true
         vectorDrawables.useSupportLibrary = true
-        versionCode 82
-        versionName "1.9.8.1"
-
+        versionCode 83
+        versionName "1.9.8.2"
         javaCompileOptions {
             annotationProcessorOptions {
                 arguments = [
@@ -233,7 +232,6 @@ dependencies {
     mfbgenericmposImplementation(project(":dspread"))
     pageImplementation(project(":nexgo"))
     pageImplementation(project(":horizonpay"))
-
     zikoramfbImplementation(project(":urovo_v67"))
 
     implementation("androidx.activity:activity-ktx:${Versions.activityKtx}")

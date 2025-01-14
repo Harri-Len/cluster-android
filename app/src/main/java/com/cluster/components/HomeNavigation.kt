@@ -75,6 +75,7 @@ sealed class BottomNavScreens(
 ) {
     object Home : BottomNavScreens("Home", R.string.home, R.drawable.ic_home)
     object Customer : BottomNavScreens("Customer", R.string.customer, R.drawable.payday_loan)
+    object Reports : BottomNavScreens("Report", R.string.reports, R.drawable.medical_report)
     object Transactions :
         BottomNavScreens("Transactions", R.string.transactions, R.drawable.deposit)
 

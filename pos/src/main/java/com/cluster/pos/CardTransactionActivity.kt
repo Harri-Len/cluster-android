@@ -10,9 +10,13 @@ import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.viewModels
+import com.cluster.core.data.api.ReportService
 import com.cluster.core.data.api.retrofitService
+import com.cluster.core.data.model.CardWithdrawalStatusResponse
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.LocalStorage.Companion.NFC
+import com.cluster.core.data.request.CardWithdrawalStatusRequest
+import com.cluster.core.data.response.PosNotificationModelResponse
 import com.cluster.core.util.*
 import com.cluster.core.util.delegates.getArrayList
 import com.cluster.pos.api.PosApiService
@@ -25,6 +29,7 @@ import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.data.create
 import com.cluster.pos.extension.*
 import com.cluster.pos.helpers.CardPaymentAIDConverter
+import com.cluster.pos.helpers.CardTransactionStatusCodeConverter
 import com.cluster.pos.helpers.IsoSocketHelper
 import com.cluster.pos.helpers.IsoSocketHelperSingleton
 import com.cluster.pos.model.RoutingConnectionInfo
@@ -35,6 +40,7 @@ import com.cluster.pos.models.MetaData
 import com.cluster.pos.models.PosNotificationModel
 import com.cluster.pos.models.PosTransaction
 import com.cluster.pos.models.Reversal
+import com.cluster.pos.models.SinglePosNotification
 import com.cluster.pos.models.TerminalInformation
 import com.cluster.pos.models.Transaction
 import com.cluster.pos.models.TransactionCardData
@@ -42,17 +48,24 @@ import com.cluster.pos.models.mapper.singlePosNotificationMapper
 import com.cluster.pos.printer.PrinterStatus
 import com.cluster.pos.printer.posReceipt
 import com.cluster.pos.service.CallHomeService
+import com.cluster.pos.util.executeCheckTransactionStatus
 import com.cluster.pos.util.executePosNotificationTransaction
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import org.jpos.iso.ISOMsg
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
 import org.koin.core.parameter.parametersOf
 import java.net.ConnectException
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.*
 import kotlin.concurrent.schedule
 
@@ -73,10 +86,12 @@ abstract class CardTransactionActivity : PosActivity() {
     abstract var transactionType: TransactionType
     private lateinit var cardData: CardData
     private val posApiService: PosApiService by retrofitService()
+    private val reportService: ReportService by retrofitService()
     private val posPreferences: PosPreferences by inject()
     private val callHomeService: CallHomeService by inject()
     lateinit var posParameter: PosParameter
     private val tcpToHttpClient : TcpToHttpClient by inject()
+    private val totalTimeInSeconds = 120
 
     @SuppressLint("SetTextI18n")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -291,6 +306,7 @@ abstract class CardTransactionActivity : PosActivity() {
     }
 
     fun initiateTransaction(request: ISOMsg) = mainScope.launch {
+        dialogProvider.showCountdownProgressBar(totalTimeInSeconds=totalTimeInSeconds)
         val supportedRoute = posPreferences.binCardRoutes?.getCurrentlySupportedRoute(request.pan!!, viewModel.amount.value!!)
         val remoteConnectionInfo = supportedRoute ?: config.remoteConnectionInfo
         posParameter = remoteConnectionInfo.getParameter(this@CardTransactionActivity)
@@ -334,7 +350,6 @@ abstract class CardTransactionActivity : PosActivity() {
             )
         )
 
-        dialogProvider.showProgressBar("Initiating transaction..")
         val(response, error) = executePosNotificationTransaction(
             fetcher = { posApiService.initiateCardWithdrawalNotification(
                 request = initiateNotificationRequest,
@@ -399,12 +414,11 @@ abstract class CardTransactionActivity : PosActivity() {
             responseCode = "XX",
             amountString = amount?.toCurrencyFormat() ?: "NGN0.00",
         )
-        if (cardData.pinBlock.isEmpty()) {
-            dialogProvider.showProgressBar("Pin Ok")
-            delay(1000)
-        }
+//        if (cardData.pinBlock.isEmpty()) {
+//            dialogProvider.showProgressBar("Pin Ok")
+//            delay(1000)
+//        }
 
-        dialogProvider.showProgressBar("Receiving...")
         callHomeService.stopCallHomeTimer()
 
         // Log transaction before making request
@@ -413,40 +427,42 @@ abstract class CardTransactionActivity : PosActivity() {
             posTransaction.apply { id = posTransactionId.toInt() }
         }
         var response : ISOMsg? = request
-        var error : Exception? = null
+        var generalError : Exception? = null
         var nodeName : String? = null
         val requeryConfig = remoteConnectionInfo.retryConfigurations
 
-        if(isNibssRouted(remoteConnectionInfo) || request.mti == "0100"){
-            val (isoResponse, err) = withContext(Dispatchers.IO) {
+        if(isNibssRouted(remoteConnectionInfo) || request.mti == "0100") {
+            val (isoResponse, nibssError) = withContext(Dispatchers.IO) {
                 return@withContext isoSocketHelper.send(request)
             }
             response = isoResponse
-            if (err != null) {
-                error = err
+            if (nibssError != null) {
+                generalError = nibssError
             }
-        }
-        else {
+        } else {
             val jsonRequest = convertToHttpPayload(request)
-            val (httpResponse, err) = safeRunIO {
-                tcpToHttpClient.service.sendRequest(mti = request.mti,
-                request = jsonRequest,
-                route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
-        }
+            val (httpResponse, httpError) = safeRunIO {
+                tcpToHttpClient
+                    .service
+                    .sendRequest(
+                        mti = request.mti,
+                        request = jsonRequest,
+                        route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}"
+                    )
+            }
             if (httpResponse != null && httpResponse.isSuccessful) {
-                nodeName = httpResponse.data.nodeName
+                nodeName = httpResponse.data?.nodeName
                 response = httpResponse.toISOMsg(request)
             }
             if(httpResponse != null && !httpResponse.isSuccessful){
-                dialogProvider.showError(err?.message)
+                dialogProvider.showError(httpError?.message)
             }
             if(httpResponse == null){
                 response = null
             }
-            if (err != null) {
-                error = err
+            if (httpError != null) {
+                generalError = httpError
             }
-
         }
 
         if((response == null || response.hasFailed) && request.mti == "0200") {
@@ -471,31 +487,84 @@ abstract class CardTransactionActivity : PosActivity() {
         try {
             callHomeService.startCallHomeTimer()
 
-            if (error != null) {
-                firebaseCrashlytics.recordException(error)
+            if (generalError != null) {
+                firebaseCrashlytics.recordException(generalError)
             }
 
-            if (response == null) {
-                showTransactionStatusPage(
-                    this@CardTransactionActivity,
-                    posTransaction,
-                    preferences,
-                    null
-                )
+            val transaction = withContext(Dispatchers.IO + SupervisorJob()) {
+                val newTransaction = if (response == null) {
+                    FinancialTransaction(request, cardType).apply {
+                        responseCode39 = "XX"
+                    }
+                } else {
+                    FinancialTransaction(response, cardType = cardType)
+                }
 
-                if (Platform.hasPrinter) {
-                    val printerStatus = withContext(Dispatchers.Default) { printer.check() }
-                    if (printerStatus != PrinterStatus.READY) {
-                        dialogProvider.showErrorAndWait(printerStatus.message)
-                        return@launch
-                    } else {
-                        val receipt = posReceipt(
-                            this@CardTransactionActivity,
-                            posTransaction = posTransaction,
-                            isCustomerCopy = true,
-                            preferences = preferences
-                        )
-                        printer.printAsync(receipt)
+                newTransaction.apply {
+                    createdAt = Instant.now()
+                    cardHolder = cardData.holder
+                    aid = cardData.aid
+                    nodeName = nodeName ?: remoteConnectionInfo.nodeName
+                    if (remoteConnectionInfo is RoutingConnectionInfo) {
+                        connectionInfo = remoteConnectionInfo
+                    }
+                }
+            }
+
+            if (response == null || response.responseCode39 == "68" || response.responseCode39 == "TE" || response.responseCode39 == "XX") {
+                mainScope.launch {
+                    val transactionStatusResponse = getRealTransactionStatus(isoMsg = request, transaction = transaction)
+                    if (transactionStatusResponse != null) {
+                        val responseCode = transactionStatusResponse.code
+                        val status = CardTransactionStatusCodeConverter[responseCode] ?: isoResponseMessage(responseCode)
+                        posTransaction.responseCode = responseCode
+                        transaction.responseCode39 = responseCode
+                        if (transactionStatusResponse.isSuccessful) {
+                            mainScope.launch {
+                                withContext(Dispatchers.IO + SupervisorJob()) {
+                                    posDatabase.runInTransaction {
+                                        posDatabase.financialTransactionDao()
+                                            .save(transaction)
+                                    }
+                                }
+                                CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                                    if (responseCode == "00") {
+                                        transaction.isoMsg.responseCode39 = responseCode
+                                        handleSettlement(
+                                            remoteConnectionInfo,
+                                            transaction
+                                        )
+                                    }
+                                }
+                                showTransactionStatusPage(
+                                    this@CardTransactionActivity,
+                                    posTransaction,
+                                    preferences,
+                                    null,
+                                    status
+                                )
+                                if (Platform.hasPrinter) {
+                                    val printerStatus =
+                                        withContext(Dispatchers.Default) { printer.check() }
+                                    if (printerStatus != PrinterStatus.READY) {
+                                        dialogProvider.showErrorAndWait(printerStatus.message)
+                                        return@launch
+                                    } else {
+                                        val receipt = posReceipt(
+                                            this@CardTransactionActivity,
+                                            posTransaction = posTransaction,
+                                            isCustomerCopy = true,
+                                            preferences = preferences
+                                        )
+                                        printer.printAsync(receipt)
+                                    }
+                                }
+
+                            }
+                        } else {
+                            transaction.transmissionErrorResponse = "XX"
+                            showErrorAndSaveTransaction(transaction, "Transaction pending, please check your transaction report for the status.")
+                        }
                     }
                 }
                 return@launch
@@ -508,16 +577,6 @@ abstract class CardTransactionActivity : PosActivity() {
             }
 
             response.set(4, request.transactionAmount4)
-
-            val transaction = FinancialTransaction(response, cardType = cardType).apply {
-                createdAt = Instant.now()
-                cardHolder = cardData.holder
-                aid = cardData.aid
-                nodeName = nodeName ?: remoteConnectionInfo.nodeName
-                if (remoteConnectionInfo is RoutingConnectionInfo) {
-                    connectionInfo = remoteConnectionInfo
-                }
-            }
 
             withContext(Dispatchers.IO) {
                 posDatabase.runInTransaction {
@@ -567,7 +626,69 @@ abstract class CardTransactionActivity : PosActivity() {
                 handleRequeryRequest(requeryConfig, request, "NULL", isoSocketHelper, remoteConnectionInfo = remoteConnectionInfo)
             }
         } finally {
+//            dialogProvider.hideCountdownProgressBar()
             dialogProvider.hideProgressBar()
+        }
+    }
+
+    private fun showErrorAndSaveTransaction(transaction: FinancialTransaction, message: String) {
+        dialogProvider.showError(message) {
+            onClose {
+                CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                    withContext(Dispatchers.IO) {
+                        posDatabase.runInTransaction {
+                            posDatabase.financialTransactionDao().save(transaction)
+                        }
+                    }
+                }
+                finish()
+            }
+        }
+    }
+
+    private suspend fun getRealTransactionStatus(isoMsg: ISOMsg, transaction: FinancialTransaction): CardWithdrawalStatusResponse? {
+        try {
+            val cardWithdrawalStatusRequest = CardWithdrawalStatusRequest(
+                rrn = isoMsg.retrievalReferenceNumber37,
+                terminalid = localStorage.agent?.terminalID,
+                date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")).toString(),
+                amount = isoMsg.transactionAmount4?.toDouble()?.div(100.0)
+            )
+            val(response) = executeCheckTransactionStatus(
+                fetcher = {
+                    reportService.getCardWithdrawalStatus(
+                        authorization = "Bearer ${localStorage.authorizationToken}",
+                        request = cardWithdrawalStatusRequest
+                    )
+                },
+                reFetcher = { reportService.getCardWithdrawalStatus(
+                    authorization = "Bearer ${localStorage.authorizationToken}",
+                    request = cardWithdrawalStatusRequest
+                ) },
+                dialogProvider = dialogProvider,
+            )
+//            dialogProvider.hideCountdownProgressBar()
+//            dialogProvider.hideProgressBar()
+            if(response == null) {
+                transaction.transmissionErrorResponse = "XX"
+                dialogProvider.showError("Could not process request.\nPlease check your transaction report for the real status of this transaction.") {
+                    onClose {
+                        CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                            withContext(Dispatchers.IO) {
+                                posDatabase.runInTransaction {
+                                    posDatabase.financialTransactionDao().save(transaction)
+                                }
+                            }
+                        }
+                        finish()
+                    }
+                }
+            }
+            return response
+        } catch(e: Exception){
+            e.printStackTrace()
+            firebaseCrashlytics.recordException(e)
+            return null
         }
     }
 
@@ -600,19 +721,25 @@ abstract class CardTransactionActivity : PosActivity() {
                         val mti = requeryConfig.messageTypeIndicator.padStart(4, '0')
                         request.mti = if (attempt > 2 && result.error !is ConnectException) mti.plus(1) else mti
                         timeout = requeryConfig.timeout
-                        runOnUiThread { dialogProvider.showProgressBar("Retrying...$attempt") }
+                    }
+                    request.apply {
+                        terminalId41 = config.terminalId
                     }
                     var requeryResult: SafeRunResult<ISOMsg>
                     var httpISOMsgResponse : ISOMsg? = request
 
                     if(isNibssRouted(remoteConnectionInfo)){
                         requeryResult =  isoSocketHelper.send(request, isRetry, timeout)
-                    }
-                    else{
+                    } else {
                         val jsonRequest = convertToHttpPayload(request)
-                        val (httpResponse, err) = safeRunIO {
-                            tcpToHttpClient.service.sendRequest(mti = request.mti,
-                                request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
+                        val (httpResponse, httpError) = safeRunIO {
+                            tcpToHttpClient
+                                .service
+                                .sendRequest(
+                                    mti = request.mti,
+                                    request = jsonRequest,
+                                    route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}"
+                                )
                         }
                         if (httpResponse != null && httpResponse.isSuccessful) {
                             httpISOMsgResponse = httpResponse.toISOMsg(request)
@@ -684,6 +811,9 @@ abstract class CardTransactionActivity : PosActivity() {
                 }
 
                 val singlePosNotification = posNotification.singlePosNotificationMapper()
+                firebaseAnalytics.logEvent("Pos_Transaction_Notification_Request", Bundle().apply {
+                    putString("pos_notification_request", Json.encodeToString(SinglePosNotification.serializer(), singlePosNotification))
+                })
                 withContext(Dispatchers.IO){
                     val singlePosNotificationId = posDatabase.singlePosNotificationDao().save(singlePosNotification)
                     singlePosNotification.apply { id = singlePosNotificationId.toInt() }
@@ -708,14 +838,11 @@ abstract class CardTransactionActivity : PosActivity() {
                     withContext(Dispatchers.IO) {
                         posDatabase.singlePosNotificationDao().delete(singlePosNotification.id)
                     }
-                    debugOnly {
-                        debug("CHECKPOINT : Transaction updated successfully")
-                    }
+                    firebaseAnalytics.logEvent("Pos_Transaction_Notification_Response", Bundle().apply {
+                        putString("pos_notification_response", Json.encodeToString(PosNotificationModelResponse.serializer(), response))
+                    })
                 }
-            }
-            else -> {
-
-            }
+            } else -> {}
         }
     }
 
@@ -727,10 +854,6 @@ abstract class CardTransactionActivity : PosActivity() {
             return result
         }
 
-        runOnUiThread {
-            dialogProvider.showProgressBar("Reversing...")
-        }
-
         withContext(Dispatchers.IO) {
             delay(1000)
 
@@ -738,6 +861,7 @@ abstract class CardTransactionActivity : PosActivity() {
                 processingCode3 = processingCode("00")
                 messageReasonCode56 = "4021"
                 acquiringInstIdCode32 = localStorage.institutionCode
+                terminalId41 = config.terminalId
                 applyManagementData(isoSocketHelper.parameters.managementData)
             }
 
@@ -746,9 +870,6 @@ abstract class CardTransactionActivity : PosActivity() {
                     request = reversal,
                     maxAttempts = 4,
                 ) {
-                    runOnUiThread {
-                        dialogProvider.showProgressBar("Reversing...$it")
-                    }
 
                     delay(1000)
 
@@ -765,7 +886,6 @@ abstract class CardTransactionActivity : PosActivity() {
                         tcpToHttpClient.service.sendRequest(mti = reversal.mti,
                             request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
                     }
-                    runOnUiThread { dialogProvider.showProgressBar("Reversing...$attempt") }
 
                     delay(1000)
 
@@ -794,10 +914,6 @@ abstract class CardTransactionActivity : PosActivity() {
                 }
                 posDatabase.reversalDao().save(reversalRecord)
             }
-        }
-
-        runOnUiThread {
-            dialogProvider.hideProgressBar()
         }
 
         return result
@@ -839,6 +955,7 @@ abstract class CardTransactionActivity : PosActivity() {
     internal fun onTransactionDidFinish() {
         posManager.cardReader.endWatch()
         dialogProvider.hideProgressBar()
+        dialogProvider.hideCountdownProgressBar()
         val cardReaderEvent = viewModel.cardReaderEvent.value
         if (cardReaderEvent == CardReaderEvent.CHIP || cardReaderEvent == CardReaderEvent.CHIP_FAILURE) {
             mainScope.launch {
@@ -868,6 +985,7 @@ abstract class CardTransactionActivity : PosActivity() {
             posManager.cleanUpEmv()
             viewModel.clearAmount()
             dialogProvider.cancelDialogProvider()
+            dialogProvider.cancelCountdownDialogProvider()
         }
         super.onDestroy()
     }

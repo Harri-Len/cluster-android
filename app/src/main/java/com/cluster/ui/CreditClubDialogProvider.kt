@@ -5,13 +5,16 @@ import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.os.CountDownTimer
 import android.view.LayoutInflater
 import android.view.View
 import android.view.Window
 import android.widget.DatePicker
 import android.widget.EditText
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.compose.ui.res.stringResource
 import androidx.core.widget.doOnTextChanged
 import androidx.databinding.DataBindingUtil
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -37,6 +40,8 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
         else throw IllegalStateException("Dialog provider context must either be a fragment or activity")
 
     private var currentProgressDialog: Dialog? = null
+    private var currentCountdownDialog : Dialog? = null
+    private var timer: CountDownTimer? = null
 
     private val progressDialog: Dialog
         get() {
@@ -44,6 +49,14 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
                 currentProgressDialog = getDialog(R.layout.dialog_progress_layout, activity)
             }
             return currentProgressDialog!!
+        }
+
+    private val countdownDialog: Dialog
+        get() {
+            if (currentCountdownDialog == null) {
+                currentCountdownDialog = getDialog(R.layout.dialog_countdown, activity)
+            }
+            return currentCountdownDialog!!
         }
 
     override fun hideProgressBar() {
@@ -61,11 +74,36 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
             currentProgressDialog = null
         }
     }
+    override fun hideCountdownProgressBar() {
+        if (activity.isFinishing) {
+            currentCountdownDialog = null
+            return
+        }
+
+        activity.runOnUiThread {
+            safeRun {
+                if (countdownDialog.isShowing && !activity.isFinishing) {
+                    countdownDialog.dismiss()
+                    timer?.cancel()
+                }
+            }
+            currentCountdownDialog = null
+        }
+    }
 
     override fun cancelDialogProvider() {
         if(activity.isDestroyed){
             progressDialog.dismiss()
             currentProgressDialog = null
+            return
+        }
+    }
+
+    override fun cancelCountdownDialogProvider() {
+        if(activity.isDestroyed){
+            countdownDialog.dismiss()
+            timer?.cancel()
+            currentCountdownDialog = null
             return
         }
     }
@@ -80,6 +118,7 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
     override fun showError(message: CharSequence?, block: DialogListenerBlock<*>?) {
         activity.runOnUiThread {
             hideProgressBar()
+            hideCountdownProgressBar()
             val dialog = getErrorDialog(activity, message)
 
             dialog.findViewById<View>(R.id.close_btn).setOnClickListener {
@@ -95,6 +134,7 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
         suspendCoroutine<Unit> { continuation ->
             activity.runOnUiThread {
                 hideProgressBar()
+                hideCountdownProgressBar()
                 val dialog = getErrorDialog(activity, message).apply {
                     setOnDismissListener {
                         continuation.resume(Unit)
@@ -113,6 +153,7 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
         suspendCoroutine<Unit> { continuation ->
             activity.runOnUiThread {
                 hideProgressBar()
+                hideCountdownProgressBar()
                 val dialog = getErrorDialogWithTitle(activity, title, message).apply {
                     setOnDismissListener {
                         continuation.resume(Unit)
@@ -211,6 +252,44 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
         }
 
         return progressDialog
+    }
+
+    override fun showCountdownProgressBar(
+        isCancellable: Boolean,
+        totalTimeInSeconds: Int,
+        block: DialogListenerBlock<*>?
+    ) : Dialog {
+        activity.runOnUiThread {
+            val progressBar = countdownDialog.findViewById<ProgressBar>(R.id.progress_circular)
+            val countdownTime = countdownDialog.findViewById<TextView>(R.id.countdown_time)
+            val countdownMessage = countdownDialog.findViewById<TextView>(R.id.countdown_message)
+
+            countdownMessage.text = context.getString( R.string.transaction_processing)
+            progressBar.max = totalTimeInSeconds
+
+            fun startCountdown() {
+                timer?.cancel()
+                timer = object : CountDownTimer(totalTimeInSeconds * 1000L, 1000L) {
+                    override fun onTick(millisUntilFinished: Long) {
+                        val secondsLeft = (millisUntilFinished / 1000).toInt()
+                        val minutes = secondsLeft / 60
+                        val seconds = secondsLeft % 60
+                        countdownTime.text = String.format("%02d:%02d", minutes, seconds)
+                        progressBar.progress = totalTimeInSeconds - secondsLeft
+                    }
+
+                    override fun onFinish() {
+                        startCountdown()
+                        countdownMessage.text = context.getString( R.string.still_processing)
+                    }
+                }
+                timer?.start()
+            }
+            startCountdown()
+
+            if (!countdownDialog.isShowing) countdownDialog.show()
+        }
+        return countdownDialog
     }
 
     override fun requestPIN(title: CharSequence, subtitle: CharSequence, block: DialogListenerBlock<String>) {
@@ -560,7 +639,6 @@ class CreditClubDialogProvider(override val context: Context) : DialogProvider {
                     listener?.close()
                 }
             }
-
             dialog.show()
         }
     }

@@ -12,7 +12,7 @@ class CommissionsActivity : CreditClubActivity(R.layout.activity_commissions) {
         ActivityCommissionsManager(
             this,
             binding,
-            institutionConfig.transactionTypes
+            transactionTypeConfig.getTransactionType()
         )
     }
 

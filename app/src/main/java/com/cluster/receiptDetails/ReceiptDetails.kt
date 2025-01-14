@@ -130,7 +130,6 @@ fun PayWithTransferReport(
     date : String,
     amountSettled : String,
     settlementStatus : String,
-    senderAcctNo : String,
     print : () -> Unit,
     share : () -> Unit,
     tranRef : String
@@ -152,7 +151,6 @@ fun PayWithTransferReport(
             rowItem(item = "Senders Bank", itemValue = bank)
             rowItem(item = "Amount Settled", itemValue = amountSettled)
             rowItem(item = "Settlement Status", itemValue = settlementStatus)
-            rowItem(item = "Sender Account No.", itemValue = senderAcctNo)
             rowItem(item = "Date", itemValue = date)
             rowItem(item = "Transaction Ref.", itemValue = tranRef)
             rowItem(item = "Account Name", itemValue = virtualAccountName)
@@ -413,7 +411,7 @@ fun POSCashOutReport(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 checkStatusButton(
-                    checkStatus = checkCardWithdrawalStatus
+                    checkStatus = { checkCardWithdrawalStatus() }
                 )
                 receiptButton(
                     print = { print() },

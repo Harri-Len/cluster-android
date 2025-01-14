@@ -26,6 +26,7 @@ import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.*
 import com.cluster.core.util.delegates.deleteArrayList
+import com.cluster.core.util.notification.stopSound
 import com.cluster.core.work.PWTNotificationWorker
 import com.cluster.pos.CardTransferActivity
 import com.cluster.pos.CardWithdrawalActivity
@@ -33,11 +34,12 @@ import com.cluster.pos.Platform
 import com.cluster.ui.rememberBean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 fun Activity.logout(preferences: SharedPreferences) {
-    val ioScope = CoroutineScope(Dispatchers.IO)
+    val ioScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     ioScope.launch {
         safeRunIO {
             CoreDatabase.getInstance(applicationContext).appFunctionUsageDao().deleteAll().run {
@@ -59,6 +61,7 @@ fun Activity.logout(preferences: SharedPreferences) {
             }
 
             PWTNotificationWorker.cancelJob()
+            stopSound(context = this@logout)
         }
     }
     val intent = Intent(applicationContext, LoginActivity::class.java)
@@ -66,11 +69,11 @@ fun Activity.logout(preferences: SharedPreferences) {
     intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
+
     intent.putExtra("LOGGED_OUT", true)
 
     finish()
     startActivity(intent)
-    android.os.Process.killProcess(android.os.Process.myPid())
 }
 
 fun Context.showToast(message: String){

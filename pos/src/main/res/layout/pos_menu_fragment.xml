@@ -95,12 +95,6 @@
                         app:text='@{"cash adv"}' />
 
                     <include
-                        android:id="@+id/eod_button"
-                        layout="@layout/card_menu_button"
-                        app:src='@{@drawable/ic_cash_out}'
-                        app:text='@{"End of day"}' />
-
-                    <include
                         android:id="@+id/admin_button"
                         layout="@layout/card_menu_button"
                         app:src='@{@drawable/ic_admin}'

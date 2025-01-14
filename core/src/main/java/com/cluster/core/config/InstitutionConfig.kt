@@ -6,10 +6,13 @@ interface InstitutionConfig {
     val name: String
     val hasOnlineFunctions: Boolean
     val hasHlaTagging: Boolean
-    val transactionTypes: List<TransactionType>
     val flows: FlowConfig
     val categories: CategoryConfig
     val bankAccountNumberLength: Int
+}
+
+interface TransactionTypeConfig {
+    fun getTransactionType() : List<TransactionType>
 }
 
 data class FlowConfig(

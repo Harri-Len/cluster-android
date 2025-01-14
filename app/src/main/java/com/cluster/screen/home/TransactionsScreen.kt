@@ -60,13 +60,13 @@ fun TransactionsScreen(
             }
         }
         if (returnedList != null) {
-            if(returnedList.contains(SAME_BANK_CARD_TRANSFER) || returnedList.contains(
-                    OTHER_BANK_CARD_TRANSFER) && Platform.isPOS){
+            if ((returnedList.contains(SAME_BANK_CARD_TRANSFER) || returnedList.contains(OTHER_BANK_CARD_TRANSFER)) && Platform.isPOS) {
                 item {
                     SmallMenuButton(
                         text = "Card Transfer",
                         icon = painterResource(id = R.drawable.card_transfer_icon),
-                        onClick = { composeNavController.navigate(Routes.CardsTransfer)})
+                        onClick = { composeNavController.navigate(Routes.CardsTransfer)}
+                    )
                 }
             }
             if (returnedList.contains(DEPOSIT)) {
@@ -138,8 +138,7 @@ fun TransactionsScreen(
                 }
             }
         }
-        else //onClick = { fragment.openPageById(R.id.token_withdrawal_button) }
-        {
+        else {
             if (!Platform.isPOS && returnedList == null){
                 item {
                     Box(

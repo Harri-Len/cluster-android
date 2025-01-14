@@ -3,6 +3,7 @@ package com.cluster
 import android.view.MenuItem
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.CreditClubFragment
+import com.cluster.core.util.notification.stopSound
 
 
 class MainActivity : CreditClubActivity(R.layout.activity_main) {
@@ -21,5 +22,10 @@ class MainActivity : CreditClubActivity(R.layout.activity_main) {
         val fragment = navHostFragment?.childFragmentManager?.fragments?.get(0)
 
         if (fragment == null || fragment !is CreditClubFragment || !fragment.onBackPressed()) super.onBackPressed()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        stopSound(this@MainActivity)
     }
 }

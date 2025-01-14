@@ -17,11 +17,11 @@ fun isNibssRouted(remoteConnectionInfo: RemoteConnectionInfo) : Boolean {
 }
 fun TransactionDebitResponse.toISOMsg(isoMsg : ISOMsg): ISOMsg {
     try {
-        // Field 39: Response Code
+        /* Field 39: Response Code */
         if (code != null) {
             isoMsg.set(39, code)
         }
-        // Field 122: Additional Response Data (Message)
+        /* Field 122: Additional Response Data (Message) */
         if (message != null) {
             isoMsg.set(122, message)
         }
