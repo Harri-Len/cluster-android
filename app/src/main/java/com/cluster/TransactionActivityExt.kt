@@ -29,11 +29,9 @@ suspend inline fun <T : BackendResponse> executeTransaction(
     pendingTransaction: PendingTransaction,
     dialogProvider: DialogProvider,
     localStorage : LocalStorage,
-//    pendingTransactionsBox: Box<PendingTransaction>,
 ): SafeRunResult<T?> = coroutineScope {
     var result: SafeRunResult<T?>
     var tryCount = 0
-//    var pendingTransactionId: Long? = null
 
     transactionLoop@ while (true) {
         result = if (tryCount == 0) {
@@ -53,7 +51,6 @@ suspend inline fun <T : BackendResponse> executeTransaction(
 
         // Store pending and unconfirmed transaction for requery
         if ((response == null || response.isPending())) {
-//            pendingTransactionId = pendingTransactionsBox.put(pendingTransaction)
             localStorage.pendingTransaction.add(pendingTransaction)
         }
 
@@ -71,10 +68,6 @@ suspend inline fun <T : BackendResponse> executeTransaction(
             when {
                 response.isSuccess() -> {
                     localStorage.pendingTransaction.remove(pendingTransaction)
-//                    if (pendingTransactionId != null) {
-//                        // delete pending transaction once confirmed successful
-////                        pendingTransactionsBox.remove(pendingTransactionId)
-//                    }
                     break@transactionLoop
                 }
                 response.isPendingOnBank() -> {
@@ -94,10 +87,6 @@ suspend inline fun <T : BackendResponse> executeTransaction(
                 }
                 response.isFailure() -> {
                     localStorage.pendingTransaction.remove(pendingTransaction)
-//                    if (pendingTransactionId != null) {
-//                        // delete pending transaction once confirmed failed
-////                        pendingTransactionsBox.remove(pendingTransactionId)
-//                    }
                     break@transactionLoop
                 }
             }

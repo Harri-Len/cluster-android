@@ -36,7 +36,6 @@ import com.cluster.authentication.AuthViewModel
 import com.cluster.authentication.AuthenticationServiceRepository
 import com.cluster.authentication.getOTP
 import com.cluster.core.config.InstitutionConfig
-import com.cluster.core.data.ClusterObjectBox
 import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.AuthService
 import com.cluster.core.data.api.AuthenticationService
@@ -64,8 +63,6 @@ import com.cluster.receipt.fundsTransferReceipt
 import com.cluster.ui.*
 import com.google.firebase.ktx.Firebase
 import com.google.firebase.perf.ktx.performance
-import io.objectbox.Box
-import io.objectbox.kotlin.boxFor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -149,8 +146,9 @@ fun FundsTransfer(
     var transactionPending by remember { mutableStateOf(false)}
     var transferAttemptCount by remember { mutableStateOf(0) }
     var retryPolicy: RetryPolicy? by remember { mutableStateOf(null) }
-    var pendingTransactionId: Long? by remember { mutableStateOf(null) }
-
+    var pendingTransactionState : PendingTransaction? by remember {
+        mutableStateOf(null)
+    }
     val amountIsValid = remember(amountString) {
         amountString.isNotEmpty() && amountString.toDoubleOrNull()?.let { it > 0.0 } ?: false
     }
@@ -183,11 +181,6 @@ fun FundsTransfer(
         !isVerified -> stringResource(R.string.enter_account)
         showConfirmation -> stringResource(R.string.confirm)
         else -> stringResource(R.string.funds_transfer)
-    }
-
-    val clusterObjectBox: ClusterObjectBox by rememberBean()
-    val pendingTransactionsBox: Box<PendingTransaction> = remember {
-        clusterObjectBox.boxStore.boxFor()
     }
 
    var fundsTransferRequest : FundsTransferRequest? by remember{mutableStateOf(null)}
@@ -361,8 +354,8 @@ fun FundsTransfer(
                 }
 
                 // Store pending and unconfirmed transaction for requery
-                if ((response == null || response.isPending()) && pendingTransactionId == null) {
-                    val pendingTransaction = PendingTransaction(
+                if ((response == null || response.isPending()) && pendingTransactionState == null) {
+                    var pendingTransaction = PendingTransaction(
                         transactionType = if (isSameBank == true) TransactionType.LocalFundsTransfer else TransactionType.FundsTransferCommercialBank,
                         requestJson = defaultJson.encodeToString(
                             FundsTransferRequest.serializer(),
@@ -376,7 +369,8 @@ fun FundsTransfer(
                         lastCheckedAt = null,
                         transactionPending = transactionPending
                     )
-                    pendingTransactionId = pendingTransactionsBox.put(pendingTransaction)
+                    pendingTransactionState = pendingTransaction
+                    localStorage.pendingTransaction.add(pendingTransactionState!!)
                 }
 
                 if (error != null) {
@@ -400,19 +394,17 @@ fun FundsTransfer(
                         retryPolicy = RetryPolicy.AutoRetry
                     }
                     response.isFailure() -> {
-                        if (pendingTransactionId != null) {
+                        if (pendingTransactionState != null) {
                             // delete pending transaction once confirmed failed
-                            pendingTransactionsBox.remove(pendingTransactionId!!)
+                            localStorage.pendingTransaction.remove(pendingTransactionState)
                         }
 
                         retryPolicy = null
                         errorMessage = response.responseMessage ?: ""
                     }
-                    response.isSuccess() && pendingTransactionId != null -> {
-                        if (pendingTransactionId != null) {
+                    response.isSuccess() && pendingTransactionState != null -> {
                             // delete pending transaction once confirmed successful
-                            pendingTransactionsBox.remove(pendingTransactionId!!)
-                        }
+                        localStorage.pendingTransaction.remove(pendingTransactionState)
 
                         retryPolicy = null
                     }

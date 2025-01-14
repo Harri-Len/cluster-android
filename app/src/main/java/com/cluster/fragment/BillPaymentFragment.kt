@@ -11,7 +11,6 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.cluster.R
-import com.cluster.core.data.ClusterObjectBox
 import com.cluster.core.data.api.BillsPaymentService
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.model.BillCategory
@@ -33,13 +32,10 @@ import com.cluster.ui.dataBinding
 import com.cluster.utility.FunctionIds
 import com.google.firebase.ktx.Firebase
 import com.google.firebase.perf.ktx.performance
-import io.objectbox.Box
-import io.objectbox.kotlin.boxFor
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import org.koin.android.ext.android.inject
 import java.time.Instant
 
 class BillPaymentFragment : CreditClubFragment(R.layout.bill_payment_fragment) {
@@ -49,7 +45,6 @@ class BillPaymentFragment : CreditClubFragment(R.layout.bill_payment_fragment) {
     override val functionId = FunctionIds.PAY_BILL
     private val uniqueReference by lazy { localStorage.newTransactionReference() }
     private val billsPaymentService: BillsPaymentService by retrofitService()
-    private val clusterObjectBox: ClusterObjectBox by inject()
     private val billsPaymentTrace = Firebase.performance.newTrace("bills_payment_time_to_value")
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
@@ -386,7 +381,6 @@ class BillPaymentFragment : CreditClubFragment(R.layout.bill_payment_fragment) {
         )
         dialogProvider.showProgressBar("Processing request")
         val requestTime = Instant.now()
-        val pendingTransactionsBox: Box<PendingTransaction> = clusterObjectBox.boxStore.boxFor()
         val pendingTransaction = PendingTransaction(
             transactionType = if (isAirtime) TransactionType.Recharge else TransactionType.BillsPayment,
             requestJson = defaultJson.encodeToString(
@@ -406,7 +400,7 @@ class BillPaymentFragment : CreditClubFragment(R.layout.bill_payment_fragment) {
             fetcher = { requestOptions },
             reFetcher = { billsPaymentService.billPaymentStatus(request) },
             pendingTransaction = pendingTransaction,
-            pendingTransactionsBox = pendingTransactionsBox,
+            localStorage = localStorage,
             dialogProvider = dialogProvider,
         )
         dialogProvider.hideProgressBar()

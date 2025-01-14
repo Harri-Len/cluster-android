@@ -7,7 +7,6 @@ import com.cluster.databinding.ActivityWithdrawBinding
 import com.cluster.fragment.WithdrawalViewModel
 import com.cluster.receipt.withdrawalReceipt
 import com.cluster.utility.FunctionIds
-import com.cluster.core.data.ClusterObjectBox
 import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.StaticService
 import com.cluster.core.data.api.retrofitService
@@ -20,11 +19,8 @@ import com.cluster.core.util.delegates.contentView
 import com.cluster.core.util.delegates.defaultJson
 import com.cluster.core.util.finishOnClose
 import com.cluster.core.util.toString
-import io.objectbox.Box
-import io.objectbox.kotlin.boxFor
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
-import org.koin.android.ext.android.inject
 import java.time.Instant
 
 /**
@@ -46,8 +42,6 @@ class WithdrawActivity : CustomerBaseActivity(flowName = "withdrawal") {
     private val staticService: StaticService by retrofitService()
     private val transactionService: StaticService by retrofitService(TRANSACTIONS_CLIENT)
     private val preferences by lazy{getSharedPreferences("JSON_STORAGE", 0)}
-
-//    private val clusterObjectBox: ClusterObjectBox by inject()
 
     override fun onCustomerReady(savedInstanceState: Bundle?) {
         binding.lifecycleOwner = this
@@ -206,7 +200,6 @@ class WithdrawActivity : CustomerBaseActivity(flowName = "withdrawal") {
     private suspend fun withdraw(request: WithdrawalRequest) {
         dialogProvider.showProgressBar("Processing transaction")
         val requestTime = Instant.now()
-//        val pendingTransactionsBox: Box<PendingTransaction> = clusterObjectBox.boxStore.boxFor()
         val pendingTransaction = PendingTransaction(
             transactionType = TransactionType.CashOut,
             requestJson = defaultJson.encodeToString(
@@ -232,7 +225,6 @@ class WithdrawActivity : CustomerBaseActivity(flowName = "withdrawal") {
                         },
             pendingTransaction = pendingTransaction,
             localStorage = localStorage,
-//            pendingTransactionsBox = pendingTransactionsBox,
             dialogProvider = dialogProvider,
         )
         dialogProvider.hideProgressBar()

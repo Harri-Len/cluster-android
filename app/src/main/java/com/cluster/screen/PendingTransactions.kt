@@ -1,6 +1,7 @@
 package com.cluster.screen
 
 import android.content.SharedPreferences
+import android.util.Log
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -8,8 +9,6 @@ import androidx.compose.material.Divider
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -21,11 +20,11 @@ import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.navigation.NavController
 import com.cluster.R
-import com.cluster.core.data.ClusterObjectBox
 import com.cluster.core.data.api.BillsPaymentService
 import com.cluster.core.data.api.CardlessWithdrawalService
 import com.cluster.core.data.api.FundsTransferService
 import com.cluster.core.data.model.*
+import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.request.CrossBankRequest
 import com.cluster.core.data.request.FundsTransferRequest
 import com.cluster.core.type.TransactionType
@@ -42,12 +41,8 @@ import com.cluster.receipt.fundsTransferReceipt
 import com.cluster.ui.*
 import com.cluster.utility.FunctionIds
 import com.cluster.utility.FunctionUsageTracker
-import io.objectbox.Box
-import io.objectbox.android.ObjectBoxLiveData
-import io.objectbox.kotlin.boxFor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.serialization.decodeFromString
 import java.time.Instant
 
 @Composable
@@ -57,13 +52,10 @@ fun PendingTransactions(
 ) {
     FunctionUsageTracker(fid = FunctionIds.PENDING_TRANSACTIONS)
     val context = LocalContext.current
-    val clusterObjectBox: ClusterObjectBox by rememberBean()
-    val pendingTransactionsBox: Box<PendingTransaction> = remember {
-        clusterObjectBox.boxStore.boxFor()
-    }
-    val transactions by remember {
-        ObjectBoxLiveData(pendingTransactionsBox.query().orderDesc(PendingTransaction_.id).build())
-    }.observeAsState(emptyList())
+    val localStorage: LocalStorage by rememberBean()
+    val transactions = localStorage.pendingTransaction.toList()
+    Log.d("Pending Transactions", transactions.toString())
+    Log.d("Pending Local", localStorage.pendingTransaction.toString())
     val coroutineScope = rememberCoroutineScope()
     val dialogProvider by rememberDialogProvider()
     val fundsTransferService: FundsTransferService by rememberRetrofitService()
@@ -120,7 +112,7 @@ fun PendingTransactions(
                 )
                 return@checkStatus
             } else {
-                pendingTransactionsBox.remove(transaction.id)
+                localStorage.pendingTransaction.removeAt(transaction.id.toInt())
             }
 
             val receipt: ParcelablePrintJob = when (transaction.transactionType) {

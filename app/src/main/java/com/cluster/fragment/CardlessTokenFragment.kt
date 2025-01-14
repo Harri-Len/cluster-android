@@ -11,7 +11,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.cluster.R
-import com.cluster.core.data.ClusterObjectBox
 import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.CardlessWithdrawalService
 import com.cluster.core.data.api.StaticService
@@ -31,8 +30,6 @@ import com.cluster.ui.dataBinding
 import com.cluster.utility.FunctionIds
 import com.google.firebase.ktx.Firebase
 import com.google.firebase.perf.ktx.performance
-import io.objectbox.Box
-import io.objectbox.kotlin.boxFor
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,7 +50,6 @@ class CardlessTokenFragment : CreditClubFragment(R.layout.cardless_token_withdra
     private val submitTokenRequest = SubmitTokenRequest()
     private val additionalString = SubmitTokenRequest.Additional()
     private val uniqueReference = UUID.randomUUID().toString()
-    private val clusterObjectBox: ClusterObjectBox by inject()
     private val transactionService : StaticService by retrofitService(TRANSACTIONS_CLIENT)
     private val tokenWithdrawalTrace = Firebase.performance.newTrace("token_withdrawal_time_to_value")
 
@@ -316,7 +312,6 @@ class CardlessTokenFragment : CreditClubFragment(R.layout.cardless_token_withdra
         }
 
         val requestTime = Instant.now()
-        val pendingTransactionsBox: Box<PendingTransaction> = clusterObjectBox.boxStore.boxFor()
         val pendingTransaction = PendingTransaction(
             transactionType = TransactionType.CrossBankTokenWithdrawal,
             requestJson = defaultJson.encodeToString(
@@ -343,7 +338,7 @@ class CardlessTokenFragment : CreditClubFragment(R.layout.cardless_token_withdra
                 institutionCode = localStorage.institutionCode,
             ) },
             pendingTransaction = pendingTransaction,
-            pendingTransactionsBox = pendingTransactionsBox,
+            localStorage = localStorage,
             dialogProvider = dialogProvider,
         )
 

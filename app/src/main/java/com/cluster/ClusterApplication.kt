@@ -22,7 +22,7 @@ import com.cluster.config.startPosApp
 import com.cluster.config.uiModule
 import com.cluster.config.workerModule
 import com.cluster.core.R
-import com.cluster.core.data.clusterObjectBoxModule
+//import com.cluster.core.data.clusterObjectBoxModule
 import com.cluster.core.data.prefs.AppDataStorage
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.moveTo
@@ -81,7 +81,7 @@ class ClusterApplication : Application() {
 
             modules(
                 listOf(
-                    clusterObjectBoxModule,
+//                    clusterObjectBoxModule,
                     apiModule,
                     dataModule,
                     uiModule,
