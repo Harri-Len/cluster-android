@@ -1,7 +1,6 @@
 package com.cluster.screen
 
 import android.content.SharedPreferences
-import android.util.Log
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -54,8 +53,6 @@ fun PendingTransactions(
     val context = LocalContext.current
     val localStorage: LocalStorage by rememberBean()
     val transactions = localStorage.pendingTransaction.toList()
-    Log.d("Pending Transactions", transactions.toString())
-    Log.d("Pending Local", localStorage.pendingTransaction.toString())
     val coroutineScope = rememberCoroutineScope()
     val dialogProvider by rememberDialogProvider()
     val fundsTransferService: FundsTransferService by rememberRetrofitService()
@@ -170,7 +167,7 @@ fun PendingTransactions(
     }
 
     ConstraintLayout(modifier = Modifier.fillMaxSize()) {
-        val (appBar, list) = createRefs()
+        val (appBar, list, noDataResponse) = createRefs()
 
         CreditClubAppBar(
             title = "Pending Transactions",
@@ -200,6 +197,26 @@ fun PendingTransactions(
 
             item {
                 Spacer(modifier = Modifier.size(50.dp))
+            }
+        }
+        if(transactions.isEmpty()) {
+            Column(
+                modifier = Modifier.constrainAs(noDataResponse){
+                      top.linkTo(appBar.bottom)
+                    linkTo(
+                        start = parent.start,
+                        end = parent.end,
+                    )
+                }
+                    .padding(top=20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    modifier = Modifier.padding(10.dp),
+                    style = MaterialTheme.typography.body2,
+                    text = "No pending Transactions"
+                )
             }
         }
     }

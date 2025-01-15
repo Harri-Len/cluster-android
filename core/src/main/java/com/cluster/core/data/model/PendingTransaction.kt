@@ -12,6 +12,7 @@ import kotlinx.serialization.Serializable
 import java.time.Instant
 
 @Entity
+@Serializable
 data class PendingTransaction(
     @Id
     @SerialName("ID")
@@ -26,6 +27,7 @@ data class PendingTransaction(
     var amount: Double,
     var reference: String,
 
+    @Serializable(with = TimeInstantSerializer::class)
     @Convert(converter = TimeInstantConverter::class, dbType = String::class)
     var createdAt: Instant,
 
