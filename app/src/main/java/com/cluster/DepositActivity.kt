@@ -5,7 +5,6 @@ import android.widget.EditText
 import com.cluster.databinding.ActivityDepositBinding
 import com.cluster.receipt.depositReceipt
 import com.cluster.utility.FunctionIds
-import com.cluster.core.data.ClusterObjectBox
 import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.StaticService
 import com.cluster.core.data.api.retrofitService
@@ -16,8 +15,6 @@ import com.cluster.core.type.TransactionType
 import com.cluster.core.util.*
 import com.cluster.core.util.delegates.contentView
 import com.cluster.core.util.delegates.defaultJson
-import io.objectbox.Box
-import io.objectbox.kotlin.boxFor
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import java.time.Instant
@@ -31,7 +28,6 @@ class DepositActivity : CustomerBaseActivity() {
         localStorage.newTransactionReference()
     }
     private val preferences by lazy{getSharedPreferences("JSON_STORAGE", 0)}
-    private val clusterObjectBox: ClusterObjectBox by inject()
 
     override fun onCustomerReady(savedInstanceState: Bundle?) {
 
@@ -108,7 +104,6 @@ class DepositActivity : CustomerBaseActivity() {
     private suspend fun attemptDeposit(request: DepositRequest) {
         dialogProvider.showProgressBar("Processing Transaction", "Please wait...")
         val requestTime = Instant.now()
-        val pendingTransactionsBox: Box<PendingTransaction> = clusterObjectBox.boxStore.boxFor()
         val pendingTransaction = PendingTransaction(
             transactionType = TransactionType.CashIn,
             requestJson = defaultJson.encodeToString(
@@ -133,7 +128,7 @@ class DepositActivity : CustomerBaseActivity() {
                 )
             },
             pendingTransaction = pendingTransaction,
-            pendingTransactionsBox = pendingTransactionsBox,
+            localStorage = localStorage,
             dialogProvider = dialogProvider,
         )
         dialogProvider.hideProgressBar()

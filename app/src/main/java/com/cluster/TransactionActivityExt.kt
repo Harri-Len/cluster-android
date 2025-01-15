@@ -3,6 +3,7 @@ package com.cluster
 import android.content.Intent
 import com.cluster.activity.ReceiptActivity
 import com.cluster.core.data.model.PendingTransaction
+import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.response.BackendResponse
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.widget.DialogProvider
@@ -27,11 +28,10 @@ suspend inline fun <T : BackendResponse> executeTransaction(
     crossinline reFetcher: suspend () -> T?,
     pendingTransaction: PendingTransaction,
     dialogProvider: DialogProvider,
-    pendingTransactionsBox: Box<PendingTransaction>,
+    localStorage : LocalStorage,
 ): SafeRunResult<T?> = coroutineScope {
     var result: SafeRunResult<T?>
     var tryCount = 0
-    var pendingTransactionId: Long? = null
 
     transactionLoop@ while (true) {
         result = if (tryCount == 0) {
@@ -50,8 +50,8 @@ suspend inline fun <T : BackendResponse> executeTransaction(
         val response = result.data
 
         // Store pending and unconfirmed transaction for requery
-        if ((response == null || response.isPending()) && pendingTransactionId == null) {
-            pendingTransactionId = pendingTransactionsBox.put(pendingTransaction)
+        if ((response == null || response.isPending())) {
+            localStorage.pendingTransaction.add(pendingTransaction)
         }
 
         if (result.isFailure) {
@@ -67,10 +67,7 @@ suspend inline fun <T : BackendResponse> executeTransaction(
         if (response != null) {
             when {
                 response.isSuccess() -> {
-                    if (pendingTransactionId != null) {
-                        // delete pending transaction once confirmed successful
-                        pendingTransactionsBox.remove(pendingTransactionId)
-                    }
+                    localStorage.pendingTransaction.remove(pendingTransaction)
                     break@transactionLoop
                 }
                 response.isPendingOnBank() -> {
@@ -89,10 +86,7 @@ suspend inline fun <T : BackendResponse> executeTransaction(
                     continue@transactionLoop
                 }
                 response.isFailure() -> {
-                    if (pendingTransactionId != null) {
-                        // delete pending transaction once confirmed failed
-                        pendingTransactionsBox.remove(pendingTransactionId)
-                    }
+                    localStorage.pendingTransaction.remove(pendingTransaction)
                     break@transactionLoop
                 }
             }

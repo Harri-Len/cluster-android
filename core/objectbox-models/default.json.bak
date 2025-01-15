@@ -167,11 +167,6 @@
           "id": "20:3713713119483635030",
           "name": "terminalId",
           "type": 9
-        },
-        {
-          "id": "21:6889468732813118788",
-          "name": "responseCode",
-          "type": 9
         }
       ],
       "relations": []
@@ -185,7 +180,9 @@
   "modelVersionParserMinimum": 5,
   "retiredEntityUids": [],
   "retiredIndexUids": [],
-  "retiredPropertyUids": [],
+  "retiredPropertyUids": [
+    6889468732813118788
+  ],
   "retiredRelationUids": [],
   "version": 1
 }

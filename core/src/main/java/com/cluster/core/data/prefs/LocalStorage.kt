@@ -7,6 +7,7 @@ import com.cluster.core.data.model.AgentInfo
 import com.cluster.core.data.model.AgentLoanEligibility
 import com.cluster.core.data.model.AuthResponse
 import com.cluster.core.data.model.NetworkMeasurement
+import com.cluster.core.data.model.PendingTransaction
 import com.cluster.core.util.delegates.*
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -43,6 +44,11 @@ class LocalStorage(
     )
     var networkMeasurement by jsonMutableListStore<NetworkMeasurement>(
         "MOBILE_TRACKER",
+        defaultJson
+    )
+
+    var pendingTransaction by jsonMutableListStore<PendingTransaction>(
+        "pending_transaction",
         defaultJson
     )
 
