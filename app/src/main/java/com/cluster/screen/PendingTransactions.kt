@@ -8,12 +8,14 @@ import androidx.compose.material.Divider
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
@@ -52,7 +54,9 @@ fun PendingTransactions(
     FunctionUsageTracker(fid = FunctionIds.PENDING_TRANSACTIONS)
     val context = LocalContext.current
     val localStorage: LocalStorage by rememberBean()
-    val transactions = localStorage.pendingTransaction.toList()
+    val transactions = remember {
+        derivedStateOf { localStorage.pendingTransaction.toList() }
+    }
     val coroutineScope = rememberCoroutineScope()
     val dialogProvider by rememberDialogProvider()
     val fundsTransferService: FundsTransferService by rememberRetrofitService()
@@ -189,7 +193,7 @@ fun PendingTransactions(
                 )
             },
         ) {
-            items(transactions, key = { it.id }) {
+            items(transactions.value, key = { it.id }) {
                 TransactionItem(transaction = it, onClick = {
                     coroutineScope.launch { checkStatus(it) }
                 })
@@ -199,23 +203,24 @@ fun PendingTransactions(
                 Spacer(modifier = Modifier.size(50.dp))
             }
         }
-        if(transactions.isEmpty()) {
+        if(transactions.value.isEmpty()) {
             Column(
-                modifier = Modifier.constrainAs(noDataResponse){
-                      top.linkTo(appBar.bottom)
-                    linkTo(
-                        start = parent.start,
-                        end = parent.end,
-                    )
-                }
-                    .padding(top=20.dp),
+                modifier = Modifier
+                    .constrainAs(noDataResponse) {
+                        top.linkTo(appBar.bottom)
+                        linkTo(
+                            start = parent.start,
+                            end = parent.end,
+                        )
+                    }
+                    .padding(top = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
                     modifier = Modifier.padding(10.dp),
                     style = MaterialTheme.typography.body2,
-                    text = "No pending Transactions"
+                    text = stringResource(id = R.string.transaction_pending)
                 )
             }
         }

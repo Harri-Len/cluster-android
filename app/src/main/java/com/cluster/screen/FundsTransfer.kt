@@ -370,7 +370,11 @@ fun FundsTransfer(
                         transactionPending = transactionPending
                     )
                     pendingTransactionState = pendingTransaction
-                    localStorage.pendingTransaction.add(pendingTransactionState!!)
+                    pendingTransactionState.let {
+                        if (it != null) {
+                            localStorage.pendingTransaction.add(it)
+                        }
+                    }
                 }
 
                 if (error != null) {
