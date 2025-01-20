@@ -23,17 +23,6 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/header_tv"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_margin="10dp"
-                    android:gravity="center"
-                    android:text="@string/countdown"
-                    android:textAllCaps="false"
-                    android:textColor="@color/black"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
 
     <FrameLayout
         android:layout_width="wrap_content"
