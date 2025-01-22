@@ -85,7 +85,6 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
         val reportTypeOptions = transactionGroup.map { DialogOptionItem(it.label) }
         val transactionStatusOptions = TransactionStatus.values().map { DialogOptionItem(it.label) }
 
-        transactionAdapter = TransactionReportAdapter(mutableListOf(), selectedTransactionType, localStorage){}
         binding.content.reportTypeLayout.setOnClickListener {
             dialogProvider.showOptions("Report types", reportTypeOptions) {
                 onSubmit {
