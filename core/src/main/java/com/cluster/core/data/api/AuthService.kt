@@ -17,6 +17,7 @@ interface AuthService {
         @Header("FlowReference") flowReference: String,
         @Header("OperationReference") operationReference: String,
         @Header("UserReference") userReference: String,
+        @Header("oSVersion") oSVersion : Int,
         @Body loginRequest: LoginRequest
     ): BackendResponseWithPayload<AuthResponsePayload>?
 

@@ -325,6 +325,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                 flowReference = "$flowID-$uniqueReference-$locationTracking",
                 operationReference = "$uniqueReference-$currentTimeStamp",
                 userReference = "$instituteCode-$agentCategory-$userType",
+                oSVersion = Build.VERSION.SDK_INT,
                 request
             )
         }
