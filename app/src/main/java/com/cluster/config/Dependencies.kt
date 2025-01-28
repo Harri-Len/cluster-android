@@ -173,12 +173,6 @@ val posWorkerModule = module {
         )
     }
     worker { (workerParams: WorkerParameters) ->
-        TransactionLogWorker(
-            context = androidContext(),
-            params = workerParams,
-        )
-    }
-    worker { (workerParams: WorkerParameters) ->
         PosNotificationWorker(
             context = androidContext(),
             params = workerParams,
