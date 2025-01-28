@@ -273,7 +273,7 @@ fun CardTransfer(
                     institutionCode = localStorage.institutionCode,
                     isToRelatedCommercialBank = isSameBank == true,
                     beneficiaryAccountNumber = receiverAccountNumber,
-                    beneficiaryInstitutionCode = if (isSameBank == true) localStorage.institutionCode else bank?.bankCode,
+                    beneficiaryInstitutionCode = if (isSameBank == true) localStorage.institutionCode else bank?.code,
                     retrievalReferenceNumber = transactionReference,
                     deviceNumber = localStorage.deviceNumber,
                 ).let {
@@ -725,7 +725,7 @@ fun CardTransfer(
                                 putExtra("narration", narration)
                                 putExtra(
                                     "bankCode",
-                                    if (isSameBank == true) localStorage.institutionCode else bank?.bankCode
+                                    if (isSameBank == true) localStorage.institutionCode else bank?.code
                                 )
                                 putExtra("transactionCharge", withdrawalFee.toString())
                                 putExtra("agentPin", agentPin)
