@@ -39,11 +39,6 @@ fun Application.startPosApp() {
         .setRequiredNetworkType(NetworkType.CONNECTED)
         .build()
 
-    workManager.registerPeriodicWorker<TransactionLogWorker>(
-        uniqueWorkName = "APP_TRANSACTION_LOG",
-        constraints = constraints,
-    )
-
     workManager.registerPeriodicWorker<IsoRequestLogWorker>(
         uniqueWorkName = "APP_ISO_REQUEST_LOG",
         constraints = constraints,

@@ -18,13 +18,6 @@ interface PosApiService {
         @Header("Authorization") authorization : String
     ) : BinRouteClass<List<BinRoutesConfig>>
 
-    @POST("CreditClubStatic/TransactionLog")
-    suspend fun transactionLog(
-        @Body request: PosTransaction,
-        @Header("Authorization") authToken: String,
-        @Header("TerminalID") terminalID: String?
-    ): ApiResponse<String>?
-
     @POST("CreditClubStatic/POSCashOutNotification")
     suspend fun posCashOutNotification(
         @Body request: PosNotification,
