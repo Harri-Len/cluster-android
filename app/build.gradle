@@ -1,6 +1,9 @@
 import com.cluster.buildsrc.Versions
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
+plugins {
+    id "org.sonarqube" version "5.0.0.4638"
+}
 apply plugin: "com.android.application"
 apply plugin: "kotlin-android"
 apply plugin: "kotlin-kapt"
@@ -9,6 +12,13 @@ apply plugin: "com.google.gms.google-services"
 apply plugin: "com.google.firebase.crashlytics"
 apply plugin: "com.google.firebase.firebase-perf"
 apply plugin: "io.objectbox"
+
+sonar {
+    properties {
+        property "sonar.projectKey", "appzonegroup_creditclub.consolidated.polarismobile_59fd1be5-e3ff-44e6-8c46-b61615877d8c"
+        property "sonar.projectName", "CreditClub.Consolidated.PolarisMobile"
+    }
+}
 
 kapt {
     correctErrorTypes = true
