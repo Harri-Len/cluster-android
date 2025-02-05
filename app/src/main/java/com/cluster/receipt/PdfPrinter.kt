@@ -112,6 +112,7 @@ class PdfPrinter(
             is TextNode -> printText(node)
             is ImageNode -> printImage(node)
             is WalkPaper -> walkPaper(node.walkPaperAfterPrint)
+            else -> {}
         }
 
         document.finishPage(page)

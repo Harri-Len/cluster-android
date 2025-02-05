@@ -187,12 +187,10 @@ android {
     }
     kotlinOptions {
         jvmTarget = JavaVersion.VERSION_11.toString()
-        useIR = true
     }
     tasks.withType(KotlinCompile).configureEach {
         kotlinOptions {
             jvmTarget = JavaVersion.VERSION_11.toString()
-           useIR = true
         }
     }
     composeOptions {
@@ -205,6 +203,10 @@ android {
 }
 
 dependencies {
+
+    configurations.all {
+        exclude group: "com.google.android.play", module: "core"
+    }
     implementation(project(":core"))
     implementation(project(":uicentral"))
     implementation(project(":poscore"))
