@@ -37,6 +37,7 @@ import org.koin.core.parameter.parametersOf
 import java.util.Locale
 import android.location.Geocoder
 import android.os.Build
+import com.cluster.core.util.showError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -73,9 +74,7 @@ abstract class CreditClubActivity : AppCompatActivity {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         firebaseAnalytics = FirebaseAnalytics.getInstance(this)
-        fusedLocationClient = lazy {
-            LocationServices.getFusedLocationProviderClient(this.applicationContext)
-        }.value
+        fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         val functionId = functionId
         if (functionId != null && AppFunctions[functionId] != null) {
@@ -125,6 +124,8 @@ abstract class CreditClubActivity : AppCompatActivity {
                     }
                 }
             }
+        } else{
+            localStorage.agentCurrentAddress = localStorage.agent?.agentAddress
         }
     }
 
@@ -157,7 +158,7 @@ abstract class CreditClubActivity : AppCompatActivity {
             } catch (e: Exception) {
                 e.printStackTrace()
                 withContext(Dispatchers.Main) {
-                    setAddress(localStorage.agent?.agentAddress ?: "Address not found")
+                    setAddress(localStorage.agent?.agentAddress ?: "Unknown Address")
                 }
             }
         }
