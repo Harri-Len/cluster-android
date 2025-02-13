@@ -1,6 +1,7 @@
 package com.cluster.core.ui
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Bundle
@@ -33,6 +34,13 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.core.parameter.parametersOf
+import java.util.Locale
+import android.location.Geocoder
+import android.os.Build
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 abstract class CreditClubActivity : AppCompatActivity {
 
@@ -112,6 +120,44 @@ abstract class CreditClubActivity : AppCompatActivity {
             fusedLocationClient?.lastLocation?.addOnSuccessListener { location: Location? ->
                 if (location != null) {
                     localStorage.lastKnownLocation = "${location.latitude};${location.longitude}"
+                     getAddressFromLatLng(this, location.latitude, location.longitude){
+                         localStorage.agentCurrentAddress = it
+                    }
+                }
+            }
+        }
+    }
+
+    private fun getAddressFromLatLng(
+        context: Context,
+        latitude: Double,
+        longitude: Double,
+        setAddress: (String) -> Unit
+    ) {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val geocoder = Geocoder(context, Locale.getDefault())
+                var address: String? = null
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    geocoder.getFromLocation(latitude, longitude, 1) { addresses ->
+                        address = addresses.firstOrNull()?.getAddressLine(0)
+                    }
+                    delay(500)
+                } else {
+                    val addresses = geocoder.getFromLocation(latitude, longitude, 1)
+                    address = addresses?.get(0)?.getAddressLine(0)
+                }
+
+                address = address ?: localStorage.agent?.agentAddress
+
+                withContext(Dispatchers.Main) {
+                    setAddress(address  ?: "Unknown Address")
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                withContext(Dispatchers.Main) {
+                    setAddress(localStorage.agent?.agentAddress ?: "Address not found")
                 }
             }
         }

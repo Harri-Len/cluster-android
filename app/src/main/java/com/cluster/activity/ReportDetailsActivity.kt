@@ -137,6 +137,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                  Agent Code: ${localStorage.agent?.agentCode}
                                  Agent Phone: ${localStorage.agentPhone}
                                  Agent Name: ${localStorage.agent?.agentName}
+                                 Agent Address: ${localStorage.agentCurrentAddress}
                                  ---------------------------------------
                                  Amount Expected: ${reportItem?.expectedAmount?.toCurrencyFormat().orEmpty()}
                                  Amount Received: ${reportItem?.amountReceived?.toCurrencyFormat().orEmpty()}
@@ -179,6 +180,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                 val receiptContent = """
                                   Agent Code: ${localStorage.agent?.agentCode}
                                   Agent Phone: ${localStorage.agentPhone}
+                                  Agent Address: ${localStorage.agentCurrentAddress}
                                   --------------------------------
                                   Amount: ${reportItem?.amount?.toCurrencyFormat().orEmpty()}
                                   Beneficiary : ${reportItem?.customerName} ${reportItem?.to.mask(4,2)}
@@ -214,6 +216,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                               val receiptContent = """
                                 Agent Code: ${localStorage.agent?.agentCode}
                                 Agent Phone: ${localStorage.agentPhone}
+                                Agent Address: ${localStorage.agentCurrentAddress}
                                 --------------------------------
                                 Amount: ${reportItem?.amount?.toCurrencyFormat().orEmpty()}
                                 Customer Account: ${reportItem?.to?.mask(4,2).orEmpty()}
@@ -254,6 +257,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                                 val receiptContent = """
                                    Agent Code: ${localStorage.agent?.agentCode}
                                    Agent Phone: ${localStorage.agentPhone}
+                                   Agent Address: ${localStorage.agentCurrentAddress}
                                    --------------------------------
                                    Transfer Amount: ${reportItem?.transferAmount?.toCurrencyFormat() ?: ""}
                                    Withdrawal Amount: ${reportItem?.withdrawalAmount?.toCurrencyFormat() ?: ""}
@@ -295,6 +299,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                             val receiptContent = """
                            Agent Code: ${localStorage.agent?.agentCode}
                            Agent Phone: ${localStorage.agentPhone}
+                           Agent Address: ${localStorage.agentCurrentAddress}
                            --------------------------------
                            Amount: ${reportItem?.amount?.toCurrencyFormat() ?: ""}
                            Beneficiary : ${reportItem?.customerName} ${reportItem?.to.mask(4,2)}
@@ -331,6 +336,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                             val receiptContent = """
                                  Agent Code: ${localStorage.agent?.agentCode}
                                  Agent Phone: ${localStorage.agentPhone}
+                                 Agent Address: ${localStorage.agentCurrentAddress}
                                  --------------------------------
                                  Amount: ${reportItem?.amount?.toCurrencyFormat() ?: ""}
                                  Customer Account Number: ${reportItem?.to.mask(4, 2) ?: ""}
@@ -376,6 +382,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                             val receiptContent = """
                            Agent Code: ${localStorage.agent?.agentCode}
                            Agent Phone: ${localStorage.agentPhone}
+                           Agent Address: ${localStorage.agentCurrentAddress}
                            --------------------------------
                            Amount : ${reportItem?.transactionAmount?.toCurrencyFormat() ?: ""}
                            Transaction Reference: ${reportItem?.transactionReference}}
@@ -456,6 +463,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                             val receiptContent = """ 
                           Agent Code: ${localStorage.agent?.agentCode}
                           Agent Phone: ${localStorage.agentPhone}
+                          Agent Address: ${localStorage.agentCurrentAddress}
                           --------------------------------
                           Amount: ${reportItem?.amount?.toCurrencyFormat() ?: ""}
                           Payment Item: ${reportItem?.productName ?: ""}
@@ -495,6 +503,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                             val receiptContent = """
                               Agent Code: ${localStorage.agent?.agentCode}
                               Agent Phone: ${localStorage.agentPhone}
+                              Agent Address: ${localStorage.agentCurrentAddress}
                               --------------------------------
                               Amount: ${reportItem?.amount?.toCurrencyFormat() ?: ""}
                               Payment Item: ${reportItem?.productName ?: ""}
@@ -807,7 +816,7 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
         title : String
     ){
 
-        var institutionLogo: Bitmap = if(localStorage.institutionLogo != null) {
+        val institutionLogo: Bitmap = if(localStorage.institutionLogo != null) {
             retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences, true)
         } else {
             BitmapFactory.decodeResource(resources, R.drawable.cc_printer_logo)
