@@ -25,7 +25,7 @@ class LocalStorage(
     var agentPhone: String? by valueStore(AGENT_PHONE)
     var sessionID: String? by valueStore(SESSION_ID)
     var lastKnownLocation: String by valueStore("LAST_KNOWN_LOCATION", "0.00;0.00")
-    var agentCurrentAddress : String? by valueStore(AGENT_CURRENT_ADDRESS)
+    var agentCurrentAddress : String? by valueStore(AGENT_CURRENT_ADDRESS, "")
     var authorizationToken: String? by valueStore(AUTH_TOKEN)
     var lastLogin : String? by valueStore(LAST_LOGIN)
     var institutionName: String? by valueStore(INSTITUTION_NAME)

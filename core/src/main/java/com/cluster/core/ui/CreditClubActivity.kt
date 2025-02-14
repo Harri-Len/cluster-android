@@ -125,7 +125,7 @@ abstract class CreditClubActivity : AppCompatActivity {
                 }
             }
         } else{
-            localStorage.agentCurrentAddress = localStorage.agent?.agentAddress
+            localStorage.agentCurrentAddress = localStorage.agent?.agentAddress.orEmpty()
         }
     }
 
