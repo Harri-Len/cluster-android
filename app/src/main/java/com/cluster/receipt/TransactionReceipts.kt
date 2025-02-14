@@ -57,6 +57,7 @@ fun depositReceipt(
         """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${request.agentPhoneNumber}
+        |Agent Address: ${context.localStorage.agentCurrentAddress}
         |--------------------------
         |Amount ${request.amount.toDouble().toCurrencyFormat()}
         |
@@ -106,6 +107,7 @@ fun withdrawalReceipt(
         """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${request.agentPhoneNumber}
+        |Agent Address: ${context.localStorage.agentCurrentAddress}
         |--------------------------
         |Amount : NGN${request.amount}
         |
@@ -154,6 +156,7 @@ fun crossBankTokenReceipt(
         """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${request.agentPhoneNumber}
+        |Agent Address: ${context.localStorage.agentCurrentAddress}
         |--------------------------
         |Amount : NGN${request.amount}
         |
@@ -202,6 +205,7 @@ fun tokenWithdrawalReceipt(
         """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${context.localStorage.agentPhone}
+        |Agent Address: ${context.localStorage.agentCurrentAddress}
         |--------------------------
         |Amount: NGN${request.amount}
         |
@@ -250,6 +254,7 @@ fun payWithTransferReceipt(
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${context.localStorage.agentPhone}
         |Agent Name: ${context.localStorage.agent?.agentName}
+        |Agent Address: ${context.localStorage.agentCurrentAddress}
         |--------------------------
         |Amount Expected: NGN${confirmStatusResponse.data?.amountExpected}
         |Amount Received: NGN${confirmStatusResponse.data?.amountPaid}
@@ -300,6 +305,7 @@ fun collectionPaymentReceipt(
         """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${context.localStorage.agentPhone}
+        |Agent Address: ${context.localStorage.agentCurrentAddress}
         |--------------------------
         |Amount NGN${request.amount}
         |
@@ -352,6 +358,7 @@ fun collectionReportReceipt(
         """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${context.localStorage.agentPhone}
+        |Agent Address: ${context.localStorage.agentCurrentAddress}
         |--------------------------
         |Amount NGN${response?.amount}
         |
@@ -402,6 +409,7 @@ fun billsPaymentReceipt(
             """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${request.agentPhoneNumber}
+        |Agent Address: ${context.localStorage.agentCurrentAddress}
         |--------------------------
         |Amount NGN${request.amount}
         |Payment Item: ${request.paymentItemName}
@@ -426,6 +434,7 @@ fun billsPaymentReceipt(
             """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${request.agentPhoneNumber}
+        |Agent Address: ${context.localStorage.agentCurrentAddress}
         |--------------------------
         |Amount NGN${request.amount}
         |Payment Item: ${request.paymentItemName}
@@ -494,6 +503,7 @@ fun posCashoutReceipt(
         """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${request.agentPhoneNumber}
+        |Agent Address: ${context.localStorage.agentCurrentAddress}
         |--------------------------
         |Amount: NGN${request.amount}
         |Transaction Ref: $transactionReference
@@ -546,6 +556,7 @@ fun cardTransferReportReceipt(
         """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${context.localStorage.agentPhone}
+        |Agent Address: ${context.localStorage.agentCurrentAddress}
         |--------------------------
         |Transfer Amount: ${request.transferAmount.toCurrencyFormat()}
         |Withdrawal Amount: ${request.withdrawalAmount.toCurrencyFormat()}
@@ -600,6 +611,7 @@ fun payWithTransferReceipt(
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${request.agentPhoneNumber}
         |Agent Name: ${request.agentAccountName}
+        |Agent Address: ${context.localStorage.agentCurrentAddress}
         |--------------------------------
         |Received Amount: NGN${request.amountReceived}
         |Customer Name: ${request.customerName}
@@ -652,6 +664,7 @@ fun fundsTransferReceipt(
         """
         |Agent Code: ${context.localStorage.agent?.agentCode}
         |Agent Phone: ${request.agentPhoneNumber}
+        |Agent Address: ${context.localStorage.agentCurrentAddress}
         |-----------------------------------------
         |Amount NGN${request.amountInNaira}
         |Beneficiary: $beneficiary
@@ -704,6 +717,7 @@ fun newAccountReceipt(
         """
         |Agent Code: ${agent?.agentCode}
         |Agent Phone: ${agent?.phoneNumber}
+        |Agent Address: ${context.localStorage.agentCurrentAddress}
         |--------------------------
         |Account Name: $accountName
         |Account Number: ${accountNumber.mask(4, 2)}

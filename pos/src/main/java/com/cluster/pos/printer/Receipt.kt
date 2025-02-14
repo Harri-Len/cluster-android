@@ -218,6 +218,7 @@ fun posReceipt(
             |Merchant Id: ${posTransaction.merchantId}
             |Agent Name: ${posTransaction.agentName}
             |Agent Code: ${posTransaction.agentCode}
+            |Agent Address: ${context.localStorage.agentCurrentAddress}
             |TID: ${posTransaction.terminalId}
             |
             |${posTransaction.dateTime?.format("dd/MM/yyyy hh:mm a", "+0100")}
@@ -328,6 +329,7 @@ fun posCTReceipt(
             |Merchant Id: ${posTransaction.merchantId}
             |Agent Name: ${posTransaction.agentName}
             |Agent Code: ${posTransaction.agentCode}
+            |Agent Address: ${context.localStorage.agentCurrentAddress}
             |TID: ${posTransaction.terminalId}
             |
             |${posTransaction.dateTime?.format("dd/MM/yyyy hh:mm a", "+0100")}
