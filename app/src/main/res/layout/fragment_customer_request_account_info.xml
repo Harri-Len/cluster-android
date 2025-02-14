@@ -55,6 +55,24 @@
                     android:text="@{viewModel.productName}" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/phoneNumber_hint"
+                app:counterEnabled="true"
+                app:counterMaxLength="11"
+                app:startIconDrawable="@drawable/ic_phone">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="number"
+                    android:maxLength="11"
+                    android:text="@={viewModel.currentPhoneNumber}" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+
             <com.cluster.ui.CustomButton
                 android:id="@+id/account_info_next_btn"
                 style="@style/button_style"
