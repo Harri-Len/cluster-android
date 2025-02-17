@@ -252,6 +252,7 @@ inline fun CreditClubActivity.requireAndValidateToken(
     amount: Double = 1.0,
     operationType: TokenType,
     isPinChange: Boolean = false,
+    currentPhoneNumber : String? = null,
     crossinline block: DialogListenerBlock<Unit>,
 ) {
     val textFieldParams = TextFieldParams(
@@ -271,6 +272,7 @@ inline fun CreditClubActivity.requireAndValidateToken(
         institutionCode = localStorage.institutionCode,
         amount = amount,
         referenceNumber = "$reference",
+        currentPhoneNumber = currentPhoneNumber,
         isPinChange = isPinChange,
         operationType = operationType.label,
     )

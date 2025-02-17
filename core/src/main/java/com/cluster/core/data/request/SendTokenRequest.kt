@@ -19,6 +19,9 @@ data class SendTokenRequest(
     @SerialName("CustomerPhoneNumber")
     val customerPhoneNumber: String? = null,
 
+    @SerialName("CurrentPhoneNumber")
+    val currentPhoneNumber : String? = null,
+
     @SerialName("InstitutionCode")
     val institutionCode: String? = null,
 
