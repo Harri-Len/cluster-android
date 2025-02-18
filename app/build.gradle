@@ -134,6 +134,11 @@ android {
             applicationId "com.creditclub.pagefinancials"
         }
 
+        novus {
+            dimension "flavor"
+            applicationId "com.creditclub.novus"
+        }
+
         access {
             dimension "flavor"
             applicationId "com.creditclub.access"
