@@ -26,6 +26,7 @@
     <string name="phoneNo">Phone Number</string>
     <string name="confirmPhoneNumber">Confirm Phone Number</string>
     <string name="phoneNumber_hint">Enter phone number&#8230;</string>
+    <string name="alt_phoneNumber_hint">Enter alternative phone number&#8230;</string>
     <string name="phone_number_required">The customer\'s phone number is required for this transaction.</string>
     <string name="cvv_instruction">Please enter the 3 or 4-digit number at the back of your card.</string>
     <string name="bank_required">Please select the bank that issued the ATM card.</string>
