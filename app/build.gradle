@@ -134,9 +134,9 @@ android {
             applicationId "com.creditclub.pagefinancials"
         }
 
-        novus {
+        novusmfb {
             dimension "flavor"
-            applicationId "com.creditclub.novus"
+            applicationId "com.creditclub.novusmfb"
         }
 
         access {
@@ -228,6 +228,7 @@ dependencies {
     implementation(project(":pos"))
     implementation(project(":analytics"))
 
+   novusmfbImplementation(project(":nexgo"))
     creditclubImplementation(project(":telpo"))
     polarisImplementation(project(":nexgo"))
     polarisImplementation(project(":telpo"))

@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Novus MFB</string>
+    <string name="institution_name">Novus MFB</string>
+    <string name="ota_app_name">Novus MFB</string>
+    <string name="funds_transfer_same_bank">Novus MFB</string>
+    <string name="institution_website">https://novusmfb.com/</string>
+    <string-array name="transaction_types">
+        <item>CashIn</item>
+        <item>CashOut</item>
+        <item>POSCashOut</item>
+        <item>Recharge</item>
+        <item>BillsPayment</item>
+        <item>Registration</item>
+        <item>FundsTransferCommercialBank</item>
+        <item>LocalFundsTransfer</item>
+        <item>CrossBankTokenWithdrawal</item>
+    </string-array>
+</resources>

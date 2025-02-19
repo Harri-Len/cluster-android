@@ -3,7 +3,7 @@
     "project_number": "374244995616",
     "firebase_url": "https://credit-club-plus.firebaseio.com",
     "project_id": "credit-club-plus",
-    "storage_bucket": "credit-club-plus.appspot.com"
+    "storage_bucket": "credit-club-plus.firebasestorage.app"
   },
   "client": [
     {
@@ -214,6 +214,35 @@
         "mobilesdk_app_id": "1:374244995616:android:19851aa1b8f46f0f114245",
         "android_client_info": {
           "package_name": "com.creditclub.mfbgenericmpos"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBxV_Hi6_sN84FD9Ha3rAFRcuK2FT2Zozs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "374244995616-r5b0hcls5cbcritv8unbids9934uau4m.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:374244995616:android:7acc948473e290be114245",
+        "android_client_info": {
+          "package_name": "com.creditclub.novusmfb"
         }
       },
       "oauth_client": [
