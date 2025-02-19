@@ -46,6 +46,7 @@ data class FeatureData(
     val id: Int = 0
 )
 
+@Serializable
 data class AccountOpeningValidationData(
     @SerialName("Token")
     val token : String? = null,
