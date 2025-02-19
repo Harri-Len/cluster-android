@@ -15,4 +15,5 @@
         <item>LocalFundsTransfer</item>
         <item>CrossBankTokenWithdrawal</item>
     </string-array>
+
 </resources>
