@@ -45,3 +45,10 @@ data class FeatureData(
     @SerialName("ID")
     val id: Int = 0
 )
+
+data class AccountOpeningValidationData(
+    @SerialName("Token")
+    val token : String? = null,
+    @SerialName("PhoneNumber")
+    val phoneNumber : String? = null
+)
