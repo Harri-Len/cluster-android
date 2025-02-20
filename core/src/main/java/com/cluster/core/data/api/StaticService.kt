@@ -65,7 +65,7 @@ interface StaticService {
     suspend fun getDepositFee(@Body request: DepositRequest): BackendResponseWithPayload<AgentFee>?
 
     @POST("CreditClubStatic/SendToken")
-    suspend fun sendToken(@Body sendTokenRequest: SendTokenRequest): BackendResponse?
+    suspend fun sendToken(@Body sendTokenRequest: SendTokenRequest): BackendResponseWithPayload<AccountOpeningValidationData>?
 
     @POST("CreditClubStatic/ConfirmToken")
     suspend fun confirmToken(@Body confirmTokenRequest: ConfirmTokenRequest): BackendResponse?

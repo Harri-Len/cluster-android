@@ -302,7 +302,7 @@ inline fun CreditClubActivity.requireAndValidateToken(
                 dismiss()
 
                 val confirmTokenRequest = ConfirmTokenRequest()
-                confirmTokenRequest.customerPhoneNumber = accountInfo.phoneNumber
+                confirmTokenRequest.customerPhoneNumber = response.data?.phoneNumber ?: accountInfo.phoneNumber
                 confirmTokenRequest.customerAccountNumber = accountInfo.number
                 confirmTokenRequest.agentPhoneNumber = localStorage.agentPhone
                 confirmTokenRequest.agentPin = "0000"
