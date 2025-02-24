@@ -48,7 +48,6 @@ class AgentActivationActivity : CreditClubActivity(R.layout.activity_agent_activ
     private val staticService: StaticService by retrofitService()
     private val authService: AuthService by retrofitService()
     private val agentOnboardingTrace = Firebase.performance.newTrace("agent_onboarding_time_to_value")
-//    val returnedList = getArrayList(LocalStorage.INSTITUTION_FEATURES, getSharedPreferences("JSON_STORAGE", 0))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -95,11 +94,6 @@ class AgentActivationActivity : CreditClubActivity(R.layout.activity_agent_activ
                 }
             }
         }
-//        if (returnedList != null) {
-//            if(!returnedList.contains(TC)){
-//                binding.conditionsLayout.visibility = View.GONE
-//            }
-//        }
 
         binding.TermsAndConditionTv2.setOnClickListener {
             startActivity(Intent(this, TermsActivity::class.java))
