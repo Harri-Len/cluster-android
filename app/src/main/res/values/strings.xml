@@ -16,6 +16,8 @@
     <string name="activateAccount">Activate Account</string>
     <string name="confirmOTP">Confirm OTP</string>
     <string name="verifyAccount">Verify Account</string>
+    <string name="continue_message">By continuing, you agree to Novus\u00A0</string>
+    <string name="terms">terms and condition</string>
     <string name="agentSetup">Agent Setup</string>
     <string name="section_format">Hello World from section: %1$d</string>
     <string name="lastName">Last name</string>

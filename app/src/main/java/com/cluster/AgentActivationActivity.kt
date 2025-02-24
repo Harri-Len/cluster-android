@@ -1,10 +1,12 @@
 package com.cluster
 
 import android.content.Intent
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.text.InputFilter
 import android.text.InputType
 import android.view.View
+import android.widget.Toast
 import com.cluster.core.data.api.AuthService
 import com.cluster.core.data.api.StaticService
 import com.cluster.core.data.api.retrofitService
@@ -12,8 +14,11 @@ import com.cluster.core.data.model.ActivationRequest
 import com.cluster.core.data.model.AuthResponse
 import com.cluster.core.data.model.VerificationRequest
 import com.cluster.core.data.prefs.AppDataStorage
+import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.TC
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.util.debugOnly
+import com.cluster.core.util.delegates.getArrayList
 import com.cluster.core.util.safeRunIO
 import com.cluster.databinding.ActivityAgentActivationBinding
 import com.cluster.pos.InvalidRemoteConnectionInfos
@@ -43,6 +48,7 @@ class AgentActivationActivity : CreditClubActivity(R.layout.activity_agent_activ
     private val staticService: StaticService by retrofitService()
     private val authService: AuthService by retrofitService()
     private val agentOnboardingTrace = Firebase.performance.newTrace("agent_onboarding_time_to_value")
+//    val returnedList = getArrayList(LocalStorage.INSTITUTION_FEATURES, getSharedPreferences("JSON_STORAGE", 0))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,6 +94,15 @@ class AgentActivationActivity : CreditClubActivity(R.layout.activity_agent_activ
                     startActivity(Intent(this, TerminalOptionsActivity::class.java))
                 }
             }
+        }
+//        if (returnedList != null) {
+//            if(!returnedList.contains(TC)){
+//                binding.conditionsLayout.visibility = View.GONE
+//            }
+//        }
+
+        binding.TermsAndConditionTv2.setOnClickListener {
+            startActivity(Intent(this, TermsActivity::class.java))
         }
 
         binding.submitBtn.setOnClickListener {
