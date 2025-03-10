@@ -16,6 +16,8 @@
     <string name="activateAccount">Activate Account</string>
     <string name="confirmOTP">Confirm OTP</string>
     <string name="verifyAccount">Verify Account</string>
+    <string name="continue_message">By continuing, you agree to Novus\u00A0</string>
+    <string name="terms">terms and condition</string>
     <string name="agentSetup">Agent Setup</string>
     <string name="section_format">Hello World from section: %1$d</string>
     <string name="lastName">Last name</string>
@@ -520,6 +522,7 @@
     <string name="transaction_processing">Your transaction is processing, this may take up to 2mins. Thank you for your patience</string>
     <string name="still_processing">Still processing. Thank you for your patience.</string>
     <string name="transaction_pending">"No pending Transactions"</string>
+    <string name="terms_and_conditions" />
     <string-array name="transaction_types">
         <item>CashIn</item>
         <item>CashOut</item>
@@ -530,4 +533,7 @@
         <item>FundsTransferCommercialBank</item>
         <item>LocalFundsTransfer</item>
     </string-array>
+
+    <!-- Strings related to app flavor -->
+    <string name="novus_flavor">novusmfb</string>
 </resources>
