@@ -522,6 +522,7 @@
     <string name="transaction_processing">Your transaction is processing, this may take up to 2mins. Thank you for your patience</string>
     <string name="still_processing">Still processing. Thank you for your patience.</string>
     <string name="transaction_pending">"No pending Transactions"</string>
+    <string name="terms_and_conditions" />
     <string-array name="transaction_types">
         <item>CashIn</item>
         <item>CashOut</item>
@@ -532,4 +533,7 @@
         <item>FundsTransferCommercialBank</item>
         <item>LocalFundsTransfer</item>
     </string-array>
+
+    <!-- Strings related to app flavor -->
+    <string name="novus_flavor">novusmfb</string>
 </resources>
