@@ -91,7 +91,7 @@ class AgentActivationActivity : CreditClubActivity(R.layout.activity_agent_activ
         }
 
         if(BuildConfig.FLAVOR != getString(R.string.novus_flavor)){
-            binding.TermsAndConditionTv2.visibility = View.GONE
+            binding.conditionsLayout.visibility = View.GONE
         }
 
         binding.TermsAndConditionTv2.setOnClickListener {
