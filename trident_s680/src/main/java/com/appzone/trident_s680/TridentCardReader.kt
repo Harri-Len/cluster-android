@@ -80,14 +80,6 @@ class TridentCardReader(
             transData.transType = TransType.TRANS_TYPE_PURCHASE
             transData.flow = TransFlow.SDK_ICC_ALL_FLOW
             transData.channelType = EMVTransData.Channel_Type_IC
-//            val emvListener = TridentEmvListener(
-//                activity = activity,
-//                sessionData = sessionData,
-//                cardReaderEvent = cardReaderEvent,
-//                continuation = continuation,
-//                defaultPosParameter = defaultPosParameter
-//            )
-//            emvDevice.process(transData, emvListener)
         }
         return cardData
     }
