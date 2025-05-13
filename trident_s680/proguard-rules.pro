@@ -21,3 +21,5 @@
 #-renamesourcefileattribute SourceFile
 -keep class com.trendit.basesdk.** { *; }
 -keep class org.javia.arity.** { *; }
+-keep class !com.appzone.trident_s680.**,com.appzone.trident_s680.** { *; }
+-keepclassmembers class !com.appzone.trident_s680.**,com.appzone.trident_s680.** { *; }
