@@ -1,5 +1,6 @@
 package com.appzone.trident_s680
 
+import com.appzone.trident_s680.emv.EmvConfig
 import com.appzone.trident_s680.util.SearchCardConfig
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.util.mask
@@ -12,6 +13,7 @@ import com.cluster.pos.card.CardReaderEventListener
 import com.trendit.basesdk.POSDeviceManager
 import com.trendit.basesdk.card.CardConstants
 import com.trendit.basesdk.device.emv.EMVDevice
+import com.trendit.basesdk.device.emv.EMVTermConfig
 import com.trendit.basesdk.device.emv.EMVTransData
 import com.trendit.basesdk.device.emv.KernelID
 import com.trendit.basesdk.device.emv.TransFlow
@@ -73,6 +75,16 @@ class TridentCardReader(
                 }
             }
             dialogProvider.showProgressBar("Processing", "IC Card Detected...")
+            val terminalConfig = EMVTermConfig()
+            terminalConfig.terminalCapabilities = EmvConfig.TERMINAL_CAPABILITIES
+            terminalConfig.countryCode =    EmvConfig.COUNTRY_CODE
+            terminalConfig.transCurrencyCode = EmvConfig.TRANS_CURRENCY_CODE
+            terminalConfig.terminalType = EmvConfig.TERMINAL_TYPE
+            terminalConfig.transCurrencyExp = EmvConfig.TRANS_CURRENCY_EXP
+            terminalConfig.terminalTransPredicable = EmvConfig.TERMINAL_TRANS_PREDICABLE
+            terminalConfig.isForceOnline = EmvConfig.FORCE_ONLINE
+            emvDevice.termConfig = terminalConfig
+
             val transData = EMVTransData()
             transData.amount = sessionData.amount
             transData.otherAmount = 0
