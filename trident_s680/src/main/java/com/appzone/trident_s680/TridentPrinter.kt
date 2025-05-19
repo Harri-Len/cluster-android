@@ -28,6 +28,7 @@ import kotlin.coroutines.suspendCoroutine
 class TridentPrinter(override val context: Context, override val dialogProvider: DialogProvider) : PosPrinter {
     val printer: PrinterDevice = POSDeviceManager.getInstance().printerDevice
     private val mainScope = CoroutineScope(Dispatchers.Main)
+
     override fun check(): PrinterStatus {
         return translateStatus(printer.queryStatus())
     }
@@ -78,22 +79,24 @@ class TridentPrinter(override val context: Context, override val dialogProvider:
         val bitmap = BitmapFactory.decodeResource(context.resources, node.drawable)
         printBitmap(null, bitmap)
     }
-    private fun PrinterDevice.printImageBitmap(nodeBitMap: ImageNodeBitMap){
+    private fun PrinterDevice.printImageBitmap(nodeBitMap: ImageNodeBitMap) {
         printBitmap(null, nodeBitMap.bitMap)
     }
+
     private fun PrinterDevice.printText(node: TextNode){
         val format = TextFormat()
         format.align = node.align.toPrintAlign
         format.fontSize = node.wordFont
         format.isBold = node.isBold
-        printText(format, node.text)
+        printText(format, node.text + "\n\n")
         walkPaper(node.walkPaperAfterPrint)
     }
     private fun PrinterDevice.walkPaper(distance : Int){
         if (distance > 0) {
             val format = TextFormat()
-            format.align = PrintAlign.FORMAT_ALIGN_CENTER
-            printText(format, "\n".repeat(distance / 3))
+            format.align = PrintAlign.FORMAT_ALIGN_LEFT
+            format.isBold = false
+            format.fontSize = PrintFontSize.FORMAT_FONT_SIZE_EXTRA_LARGE
             printText(format, "\n".repeat(distance / 3))
         }
     }
