@@ -17,6 +17,7 @@ import com.trendit.basesdk.POSDeviceManager
 import com.trendit.basesdk.device.printer.OnPrintTaskListener
 import com.trendit.basesdk.device.printer.PrinterConstants
 import com.trendit.basesdk.device.printer.PrinterDevice
+import com.trendit.basesdk.device.printer.format.BitmapFormat
 import com.trendit.basesdk.device.printer.format.PrintAlign
 import com.trendit.basesdk.device.printer.format.PrintFontSize
 import com.trendit.basesdk.device.printer.format.TextFormat
@@ -75,18 +76,26 @@ class TridentPrinter(override val context: Context, override val dialogProvider:
         4 -> PrinterStatus.LOW_BATTERY
         else -> PrinterStatus.NOT_READY
     }
+
     private fun PrinterDevice.printImage(node : ImageNode){
         val bitmap = BitmapFactory.decodeResource(context.resources, node.drawable)
-        printBitmap(null, bitmap)
+        printBitmap(BitmapFormat(), bitmap)
     }
     private fun PrinterDevice.printImageBitmap(nodeBitMap: ImageNodeBitMap) {
-        printBitmap(null, nodeBitMap.bitMap)
+        printBitmap(BitmapFormat(), nodeBitMap.bitMap)
     }
 
     private fun PrinterDevice.printText(node: TextNode){
+        val fontSize = when {
+            node.wordFont > 30 -> PrintFontSize.FORMAT_FONT_SIZE_EXTRA_LARGE
+            node.wordFont >= 20 -> PrintFontSize.FORMAT_FONT_SIZE_LARGE
+            node.wordFont >= 15 -> PrintFontSize.FORMAT_FONT_SIZE_MEDIUM
+            node.wordFont < 15 -> PrintFontSize.FORMAT_FONT_SIZE_SMALL
+            else -> PrintFontSize.FORMAT_FONT_SIZE_EXTRA_SMALL
+        }
         val format = TextFormat()
         format.align = node.align.toPrintAlign
-        format.fontSize = node.wordFont
+        format.fontSize = fontSize
         format.isBold = node.isBold
         printText(format, node.text + "\n\n")
         walkPaper(node.walkPaperAfterPrint)
@@ -100,6 +109,8 @@ class TridentPrinter(override val context: Context, override val dialogProvider:
             printText(format, "\n".repeat(distance / 3))
         }
     }
+
+
     private inline val Alignment.toPrintAlign
         get() = when (this) {
             Alignment.LEFT -> PrintAlign.FORMAT_ALIGN_LEFT
