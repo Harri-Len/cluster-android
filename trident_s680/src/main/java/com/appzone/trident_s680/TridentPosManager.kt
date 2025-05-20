@@ -3,6 +3,7 @@ package com.appzone.trident_s680
 import android.content.Context
 import android.util.Log
 import com.cluster.core.ui.CreditClubActivity
+import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.debugOnly
 import com.cluster.pos.PosManager
 import com.cluster.pos.PosManagerCompanion
@@ -24,6 +25,7 @@ import com.cluster.pos.extensions.rid35
 import com.cluster.pos.extensions.tacDenial30
 import com.cluster.pos.extensions.tacOnline31
 import com.cluster.pos.extensions.targetPercentageDomestic27
+import com.cluster.pos.printer.PosPrinter
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.trendit.basesdk.POSDeviceManager
 import com.trendit.basesdk.device.emv.AID
@@ -107,6 +109,9 @@ class TridentPosManager(
         override val module: Module = module {
             factory<PosManager> { (activity: CreditClubActivity) ->
                 TridentPosManager(activity)
+            }
+            factory<PosPrinter> { (context: Context, dialogProvider: DialogProvider) ->
+                TridentPrinter(context, dialogProvider)
             }
         }
         override fun isCompatible(context: Context): Boolean {
