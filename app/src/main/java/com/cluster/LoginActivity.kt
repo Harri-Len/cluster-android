@@ -263,6 +263,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     }
 
     override fun onBackPressed() {
+        super.onBackPressed()
         dialogProvider.confirm("Close Application", null) {
             onSubmit {
                 finish()

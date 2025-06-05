@@ -252,6 +252,7 @@ dependencies {
     pageImplementation(project(":horizonpay"))
     zikoramfbImplementation(project(":urovo_v67"))
     zikoramfbImplementation(project(":horizonpay"))
+    mfbgenericImplementation(project(":trident_s680"))
 
     implementation("androidx.activity:activity-ktx:${Versions.activityKtx}")
     implementation("androidx.legacy:legacy-support-v4:1.0.0")
