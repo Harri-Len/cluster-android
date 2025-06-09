@@ -265,7 +265,7 @@ abstract class CardTransactionActivity : PosActivity() {
                         return@launch
                     }
 
-                    if (Platform.deviceType !in setOf(7, 9)) {
+                    if (Platform.deviceType !in setOf(7, 9, 10)) {
                         if (cardData.pinBlock.isBlank()) {
                             dialogProvider.hideProgressBar()
                             renderTransactionFailure("Could not validate PIN")
@@ -667,8 +667,6 @@ abstract class CardTransactionActivity : PosActivity() {
                 ) },
                 dialogProvider = dialogProvider,
             )
-//            dialogProvider.hideCountdownProgressBar()
-//            dialogProvider.hideProgressBar()
             if(response == null) {
                 transaction.transmissionErrorResponse = "XX"
                 dialogProvider.showError("Could not process request.\nPlease check your transaction report for the real status of this transaction.") {
