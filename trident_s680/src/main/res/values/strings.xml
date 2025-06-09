@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="emv_password_incorrect">Incorrect PIN</string>
+    <string name="emv_password_correct">PIN Correct</string>
+    <string name="emv_try_again">Incorrect PIN, Please Retry</string>
+    <string name="emv_last_chance">Last Chance</string>
+    <string name="emv_pls_wait">Please Wait</string>
+    <string name="emv_credential">Credential:</string>
+    <string name="emv_credential_no">Credential Number:</string>
+    <string name="emv_correct">Correct</string>
+    <string name="emv_incorrect">Incorrect</string>
+    <string name="emv_prompt">Prompt</string>
+    <string name="emv_ok">OK</string>
+    <string name="emv_cancel">Cancel</string>
+    <string name="emv_pls_call_bank">Please Contact Issuer</string>
+    <string name="emv_card_no">Card Number:</string>
+    <string name="emv_continue">Continue</string>
+    <string name="emv_referral">Referral</string>
+    <string name="emv_accept_transaction">Accept Transaction?</string>
+    <string name="emv_app_select">Select Application</string>
+    <string name="emv_pls_remove_card">Please Remove Card</string>
+    <string name="enter_pin">Enter PIN</string>
+    <string name="tries_left">Tries Left</string>
+</resources>

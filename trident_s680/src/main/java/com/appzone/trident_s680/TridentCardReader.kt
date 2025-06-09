@@ -1,15 +1,17 @@
 package com.appzone.trident_s680
 
 import com.appzone.trident_s680.emv.EmvConfig
+import com.appzone.trident_s680.util.LedControl
 import com.appzone.trident_s680.util.SearchCardConfig
 import com.cluster.core.ui.CreditClubActivity
-import com.cluster.core.util.mask
+import com.cluster.pos.PosConfig
 import com.cluster.pos.PosManager
 import com.cluster.pos.PosParameter
 import com.cluster.pos.card.CardData
 import com.cluster.pos.card.CardReader
 import com.cluster.pos.card.CardReaderEvent
 import com.cluster.pos.card.CardReaderEventListener
+import com.cluster.pos.extensions.hexBytes
 import com.trendit.basesdk.POSDeviceManager
 import com.trendit.basesdk.card.CardConstants
 import com.trendit.basesdk.device.emv.EMVDevice
@@ -25,9 +27,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
+import org.koin.core.component.get
+import java.nio.ByteBuffer
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
+
 class TridentCardReader(
     private val activity: CreditClubActivity,
     private val sessionData: PosManager.SessionData,
@@ -76,13 +84,14 @@ class TridentCardReader(
             }
             dialogProvider.showProgressBar("Processing", "IC Card Detected...")
             val terminalConfig = EMVTermConfig()
+            val managementData = get<PosParameter>().managementData
+            terminalConfig.terminalNo = get<PosConfig>().terminalId
+            terminalConfig.merchantNo = managementData.cardAcceptorId
             terminalConfig.terminalCapabilities = EmvConfig.TERMINAL_CAPABILITIES
             terminalConfig.countryCode =    EmvConfig.COUNTRY_CODE
             terminalConfig.transCurrencyCode = EmvConfig.TRANS_CURRENCY_CODE
             terminalConfig.terminalType = EmvConfig.TERMINAL_TYPE
             terminalConfig.transCurrencyExp = EmvConfig.TRANS_CURRENCY_EXP
-            terminalConfig.terminalTransPredicable = EmvConfig.TERMINAL_TRANS_PREDICABLE
-            terminalConfig.isForceOnline = EmvConfig.FORCE_ONLINE
             emvDevice.termConfig = terminalConfig
 
             val transData = EMVTransData()
@@ -91,7 +100,22 @@ class TridentCardReader(
             transData.kernelID = KernelID.ICC_KERNEL_ID_0_EMV
             transData.transType = TransType.TRANS_TYPE_PURCHASE
             transData.flow = TransFlow.SDK_ICC_ALL_FLOW
+            transData.transDate = SimpleDateFormat("yyMMdd", Locale.getDefault()).format(Date())
+            transData.transTime =  SimpleDateFormat("hhmmss", Locale.getDefault()).format(Date())
             transData.channelType = EMVTransData.Channel_Type_IC
+            transData.traceNo =  "000001"
+            transData.fixAID = null
+
+            val emvListener = TridentEmvListener(
+                emvDevice = emvDevice,
+                activity = activity,
+                sessionData = sessionData,
+                cardReaderEvent = cardReaderEvent,
+                continuation = continuation,
+                defaultPosParameter = defaultPosParameter,
+                transData = transData
+            )
+            emvDevice.process(transData, emvListener)
         }
         return cardData
     }
@@ -184,7 +208,9 @@ class TridentCardReader(
         }
         return false
     }
+
     private fun deviceClose(){
         smartCardDevice.cancel()
+        LedControl.close()
     }
 }
