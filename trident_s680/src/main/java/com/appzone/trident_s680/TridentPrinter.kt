@@ -87,8 +87,8 @@ class TridentPrinter(override val context: Context, override val dialogProvider:
 
     private fun PrinterDevice.printText(node: TextNode){
         val fontSize = when {
-            node.wordFont > 30 -> PrintFontSize.FORMAT_FONT_SIZE_EXTRA_LARGE
-            node.wordFont >= 20 -> PrintFontSize.FORMAT_FONT_SIZE_LARGE
+            node.wordFont > 30 -> PrintFontSize.FORMAT_FONT_SIZE_LARGE
+            node.wordFont >= 20 -> PrintFontSize.FORMAT_FONT_SIZE_MEDIUM
             node.wordFont >= 15 -> PrintFontSize.FORMAT_FONT_SIZE_MEDIUM
             node.wordFont < 15 -> PrintFontSize.FORMAT_FONT_SIZE_SMALL
             else -> PrintFontSize.FORMAT_FONT_SIZE_EXTRA_SMALL
