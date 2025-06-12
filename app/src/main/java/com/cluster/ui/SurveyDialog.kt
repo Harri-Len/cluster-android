@@ -4,35 +4,40 @@ import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.view.Window
+import android.view.WindowManager
 import android.widget.RatingBar
 import androidx.databinding.DataBindingUtil
 import androidx.databinding.ViewDataBinding
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.PagerSnapHelper
 import com.cluster.R
 import com.cluster.databinding.DialogSurveyBinding
 import com.cluster.databinding.LayoutBooleanBinding
 import com.cluster.databinding.LayoutMultipleChoiceBinding
 import com.cluster.databinding.LayoutRatingBinding
-import com.cluster.core.data.model.SurveyAnswer
 import com.cluster.core.data.model.SurveyQuestion
 import com.cluster.core.data.model.SurveyQuestionType
+import com.cluster.core.data.request.QuestionResponse
 import com.cluster.core.ui.SimpleAdapter
 import com.cluster.core.ui.widget.DialogListener
 import com.cluster.core.ui.widget.DialogListenerBlock
 import com.cluster.core.ui.widget.DialogOptionItem
+import com.cluster.databinding.LayoutOpenEndedBinding
 
 
-class SurveyDialog private constructor(context: Context, questions: List<SurveyQuestion>) :
+class SurveyDialog private constructor(context: Context, private val questions: List<SurveyQuestion>,  val onCloseButtonClicked: () -> Unit) :
     Dialog(context) {
 
-    val answers: MutableList<SurveyAnswer> = MutableList(questions.size) {
-        SurveyAnswer()
+    val answers: MutableList<QuestionResponse> = MutableList(questions.size) {
+       QuestionResponse()
     }
 
-    var listener: DialogListenerBlock<List<SurveyAnswer>>? = null
+    var listener: DialogListenerBlock<List<QuestionResponse>>? = null
         private set
 
     private var binding: DialogSurveyBinding = DataBindingUtil.inflate(
@@ -44,32 +49,39 @@ class SurveyDialog private constructor(context: Context, questions: List<SurveyQ
 
     init {
         window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         requestWindowFeature(Window.FEATURE_NO_TITLE)
         setCanceledOnTouchOutside(false)
         setCancelable(false)
 
-        binding.viewPager.adapter = SurveyAdapter(questions.toMutableList())
-        binding.indicator.setViewPager(binding.viewPager)
-        binding.viewPager.adapter?.registerAdapterDataObserver(binding.indicator.adapterDataObserver)
+        setupRecyclerView()
 
         setContentView(binding.root)
         binding.btnClose.setOnClickListener {
+            onCloseButtonClicked()
             dismiss()
-            if (listener != null) {
-                DialogListener.create(listener!!).submit(this, answers)
-            }
         }
         binding.btnSubmit.setOnClickListener {
             onNext()
         }
     }
 
+    private fun setupRecyclerView() {
+        binding.recyclerViewSurvey.layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
+        binding.recyclerViewSurvey.adapter = SurveyAdapter(questions.toMutableList())
+        PagerSnapHelper().attachToRecyclerView(binding.recyclerViewSurvey)
+    }
+
     private fun onNext() {
-        val viewPager = binding.viewPager
-        if (viewPager.currentItem == viewPager.adapter?.itemCount?.minus(1) ?: 0) {
+        val surveyAdapter = SurveyAdapter(questions.toMutableList())
+        val layoutManager = binding.recyclerViewSurvey.layoutManager as LinearLayoutManager
+        val currentPosition = layoutManager.findFirstVisibleItemPosition()
+        if (currentPosition == surveyAdapter.itemCount - 1) {
             DialogListener.create(listener!!).submit(this, answers)
             dismiss()
-        } else viewPager.setCurrentItem(viewPager.currentItem + 1, true)
+        }else{
+            binding.recyclerViewSurvey.smoothScrollToPosition(currentPosition + 1)
+        }
     }
 
     inner class SurveyAdapter(override var values: MutableList<SurveyQuestion>) :
@@ -77,9 +89,12 @@ class SurveyDialog private constructor(context: Context, questions: List<SurveyQ
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SurveyDialog.ViewHolder {
             val layoutRes = run {
-                if (viewType == 1) R.layout.layout_multiple_choice
-                if (viewType == 2) R.layout.layout_boolean
-                else R.layout.layout_rating
+                when(viewType){
+                    1 -> R.layout.layout_multiple_choice
+                    2 -> R.layout.layout_boolean
+                    3 -> R.layout.layout_open_ended
+                    else -> R.layout.layout_rating
+                }
             }
 
             val binding: ViewDataBinding = DataBindingUtil.inflate(
@@ -100,46 +115,57 @@ class SurveyDialog private constructor(context: Context, questions: List<SurveyQ
             with(holder.binding) {
                 when (this) {
                     is LayoutRatingBinding -> {
-                        title = question.name
+                        title = question.text
                         ratingBar.onRatingBarChangeListener =
                             RatingBar.OnRatingBarChangeListener { _, rating, _ ->
-                                answer.rating = rating
+                                answer.response = rating.toString()
                             }
                     }
 
                     is LayoutMultipleChoiceBinding -> {
                         val options =
-                            question.options?.map { DialogOptionItem(it.text) } ?: emptyList()
+                            question.questionOptions?.map { DialogOptionItem(it.text) } ?: emptyList()
 
-                        title = question.name
+                        title = question.text
                         list.layoutManager = LinearLayoutManager(context)
                         list.adapter = SurveyMultipleChoiceAdapter(options.toMutableList(), onItemClick = {
-                            answer.answerId = question.options!![it].id
+                            answer.response = question.questionOptions?.get(it)?.text
                             onNext()
                         })
                     }
 
                     is LayoutBooleanBinding -> {
-                        title = question.name
+                        title = question.text
 
                         btnYes.setOnClickListener {
-                            answer.answerId = "1"
+                            answer.response = "Yes"
                             onNext()
                         }
 
                         btnNo.setOnClickListener {
-                            answer.answerId = "0"
+                            answer.response = "No"
                             onNext()
                         }
+                    }
+                    is LayoutOpenEndedBinding -> {
+                        answerText.addTextChangedListener(object : TextWatcher {
+                            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                                answer.response = s.toString()
+                            }
+                            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                            override fun afterTextChanged(s: Editable?) {}
+                        })
+                        title = question.text
                     }
                 }
             }
         }
 
         override fun getItemViewType(position: Int): Int {
-            return when (values[position].type) {
-                SurveyQuestionType.MultipleChoice -> 1
-                SurveyQuestionType.Boolean -> 2
+            return when (values[position].questionType) {
+                SurveyQuestionType.MultipleChoice.value -> 1
+                SurveyQuestionType.Boolean.value -> 2
+                SurveyQuestionType.OpenEnded.value -> 3
                 else -> 0
             }
         }
@@ -152,9 +178,10 @@ class SurveyDialog private constructor(context: Context, questions: List<SurveyQ
         fun create(
             context: Context,
             questions: List<SurveyQuestion>,
-            newListener: DialogListenerBlock<List<SurveyAnswer>>? = null
+            onCloseButtonClicked: () -> Unit,
+            newListener: DialogListenerBlock<List<QuestionResponse>>? = null
         ): SurveyDialog {
-            return SurveyDialog(context, questions).apply { listener = newListener }
+            return SurveyDialog(context, questions, onCloseButtonClicked).apply { listener = newListener }
         }
     }
 }

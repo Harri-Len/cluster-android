@@ -53,6 +53,7 @@ val dataModule = module {
 
 val apiModule = module {
     single(named(MIDDLEWARE_CLIENT)) {
+
         val cache = Cache(
             directory = File(androidContext().cacheDir, "http_cache"),
             maxSize = CACHE_SIZE,
@@ -109,6 +110,8 @@ val apiModule = module {
     single { CreditClubClient(get(named(MIDDLEWARE_CLIENT)), get<AppConfig>().apiHost) }
 
     single {TcpToHttpClient(get(named(MIDDLEWARE_CLIENT)))}
+
+    single{CreditClubSurveyClient(get(named(MIDDLEWARE_CLIENT)))}
 }
 
 val uiModule = module {
