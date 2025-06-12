@@ -33,12 +33,7 @@ import org.koin.androidx.workmanager.dsl.worker
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import java.io.File
-import java.security.SecureRandom
-import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
-import javax.net.ssl.SSLContext
-import javax.net.ssl.TrustManager
-import javax.net.ssl.X509TrustManager
 
 
 /**
@@ -59,21 +54,6 @@ val dataModule = module {
 val apiModule = module {
     single(named(MIDDLEWARE_CLIENT)) {
 
-        val trustAllCerts = arrayOf<TrustManager>(object : X509TrustManager {
-            override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {
-
-            }
-
-            override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
-
-            }
-
-            override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
-        })
-
-        val sslContext = SSLContext.getInstance("SSL").apply {
-            init(null, trustAllCerts, SecureRandom())
-        }
         val cache = Cache(
             directory = File(androidContext().cacheDir, "http_cache"),
             maxSize = CACHE_SIZE,
@@ -82,19 +62,17 @@ val apiModule = module {
             .connectTimeout(2, TimeUnit.MINUTES)
             .readTimeout(3, TimeUnit.MINUTES)
             .writeTimeout(3, TimeUnit.MINUTES)
-            .sslSocketFactory(sslContext.socketFactory, trustAllCerts[0] as X509TrustManager)
-            .hostnameVerifier { _, _ -> true }
             .cache(cache)
 
-//        builder
-//            .addInterceptor(AuthInterceptor(get(), get(), get()))
-//            .addInterceptor(NetworkMetricsInterceptor(get(), get(), get()))
-//            .addInterceptor(RequestFailureInterceptor())
+        builder
+            .addInterceptor(AuthInterceptor(get(), get(), get()))
+            .addInterceptor(NetworkMetricsInterceptor(get(), get(), get()))
+            .addInterceptor(RequestFailureInterceptor())
 
         debugOnly {
-//            val interceptor = HttpLoggingInterceptor()
-//            interceptor.level = HttpLoggingInterceptor.Level.BODY
-//            builder.addInterceptor(interceptor)
+            val interceptor = HttpLoggingInterceptor()
+            interceptor.level = HttpLoggingInterceptor.Level.BODY
+            builder.addInterceptor(interceptor)
         }
 
         return@single builder.build()
