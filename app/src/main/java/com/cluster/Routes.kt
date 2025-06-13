@@ -26,6 +26,7 @@ object Routes {
     const val EditPayWithTransferAccount = "transactions/editpaywithtransferaccount/{accountName}/{accountNumber}"
     const val CreatePayWithTransferAccount = "transactions/createpaywithtransferaccount"
     const val CardsTransfer = "transactions/cardsTransfer"
+    const val GoKollect = "transactions/gokollect"
     const val SubscriptionHistory = "subscription/history"
     const val AgentLoanRequest = "agent/loan/request"
     const val AgentLoanHistory = "agent/loan/history"

@@ -10,7 +10,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.fragment.findNavController
 import com.cluster.R
+import com.cluster.Routes
 import com.cluster.core.data.api.BillsPaymentService
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.model.BillCategory
@@ -69,6 +71,12 @@ class BillPaymentFragment : CreditClubFragment(R.layout.bill_payment_fragment) {
                 }
             }
         }
+
+        if(viewModel.category.value?.name == "Gokollect Payment"){
+            binding.billerInputLayout.visibility = View.GONE
+            binding.paymentReferenceInputLayout.visibility = View.VISIBLE
+        }
+
 
         viewModel.run {
             categoryList.bindDropDown(category, binding.categoryInput) { this }
@@ -156,6 +164,12 @@ class BillPaymentFragment : CreditClubFragment(R.layout.bill_payment_fragment) {
         binding.paymentItemInputLayout.setStartIconOnClickListener {
             lifecycleScope.launch { loadPaymentItems() }
         }
+
+        binding.validateReferenceButton.setOnClickListener {
+            lifecycleScope.launch {
+                queryInvoice()
+            }
+        }
     }
 
     private inline fun <T> MutableStateFlow<T>.onChange(crossinline block: (value: T) -> Unit) {
@@ -200,6 +214,26 @@ class BillPaymentFragment : CreditClubFragment(R.layout.bill_payment_fragment) {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private suspend fun queryInvoice(){
+        coroutineScope{
+            dialogProvider.showProgressBar("Fetching payment invoice...")
+
+          val (result,error) =  safeRunIO {
+                billsPaymentService.querypaymentInvoice(viewModel.paymentReference.value)
+            }
+            dialogProvider.hideProgressBar()
+
+            if(result == null){
+                dialogProvider.showErrorAndWait("Invalid payment reference. Please check and try again")
+                return@coroutineScope
+            }
+            viewModel.paymentDetails.postValue(result)
+            if(viewModel.paymentDetails.value?.amount.toString().isNotEmpty()){
+                findNavController().navigate(Routes.GoKollect)
             }
         }
     }

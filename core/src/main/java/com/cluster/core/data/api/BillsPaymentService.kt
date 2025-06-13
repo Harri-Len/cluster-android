@@ -6,6 +6,7 @@ import com.cluster.core.data.model.PayBillResponse
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.Path
 import retrofit2.http.Query
 
 
@@ -23,6 +24,11 @@ interface BillsPaymentService {
 
     @GET("api/PayBills/GetBillerCategories")
     suspend fun getBillerCategories(@Query("institutionCode") institutionCode: String?): List<BillCategory>
+
+    @GET("api/gokollect/query-invoice/{reference}")
+    suspend fun querypaymentInvoice(
+        @Path("reference") reference : String
+    ) : PaymentInvoice
 
     @GET("api/PayBills/GetPaymentItems")
     suspend fun getPaymentItems(

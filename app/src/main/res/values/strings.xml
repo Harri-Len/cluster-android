@@ -455,6 +455,11 @@
     <string name="card_transfer">Card Transfer</string>
     <string name="make_transfer">Make Transfer</string>
     <string name="other_bank">Other Bank</string>
+    <string name="payment_details">Payment Details</string>
+    <string name="payment">Payment</string>
+    <string name="confirm_transaction">Confirm Transaction</string>
+    <string name="proceed_to_payment">Proceed to payment</string>
+    <string name="confirm_transaction_">Confirm transaction</string>
     <string name="withdraw_using_token">Mobile Token</string>
     <string name="withdraw_using_ussd">USSD Token</string>
     <string name="withdraw_using_mmo_wallet">Withdraw using MMO Wallet</string>
@@ -479,6 +484,8 @@
     <string name="payment_item">Payment Item</string>
     <string name="customer_email_optional">Customer Email (optional)</string>
     <string name="biller">Biller</string>
+    <string name="payment_reference">Enter payment reference</string>
+    <string name="validate_reference">Validate reference</string>
     <string name="subscription">Subscription</string>
     <string name="profile">Profile</string>
     <string name="balance_enquiry">Balance Enquiry</string>
