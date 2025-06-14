@@ -248,7 +248,6 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     }
 
     private fun downloadSurveyQuestions() {
-        localStorage.surveyTitle = ""
         var surveyQuestions by jsonPrefs.jsonStore(
             "SURVEY_QUESTIONS_DATA",
             ListSerializer(SurveyQuestion.serializer())
