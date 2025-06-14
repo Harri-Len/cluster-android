@@ -14,14 +14,14 @@ interface SurveyService {
     @GET("api/Survey/RetrieveSurveyForInstitutionUser/{userId}")
     suspend fun getSurveyQuestions(
         @Path("userId") userId : String,
-        @Query("InstitutionCode") institutionCode: String?,
+        @Query("institutionCode") institutionCode: String,
     ): SurveyResponseData<List<SurveyQuestion>>
 
     @POST("api/Survey/CancelSurvey/{surveyId}/{userId}")
     suspend fun cancelSurvey(
         @Path("surveyId") surveyId : Int,
         @Path("userId") userId : String,
-        @Query("InstitutionCode") institutionCode: String?
+        @Query("institutionCode") institutionCode: String?
     ) : Boolean
 
     @POST("api/Response/SaveSurveyResponse/{surveyId}")

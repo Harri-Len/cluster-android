@@ -1,6 +1,8 @@
 package com.cluster.core.data
 
+import com.cluster.core.BuildConfig
 import com.cluster.core.data.api.SurveyService
+import com.cluster.core.util.delegates.defaultJson
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
@@ -22,11 +24,11 @@ class CreditClubSurveyClient(private val okHttpClient: OkHttpClient) : KoinCompo
     @OptIn(ExperimentalSerializationApi::class)
     private val retrofit: Retrofit by lazy {
         Retrofit.Builder()
-            .baseUrl("https://clusterstaging-surveys.qore.build/")
+            .baseUrl(BuildConfig.API_HOST)
             .client(okHttpClient)
             .addConverterFactory(NullOnEmptyConverterFactory.create())
             .addConverterFactory(ScalarsConverterFactory.create())
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .addConverterFactory(json.asConverterFactory("application/json; charset=utf-8".toMediaType()))
             .build()
     }
 

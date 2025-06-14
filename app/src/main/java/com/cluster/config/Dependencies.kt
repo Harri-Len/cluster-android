@@ -111,7 +111,7 @@ val apiModule = module {
 
     single {TcpToHttpClient(get(named(MIDDLEWARE_CLIENT)))}
 
-    single{CreditClubSurveyClient(get(named(MIDDLEWARE_CLIENT)))}
+    single { CreditClubSurveyClient(get(named(MIDDLEWARE_CLIENT)))}
 }
 
 val uiModule = module {

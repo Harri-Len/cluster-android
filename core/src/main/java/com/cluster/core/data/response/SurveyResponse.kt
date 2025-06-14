@@ -6,16 +6,16 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class SurveyResponseData<T>(
-    @SerialName("Title")
+    @SerialName("title")
     val title: String? = "",
-    @SerialName("Description")
+    @SerialName("description")
     val description: String? = "",
-    @SerialName("UserType")
+    @SerialName("userType")
     val userType: String? = "",
-    @SerialName("SurveyStatus")
+    @SerialName("surveyStatus")
     val surveyStatus: String? = "",
-    @SerialName("Questions")
+    @SerialName("questions")
     val questions: T? = null,
-    @SerialName("Id")
-    val id: Int? = 1,
+    @SerialName("id")
+    val id: Int? = null,
 )
