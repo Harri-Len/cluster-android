@@ -30,7 +30,7 @@ import com.cluster.core.ui.widget.DialogOptionItem
 import com.cluster.databinding.LayoutOpenEndedBinding
 
 
-class SurveyDialog private constructor(context: Context, private val questions: List<SurveyQuestion>,  val onCloseButtonClicked: () -> Unit) :
+class SurveyDialog private constructor(context: Context, private val questions: List<SurveyQuestion>, surveyTitle: String,  val onCloseButtonClicked: () -> Unit) :
     Dialog(context) {
 
     val answers: MutableList<QuestionResponse> = MutableList(questions.size) {
@@ -64,6 +64,7 @@ class SurveyDialog private constructor(context: Context, private val questions: 
         binding.btnSubmit.setOnClickListener {
             onNext()
         }
+        binding.title = surveyTitle
     }
 
     private fun setupRecyclerView() {
@@ -178,10 +179,11 @@ class SurveyDialog private constructor(context: Context, private val questions: 
         fun create(
             context: Context,
             questions: List<SurveyQuestion>,
+            surveyTitle : String,
             onCloseButtonClicked: () -> Unit,
             newListener: DialogListenerBlock<List<QuestionResponse>>? = null
         ): SurveyDialog {
-            return SurveyDialog(context, questions, onCloseButtonClicked).apply { listener = newListener }
+            return SurveyDialog(context, questions, surveyTitle, onCloseButtonClicked).apply { listener = newListener }
         }
     }
 }

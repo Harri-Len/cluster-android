@@ -28,7 +28,7 @@
 
             <LinearLayout
                 android:layout_width="300dp"
-                android:layout_height="300dp"
+                android:layout_height="400dp"
                 android:paddingTop="10dp"
                 android:paddingBottom="10dp"
                 android:orientation="vertical">
@@ -66,17 +66,13 @@
                         android:tint="@color/colorAccent" />
                 </LinearLayout>
 
-<!--                <androidx.viewpager2.widget.ViewPager2-->
-<!--                    android:id="@+id/viewPager"-->
-<!--                    android:layout_width="match_parent"-->
-<!--                    android:layout_height="0dp"-->
-<!--                    android:layout_weight="1" />-->
-
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/recyclerViewSurvey"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_margin="5dp"
+                    android:layout_marginHorizontal="5dp"
+                    android:layout_marginVertical="10dp"
                     android:layout_weight="1" />
 
                 <LinearLayout

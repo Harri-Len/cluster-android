@@ -5,7 +5,6 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.TextUtils
-import android.util.Log
 import android.view.View
 import androidx.core.content.edit
 import androidx.databinding.library.BuildConfig
@@ -16,6 +15,7 @@ import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.*
 import com.cluster.core.data.model.LoginRequest
 import com.cluster.core.data.model.SurveyQuestion
+import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.prefs.LocalStorage.Companion.USER_TYPE
 import com.cluster.core.data.request.SurveySubmissionRequest
@@ -31,7 +31,6 @@ import com.cluster.databinding.ActivityLoginBinding
 import com.cluster.pos.*
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.data.PosDatabase
-import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.extension.posConfig
 import com.cluster.pos.extension.posParameter
 import com.cluster.pos.model.NewPosTenant
@@ -46,10 +45,8 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
-import org.koin.core.parameter.parametersOf
 import java.time.Instant
 import java.util.*
-import kotlin.collections.HashMap
 
 private const val PASSWORD_LENGTH = 6
 
@@ -182,18 +179,18 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
 
     private fun checkLocalSurveyQuestions() {
         var surveyQuestions by jsonPrefs.jsonStore(
-            "DATA_SURVEY_QUESTIONS",
+            "SURVEY_QUESTIONS_DATA",
             ListSerializer(SurveyQuestion.serializer())
         )
         val questions = surveyQuestions ?: return
         if (questions.isEmpty()) return
 
-        SurveyDialog.create(this, questions,
+        SurveyDialog.create(this, questions, localStorage.surveyTitle,
             onCloseButtonClicked = {
                 ioScope.launch {
                     safeRunIO {
                         surveyClient.service.cancelSurvey(
-                            surveyId = questions[0].id,
+                            surveyId = questions[0].surveyId,
                             userId = localStorage.agent?.agentCode.toString(),
                             institutionCode = localStorage.institutionCode
                         )
@@ -210,7 +207,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                             questionResponses = data
                         )
 
-                        questions[0].surveyId?.let {
+                        questions[0].surveyId.let {
                             surveyClient.service.submitSurvey(
                                 surveyId = it, surveyData)
                         }
@@ -252,21 +249,22 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
 
     private fun downloadSurveyQuestions() {
         var surveyQuestions by jsonPrefs.jsonStore(
-            "DATA_SURVEY_QUESTIONS",
+            "SURVEY_QUESTIONS_DATA",
             ListSerializer(SurveyQuestion.serializer())
         )
         ioScope.launch {
-            val (response) = safeRunIO {
+            val (response, error) = safeRunIO {
                 surveyClient.service.getSurveyQuestions(
                     localStorage.agent?.agentCode.toString(),
-                    localStorage.institutionCode
+                    localStorage.institutionCode.toString()
                 )
             }
 
             response ?: return@launch
-            val data = response.questions ?: return@launch
+            val data = response.questions
 
-            if (response != null) {
+            if (response.questions != null) {
+                localStorage.surveyTitle = response.title.toString()
                 surveyQuestions = data
             }
         }
