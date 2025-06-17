@@ -77,6 +77,31 @@ val apiModule = module {
         return@single builder.build()
     }
 
+    single(named(GOKOLLECT_CLIENT)) {
+        val cache = Cache(
+            directory = File(androidContext().cacheDir, "http_cache"),
+            maxSize = CACHE_SIZE,
+        )
+        val builder = OkHttpClient().newBuilder()
+            .connectTimeout(2, TimeUnit.MINUTES)
+            .readTimeout(3, TimeUnit.MINUTES)
+            .writeTimeout(3, TimeUnit.MINUTES)
+            .cache(cache)
+
+        builder
+            .addInterceptor(AuthInterceptor(get(), get(), get()))
+            .addInterceptor(NetworkMetricsInterceptor(get(), get(), get()))
+            .addInterceptor(RequestFailureInterceptor())
+
+        debugOnly {
+            val interceptor = HttpLoggingInterceptor()
+            interceptor.level = HttpLoggingInterceptor.Level.BODY
+            builder.addInterceptor(interceptor)
+        }
+
+        return@single builder.build()
+    }
+
     single(named(TRANSACTIONS_CLIENT)) {
         val builder = OkHttpClient().newBuilder()
             .connectTimeout(2, TimeUnit.MINUTES)
@@ -106,6 +131,10 @@ val apiModule = module {
         CreditClubMiddleWareAPI(get(named(TRANSACTIONS_CLIENT)), get<AppConfig>().apiHost)
     }
 
+    single(named(GOKOLLECT_CLIENT)){
+        CreditClubMiddleWareAPI(get(named(GOKOLLECT_CLIENT)), get<AppConfig>().newAPIHost)
+    }
+
     single { CreditClubClient(get(named(MIDDLEWARE_CLIENT)), get<AppConfig>().apiHost) }
 
     single {TcpToHttpClient(get(named(MIDDLEWARE_CLIENT)))}
@@ -122,6 +151,7 @@ val configModule = module {
     single<AppConfig> {
         object : AppConfig {
             override val apiHost = BuildConfig.API_HOST
+            override val newAPIHost = BuildConfig.NEW_API_HOST
             override val posNotificationToken = BuildConfig.NOTIFICATION_TOKEN
             override val appName = androidContext().getString(R.string.app_name)
             override val otaUpdateId = run {

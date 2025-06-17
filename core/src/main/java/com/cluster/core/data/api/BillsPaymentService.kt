@@ -3,8 +3,10 @@ package com.cluster.core.data.api
 import com.cluster.core.data.model.*
 import com.cluster.core.data.model.PayBillRequest
 import com.cluster.core.data.model.PayBillResponse
+import com.cluster.core.data.response.ApiResponse
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -27,8 +29,9 @@ interface BillsPaymentService {
 
     @GET("api/gokollect/query-invoice/{reference}")
     suspend fun querypaymentInvoice(
+        @Header("Authorization") authorization : String,
         @Path("reference") reference : String
-    ) : PaymentInvoice
+    ) : ApiResponse<PaymentInvoice>
 
     @GET("api/PayBills/GetPaymentItems")
     suspend fun getPaymentItems(

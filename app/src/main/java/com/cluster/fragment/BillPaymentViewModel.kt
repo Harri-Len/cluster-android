@@ -72,11 +72,6 @@ class BillPaymentViewModel : ViewModel() {
             category != null && biller != null && item != null
         }.asLiveData()
 
-    val isPaymentReferenceValid : LiveData<Boolean> =
-        paymentReference.map {
-            it.isNotEmpty()
-        }.asLiveData()
-
     val isAirtime = category.map { it?.isAirtime == true }.asLiveData()
 
     private val shouldValidateFlow = combine(
@@ -94,4 +89,6 @@ class BillPaymentViewModel : ViewModel() {
     val primaryButtonText: LiveData<String> = shouldValidateFlow.map {
         if (it) "Validate customer" else "Pay"
     }.asLiveData()
+
+
 }

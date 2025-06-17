@@ -2,18 +2,22 @@ package com.cluster.screen.goKollect
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Card
 import androidx.compose.material.Divider
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.MaterialTheme
+import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowForwardIos
@@ -22,6 +26,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -29,20 +34,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.cluster.R
-import com.cluster.fragment.BillPaymentViewModel
+import com.cluster.core.data.GOKOLLECT_CLIENT
+import com.cluster.core.data.api.BillsPaymentService
+import com.cluster.core.data.model.PaymentInvoice
+import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.ui.widget.DialogProvider
+import com.cluster.core.util.safeRunIO
+import com.cluster.core.util.toCurrencyFormat
 import com.cluster.ui.AppCTButton
 import com.cluster.ui.CreditClubAppBar
+import com.cluster.ui.rememberBean
+import com.cluster.ui.rememberRetrofitService
+import com.cluster.utility.FunctionIds
+import com.cluster.utility.FunctionUsageTracker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 enum class CurrentPage(val pageName : String){
-    FirstPage("Payment Details"),
-    SecondPage("Payment"),
-    ThirdPage("Confirm Transaction")
+    FirstPage("Validate Reference"),
+    SecondPage("Payment Details"),
+    ThirdPage("Payment"),
+    FourthPage("Confirm Transaction")
 }
 
 enum class PaymentType(val type : String){
@@ -52,18 +74,62 @@ enum class PaymentType(val type : String){
 
 @Composable
 fun GoKollect(
-    navController: NavController
+    navController: NavController,
+    dialogProvider : DialogProvider
 ){
-    val paymentViewModel : BillPaymentViewModel = viewModel()
-    val invoiceData by paymentViewModel.paymentDetails.collectAsState()
+    FunctionUsageTracker(FunctionIds.GOKOLLECT)
+    val billsPaymentService: BillsPaymentService by rememberRetrofitService(GOKOLLECT_CLIENT)
+    val coroutineScope = rememberCoroutineScope()
+    val localStorage: LocalStorage by rememberBean()
     var currentPage: CurrentPage? by rememberSaveable { mutableStateOf(CurrentPage.FirstPage) }
     var paymentMethod by remember {mutableStateOf(PaymentType.PWT.type) }
+    var invoiceReference by remember { mutableStateOf("") }
+    var isReferenceValid = remember(invoiceReference) {invoiceReference.isNotEmpty()}
+    var paymentDetails : PaymentInvoice? by rememberSaveable{ mutableStateOf(null) }
 
-    var title = when (currentPage) {
-        CurrentPage.FirstPage -> stringResource(R.string.payment_details)
-        CurrentPage.SecondPage -> stringResource(R.string.payment)
+    val title = when (currentPage) {
+        CurrentPage.FirstPage -> stringResource(R.string.gokollect)
+        CurrentPage.SecondPage -> stringResource(R.string.payment_details)
+        CurrentPage.ThirdPage -> stringResource(R.string.payment)
         else -> stringResource(R.string.confirm_transaction)
     }
+
+    val queryInvoiceReference: suspend CoroutineScope.() -> Unit =
+        remember{
+            queryInvoiceReference@{
+                dialogProvider.showProgressBar("Fetching payment invoice...")
+                val (response, error) = safeRunIO {
+                    billsPaymentService.querypaymentInvoice( "Bearer ${localStorage.authorizationToken}", invoiceReference)
+                }
+                dialogProvider.hideProgressBar()
+                if(error != null){
+                    dialogProvider.showError(error.message)
+                    isReferenceValid = false
+                    return@queryInvoiceReference
+                }
+                if(response?.isUssdSuccess() != true){
+                    dialogProvider.showError(response?.message)
+                    return@queryInvoiceReference
+                }
+                paymentDetails = response.data
+                currentPage = CurrentPage.SecondPage
+            }
+        }
+
+    suspend fun next() {
+        currentPage = when (currentPage) {
+            CurrentPage.FirstPage -> {
+                coroutineScope {
+                    queryInvoiceReference()
+                }
+                currentPage
+            }
+            CurrentPage.SecondPage -> CurrentPage.ThirdPage
+            CurrentPage.ThirdPage -> CurrentPage.FourthPage
+            else -> currentPage
+        }
+    }
+
 
     Column(
         modifier = Modifier
@@ -79,44 +145,62 @@ fun GoKollect(
         when(currentPage){
             CurrentPage.FirstPage ->
                 Column(modifier = Modifier.weight(1f)) {
-                    if(currentPage == CurrentPage.FirstPage){
-                        PaymentItem(itemTag = "Amount", itemValue = invoiceData?.amount.toString())
-                        Divider(color = Color.Gray, thickness = 1.dp, modifier = Modifier.fillMaxWidth())
-                        PaymentItem(itemTag = "Payer Details", itemValue = invoiceData?.customerName.toString())
-                        Divider(color = Color.Gray, thickness = 1.dp, modifier = Modifier.fillMaxWidth())
-                        PaymentItem(itemTag = "Category", itemValue = invoiceData?.serviceType.toString())
-                    }
+                    OutlinedTextField(
+                        label = { Text(text = "Payment reference") },
+                        value = invoiceReference,
+                        enabled = true,
+                        onValueChange = {invoiceReference = it},
+                        keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Text),
+                        modifier = Modifier
+                            .padding(top = 16.dp, start = 16.dp, end = 16.dp)
+                            .fillMaxWidth(),
+                        singleLine = true
+                    )
                 }
             CurrentPage.SecondPage ->
                 Column(modifier = Modifier.weight(1f)) {
+                        PaymentItem(itemTag = "Amount", itemValue = paymentDetails?.amount!!.toCurrencyFormat())
+                        DividerRule()
+                        PaymentItem(itemTag = "Payer Details", itemValue = paymentDetails?.customerName.toString())
+                        DividerRule()
+                        PaymentItem(itemTag = "Category", itemValue = paymentDetails?.serviceType.toString())
+                }
+            CurrentPage.ThirdPage ->
+                Column(modifier = Modifier
+                    .weight(1f)
+                    .padding(5.dp)
+                ) {
                     PaymentMethod(method = "Card Transfer") {
-                        currentPage = CurrentPage.ThirdPage
+                        currentPage = CurrentPage.FourthPage
                         paymentMethod = PaymentType.CT.type
                     }
                     PaymentMethod(method = "Pay With Transfer") {
-                        currentPage = CurrentPage.ThirdPage
+                        currentPage = CurrentPage.FourthPage
                         paymentMethod = PaymentType.PWT.type
                     }
                 }
             else ->
                 Column(modifier = Modifier.weight(1f)) {
-                    PaymentItem(itemTag = "Payment reference", itemValue = invoiceData?.reference.toString())
-                    Divider(color = Color.Gray, thickness = 1.dp, modifier = Modifier.fillMaxWidth())
-                    PaymentItem(itemTag = "Amount", itemValue = invoiceData?.amount.toString())
-                    Divider(color = Color.Gray, thickness = 1.dp, modifier = Modifier.fillMaxWidth())
-                    PaymentItem(itemTag = "Payer Details", itemValue = invoiceData?.customerName.toString())
-                    Divider(color = Color.Gray, thickness = 1.dp, modifier = Modifier.fillMaxWidth())
+                    PaymentItem(itemTag = "Payment reference", itemValue = paymentDetails?.retrievalReferenceNumber.toString())
+                    DividerRule()
+                    PaymentItem(itemTag = "Amount", itemValue = paymentDetails?.amount!!.toCurrencyFormat())
+                    DividerRule()
+                    PaymentItem(itemTag = "Payer Details", itemValue = paymentDetails?.customerName.toString())
+                    DividerRule()
                     PaymentItem(itemTag = "Payment method", itemValue = paymentMethod)
             }
         }
-        if(currentPage == CurrentPage.FirstPage || currentPage == CurrentPage.ThirdPage){
+        if(currentPage != CurrentPage.ThirdPage){
             AppCTButton(
                 onClick = {
-                    currentPage = CurrentPage.ThirdPage
-                }, isEnabled = true) {
+                    coroutineScope.launch {
+                        next()
+                    }
+                }, isEnabled = isReferenceValid) {
                 Text(
                     text = when(currentPage){
-                        CurrentPage.FirstPage -> stringResource(id = R.string.proceed_to_payment)
+                        CurrentPage.FirstPage -> stringResource(id = R.string.validate_reference)
+                        CurrentPage.SecondPage -> stringResource(id = R.string.proceed_to_payment)
                         else -> stringResource(id = R.string.confirm_transaction_)
                     }
                 )
@@ -132,25 +216,53 @@ fun PaymentItem(
     itemValue : String
 ){
     Column(
-        modifier = Modifier
+        modifier = Modifier.padding(start = 15.dp, top = 10.dp, bottom = 10.dp)
     ) {
         Text(
-            text = itemTag
+            modifier = Modifier.padding(2.dp),
+            text = itemTag,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+            color = Color.Black,
+            fontFamily = FontFamily(
+                Font(R.font.inter_regular)
+            ),
         )
         Text(
+            modifier = Modifier.padding(2.dp),
             text = itemValue,
-
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.Black,
+            fontFamily = FontFamily(
+                Font(R.font.inter_regular)
+            )
         )
     }
+}
+
+@Composable
+fun DividerRule(){
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Divider(
+            color = Color.Gray,
+            thickness = 1.dp,
+            modifier = Modifier.fillMaxWidth(0.9f)
+        )
+    }
+
 }
 
 @Composable
 fun PaymentMethod(method : String, onclick : () -> Unit){
     Card(
         modifier = Modifier
-            .heightIn(50.dp, 70.dp)
+            .heightIn(70.dp, 90.dp)
             .fillMaxWidth()
-            .padding(6.dp)
+            .padding(8.dp)
             .clickable { onclick() }
         ,
         elevation = 2.dp,
@@ -163,7 +275,7 @@ fun PaymentMethod(method : String, onclick : () -> Unit){
                 style = MaterialTheme.typography.button,
                 color = Color.Black,
                 modifier = Modifier
-                    .padding(horizontal = 10.dp)
+                    .padding(top = 10.dp, start = 10.dp, bottom = 10.dp)
                     .weight(1f),
             )
             IconButton(
@@ -171,6 +283,7 @@ fun PaymentMethod(method : String, onclick : () -> Unit){
                 },
             ) {
                 Icon(
+                    modifier  = Modifier.size(15.dp),
                     imageVector = Icons.Outlined.ArrowForwardIos,
                     contentDescription = null
                 )

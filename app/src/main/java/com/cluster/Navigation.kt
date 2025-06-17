@@ -103,7 +103,7 @@ fun NavGraphBuilder.clusterNavigation(
     }
 
     composable(Routes.GoKollect){
-        GoKollect(navController = navController)
+        GoKollect(navController = navController, dialogProvider = dialogProvider)
     }
 
     composable(Routes.Security){

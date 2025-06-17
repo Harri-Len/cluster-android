@@ -208,10 +208,10 @@ class BillPaymentItem(
 data class PaymentInvoice(
     @SerialName("ID")
     val id : String? = null,
-    @SerialName("GoKollectReference")
+    @SerialName("GokollectReference")
     val gokollectReference : String? = "",
-    @SerialName("Reference")
-    val reference : String? = "",
+    @SerialName("RetrievalReferenceNumber")
+    val retrievalReferenceNumber : String? = "",
     @SerialName("Amount")
     val amount : Double? = 0.0,
     @SerialName("ServiceType")

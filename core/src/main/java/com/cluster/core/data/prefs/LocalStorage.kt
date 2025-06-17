@@ -99,6 +99,7 @@ class LocalStorage(
         const val FUNDS_TRANSFER_COMMERCIAL_BANK = "IFT"
         const val LOCAL_FUNDS_TRANSFER = "LFT"
         const val COLLECTION = "COL"
+        const val GOKOLLECT = "GOK"
         const val CROSS_BANK_TOKEN_WITHDRAWAL = "IBTW"
         const val REGISTRATION = "ACC"
         const val CARD_BALANCE_INQUIRY = "CBL"
