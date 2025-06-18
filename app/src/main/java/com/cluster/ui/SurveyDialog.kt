@@ -30,7 +30,7 @@ import com.cluster.core.ui.widget.DialogOptionItem
 import com.cluster.databinding.LayoutOpenEndedBinding
 
 
-class SurveyDialog private constructor(context: Context, private val questions: List<SurveyQuestion>, surveyTitle: String,  val onCloseButtonClicked: () -> Unit) :
+class SurveyDialog private constructor(context: Context, private val questions: List<SurveyQuestion>, surveyTitle: String, isCancellable : Boolean,  val onCloseButtonClicked: () -> Unit) :
     Dialog(context) {
 
     val answers: MutableList<QuestionResponse> = MutableList(questions.size) {
@@ -59,7 +59,9 @@ class SurveyDialog private constructor(context: Context, private val questions: 
         setContentView(binding.root)
         binding.btnClose.setOnClickListener {
             onCloseButtonClicked()
-            dismiss()
+            if(isCancellable){
+                dismiss()
+            }
         }
         binding.btnSubmit.setOnClickListener {
             onNext()
@@ -180,10 +182,11 @@ class SurveyDialog private constructor(context: Context, private val questions: 
             context: Context,
             questions: List<SurveyQuestion>,
             surveyTitle : String,
+            isCancellable: Boolean,
             onCloseButtonClicked: () -> Unit,
             newListener: DialogListenerBlock<List<QuestionResponse>>? = null
         ): SurveyDialog {
-            return SurveyDialog(context, questions, surveyTitle, onCloseButtonClicked).apply { listener = newListener }
+            return SurveyDialog(context, questions, surveyTitle, isCancellable, onCloseButtonClicked).apply { listener = newListener }
         }
     }
 }

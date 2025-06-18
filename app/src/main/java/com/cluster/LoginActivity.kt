@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.text.TextUtils
 import android.view.View
+import android.widget.Toast
 import androidx.core.content.edit
 import androidx.databinding.library.BuildConfig
 import coil.imageLoader
@@ -185,16 +186,20 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         val questions = surveyQuestions ?: return
         if (questions.isEmpty()) return
 
-        SurveyDialog.create(this, questions, localStorage.surveyTitle,
+        SurveyDialog.create(this, questions, localStorage.surveyTitle, localStorage.allowCancellation,
             onCloseButtonClicked = {
-                ioScope.launch {
-                    safeRunIO {
-                        surveyClient.service.cancelSurvey(
-                            surveyId = questions[0].surveyId,
-                            userId = localStorage.agent?.agentCode.toString(),
-                            institutionCode = localStorage.institutionCode
-                        )
+                if(localStorage.allowCancellation){
+                    ioScope.launch {
+                        safeRunIO {
+                            surveyClient.service.cancelSurvey(
+                                surveyId = questions[0].surveyId,
+                                userId = localStorage.agent?.agentCode.toString(),
+                                institutionCode = localStorage.institutionCode
+                            )
+                        }
                     }
+                }else{
+                    Toast.makeText(this,"You cannot proceed without completing the survey. Please complete it and submit", Toast.LENGTH_LONG).show()
                 }
             }) {
             onSubmit { data ->
@@ -264,6 +269,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
             val data = response.questions
 
             if (response.questions != null) {
+                localStorage.allowCancellation = response.allowCancellation == true
                 localStorage.surveyTitle = response.title.toString()
                 surveyQuestions = data
             }

@@ -6,6 +6,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class SurveyResponseData<T>(
+    @SerialName("allowCancellation")
+    val allowCancellation : Boolean? = true,
     @SerialName("title")
     val title: String? = "",
     @SerialName("description")
