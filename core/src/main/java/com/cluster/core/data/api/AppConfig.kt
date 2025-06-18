@@ -8,6 +8,7 @@ package com.cluster.core.data.api
 interface AppConfig {
     val apiHost: String
     val posNotificationToken: String
+    val newAPIHost : String
     val appName: String
     val otaUpdateId: String
     val versionName: String

@@ -28,6 +28,7 @@ import com.cluster.core.data.prefs.LocalStorage.Companion.COLLECTION
 import com.cluster.core.data.prefs.LocalStorage.Companion.CROSS_BANK_TOKEN_WITHDRAWAL
 import com.cluster.core.data.prefs.LocalStorage.Companion.DEPOSIT
 import com.cluster.core.data.prefs.LocalStorage.Companion.FUNDS_TRANSFER_COMMERCIAL_BANK
+import com.cluster.core.data.prefs.LocalStorage.Companion.GOKOLLECT
 import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.prefs.LocalStorage.Companion.LOCAL_FUNDS_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.TOKEN_WITHDRAWAL
@@ -133,6 +134,17 @@ fun TransactionsScreen(
                         text = "Collections",
                         icon = painterResource(R.drawable.collections_icon),
                         onClick = { fragment.openPageById(R.id.collection_payment_button) }
+                    )
+                }
+            }
+            if(returnedList.contains(GOKOLLECT)){
+                item{
+                    SmallMenuButton(
+                        text = "GoKollect",
+                        icon = painterResource(R.drawable.collections_icon),
+                        onClick = {
+                            composeNavController.navigate(Routes.GoKollect)
+                        }
                     )
                 }
             }

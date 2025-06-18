@@ -10,7 +10,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.fragment.findNavController
 import com.cluster.R
+import com.cluster.Routes
 import com.cluster.core.data.api.BillsPaymentService
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.model.BillCategory
@@ -69,6 +71,7 @@ class BillPaymentFragment : CreditClubFragment(R.layout.bill_payment_fragment) {
                 }
             }
         }
+
 
         viewModel.run {
             categoryList.bindDropDown(category, binding.categoryInput) { this }
