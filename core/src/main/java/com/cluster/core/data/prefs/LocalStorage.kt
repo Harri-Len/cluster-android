@@ -57,7 +57,7 @@ class LocalStorage(
     var isNotificationSoundEnabledOrDisabled: Boolean by booleanStore("notification_sound", false)
     var isEmailPreferenceEnabledOrDisabled: Boolean by booleanStore("new_email_preference_5", false)
     var surveyTitle : String by valueStore("Survey_Title", "")
-    var allowCancellation : Boolean by valueStore("allowCancellation", false)
+    var allowCancellation : Boolean by booleanStore("allowCancellation", false)
 
     fun getString(key: String): String? = getString(key, null)
 
