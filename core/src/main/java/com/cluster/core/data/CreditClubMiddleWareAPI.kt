@@ -20,6 +20,7 @@ data class HttpClientConfiguration(
 
 val TRANSACTIONS_CLIENT = HttpClientConfiguration(retryEnabled = false).qualifierName
 val MIDDLEWARE_CLIENT = HttpClientConfiguration().qualifierName
+val GOKOLLECT_CLIENT = HttpClientConfiguration(retryEnabled = false, traceEnabled = false).qualifierName
 
 class CreditClubMiddleWareAPI(okHttpClient: OkHttpClient, apiHost: String) {
     @OptIn(ExperimentalSerializationApi::class)

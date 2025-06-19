@@ -21,6 +21,7 @@
     <item name="collection_payment_button" type="id" />
     <item name="pay_with_transfer_button" type="id"/>
     <item name="card_transfer_button" type="id" />
+    <item name="gokollect_button" type="id" />
     <item name="loan_request_button" type="id" />
     <item name="first_compose" type="id" />
 </resources>

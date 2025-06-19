@@ -25,6 +25,7 @@ import com.cluster.screen.UssdWithdrawal
 import com.cluster.screen.cardTransfer.CardTransfer
 import com.cluster.screen.cardlesswithdrawal.CardlessWithdrawal
 import com.cluster.screen.cardlesswithdrawal.USSDTokenScreen
+import com.cluster.screen.goKollect.GoKollect
 import com.cluster.screen.home.SecurityScreen
 import com.cluster.screen.loan.AgentLoanHistoryScreen
 import com.cluster.screen.loan.AgentLoanRequestScreen
@@ -99,6 +100,10 @@ fun NavGraphBuilder.clusterNavigation(
             dialogProvider = dialogProvider,
             preferences = preferences
         )
+    }
+
+    composable(Routes.GoKollect){
+        GoKollect(navController = navController, dialogProvider = dialogProvider)
     }
 
     composable(Routes.Security){

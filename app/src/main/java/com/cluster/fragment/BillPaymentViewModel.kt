@@ -6,6 +6,7 @@ import androidx.lifecycle.asLiveData
 import com.cluster.core.data.model.BillCategory
 import com.cluster.core.data.model.BillPaymentItem
 import com.cluster.core.data.model.Biller
+import com.cluster.core.data.model.PaymentInvoice
 import com.cluster.core.data.model.ValidateCustomerInfoResponse
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -17,6 +18,9 @@ class BillPaymentViewModel : ViewModel() {
 
     val biller = MutableStateFlow<Biller?>(null)
     val billerName = MutableStateFlow("")
+
+    val paymentReference = MutableStateFlow("")
+    val paymentDetails = MutableStateFlow<PaymentInvoice?>(null)
 
     val item = MutableStateFlow<BillPaymentItem?>(null)
     val itemName = MutableStateFlow("")
@@ -85,4 +89,6 @@ class BillPaymentViewModel : ViewModel() {
     val primaryButtonText: LiveData<String> = shouldValidateFlow.map {
         if (it) "Validate customer" else "Pay"
     }.asLiveData()
+
+
 }

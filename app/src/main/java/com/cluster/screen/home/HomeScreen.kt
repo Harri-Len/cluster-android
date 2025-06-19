@@ -1,5 +1,6 @@
 package com.cluster.screen.home
 
+import android.annotation.SuppressLint
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -46,6 +47,7 @@ import com.cluster.viewmodel.AppViewModel
 import kotlinx.coroutines.coroutineScope
 import java.util.*
 
+@SuppressLint("UnusedMaterialScaffoldPaddingParameter")
 @Composable
 fun  HomeScreen(
     mainNavController: NavController,
@@ -69,6 +71,7 @@ fun  HomeScreen(
             R.id.fn_pending_transactions to Routes.PendingTransactions,
             R.id.fn_subscription to Routes.Subscription,
             R.id.card_transfer_button to Routes.CardsTransfer,
+            R.id.gokollect_button to Routes.GoKollect,
             R.id.pay_with_transfer_button to Routes.PayWithTransfer
         )
     }

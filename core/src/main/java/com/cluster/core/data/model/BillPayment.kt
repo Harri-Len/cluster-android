@@ -202,3 +202,28 @@ class BillPaymentItem(
 ) : Parcelable {
     override fun toString() = name ?: "Payment Item $id"
 }
+
+
+@Serializable
+data class PaymentInvoice(
+    @SerialName("ID")
+    val id : String? = null,
+    @SerialName("GokollectReference")
+    val gokollectReference : String? = "",
+    @SerialName("RetrievalReferenceNumber")
+    val retrievalReferenceNumber : String? = "",
+    @SerialName("Amount")
+    val amount : Double? = 0.0,
+    @SerialName("ServiceType")
+    val serviceType : String? = null,
+    @SerialName("Description")
+    val description: String? = null,
+    @SerialName("Status")
+    val status : String? = null,
+    @SerialName("CustomerName")
+    val customerName: String? = null,
+    @SerialName("CustomerPhoneNumber")
+    val customerPhoneNumber : String? = null,
+    @SerialName("CustomerEmail")
+    val customerEmail : String? = null
+)

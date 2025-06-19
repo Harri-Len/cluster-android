@@ -90,7 +90,6 @@ enum class CTTransactionType(val code: String) {
 }
 
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CardTransfer(
     navController: NavController,
