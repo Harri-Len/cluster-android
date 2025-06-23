@@ -19,9 +19,6 @@ class BillPaymentViewModel : ViewModel() {
     val biller = MutableStateFlow<Biller?>(null)
     val billerName = MutableStateFlow("")
 
-    val paymentReference = MutableStateFlow("")
-    val paymentDetails = MutableStateFlow<PaymentInvoice?>(null)
-
     val item = MutableStateFlow<BillPaymentItem?>(null)
     val itemName = MutableStateFlow("")
 

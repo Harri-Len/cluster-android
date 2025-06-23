@@ -41,8 +41,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.cluster.R
+import com.cluster.Routes
 import com.cluster.core.data.GOKOLLECT_CLIENT
 import com.cluster.core.data.api.BillsPaymentService
 import com.cluster.core.data.model.PaymentInvoice
@@ -56,6 +58,7 @@ import com.cluster.ui.rememberBean
 import com.cluster.ui.rememberRetrofitService
 import com.cluster.utility.FunctionIds
 import com.cluster.utility.FunctionUsageTracker
+import com.cluster.viewmodel.GoKollectViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -64,7 +67,8 @@ enum class CurrentPage(val pageName : String){
     FirstPage("Validate Reference"),
     SecondPage("Payment Details"),
     ThirdPage("Payment"),
-    FourthPage("Confirm Transaction")
+    FourthPage("Confirm Transaction"),
+    Default("Default")
 }
 
 enum class PaymentType(val type : String){
@@ -75,14 +79,15 @@ enum class PaymentType(val type : String){
 @Composable
 fun GoKollect(
     navController: NavController,
-    dialogProvider : DialogProvider
+    dialogProvider : DialogProvider,
+    viewModel: GoKollectViewModel
 ){
     FunctionUsageTracker(FunctionIds.GOKOLLECT)
     val billsPaymentService: BillsPaymentService by rememberRetrofitService(GOKOLLECT_CLIENT)
     val coroutineScope = rememberCoroutineScope()
     val localStorage: LocalStorage by rememberBean()
     var currentPage: CurrentPage? by rememberSaveable { mutableStateOf(CurrentPage.FirstPage) }
-    var paymentMethod by remember {mutableStateOf(PaymentType.PWT.type) }
+    var paymentMethod by rememberSaveable {mutableStateOf(PaymentType.PWT.type) }
     var invoiceReference by remember { mutableStateOf("") }
     var isReferenceValid = remember(invoiceReference) {invoiceReference.isNotEmpty()}
     var paymentDetails : PaymentInvoice? by rememberSaveable{ mutableStateOf(null) }
@@ -126,7 +131,17 @@ fun GoKollect(
             }
             CurrentPage.SecondPage -> CurrentPage.ThirdPage
             CurrentPage.ThirdPage -> CurrentPage.FourthPage
-            else -> currentPage
+            else -> {
+                viewModel.isGoKollectPayment.value = true
+                viewModel.paymentDetails.value = paymentDetails
+                if(paymentMethod == PaymentType.CT.type){
+                    navController.navigate(Routes.CTGoKollect)
+                }
+                else{
+                    navController.navigate(Routes.PayWithTransfer)
+                }
+                CurrentPage.Default
+            }
         }
     }
 

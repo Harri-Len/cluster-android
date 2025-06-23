@@ -29,7 +29,7 @@ data class InitiateTransaction(
     @SerialName("GeoLocation")
     val geoLocation: String?,
     @SerialName("RequestReference")
-    val requestReference: String,
+    val requestReference: String?,
     @SerialName("ApplyFee")
     val applyFee: Boolean,
     @SerialName("FeeAmount")
@@ -43,7 +43,7 @@ data class InitiateTransaction(
     @SerialName("TerminalID")
     val terminalID : String?,
     @SerialName("FundsTransferDetails")
-    val fundsTransferDetails: FundsTransferDetails?,
+    val fundsTransferDetails: FundsTransferDetails? = null,
     @SerialName("CardWithdrawalDetails")
     val cardWithdrawalDetails: CardWithdrawalDetails?
 )
@@ -63,7 +63,7 @@ data class FundsTransferDetails(
     @SerialName("Narration")
     val narration: String?,
     @SerialName("IsToRelatedCommercialBank")
-    val isToRelatedCommercialBank: Boolean,
+    val isToRelatedCommercialBank: Boolean? = null,
     @SerialName("TransferAmount")
     val transferAmount: String?
 )

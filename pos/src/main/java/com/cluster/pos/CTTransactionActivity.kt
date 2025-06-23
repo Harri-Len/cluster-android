@@ -73,6 +73,7 @@ abstract class CTTransactionActivity : PosActivity() {
         localStorage.newTransactionReference()
     }
     private var cardDataType : String = ""
+    private var isGoKollectPayment : Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -286,6 +287,9 @@ abstract class CTTransactionActivity : PosActivity() {
         val transactionCharge = intent.getStringExtra("transactionCharge")?.toDouble()?.roundTo2dp().toString()
         val bankCode = intent.getStringExtra("bankCode")
         val agentPin = intent.getStringExtra("agentPin")
+        val rrn = intent.getStringExtra("rrn")
+        var isgoKollect = intent.getBooleanExtra("isGoKollectPayment", false)
+        isGoKollectPayment = isgoKollect
 
         val supportedRoute =
             posPreferences.binCardRoutes?.getCurrentlySupportedRoute(request.pan!!, viewModel.transferAmount.value!!)
@@ -307,13 +311,13 @@ abstract class CTTransactionActivity : PosActivity() {
         val transferAmounts = request.transactionAmount4?.toDouble()?.div(viewModel.multiplicationConstant.value!!)
 
         val initiateRequest = InitiateTransaction(
-            retrievalReferenceNumber = retrievalReferenceNumber,
+            retrievalReferenceNumber = if(isGoKollectPayment) rrn else retrievalReferenceNumber,
             agentPin = agentPin,
             agentPhoneNumber = localStorage.agentPhone,
             institutionCode = localStorage.institutionCode,
             deviceNumber = localStorage.deviceNumber,
             geoLocation = localStorage.lastKnownLocation,
-            requestReference = retrievalReferenceNumber,
+            requestReference =  if(isGoKollectPayment) rrn else retrievalReferenceNumber,
             applyFee = true,
             feeAmount = transactionCharge,
             feeBearerAccount = "Agent",
@@ -599,6 +603,17 @@ abstract class CTTransactionActivity : PosActivity() {
         reference : String,
         responseCode: String
     ){
+//        if(isGoKollectPayment){
+//            val (response, error) = safeRunIO {
+//                cardTransferService.completeGoKollectCT(
+//                    geoLocation = localStorage.lastKnownLocation,
+//                    reference = reference,
+//                    institutionCode = localStorage.institutionCode!!,
+//                    responseCode = responseCode
+//                )
+//            }
+//        }
+
         val (response, error) = safeRunIO {
             cardTransferService.updateStatus(
                 geoLocation = localStorage.lastKnownLocation,

@@ -20,6 +20,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -49,6 +50,7 @@ import com.cluster.screen.home.HomeScreen
 import com.cluster.subscriptionNavigation
 import com.cluster.ui.theme.CreditClubTheme
 import com.cluster.viewmodel.AppViewModel
+import com.cluster.viewmodel.GoKollectViewModel
 import com.cluster.viewmodel.PayWithTransferViewModel
 import com.cluster.viewmodel.ProvideViewModelStoreOwner
 import com.google.accompanist.insets.ProvideWindowInsets
@@ -64,6 +66,7 @@ class HomeFragment : CreditClubFragment() {
     private val notificationViewModel: NotificationViewModel by activityViewModels()
     private val payWithTransferViewModel : PayWithTransferViewModel by activityViewModels()
     private val appViewModel: AppViewModel by activityViewModels()
+    private val goKollectViewModel: GoKollectViewModel by activityViewModels()
     private val agentLoanService: AgentLoansService by retrofitService()
     private val payWithTransferService : PayWithTransferService by retrofitService()
     private val posApiService : PosApiService by retrofitService()
@@ -265,6 +268,7 @@ class HomeFragment : CreditClubFragment() {
                                     navController = composeNavController,
                                     dialogProvider = dialogProvider,
                                     appViewModel = appViewModel,
+                                    goKollectViewModel = goKollectViewModel,
                                     viewModelStoreOwner = viewModelStoreOwner,
                                     context = context,
                                     fragment = this@HomeFragment,

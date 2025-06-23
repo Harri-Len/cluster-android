@@ -137,7 +137,7 @@ fun TransactionsScreen(
                     )
                 }
             }
-            if(returnedList.contains(GOKOLLECT)){
+            if(returnedList.contains(BILLS_PAYMENT)){
                 item{
                     SmallMenuButton(
                         text = "GoKollect",

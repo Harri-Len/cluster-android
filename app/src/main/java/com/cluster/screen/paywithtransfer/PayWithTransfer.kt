@@ -1,6 +1,8 @@
 package com.cluster.screen.paywithtransfer
 
+import android.annotation.SuppressLint
 import android.content.SharedPreferences
+import android.util.Log
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.cluster.R
 import com.cluster.core.data.api.PayWithTransferService
@@ -27,6 +30,7 @@ import com.cluster.core.util.getMessage
 import com.cluster.core.util.isKotlinNPE
 import com.cluster.core.util.safeRunIO
 import com.cluster.ui.*
+import com.cluster.viewmodel.GoKollectViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -42,8 +46,11 @@ import kotlinx.serialization.json.Json
 fun PayWithTransfer(
     navController: NavController,
     dialogProvider : DialogProvider,
-    preferences: SharedPreferences
+    preferences: SharedPreferences,
+    viewModel : GoKollectViewModel
 ){
+    val isgoKollectPayment by viewModel.isGoKollectPayment.collectAsState()
+    val goKollectPaymentDetails by viewModel.paymentDetails.collectAsState()
     var amountString by remember{ mutableStateOf("") }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -139,7 +146,7 @@ fun PayWithTransfer(
             item(key = "amount") {
                 OutlinedTextField(
                     label = {Text(text = stringResource(id = R.string.amount))},
-                    value = amountString,
+                    value = if (isgoKollectPayment) goKollectPaymentDetails?.amount.toString() else amountString,
                     onValueChange = {
                         amountString = it
                         if(it.length >= 2){
