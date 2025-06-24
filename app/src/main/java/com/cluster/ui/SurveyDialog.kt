@@ -4,13 +4,19 @@ import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowManager
+import android.widget.Button
 import android.widget.RatingBar
+import android.widget.Toast
+import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
 import androidx.databinding.DataBindingUtil
 import androidx.databinding.ViewDataBinding
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -58,9 +64,12 @@ class SurveyDialog private constructor(context: Context, private val questions: 
 
         setContentView(binding.root)
         binding.btnClose.setOnClickListener {
-            onCloseButtonClicked()
             if(isCancellable){
+                onCloseButtonClicked()
                 dismiss()
+            }
+            else{
+                Toast.makeText(context,"You cannot proceed without completing the survey. Please complete it and submit", Toast.LENGTH_LONG).show()
             }
         }
         binding.btnSubmit.setOnClickListener {
@@ -84,6 +93,15 @@ class SurveyDialog private constructor(context: Context, private val questions: 
             dismiss()
         }else{
             binding.recyclerViewSurvey.smoothScrollToPosition(currentPosition + 1)
+        }
+    }
+
+    private fun highlightSelection(selected : Button, unselected: Button){
+        selected.apply {
+            setRoundedBackground(R.color.colorPrimary)
+        }
+        unselected.apply {
+            setRoundedBackground(R.color.colorAccentTransparent)
         }
     }
 
@@ -132,6 +150,7 @@ class SurveyDialog private constructor(context: Context, private val questions: 
                         title = question.text
                         list.layoutManager = LinearLayoutManager(context)
                         list.adapter = SurveyMultipleChoiceAdapter(options.toMutableList(), onItemClick = {
+
                             answer.response = question.questionOptions?.get(it)?.text
                             onNext()
                         })
@@ -142,11 +161,13 @@ class SurveyDialog private constructor(context: Context, private val questions: 
 
                         btnYes.setOnClickListener {
                             answer.response = "Yes"
+                            highlightSelection(btnYes, btnNo)
                             onNext()
                         }
 
                         btnNo.setOnClickListener {
                             answer.response = "No"
+                            highlightSelection(btnNo, btnYes)
                             onNext()
                         }
                     }
@@ -190,3 +211,13 @@ class SurveyDialog private constructor(context: Context, private val questions: 
         }
     }
 }
+
+fun Button.setRoundedBackground(colorRes: Int, cornerRadiusDp: Float = 16f) {
+    val drawable = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = cornerRadiusDp * context.resources.displayMetrics.density
+        setColor(ContextCompat.getColor(context, colorRes))
+    }
+    background = drawable
+}
+

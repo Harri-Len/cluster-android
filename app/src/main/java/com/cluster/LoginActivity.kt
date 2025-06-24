@@ -186,9 +186,21 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         val questions = surveyQuestions ?: return
         if (questions.isEmpty()) return
 
+        ioScope.launch {
+            val (response, error) = safeRunIO {
+                surveyClient.service.getSurveyQuestions(
+                    localStorage.agent?.agentCode.toString(),
+                    localStorage.institutionCode.toString()
+                )
+            }
+
+            if (response?.allowCancellation != null) {
+                localStorage.allowCancellation = response.allowCancellation!!
+            }
+        }
+
         SurveyDialog.create(this, questions, localStorage.surveyTitle, localStorage.allowCancellation,
             onCloseButtonClicked = {
-                if(localStorage.allowCancellation){
                     ioScope.launch {
                         safeRunIO {
                             surveyClient.service.cancelSurvey(
@@ -198,9 +210,6 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
                             )
                         }
                     }
-                }else{
-                    Toast.makeText(this,"You cannot proceed without completing the survey. Please complete it and submit", Toast.LENGTH_LONG).show()
-                }
             }) {
             onSubmit { data ->
                 ioScope.launch {
@@ -269,7 +278,6 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
             val data = response.questions
 
             if (response.questions != null) {
-                localStorage.allowCancellation = response.allowCancellation == true
                 localStorage.surveyTitle = response.title.toString()
                 surveyQuestions = data
             }
