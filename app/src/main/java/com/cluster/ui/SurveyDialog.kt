@@ -105,6 +105,16 @@ class SurveyDialog private constructor(context: Context, private val questions: 
         }
     }
 
+    private fun resetSelection(selected : Button, unselected: Button){
+        selected.apply {
+            setRoundedBackground(R.color.colorAccentTransparent)
+        }
+        unselected.apply {
+            setRoundedBackground(R.color.colorAccentTransparent)
+        }
+    }
+
+
     inner class SurveyAdapter(override var values: MutableList<SurveyQuestion>) :
         SimpleAdapter<ViewHolder, SurveyQuestion>() {
 
@@ -136,6 +146,9 @@ class SurveyDialog private constructor(context: Context, private val questions: 
             with(holder.binding) {
                 when (this) {
                     is LayoutRatingBinding -> {
+                        if(answer.response == null){
+                            ratingBar.rating = 0f
+                        }
                         title = question.text
                         ratingBar.onRatingBarChangeListener =
                             RatingBar.OnRatingBarChangeListener { _, rating, _ ->
@@ -147,7 +160,7 @@ class SurveyDialog private constructor(context: Context, private val questions: 
                         val options =
                             question.questionOptions?.map { DialogOptionItem(it.text) } ?: emptyList()
 
-                        title = question.text
+                        title = question.text?.lineSequence()?.firstOrNull() ?: ""
                         list.layoutManager = LinearLayoutManager(context)
                         list.adapter = SurveyMultipleChoiceAdapter(options.toMutableList(), onItemClick = {
 
@@ -157,8 +170,10 @@ class SurveyDialog private constructor(context: Context, private val questions: 
                     }
 
                     is LayoutBooleanBinding -> {
+                        if(answer.response == null){
+                            resetSelection(btnYes, btnNo)
+                        }
                         title = question.text
-
                         btnYes.setOnClickListener {
                             answer.response = "Yes"
                             highlightSelection(btnYes, btnNo)
@@ -172,6 +187,9 @@ class SurveyDialog private constructor(context: Context, private val questions: 
                         }
                     }
                     is LayoutOpenEndedBinding -> {
+                        if(answer.response == null){
+                            answerText.setText("")
+                        }
                         answerText.addTextChangedListener(object : TextWatcher {
                             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                                 answer.response = s.toString()
@@ -183,6 +201,7 @@ class SurveyDialog private constructor(context: Context, private val questions: 
                     }
                 }
             }
+
         }
 
         override fun getItemViewType(position: Int): Int {
