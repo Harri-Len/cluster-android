@@ -25,6 +25,7 @@ import com.cluster.core.data.model.InitiatePayment
 import com.cluster.core.data.model.InitiatePaymentRequest
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.newTransactionReference
+import com.cluster.core.data.response.ApiResponse
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.getMessage
 import com.cluster.core.util.isKotlinNPE
@@ -98,28 +99,44 @@ fun PayWithTransfer(
                     }
                 }
 
-                val (response, error) = safeRunIO {
-                    payWithTransferService.initiatePayment(
-                        initiatePaymentRequest
-                    )
+                var generalResponse : ApiResponse<InitiatePayment>? = null
+                var generalError : Exception? = null
+
+                if(isgoKollectPayment){
+                    val (response, error) = safeRunIO {
+                        payWithTransferService.initiateGKPayment(
+                            initiatePaymentRequest
+                        )
+                    }
+                    generalResponse = response
+                    generalError = error
+                }
+                else{
+                    val (response, error) = safeRunIO {
+                        payWithTransferService.initiatePayment(
+                            initiatePaymentRequest
+                        )
+                    }
+                    generalResponse = response
+                    generalError = error
                 }
 
                 dialogProvider.hideProgressBar()
 
-                if (error != null) {
-                    dialogProvider.showErrorAndWait(error)
+                if (generalError != null) {
+                    dialogProvider.showErrorAndWait(generalError)
                     return@initiatePayment
                 }
 
-                if (response == null) {
+                if (generalResponse == null) {
                     dialogProvider.showErrorAndWait("A network-related error occurred while getting details")
                     return@initiatePayment
                 }
-                if(!response.isUssdSuccess()){
-                    dialogProvider.showErrorAndWait(response.message!!)
+                if(!generalResponse.isUssdSuccess()){
+                    dialogProvider.showErrorAndWait(generalResponse.message!!)
                     return@initiatePayment
                 }
-                initiatePaymentResponse = response.data
+                initiatePaymentResponse = generalResponse.data
             }
         }
     if(loadingMessage.isBlank() && initiatePaymentResponse != null){
@@ -152,29 +169,46 @@ fun PayWithTransfer(
                         if(it.length >= 2){
                             coroutineScope.launch {
                                 errorMessage = ""
-                                val (response, error) = safeRunIO {
-                                    payWithTransferService.getAmountFee(
-                                        institutionCode = localStorage.institutionCode!!,
-                                        phoneNumber = localStorage.agentPhone!!,
-                                        amount = it
-                                    )
+                                var generalResponse : ApiResponse<GetFee>? = null
+                                var generalError : Exception? = null
+
+                                if(isgoKollectPayment){
+                                    val (response, error) = safeRunIO {
+                                        payWithTransferService.getGoKollectAmountFee(
+                                            institutionCode = localStorage.institutionCode!!,
+                                            phoneNumber = localStorage.agentPhone!!,
+                                            amount = it
+                                        )
+                                    }
+                                    generalResponse = response
+                                    generalError = error
+                                }else{
+                                    val (response, error) = safeRunIO {
+                                        payWithTransferService.getAmountFee(
+                                            institutionCode = localStorage.institutionCode!!,
+                                            phoneNumber = localStorage.agentPhone!!,
+                                            amount = it
+                                        )
+                                    }
+                                    generalResponse = response
+                                    generalError = error
                                 }
-                                if(error != null){
-                                    if (error is SerializationException || error.isKotlinNPE()) {
+                                if(generalError != null){
+                                    if (generalError is SerializationException || generalError.isKotlinNPE()) {
                                         errorMessage = "Unable to get transaction details"
                                         return@launch
                                     }
-                                    errorMessage = error.getMessage(context)
+                                    errorMessage = generalError?.getMessage(context)
                                 }
-                                if(response == null){
+                                if(generalResponse == null){
                                     errorMessage = "No response from server"
                                     return@launch
                                 }
-                                if(!response.isUssdSuccess()){
-                                    errorMessage = response.message
+                                if(!generalResponse?.isUssdSuccess()!!){
+                                    errorMessage = generalResponse?.message
                                     return@launch
                                 }
-                                getFee = response.data
+                                getFee = generalResponse?.data
                             }
                         } },
                     shape = RoundedCornerShape(5.dp),

@@ -83,7 +83,7 @@ fun GoKollect(
     viewModel: GoKollectViewModel
 ){
     FunctionUsageTracker(FunctionIds.GOKOLLECT)
-    val billsPaymentService: BillsPaymentService by rememberRetrofitService(GOKOLLECT_CLIENT)
+    val billsPaymentService: BillsPaymentService by rememberRetrofitService()
     val coroutineScope = rememberCoroutineScope()
     val localStorage: LocalStorage by rememberBean()
     var currentPage: CurrentPage? by rememberSaveable { mutableStateOf(CurrentPage.FirstPage) }

@@ -10,10 +10,12 @@ import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.viewModels
+import com.cluster.core.data.GOKOLLECT_CLIENT
 import com.cluster.core.data.api.CardTransferService
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.model.*
 import com.cluster.core.data.prefs.newTransactionReference
+import com.cluster.core.data.response.ApiResponse
 import com.cluster.core.util.*
 import com.cluster.pos.card.*
 import com.cluster.pos.converter.TcpToHttpClient
@@ -65,6 +67,7 @@ abstract class CTTransactionActivity : PosActivity() {
     private var multiplyConstant : Double = 100.00
     private var totalCalculatedAmount : Double? = 0.00
     private val cardTransferService: CardTransferService by retrofitService()
+    private val goKollectCTService : CardTransferService by retrofitService(GOKOLLECT_CLIENT)
     private val posPreferences: PosPreferences by inject()
     private val callHomeService: CallHomeService by inject()
     lateinit var posParameter: PosParameter
@@ -356,9 +359,24 @@ abstract class CTTransactionActivity : PosActivity() {
         )
 
         dialogProvider.showProgressBar("Initiating Transaction")
-        val(response, error) = safeRunIO {
-            cardTransferService.initiateTransaction(initiateRequest)
+        var response : ApiResponse<InitiateTransactionResponse>? = null
+        var error : Exception? = null
+
+        if(isGoKollectPayment){
+            val (gkResponse, gkerror) = safeRunIO {
+                goKollectCTService.initiateTransaction(initiateRequest)
+            }
+            response = gkResponse
+            error = gkerror
         }
+        else{
+            val(cTResponse, cTError) = safeRunIO {
+                cardTransferService.initiateTransaction(initiateRequest)
+            }
+            response = cTResponse
+            error = cTError
+        }
+
         dialogProvider.hideProgressBar()
         if(error != null){
             if(error is SerializationException || error.isKotlinNPE()) {
@@ -481,6 +499,9 @@ abstract class CTTransactionActivity : PosActivity() {
         val beneficiaryAccountName = intent.getStringExtra("beneficiaryAccountName").let { it ?: "" }
         val beneficiaryBankName = intent.getStringExtra("beneficiaryBankName").let { it ?: "" }
         val transferNarration = intent.getStringExtra("narration").let { it ?: "" }
+        val customerName = intent.getStringExtra("customerName").let{it ?: ""}
+        val serviceType = intent.getStringExtra("serviceType").let{it ?: ""}
+        val description = intent.getStringExtra("description").let{it ?: ""}
 
         val newBeneficiaryAcctNumber = maskBeneficiaryAccount(beneficiaryAccountNumber)
         val cardTransferRequest =
@@ -490,6 +511,13 @@ abstract class CTTransactionActivity : PosActivity() {
                 beneficiaryAccountNumber = newBeneficiaryAcctNumber,
                 narration = transferNarration
             )
+
+        val goKollectCTReportRequest = GoKollectCTReportRequest(
+            transferAmount = transferAmount,
+            customerName = customerName,
+            serviceType = serviceType,
+            description = description
+        )
 
         try{
             callHomeService.startCallHomeTimer()
@@ -505,7 +533,7 @@ abstract class CTTransactionActivity : PosActivity() {
                         responseCode = "null"
                     )
                 }
-                showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences, null)
+                showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, goKollectCTReportRequest, beneficiaryBankName, preferences, null)
 
                 if (Platform.hasPrinter) {
                     val printerStatus = withContext(Dispatchers.Default) { printer.check() }
@@ -568,7 +596,7 @@ abstract class CTTransactionActivity : PosActivity() {
             }
             posTransaction.responseCode = response.responseCode39
 
-            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences, response)
+            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, goKollectCTReportRequest, beneficiaryBankName, preferences, null)
 
             if (Platform.hasPrinter) {
                 val printerStatus = withContext(Dispatchers.Default) { printer.check() }
@@ -588,7 +616,7 @@ abstract class CTTransactionActivity : PosActivity() {
                 }
             }
         } catch (ex: Exception){
-            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, beneficiaryBankName, preferences, response)
+            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, goKollectCTReportRequest, beneficiaryBankName, preferences, null)
             firebaseCrashlytics.recordException(ex)
             debugOnly { Log.e("CardTransfer", ex.message, ex) }
             if (request.mti == "0200") {
@@ -603,24 +631,32 @@ abstract class CTTransactionActivity : PosActivity() {
         reference : String,
         responseCode: String
     ){
-//        if(isGoKollectPayment){
-//            val (response, error) = safeRunIO {
-//                cardTransferService.completeGoKollectCT(
-//                    geoLocation = localStorage.lastKnownLocation,
-//                    reference = reference,
-//                    institutionCode = localStorage.institutionCode!!,
-//                    responseCode = responseCode
-//                )
-//            }
-//        }
+        var response : ApiResponse<String>? = null
+        var error : Exception? = null
 
-        val (response, error) = safeRunIO {
-            cardTransferService.updateStatus(
-                geoLocation = localStorage.lastKnownLocation,
-                reference = reference,
-                institutionCode = localStorage.institutionCode!!,
-                responseCode = responseCode
-            )
+        if(isGoKollectPayment){
+            val (gkResponse, gkError) = safeRunIO {
+                goKollectCTService.completeGoKollectCT(
+                    geoLocation = localStorage.lastKnownLocation,
+                    reference = reference,
+                    institutionCode = localStorage.institutionCode!!,
+                    responseCode = responseCode
+                )
+            }
+            response = gkResponse
+            error = gkError
+        }
+        else{
+            val (cTResponse, cTError) = safeRunIO {
+                cardTransferService.updateStatus(
+                    geoLocation = localStorage.lastKnownLocation,
+                    reference = reference,
+                    institutionCode = localStorage.institutionCode!!,
+                    responseCode = responseCode
+                )
+            }
+            response = cTResponse
+            error = cTError
         }
 
         if(!response!!.isUssdSuccess() || error != null){

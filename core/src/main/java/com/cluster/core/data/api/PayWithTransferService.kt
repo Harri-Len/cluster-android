@@ -11,9 +11,21 @@ import retrofit2.http.Query
 interface PayWithTransferService {
 
     @POST("api/PayWithTransfer/InitiatePayment")
+    suspend fun initiateGKPayment(
+        @Body request: InitiatePaymentRequest
+    ) : ApiResponse<InitiatePayment>
+
+    @POST("api/PayWithTransfer/InitiatePayment")
     suspend fun initiatePayment(
         @Body request: InitiatePaymentRequest
     ) : ApiResponse<InitiatePayment>
+
+    @GET("api/GoKollect/PayWithTransfer/GetFee")
+    suspend fun getGoKollectAmountFee(
+        @Query("institutionCode") institutionCode: String,
+        @Query("agentPhoneNumber") phoneNumber : String,
+        @Query("amount") amount: String,
+    ) : ApiResponse<GetFee>
 
     @GET("api/PayWithTransfer/GetFee")
     suspend fun getAmountFee(
@@ -27,6 +39,11 @@ interface PayWithTransferService {
         @Query("institutionCode") institutionCode: String,
         @Query("reference") reference : String,
     ) : ApiResponse<ConfirmStatusResponse>
+
+    @GET("api/GoKollect/PayWithTransfer/GetAccount")
+    suspend fun getGKAccount(
+        @Header("Authorization") authorization : String
+    ) : ApiResponse<GetAccountResponse>
 
     @GET("api/PayWithTransfer/GetAccount")
     suspend fun getAccount(

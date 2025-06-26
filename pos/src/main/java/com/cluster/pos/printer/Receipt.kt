@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.util.Log
 import com.cluster.core.data.api.AppConfig
 import com.cluster.core.data.model.CardTransferReportRequest
+import com.cluster.core.data.model.GoKollectCTReportRequest
 import com.cluster.core.data.prefs.LocalStorage.Companion.CARD_WITHDRAWAL
 import com.cluster.core.data.prefs.LocalStorage.Companion.USER_TYPE
 import com.cluster.core.util.delegates.retrieveBitMap
@@ -353,6 +354,122 @@ fun posCTReceipt(
 
     text(
         text = """TRANSFER AMOUNT: ${cardTransferReportRequest.transferAmount?.toDouble()?.toCurrencyFormat()}
+            |RRN: ${posTransaction.retrievalReferenceNumber}""".trimMargin(),
+        fontSize = 25,
+        isBold = true
+    )
+
+    text(
+        text = """TOTAL AMOUNT: ${posTransaction.amount}""".trimMargin(),
+        fontSize = 25,
+        isBold = true
+    )
+
+    val isSuccessful = posTransaction.responseCode == "00"
+    val message = when (posTransaction.responseCode) {
+        "00" -> {
+            "TRANSACTION APPROVED"
+        }
+        null, "TE", "XX", "68" -> {
+            "TRANSACTION PENDING"
+        }
+        else -> {
+            "TRANSACTION DECLINED"
+        }
+    }
+    text(
+        text = message,
+        align = Alignment.MIDDLE,
+        fontSize = 25,
+    )
+    if (!isSuccessful) {
+        text(
+            text = isoResponseMessage(posTransaction.responseCode),
+            align = Alignment.MIDDLE,
+        )
+    }
+    text(
+        text = "-----------------------------",
+        align = Alignment.MIDDLE,
+        fontSize = 15,
+    )
+    text(
+        text = "${posTransaction.appName}. Powered by ${posTransaction.bankName}",
+        align = Alignment.MIDDLE,
+        fontSize = 15,
+    )
+    text(
+        text = posTransaction.website!!,
+        align = Alignment.MIDDLE,
+        walkPaperAfterPrint = 10,
+        fontSize = 15,
+    )
+}
+
+fun goKollectCTReceipt(
+    context: Context,
+    posTransaction: PosTransaction,
+    isCustomerCopy: Boolean = false,
+    isReprint: Boolean = false,
+    goKollectCTReportRequest: GoKollectCTReportRequest,
+    preferences: SharedPreferences
+) = printJob {
+
+    if(context.localStorage.institutionLogo != null){
+        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences, true)
+        logoUrl(institutionLogo)
+    } else {
+        logo()
+    }
+
+    if (isReprint) {
+        text(
+            text = "***REPRINT***",
+            align = Alignment.MIDDLE,
+        )
+    }
+    text(
+        text = if (isCustomerCopy) "***CUSTOMER COPY***" else "***MERCHANT COPY***",
+        align = Alignment.MIDDLE,
+    )
+    text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35
+    )
+    text(
+        text = "GOKOLLECT PAYMENT",
+        align = Alignment.MIDDLE,
+        fontSize = 30,
+    )
+    text(
+        """${posTransaction.merchantDetails}
+            |Merchant Id: ${posTransaction.merchantId}
+            |Agent Name: ${posTransaction.agentName}
+            |Agent Code: ${posTransaction.agentCode}
+            |Agent Address: ${context.localStorage.agentCurrentAddress}
+            |TID: ${posTransaction.terminalId}
+            |
+            |${posTransaction.dateTime?.format("dd/MM/yyyy hh:mm a", "+0100")}
+            |
+            |${posTransaction.cardType}
+            |Card: ${posTransaction.pan}
+            |STAN: ${posTransaction.stan}
+            |PAN Seq No: 01
+            |Cardholder: ${posTransaction.cardHolder}
+            |EXP:${posTransaction.expiryDate}
+            |Acquirer: ${posTransaction.bankName}
+            |PTSP:${posTransaction.ptsp}
+            |Verification Mode: PIN
+            |
+            |Customer Name: ${goKollectCTReportRequest.customerName}
+            |Service Type: ${goKollectCTReportRequest.serviceType}
+            |Description: ${goKollectCTReportRequest.description}""".trimMargin(),
+        fontSize = 20
+    )
+
+    text(
+        text = """TRANSFER AMOUNT: ${goKollectCTReportRequest.transferAmount?.toDouble()?.toCurrencyFormat()}
             |RRN: ${posTransaction.retrievalReferenceNumber}""".trimMargin(),
         fontSize = 25,
         isBold = true

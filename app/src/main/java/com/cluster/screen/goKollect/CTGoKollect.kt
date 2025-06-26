@@ -28,6 +28,7 @@ import androidx.navigation.NavController
 import com.cluster.R
 import com.cluster.Routes
 import com.cluster.core.config.InstitutionConfig
+import com.cluster.core.data.GOKOLLECT_CLIENT
 import com.cluster.core.data.api.CardTransferService
 import com.cluster.core.data.model.GetCTFee
 import com.cluster.core.data.model.ValidateTransactionPinRequest
@@ -359,11 +360,14 @@ fun CTGoKollect(
                                 putExtra("rrn", goKollectPaymentDetails?.retrievalReferenceNumber)
                                 putExtra("isGoKollectPayment", true)
                                 putExtra("agentPin", agentPin)
+                                putExtra("customerName", goKollectPaymentDetails?.customerName)
+                                putExtra("serviceType", goKollectPaymentDetails?.serviceType)
+                                putExtra("description", goKollectPaymentDetails?.description)
                             }
                             context.startActivity(intent)
                         }
                     },
-                    isEnabled = true,
+                    isEnabled = getCTFee != null && transferAmtNotBlank,
                 ){
                     Text(text = stringResource(id = R.string.confirm_payment))
                 }

@@ -125,6 +125,18 @@ data class CardTransferReportRequest(
 )
 
 @Serializable
+data class GoKollectCTReportRequest(
+    @SerialName("TransferAmount")
+    val transferAmount: String?,
+    @SerialName("CustomerName")
+    val customerName: String?,
+    @SerialName("ServiceType")
+    val serviceType: String?,
+    @SerialName("Description")
+    val description: String?
+)
+
+@Serializable
 data class ValidateTransactionPinRequest(
     @SerialName("Pin")
     val pin: String?,

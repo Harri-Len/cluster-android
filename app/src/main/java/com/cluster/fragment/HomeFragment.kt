@@ -32,10 +32,14 @@ import com.cluster.activity.UpdateActivity
 import com.cluster.clusterNavigation
 import com.cluster.conversation.LocalBackPressedDispatcher
 import com.cluster.core.data.api.*
+import com.cluster.core.data.model.GetAccountResponse
+import com.cluster.core.data.model.GetFee
 import com.cluster.core.data.model.NotificationRequest
 import com.cluster.core.data.prefs.AppDataStorage
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.GOKOLLECT
 import com.cluster.core.data.prefs.LocalStorage.Companion.PAY_WITH_TRANSFER
+import com.cluster.core.data.response.ApiResponse
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.ui.widget.DialogConfirmParams
 import com.cluster.core.ui.widget.DialogProvider
@@ -108,6 +112,32 @@ class HomeFragment : CreditClubFragment() {
             }
 
             getInstitutionFeatures?.let { institutionFeatures ->
+
+                if(institutionFeatures.contains(GOKOLLECT)){
+                    coroutineScope {
+                        val(response, error) = safeRunIO {
+                            localStorage.authorizationToken.let {
+                                payWithTransferService.getGKAccount(
+                                    authorization = "Bearer $it"
+                                )
+                            }
+                        }
+
+                        if(response == null || error != null){
+                            return@coroutineScope
+                        }
+
+                        if(!response.isUssdSuccess()){
+                            localStorage.agentGKAccountNumber = null
+                            localStorage.agentGKBankName = null
+                        }
+
+                        if(response.isUssdSuccess()){
+                            localStorage.agentGKAccountNumber = response.data?.agentAccount
+                            localStorage.agentGKBankName = response.data?.agentBank
+                        }
+                    }
+                }
                 if(institutionFeatures.contains(PAY_WITH_TRANSFER)){
                     coroutineScope {
                         val(response, error) = safeRunIO {
