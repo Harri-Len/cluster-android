@@ -458,12 +458,8 @@ fun goKollectCTReceipt(
             |PAN Seq No: 01
             |Cardholder: ${posTransaction.cardHolder}
             |EXP:${posTransaction.expiryDate}
-            |Acquirer: ${posTransaction.bankName}
-            |PTSP:${posTransaction.ptsp}
-            |Verification Mode: PIN
             |
             |Customer Name: ${goKollectCTReportRequest.customerName}
-            |Service Type: ${goKollectCTReportRequest.serviceType}
             |Description: ${goKollectCTReportRequest.description}""".trimMargin(),
         fontSize = 20
     )
@@ -471,13 +467,13 @@ fun goKollectCTReceipt(
     text(
         text = """TRANSFER AMOUNT: ${goKollectCTReportRequest.transferAmount?.toDouble()?.toCurrencyFormat()}
             |RRN: ${posTransaction.retrievalReferenceNumber}""".trimMargin(),
-        fontSize = 25,
+        fontSize = 20,
         isBold = true
     )
 
     text(
         text = """TOTAL AMOUNT: ${posTransaction.amount}""".trimMargin(),
-        fontSize = 25,
+        fontSize = 20,
         isBold = true
     )
 

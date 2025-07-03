@@ -34,6 +34,7 @@ import com.cluster.pos.models.CardTransferUpdateStatus
 import com.cluster.pos.models.PosTransaction
 import com.cluster.pos.models.Reversal
 import com.cluster.pos.printer.PrinterStatus
+import com.cluster.pos.printer.goKollectCTReceipt
 import com.cluster.pos.printer.posCTReceipt
 import com.cluster.pos.service.CallHomeService
 import com.google.firebase.perf.FirebasePerformance
@@ -67,7 +68,7 @@ abstract class CTTransactionActivity : PosActivity() {
     private var multiplyConstant : Double = 100.00
     private var totalCalculatedAmount : Double? = 0.00
     private val cardTransferService: CardTransferService by retrofitService()
-    private val goKollectCTService : CardTransferService by retrofitService(GOKOLLECT_CLIENT)
+    private val goKollectCTService : CardTransferService by retrofitService()
     private val posPreferences: PosPreferences by inject()
     private val callHomeService: CallHomeService by inject()
     lateinit var posParameter: PosParameter
@@ -313,14 +314,34 @@ abstract class CTTransactionActivity : PosActivity() {
         val finalPanString = "$first6*********$last4"
         val transferAmounts = request.transactionAmount4?.toDouble()?.div(viewModel.multiplicationConstant.value!!)
 
+        val cardWithdrawalDetails = CardWithdrawalDetails (
+            withdrawalAmount = transferAmounts.toString(),
+            bankName = getString(R.string.pos_acquirer),
+            maskedPan = finalPanString,
+            transactionType = transactionType.toString(),
+            stan = request.stan11,
+            cardType = cardDataType,
+            expiryDate = request.cardExpirationDate14,
+            responseCode = "XX",
+            appName = "${getString(R.string.app_name)} ${appConfig.versionName}",
+            ptspName = getString(R.string.ptsp_name),
+            website = getString(R.string.institution_website),
+            merchantDetails = posParameter.managementData.cardAcceptorLocation,
+            cardholderName = cardData.holder,
+            merchantID = posParameter.managementData.cardAcceptorId,
+            nodeName = remoteConnectionInfo.nodeName,
+            accountType = viewModel.accountType.value.toString(),
+            rrn = request.retrievalReferenceNumber37
+        )
+
         val initiateRequest = InitiateTransaction(
-            retrievalReferenceNumber = if(isGoKollectPayment) rrn else retrievalReferenceNumber,
+            retrievalReferenceNumber = retrievalReferenceNumber,
             agentPin = agentPin,
             agentPhoneNumber = localStorage.agentPhone,
             institutionCode = localStorage.institutionCode,
             deviceNumber = localStorage.deviceNumber,
             geoLocation = localStorage.lastKnownLocation,
-            requestReference =  if(isGoKollectPayment) rrn else retrievalReferenceNumber,
+            requestReference =  retrievalReferenceNumber,
             applyFee = true,
             feeAmount = transactionCharge,
             feeBearerAccount = "Agent",
@@ -337,25 +358,25 @@ abstract class CTTransactionActivity : PosActivity() {
                 isToRelatedCommercialBank = true,
                 transferAmount = transferAmount
             ),
-            cardWithdrawalDetails = CardWithdrawalDetails (
-                withdrawalAmount = transferAmounts.toString(),
-                bankName = getString(R.string.pos_acquirer),
-                maskedPan = finalPanString,
-                transactionType = transactionType.toString(),
-                stan = request.stan11,
-                cardType = cardDataType,
-                expiryDate = request.cardExpirationDate14,
-                responseCode = "XX",
-                appName = "${getString(R.string.app_name)} ${appConfig.versionName}",
-                ptspName = getString(R.string.ptsp_name),
-                website = getString(R.string.institution_website),
-                merchantDetails = posParameter.managementData.cardAcceptorLocation,
-                cardholderName = cardData.holder,
-                merchantID = posParameter.managementData.cardAcceptorId,
-                nodeName = remoteConnectionInfo.nodeName,
-                accountType = viewModel.accountType.value.toString(),
-                rrn = request.retrievalReferenceNumber37
-            )
+            cardWithdrawalDetails = cardWithdrawalDetails
+        )
+
+        val initiateGKRequest = InitiateGKTransaction(
+            transferAmount = transferAmount,
+            retrievalReferenceNumber = rrn,
+            agentPin = agentPin,
+            agentPhoneNumber = localStorage.agentPhone,
+            institutionCode = localStorage.institutionCode,
+            deviceNumber = localStorage.deviceNumber,
+            geoLocation = localStorage.lastKnownLocation,
+            requestReference = rrn,
+            applyFee = true,
+            feeAmount = transactionCharge,
+            feeBearerAccount = "Agent",
+            feeSuspenseAccount = localStorage.agentPhone,
+            additionalInformation = Json.encodeToString(serializer, additional),
+            terminalID = agent?.terminalID,
+            cardWithdrawalDetails = cardWithdrawalDetails
         )
 
         dialogProvider.showProgressBar("Initiating Transaction")
@@ -364,7 +385,7 @@ abstract class CTTransactionActivity : PosActivity() {
 
         if(isGoKollectPayment){
             val (gkResponse, gkerror) = safeRunIO {
-                goKollectCTService.initiateTransaction(initiateRequest)
+                goKollectCTService.initiateGoKollectTransaction(initiateGKRequest)
             }
             response = gkResponse
             error = gkerror
@@ -458,7 +479,7 @@ abstract class CTTransactionActivity : PosActivity() {
             val jsonRequest = convertToHttpPayload(request)
             val (httpResponse, err) = safeRunIO {
                 tcpToHttpClient.service.sendRequest(mti = request.mti,
-                    request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
+                    request = jsonRequest, route = "52.168.85.231:${remoteConnectionInfo.port}")
             }
             if (httpResponse != null && httpResponse.isSuccessful) {
                     response = httpResponse.toISOMsg(request)
@@ -503,7 +524,7 @@ abstract class CTTransactionActivity : PosActivity() {
         val serviceType = intent.getStringExtra("serviceType").let{it ?: ""}
         val description = intent.getStringExtra("description").let{it ?: ""}
 
-        val newBeneficiaryAcctNumber = maskBeneficiaryAccount(beneficiaryAccountNumber)
+        val newBeneficiaryAcctNumber = if(!isGoKollectPayment) maskBeneficiaryAccount(beneficiaryAccountNumber) else ""
         val cardTransferRequest =
             CardTransferReportRequest(
                 transferAmount = transferAmount,
@@ -549,7 +570,15 @@ abstract class CTTransactionActivity : PosActivity() {
                             cardTransferReportRequest = cardTransferRequest,
                             preferences = preferences
                         )
-                        printer.printAsync(receipt)
+                        val receiptgk = goKollectCTReceipt(
+                            this@CTTransactionActivity,
+                            posTransaction = posTransaction,
+                            isCustomerCopy = true,
+                            goKollectCTReportRequest = goKollectCTReportRequest,
+                            preferences = preferences
+                        )
+
+                        printer.printAsync(if (isGoKollectPayment) receiptgk else receipt)
                     }
                 }
                 return@launch
@@ -612,7 +641,16 @@ abstract class CTTransactionActivity : PosActivity() {
                         cardTransferReportRequest = cardTransferRequest,
                         preferences = preferences
                     )
-                    printer.printAsync(receipt)
+
+                    val receiptgk = goKollectCTReceipt(
+                        this@CTTransactionActivity,
+                        posTransaction = posTransaction,
+                        isCustomerCopy = true,
+                        goKollectCTReportRequest = goKollectCTReportRequest,
+                        preferences = preferences
+                    )
+
+                    printer.printAsync(if (isGoKollectPayment) receiptgk else receipt)
                 }
             }
         } catch (ex: Exception){

@@ -97,7 +97,7 @@ android {
             debuggable true
             minifyEnabled true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
-            buildConfigField("String", "API_HOST", "\"https://dev.cluster.africa\"")
+            buildConfigField("String", "API_HOST", "\"https://staging.mybankone.com\"")
             buildConfigField("String", "NEW_API_HOST", "\"https://dev.cluster.africa\"")
             buildConfigField("String", "NOTIFICATION_TOKEN", "\"C175CFBE-E036-487B-9CC5-D8DFD2199989\"")
             buildConfigField("String", "TRUESTORE_PASS", "\"P@55w0rd123\"")
@@ -231,7 +231,7 @@ dependencies {
     implementation(project(":pos"))
     implementation(project(":analytics"))
 
-   novusmfbImplementation(project(":horizonpay"))
+    novusmfbImplementation(project(":horizonpay"))
     creditclubImplementation(project(":telpo"))
     polarisImplementation(project(":nexgo"))
     polarisImplementation(project(":telpo"))

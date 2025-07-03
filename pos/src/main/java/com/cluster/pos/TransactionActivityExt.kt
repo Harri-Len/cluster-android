@@ -376,7 +376,7 @@ internal fun CTTransactionActivity.showTransactionStatusPage(
                 } else {
                     var receipt : ParcelablePrintJob? = null
 
-                    if(goKollectCTReportRequest.customerName!!.isEmpty()){
+                    if(goKollectCTReportRequest.customerName.isNullOrEmpty()){
                         receipt = posCTReceipt(
                             context = context,
                             posTransaction = posTransaction,
@@ -410,15 +410,29 @@ internal fun CTTransactionActivity.showTransactionStatusPage(
                     dialogProvider.showErrorAndWait(printerStatus.message)
                     return@launch
                 } else {
-                    val receipt = posCTReceipt(
-                        context = context,
-                        posTransaction = posTransaction,
-                        isCustomerCopy = true,
-                        bankName = bankName,
-                        cardTransferReportRequest = cardTransferReportRequest,
-                        preferences = preferences
-                    )
-                    printer.printAsync(receipt)
+
+                    var customerReceipt : ParcelablePrintJob? = null
+
+                    if(goKollectCTReportRequest.customerName.isNullOrEmpty()){
+                        customerReceipt = posCTReceipt(
+                            context = context,
+                            posTransaction = posTransaction,
+                            isCustomerCopy = true,
+                            bankName = bankName,
+                            cardTransferReportRequest = cardTransferReportRequest,
+                            preferences = preferences
+                        )
+                    }
+                    else{
+                        customerReceipt = goKollectCTReceipt(
+                            context = context,
+                            posTransaction = posTransaction,
+                            isCustomerCopy = true,
+                            goKollectCTReportRequest = goKollectCTReportRequest,
+                            preferences = preferences
+                        )
+                    }
+                    printer.printAsync(customerReceipt)
                 }
             }
         }

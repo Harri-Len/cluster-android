@@ -55,7 +55,7 @@ interface CardTransferService {
 
     @POST("api/GoKollect/CardTransfer/Initiate")
     suspend fun initiateGoKollectTransaction(
-        @Body initiateTransaction: InitiateTransaction
+        @Body initiateTransaction: InitiateGKTransaction
     ) : ApiResponse<InitiateTransactionResponse>
 
     @POST("api/GoKollect/CardTransfer/{reference}/Transfer")

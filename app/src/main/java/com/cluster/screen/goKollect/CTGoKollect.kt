@@ -1,7 +1,6 @@
 package com.cluster.screen.goKollect
 
 import android.content.Intent
-import android.content.SharedPreferences
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,8 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.cluster.R
 import com.cluster.Routes
-import com.cluster.core.config.InstitutionConfig
-import com.cluster.core.data.GOKOLLECT_CLIENT
 import com.cluster.core.data.api.CardTransferService
 import com.cluster.core.data.model.GetCTFee
 import com.cluster.core.data.model.ValidateTransactionPinRequest
@@ -36,17 +33,10 @@ import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.debug
 import com.cluster.core.util.debugOnly
-import com.cluster.core.util.format
 import com.cluster.core.util.getMessage
 import com.cluster.core.util.isKotlinNPE
 import com.cluster.core.util.safeRunIO
 import com.cluster.pos.CardTransferActivity
-import com.cluster.pos.InvalidRemoteConnectionInfos
-import com.cluster.pos.PosConfig
-import com.cluster.pos.PosParameter
-import com.cluster.pos.api.PosApiService
-import com.cluster.pos.data.PosPreferences
-import com.cluster.pos.getParameter
 import com.cluster.ui.AppCTButton
 import com.cluster.ui.CreditClubAppBar
 import com.cluster.ui.ErrorMessage
@@ -57,8 +47,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
-import org.koin.androidx.compose.inject
-import java.time.Instant
 
 
 @Composable
@@ -68,16 +56,11 @@ fun CTGoKollect(
     viewModel : GoKollectViewModel
 ) {
     val context = LocalContext.current
-    val posApiService: PosApiService by rememberRetrofitService()
     val localStorage: LocalStorage by rememberBean()
-    val config: PosConfig by inject()
-    val posPreferences: PosPreferences by inject()
-    val parameters: PosParameter by inject()
     val coroutineScope = rememberCoroutineScope()
     var activeJob: Job? by remember { mutableStateOf(null) }
     val isgoKollectPayment by viewModel.isGoKollectPayment.collectAsState()
     val goKollectPaymentDetails by viewModel.paymentDetails.collectAsState()
-    var keyDownloaded: Boolean by remember { mutableStateOf(false) }
     val isCompleted = remember { mutableStateOf(false) }
     var agentPin by remember { mutableStateOf("") }
     val cardTransferService: CardTransferService by rememberRetrofitService()
@@ -89,104 +72,45 @@ fun CTGoKollect(
         mutableStateOf("")
     }
 
-
-    val posParameterList: List<PosParameter> by lazy {
-        val connectionSequence = sequence {
-            if (config.remoteConnectionInfo != InvalidRemoteConnectionInfos) {
-                yield(config.remoteConnectionInfo)
-            }
-            posPreferences.binCardRoutes?.run {
-                for (binRoutes in this) {
-                    for (route in binRoutes.routes) {
-                        yield(route)
-                    }
+    fun calculateFee(){
+        if (transferAmountString.length > 2) {
+            coroutineScope.launch {
+                errorMessage = ""
+                dialogProvider.showProgressBar("Calculating fee...")
+                val (response, error) = safeRunIO {
+                    cardTransferService.getGoKollectCTFee(
+                        institutionCode = localStorage.institutionCode!!,
+                        phoneNumber = localStorage.agentPhone!!,
+                        amount = transferAmountString,
+                        transactionType = "GoKollectPayment"
+                    )
                 }
-            }
-        }
-
-        return@lazy connectionSequence
-            .distinctBy { "${it.host}:${it.port.toInt()}" }
-            .map { it.getParameter(context) }
-            .toList()
-    }
-
-    val updateBinRoutes: suspend CoroutineScope.() -> Unit = {
-        dialogProvider.showProgressBar("Downloading pos settings")
-        val (response) = safeRunIO {
-            localStorage.authorizationToken?.let {
-                posApiService.getCardRoutes(
-                    authorization = "Bearer $it"
-                )
-            }
-        }
-        dialogProvider.hideProgressBar()
-        if (response?.isSuccessful() == true) {
-            posPreferences.binCardRoutes = response.data
-        }
-    }
-
-    suspend fun checkKeysAndParameters() {
-        if (posParameterList.isEmpty()) {
-            dialogProvider.showError("No routes available")
-            return
-        }
-
-        val localDate = Instant.now().format("MMdd")
-        if (localDate == parameters.updatedAt) return
-
-        dialogProvider.showProgressBar("Downloading Keys")
-        for (parameterStore in posParameterList) {
-            val (_, error) = safeRunIO {
-                parameterStore.downloadKeys()
-                parameterStore.downloadParameters()
-            }
-            if (error != null) {
                 dialogProvider.hideProgressBar()
-                dialogProvider.showError("Download Failed. ${error.message}")
-                parameters.updatedAt = ""
-                keyDownloaded = false
-                return
-            }
-        }
-        dialogProvider.hideProgressBar()
-
-        parameters.updatedAt = localDate
-        keyDownloaded = true
-        dialogProvider.showSuccess("Download successful")
-    }
-
-    fun checkRequirements() {
-        if (config.terminalId.isEmpty()) {
-            return dialogProvider.showError("You need a terminal ID to access card functions. Please contact your administrator for assistance") {
-                onClose {
-                    return@onClose
+                if (error != null) {
+                    if (error is SerializationException || error.isKotlinNPE()) {
+                        errorMessage = "Unable to get transaction details"
+                        return@launch
+                    }
+                    errorMessage = error.getMessage(context)
                 }
-            }
-        }
-
-        if (!posPreferences.hasCardRoutes) {
-            return dialogProvider.confirm(
-                "We couldn't download some settings",
-                "Do you want to retry?"
-            ) {
-                onSubmit {
-                    if (it) {
-                        coroutineScope.launch {
-                            updateBinRoutes()
-                            checkRequirements()
-                        }
-                    } else navController.popBackStack()
+                if (response == null) {
+                    errorMessage = "No response from server"
+                    return@launch
                 }
+                if (!response.isUssdSuccess()) {
+                    errorMessage = response.message ?: "Invalid amount"
+                }
+                if (!response.isUssdSuccess()) {
+                    errorMessage = response.message!!
+                    return@launch
+                }
+                getCTFee = response.data
             }
-        }
-
-        coroutineScope.launch {
-            checkKeysAndParameters()
         }
     }
 
-    LaunchedEffect(!keyDownloaded) {
-        checkRequirements()
+    LaunchedEffect(Unit) {
+        calculateFee()
     }
 
     val validateAgentPin: suspend CoroutineScope.() -> Boolean =
@@ -244,47 +168,10 @@ fun CTGoKollect(
             }
         }
 
-    LaunchedEffect(transferAmountString){
-        if (transferAmountString.length > 2) {
-            coroutineScope.launch {
-                errorMessage = ""
-                dialogProvider.showProgressBar("Calculating fee...")
-                val (response, error) = safeRunIO {
-                    cardTransferService.getGoKollectCTFee(
-                        institutionCode = localStorage.institutionCode!!,
-                        phoneNumber = localStorage.agentPhone!!,
-                        amount = transferAmountString,
-                        transactionType = "GoKollectPayment"
-                    )
-                }
-                dialogProvider.hideProgressBar()
-                if (error != null) {
-                    if (error is SerializationException || error.isKotlinNPE()) {
-                        errorMessage = "Unable to get transaction details"
-                        return@launch
-                    }
-                    errorMessage = error.getMessage(context)
-                }
-                if (response == null) {
-                    errorMessage = "No response from server"
-                    return@launch
-                }
-                if (!response.isUssdSuccess()) {
-                    errorMessage = response.message ?: "Invalid amount"
-                }
-                if (!response.isUssdSuccess()) {
-                    errorMessage = response.message!!
-                    return@launch
-                }
-                getCTFee = response.data
-            }
-        }
-    }
-
 
     if (isCompleted.value) {
         LaunchedEffect(Unit) {
-            navController.navigate(Routes.Home) {
+            navController.navigate(Routes.GoKollect) {
                 popUpTo(navController.graph.id) {
                     inclusive = true
                 }
@@ -300,7 +187,11 @@ fun CTGoKollect(
         CreditClubAppBar(
             title = stringResource(id = R.string.card_transfer),
             onBackPressed = {
-                navController.popBackStack()
+                navController.navigate(Routes.GoKollect){
+                    popUpTo(navController.graph.id) {
+                        inclusive = false
+                    }
+                }
             })
 
         Column(modifier = Modifier.weight(1f)) {
@@ -365,6 +256,7 @@ fun CTGoKollect(
                                 putExtra("description", goKollectPaymentDetails?.description)
                             }
                             context.startActivity(intent)
+                            isCompleted.value = true
                         }
                     },
                     isEnabled = getCTFee != null && transferAmtNotBlank,

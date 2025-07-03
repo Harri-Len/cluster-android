@@ -27,6 +27,7 @@ import com.cluster.screen.cardlesswithdrawal.CardlessWithdrawal
 import com.cluster.screen.cardlesswithdrawal.USSDTokenScreen
 import com.cluster.screen.goKollect.CTGoKollect
 import com.cluster.screen.goKollect.GoKollect
+import com.cluster.screen.goKollect.PWTGokollect
 import com.cluster.screen.home.SecurityScreen
 import com.cluster.screen.loan.AgentLoanHistoryScreen
 import com.cluster.screen.loan.AgentLoanRequestScreen
@@ -81,6 +82,14 @@ fun NavGraphBuilder.clusterNavigation(
 
     composable(Routes.PayWithTransfer){
         PayWithTransfer(
+            navController = navController,
+            dialogProvider = dialogProvider,
+            preferences = preferences
+        )
+    }
+
+    composable(Routes.PWTGokollect){
+        PWTGokollect(
             navController = navController,
             dialogProvider = dialogProvider,
             preferences = preferences,

@@ -1,8 +1,7 @@
 package com.cluster.screen.paywithtransfer
 
-import android.annotation.SuppressLint
+
 import android.content.SharedPreferences
-import android.util.Log
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,7 +14,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.cluster.R
 import com.cluster.core.data.api.PayWithTransferService
@@ -47,11 +45,8 @@ import kotlinx.serialization.json.Json
 fun PayWithTransfer(
     navController: NavController,
     dialogProvider : DialogProvider,
-    preferences: SharedPreferences,
-    viewModel : GoKollectViewModel
+    preferences: SharedPreferences
 ){
-    val isgoKollectPayment by viewModel.isGoKollectPayment.collectAsState()
-    val goKollectPaymentDetails by viewModel.paymentDetails.collectAsState()
     var amountString by remember{ mutableStateOf("") }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -99,44 +94,28 @@ fun PayWithTransfer(
                     }
                 }
 
-                var generalResponse : ApiResponse<InitiatePayment>? = null
-                var generalError : Exception? = null
-
-                if(isgoKollectPayment){
-                    val (response, error) = safeRunIO {
-                        payWithTransferService.initiateGKPayment(
-                            initiatePaymentRequest
-                        )
-                    }
-                    generalResponse = response
-                    generalError = error
-                }
-                else{
-                    val (response, error) = safeRunIO {
-                        payWithTransferService.initiatePayment(
-                            initiatePaymentRequest
-                        )
-                    }
-                    generalResponse = response
-                    generalError = error
+                val (response, error) = safeRunIO {
+                    payWithTransferService.initiatePayment(
+                        initiatePaymentRequest
+                    )
                 }
 
                 dialogProvider.hideProgressBar()
 
-                if (generalError != null) {
-                    dialogProvider.showErrorAndWait(generalError)
+                if (error != null) {
+                    dialogProvider.showErrorAndWait(error)
                     return@initiatePayment
                 }
 
-                if (generalResponse == null) {
+                if (response == null) {
                     dialogProvider.showErrorAndWait("A network-related error occurred while getting details")
                     return@initiatePayment
                 }
-                if(!generalResponse.isUssdSuccess()){
-                    dialogProvider.showErrorAndWait(generalResponse.message!!)
+                if(!response.isUssdSuccess()){
+                    dialogProvider.showErrorAndWait(response.message!!)
                     return@initiatePayment
                 }
-                initiatePaymentResponse = generalResponse.data
+                initiatePaymentResponse = response.data
             }
         }
     if(loadingMessage.isBlank() && initiatePaymentResponse != null){
@@ -163,52 +142,35 @@ fun PayWithTransfer(
             item(key = "amount") {
                 OutlinedTextField(
                     label = {Text(text = stringResource(id = R.string.amount))},
-                    value = if (isgoKollectPayment) goKollectPaymentDetails?.amount.toString() else amountString,
+                    value = amountString,
                     onValueChange = {
                         amountString = it
                         if(it.length >= 2){
                             coroutineScope.launch {
                                 errorMessage = ""
-                                var generalResponse : ApiResponse<GetFee>? = null
-                                var generalError : Exception? = null
-
-                                if(isgoKollectPayment){
-                                    val (response, error) = safeRunIO {
-                                        payWithTransferService.getGoKollectAmountFee(
-                                            institutionCode = localStorage.institutionCode!!,
-                                            phoneNumber = localStorage.agentPhone!!,
-                                            amount = it
-                                        )
-                                    }
-                                    generalResponse = response
-                                    generalError = error
-                                }else{
-                                    val (response, error) = safeRunIO {
-                                        payWithTransferService.getAmountFee(
-                                            institutionCode = localStorage.institutionCode!!,
-                                            phoneNumber = localStorage.agentPhone!!,
-                                            amount = it
-                                        )
-                                    }
-                                    generalResponse = response
-                                    generalError = error
+                                val (response, error) = safeRunIO {
+                                    payWithTransferService.getAmountFee(
+                                        institutionCode = localStorage.institutionCode!!,
+                                        phoneNumber = localStorage.agentPhone!!,
+                                        amount = it
+                                    )
                                 }
-                                if(generalError != null){
-                                    if (generalError is SerializationException || generalError.isKotlinNPE()) {
+                                if(error != null){
+                                    if (error is SerializationException || error.isKotlinNPE()) {
                                         errorMessage = "Unable to get transaction details"
                                         return@launch
                                     }
-                                    errorMessage = generalError?.getMessage(context)
+                                    errorMessage = error.getMessage(context)
                                 }
-                                if(generalResponse == null){
+                                if(response == null){
                                     errorMessage = "No response from server"
                                     return@launch
                                 }
-                                if(!generalResponse?.isUssdSuccess()!!){
-                                    errorMessage = generalResponse?.message
+                                if(!response.isUssdSuccess()){
+                                    errorMessage = response.message
                                     return@launch
                                 }
-                                getFee = generalResponse?.data
+                                getFee = response.data
                             }
                         } },
                     shape = RoundedCornerShape(5.dp),

@@ -107,6 +107,40 @@ data class CardWithdrawalDetails(
 )
 
 @Serializable
+data class InitiateGKTransaction(
+    @SerialName("TransferAmount")
+    val transferAmount: String?,
+    @SerialName("RetrievalReferenceNumber")
+    val retrievalReferenceNumber: String?,
+    @SerialName("AgentPin")
+    val agentPin: String?,
+    @SerialName("AgentPhoneNumber")
+    val agentPhoneNumber: String?,
+    @SerialName("InstitutionCode")
+    val institutionCode: String?,
+    @SerialName("DeviceNumber")
+    val deviceNumber: Int = 0,
+    @SerialName("GeoLocation")
+    val geoLocation: String?,
+    @SerialName("RequestReference")
+    val requestReference: String?,
+    @SerialName("ApplyFee")
+    val applyFee: Boolean,
+    @SerialName("FeeAmount")
+    val feeAmount : String?,
+    @SerialName("FeeBearerAccount")
+    val feeBearerAccount: String?,
+    @SerialName("FeeSuspenseAccount")
+    val feeSuspenseAccount: String?,
+    @SerialName("AdditionalInformation")
+    val additionalInformation: String?,
+    @SerialName("TerminalID")
+    val terminalID : String?,
+    @SerialName("CardWithdrawalDetails")
+    val cardWithdrawalDetails: CardWithdrawalDetails?
+)
+
+@Serializable
 data class InitiateTransactionResponse(
     @SerialName("Reference")
     val reference: String?
