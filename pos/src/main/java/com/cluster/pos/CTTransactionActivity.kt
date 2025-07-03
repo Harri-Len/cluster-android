@@ -625,7 +625,7 @@ abstract class CTTransactionActivity : PosActivity() {
             }
             posTransaction.responseCode = response.responseCode39
 
-            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, goKollectCTReportRequest, beneficiaryBankName, preferences, null)
+            showTransactionStatusPage(this@CTTransactionActivity, posTransaction, cardTransferRequest, goKollectCTReportRequest, beneficiaryBankName, preferences, response)
 
             if (Platform.hasPrinter) {
                 val printerStatus = withContext(Dispatchers.Default) { printer.check() }

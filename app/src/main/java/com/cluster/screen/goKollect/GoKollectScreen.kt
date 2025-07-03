@@ -256,8 +256,7 @@ fun GoKollect(
                         navController.navigate(Routes.CTGoKollect)
                 }
                 else{
-                    Toast.makeText(context, "The payment method is not available at the moment. Please check back soon", Toast.LENGTH_LONG).show()
-//                    navController.navigate(Routes.PWTGokollect)
+                    navController.navigate(Routes.PWTGokollect)
                 }
                 CurrentPage.Default
             }
@@ -275,7 +274,11 @@ fun GoKollect(
             onBackPressed = {
                 when (currentPage) {
                     CurrentPage.FirstPage -> {
-                        navController.popBackStack()
+                        navController.navigate(Routes.Home) {
+                            popUpTo(navController.graph.id) {
+                                inclusive = true
+                            }
+                        }
                     }
                     CurrentPage.FourthPage -> {
                         currentPage = CurrentPage.ThirdPage
@@ -321,7 +324,8 @@ fun GoKollect(
                         }
                     }
                     PaymentMethod(method = "Pay With Transfer") {
-                        currentPage = CurrentPage.FourthPage
+                        Toast.makeText(context, "This payment method is not available at the moment. Please check back soon", Toast.LENGTH_LONG).show()
+//                        currentPage = CurrentPage.FourthPage
                         paymentMethod = PaymentType.PWT.type
                     }
                 }
