@@ -231,7 +231,7 @@ dependencies {
     implementation(project(":pos"))
     implementation(project(":analytics"))
 
-   novusmfbImplementation(project(":horizonpay"))
+    novusmfbImplementation(project(":horizonpay"))
     creditclubImplementation(project(":telpo"))
     polarisImplementation(project(":nexgo"))
     polarisImplementation(project(":telpo"))

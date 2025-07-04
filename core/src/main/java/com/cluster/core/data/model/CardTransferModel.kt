@@ -29,7 +29,7 @@ data class InitiateTransaction(
     @SerialName("GeoLocation")
     val geoLocation: String?,
     @SerialName("RequestReference")
-    val requestReference: String,
+    val requestReference: String?,
     @SerialName("ApplyFee")
     val applyFee: Boolean,
     @SerialName("FeeAmount")
@@ -43,7 +43,7 @@ data class InitiateTransaction(
     @SerialName("TerminalID")
     val terminalID : String?,
     @SerialName("FundsTransferDetails")
-    val fundsTransferDetails: FundsTransferDetails?,
+    val fundsTransferDetails: FundsTransferDetails? = null,
     @SerialName("CardWithdrawalDetails")
     val cardWithdrawalDetails: CardWithdrawalDetails?
 )
@@ -63,7 +63,7 @@ data class FundsTransferDetails(
     @SerialName("Narration")
     val narration: String?,
     @SerialName("IsToRelatedCommercialBank")
-    val isToRelatedCommercialBank: Boolean,
+    val isToRelatedCommercialBank: Boolean? = null,
     @SerialName("TransferAmount")
     val transferAmount: String?
 )
@@ -107,6 +107,40 @@ data class CardWithdrawalDetails(
 )
 
 @Serializable
+data class InitiateGKTransaction(
+    @SerialName("TransferAmount")
+    val transferAmount: String?,
+    @SerialName("RetrievalReferenceNumber")
+    val retrievalReferenceNumber: String?,
+    @SerialName("AgentPin")
+    val agentPin: String?,
+    @SerialName("AgentPhoneNumber")
+    val agentPhoneNumber: String?,
+    @SerialName("InstitutionCode")
+    val institutionCode: String?,
+    @SerialName("DeviceNumber")
+    val deviceNumber: Int = 0,
+    @SerialName("GeoLocation")
+    val geoLocation: String?,
+    @SerialName("RequestReference")
+    val requestReference: String?,
+    @SerialName("ApplyFee")
+    val applyFee: Boolean,
+    @SerialName("FeeAmount")
+    val feeAmount : String?,
+    @SerialName("FeeBearerAccount")
+    val feeBearerAccount: String?,
+    @SerialName("FeeSuspenseAccount")
+    val feeSuspenseAccount: String?,
+    @SerialName("AdditionalInformation")
+    val additionalInformation: String?,
+    @SerialName("TerminalID")
+    val terminalID : String?,
+    @SerialName("CardWithdrawalDetails")
+    val cardWithdrawalDetails: CardWithdrawalDetails?
+)
+
+@Serializable
 data class InitiateTransactionResponse(
     @SerialName("Reference")
     val reference: String?
@@ -122,6 +156,18 @@ data class CardTransferReportRequest(
     val beneficiaryAccountNumber: String?,
     @SerialName("Narration")
     val narration: String?
+)
+
+@Serializable
+data class GoKollectCTReportRequest(
+    @SerialName("TransferAmount")
+    val transferAmount: String?,
+    @SerialName("CustomerName")
+    val customerName: String?,
+    @SerialName("ServiceType")
+    val serviceType: String?,
+    @SerialName("Description")
+    val description: String?
 )
 
 @Serializable
