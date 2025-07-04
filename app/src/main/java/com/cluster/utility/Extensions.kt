@@ -71,6 +71,7 @@ fun Activity.logout(preferences: SharedPreferences) {
 
 
     intent.putExtra("LOGGED_OUT", true)
+    localStorage.isLoginWithPasswordEnabled = true
 
     finish()
     startActivity(intent)

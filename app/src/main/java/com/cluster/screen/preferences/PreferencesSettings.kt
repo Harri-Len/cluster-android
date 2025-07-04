@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,8 +36,13 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.cluster.R
+import com.cluster.Routes
+import com.cluster.authentication.AuthViewModel
+import com.cluster.authentication.AuthenticationServiceRepository
+import com.cluster.core.data.api.AuthenticationService
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.prefs.LocalStorage.Companion.LWP
@@ -49,7 +55,11 @@ import com.cluster.ui.CreditClubAppBar
 import com.cluster.ui.ObserveAsEvents
 import com.cluster.ui.rememberBean
 import com.cluster.ui.rememberDialogProvider
+import com.cluster.ui.rememberRetrofitService
 import com.cluster.utility.showToast
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 @Composable
 fun PreferenceScreen(
@@ -91,12 +101,39 @@ fun PreferencesSettings(
     val context = LocalContext.current
     val localStorage: LocalStorage by rememberBean()
     var notificationSoundState by remember { mutableStateOf(localStorage.isNotificationSoundEnabledOrDisabled) }
-    var loginWithoutPasswordState by remember { mutableStateOf(localStorage.isLoginWithoutPasswordEnabled) }
+    var loginWithoutPasswordState by remember { mutableStateOf(localStorage.isLoginWithPasswordEnabled) }
     var isNfcFeatureState by remember { mutableStateOf(localStorage.isNfcEnabledOrDisabled) }
     val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
+    val coroutineScope = rememberCoroutineScope()
     val isNfcEnabledFromFeatureFlagging = returnedList?.contains(NFC) ?: false
     val isLWPEnabledFromFeatureFlagging = returnedList?.contains(PAY_WITH_TRANSFER) ?: false
+    val authenticationService : AuthenticationService by rememberRetrofitService()
+    val authRepo = AuthenticationServiceRepository(authenticationService)
+    val authViewModel : AuthViewModel = viewModel()
+    var loginPin by remember{ mutableStateOf("") }
+    var isLoginPinValid by remember{ mutableStateOf(false) }
     val dialogProvider by rememberDialogProvider()
+
+    val validateLoginPin : suspend CoroutineScope.() -> Unit = validateLoginPin@ {
+        val collectLoginPin = dialogProvider.getAgentLoginPin("Enter Login Pin") ?: return@validateLoginPin
+        if (collectLoginPin.isBlank()) {
+            dialogProvider.showErrorAndWait("Pin cannot be empty")
+            return@validateLoginPin
+        }
+        if (collectLoginPin.length != 6) {
+            dialogProvider.showErrorAndWait("Login pin must be 6 digits")
+            return@validateLoginPin
+        }
+        loginPin = collectLoginPin
+
+        authViewModel.validateLoginPin(
+            loginPin = loginPin,
+            dialogProvider = dialogProvider,
+            authRepo = authRepo,
+            onSuccess = { isLoginPinValid =  true }
+        )
+
+    }
 
     Column(
         modifier = modifier
@@ -210,7 +247,7 @@ fun PreferencesSettings(
         if(isLWPEnabledFromFeatureFlagging){
             PreferencesItem(
                 preferenceText = stringResource(id = R.string.login),
-                preferenceTitle = stringResource(id = R.string.login_without_password),
+                preferenceTitle = stringResource(id = R.string.password_to_login),
                 iconButton = {},
                 switch = {
                     Switch(
@@ -219,8 +256,25 @@ fun PreferencesSettings(
                             checkedThumbColor = colorResource(id = R.color.colorPrimary)
                         ),
                         onCheckedChange = { onCheckedValueChange ->
-                            loginWithoutPasswordState = onCheckedValueChange
-                            localStorage.isLoginWithoutPasswordEnabled = onCheckedValueChange
+                            if(localStorage.isLoginWithPasswordEnabled){
+                                dialogProvider.confirm("Disable Login Password"
+                                    , "Disabling password login may reduce the security of your account on this terminal. Are you sure you want to proceed?"){
+                                    onSubmit {
+                                        coroutineScope.launch {
+                                            validateLoginPin()
+                                        }
+                                        if (isLoginPinValid) {
+                                            loginWithoutPasswordState = it
+                                            localStorage.isLoginWithPasswordEnabled = it
+                                        }else{
+                                            dialogProvider.showError("Invalid Login Pin")
+                                        }
+                                    }
+                                }
+                            }else{
+                                loginWithoutPasswordState = onCheckedValueChange
+                                localStorage.isLoginWithPasswordEnabled = onCheckedValueChange
+                            }
                         }
                     )
                 }

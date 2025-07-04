@@ -50,7 +50,7 @@ class SplashScreenActivity : AppCompatActivity(R.layout.activity_splashscreen) {
 
         val nextActivity = when {
             isNotActivated  -> AgentActivationActivity::class.java
-            localStorage.isLoginWithoutPasswordEnabled -> MainActivity::class.java
+            !localStorage.isLoginWithPasswordEnabled -> MainActivity::class.java
             else -> LoginActivity::class.java
         }
         val intent = Intent(
