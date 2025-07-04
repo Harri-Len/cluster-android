@@ -479,7 +479,7 @@ abstract class CTTransactionActivity : PosActivity() {
             val jsonRequest = convertToHttpPayload(request)
             val (httpResponse, err) = safeRunIO {
                 tcpToHttpClient.service.sendRequest(mti = request.mti,
-                    request = jsonRequest, route = "52.168.85.231:${remoteConnectionInfo.port}")
+                    request = jsonRequest, route = "${remoteConnectionInfo.host}:${remoteConnectionInfo.port}")
             }
             if (httpResponse != null && httpResponse.isSuccessful) {
                     response = httpResponse.toISOMsg(request)
