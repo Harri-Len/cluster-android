@@ -17,6 +17,8 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.core.parameter.parametersOf
 
+private const val KEY_ACTIVATED = "ACTIVATED"
+
 class SplashScreenActivity : AppCompatActivity(R.layout.activity_splashscreen) {
     private val mainScope = MainScope()
     private val dialogProvider: DialogProvider by inject { parametersOf(this) }
@@ -43,11 +45,13 @@ class SplashScreenActivity : AppCompatActivity(R.layout.activity_splashscreen) {
     }
 
     private suspend fun loadPage() {
+        val isNotActivated = localStorage.getString(KEY_ACTIVATED, null) == null
         delay(3000)
-        val nextActivity = if (localStorage.getString("ACTIVATED", null) == null) {
-            AgentActivationActivity::class.java
-        } else {
-            LoginActivity::class.java
+
+        val nextActivity = when {
+            isNotActivated  -> AgentActivationActivity::class.java
+            localStorage.isLoginWithoutPasswordEnabled -> MainActivity::class.java
+            else -> LoginActivity::class.java
         }
         val intent = Intent(
             this@SplashScreenActivity,

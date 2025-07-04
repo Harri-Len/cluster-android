@@ -39,6 +39,7 @@ import androidx.navigation.NavController
 import com.cluster.R
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
+import com.cluster.core.data.prefs.LocalStorage.Companion.LWP
 import com.cluster.core.data.prefs.LocalStorage.Companion.NFC
 import com.cluster.core.data.prefs.LocalStorage.Companion.PAY_WITH_TRANSFER
 import com.cluster.core.ui.widget.DialogConfirmParams
@@ -90,9 +91,11 @@ fun PreferencesSettings(
     val context = LocalContext.current
     val localStorage: LocalStorage by rememberBean()
     var notificationSoundState by remember { mutableStateOf(localStorage.isNotificationSoundEnabledOrDisabled) }
+    var loginWithoutPasswordState by remember { mutableStateOf(localStorage.isLoginWithoutPasswordEnabled) }
     var isNfcFeatureState by remember { mutableStateOf(localStorage.isNfcEnabledOrDisabled) }
     val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
     val isNfcEnabledFromFeatureFlagging = returnedList?.contains(NFC) ?: false
+    val isLWPEnabledFromFeatureFlagging = returnedList?.contains(PAY_WITH_TRANSFER) ?: false
     val dialogProvider by rememberDialogProvider()
 
     Column(
@@ -204,6 +207,25 @@ fun PreferencesSettings(
                 )
             }
         )
+        if(isLWPEnabledFromFeatureFlagging){
+            PreferencesItem(
+                preferenceText = stringResource(id = R.string.login),
+                preferenceTitle = stringResource(id = R.string.login_without_password),
+                iconButton = {},
+                switch = {
+                    Switch(
+                        checked = loginWithoutPasswordState,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = colorResource(id = R.color.colorPrimary)
+                        ),
+                        onCheckedChange = { onCheckedValueChange ->
+                            loginWithoutPasswordState = onCheckedValueChange
+                            localStorage.isLoginWithoutPasswordEnabled = onCheckedValueChange
+                        }
+                    )
+                }
+            )
+        }
     }
 }
 

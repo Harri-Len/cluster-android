@@ -189,6 +189,7 @@
     <string name="reloadCustomers">Reload Customers</string>
     <string name="reloadAssociation">Reload Association</string>
     <string name="login">Login</string>
+    <string name="login_without_password">Login Without Password</string>
     <string name="syncAccounts">Synchronized Accounts</string>
     <string name="failedSyncAccount">Failed Sync. Accounts</string>
     <string name="beginSync">Synchronize Data</string>
