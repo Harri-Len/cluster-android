@@ -25,7 +25,9 @@ import com.cluster.screen.UssdWithdrawal
 import com.cluster.screen.cardTransfer.CardTransfer
 import com.cluster.screen.cardlesswithdrawal.CardlessWithdrawal
 import com.cluster.screen.cardlesswithdrawal.USSDTokenScreen
+import com.cluster.screen.goKollect.CTGoKollect
 import com.cluster.screen.goKollect.GoKollect
+import com.cluster.screen.goKollect.PWTGokollect
 import com.cluster.screen.home.SecurityScreen
 import com.cluster.screen.loan.AgentLoanHistoryScreen
 import com.cluster.screen.loan.AgentLoanRequestScreen
@@ -40,6 +42,7 @@ import com.cluster.screen.subscription.ChooseSubscriptionScreen
 import com.cluster.screen.subscription.SubscriptionHistoryScreen
 import com.cluster.screen.subscription.SubscriptionScreen
 import com.cluster.viewmodel.AppViewModel
+import com.cluster.viewmodel.GoKollectViewModel
 import com.cluster.viewmodel.ProvideViewModelStoreOwner
 import com.google.accompanist.insets.navigationBarsPadding
 
@@ -47,6 +50,7 @@ fun NavGraphBuilder.clusterNavigation(
     navController: NavController,
     dialogProvider: DialogProvider,
     appViewModel: AppViewModel,
+    goKollectViewModel : GoKollectViewModel,
     viewModelStoreOwner: ViewModelStoreOwner,
     context: Context,
     fragment: CreditClubFragment,
@@ -84,6 +88,15 @@ fun NavGraphBuilder.clusterNavigation(
         )
     }
 
+    composable(Routes.PWTGokollect){
+        PWTGokollect(
+            navController = navController,
+            dialogProvider = dialogProvider,
+            preferences = preferences,
+            viewModel = goKollectViewModel
+        )
+    }
+
     composable(Routes.PayWithTransferVirtualAccount){
         ProvideViewModelStoreOwner(
             viewModelStoreOwner = viewModelStoreOwner
@@ -102,8 +115,18 @@ fun NavGraphBuilder.clusterNavigation(
         )
     }
 
+    composable(Routes.CTGoKollect){
+        CTGoKollect(
+            navController = navController,
+            dialogProvider = dialogProvider,
+            viewModel = goKollectViewModel
+        )
+    }
+
     composable(Routes.GoKollect){
-        GoKollect(navController = navController, dialogProvider = dialogProvider)
+        GoKollect(navController = navController,
+            dialogProvider = dialogProvider,
+            viewModel = goKollectViewModel)
     }
 
     composable(Routes.Security){

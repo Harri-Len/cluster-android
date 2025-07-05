@@ -203,8 +203,8 @@ class BillPaymentItem(
     override fun toString() = name ?: "Payment Item $id"
 }
 
-
 @Serializable
+@Parcelize
 data class PaymentInvoice(
     @SerialName("ID")
     val id : String? = null,
@@ -226,4 +226,4 @@ data class PaymentInvoice(
     val customerPhoneNumber : String? = null,
     @SerialName("CustomerEmail")
     val customerEmail : String? = null
-)
+) : Parcelable

@@ -453,7 +453,7 @@
     <string name="loans">Loans</string>
     <string name="funds_transfer">Funds Transfer</string>
     <string name="card_transfer">Card Transfer</string>
-    <string name="gokollect">GoKollect</string>
+    <string name="gokollect">GoKollect Payment</string>
     <string name="make_transfer">Make Transfer</string>
     <string name="other_bank">Other Bank</string>
     <string name="payment_details">Payment Details</string>
@@ -466,6 +466,7 @@
     <string name="withdraw_using_mmo_wallet">Withdraw using MMO Wallet</string>
     <string name="withdraw_using_qr_code">Withdraw using QR Code</string>
     <string name="confirm">Confirm</string>
+    <string name="confirm_payment">Confirm Payment</string>
     <string name="complete_transaction">Complete Transaction</string>
     <string name="select_bank">Select Bank</string>
     <string name="enter_account">Enter Account</string>

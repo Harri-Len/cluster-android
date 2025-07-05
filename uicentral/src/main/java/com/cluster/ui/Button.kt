@@ -88,6 +88,7 @@ inline fun AppCTButton(
 inline fun AppUssdButton(
     modifier: Modifier = Modifier,
     noinline onClick: () -> Unit,
+    isEnabled : Boolean = true,
     crossinline content: @Composable RowScope.() -> Unit,
 ) {
     Button(
@@ -101,7 +102,8 @@ inline fun AppUssdButton(
             backgroundColor = colorResource(R.color.colorAccent),
             contentColor = colorResource(R.color.colorAccentContrast),
         ),
-        onClick = onClick
+        onClick = onClick,
+        enabled = isEnabled
     ) {
         content()
     }
