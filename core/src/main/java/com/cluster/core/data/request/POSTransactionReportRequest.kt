@@ -49,3 +49,12 @@ data class CardWithdrawalStatusRequest(
     val date : String?  = "",
     val amount : Double? = 0.0
 )
+
+data class GoKollectReportRequest(
+    val AgentPhoneNumber : String? = "",
+    val From : String? = "",
+    val To : String? = "",
+    val TransactionStatus : Int? = 3,
+    val StartIndex: String? = "",
+    val MaxSize: String? = "",
+)

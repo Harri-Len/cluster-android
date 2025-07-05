@@ -2,20 +2,14 @@ package com.cluster.adapter
 
 import android.annotation.SuppressLint
 import android.content.Context
-import androidx.annotation.ColorRes
 import androidx.core.content.ContextCompat
 import com.cluster.R
 import com.cluster.core.data.model.CardTransferReportResponse
-import com.cluster.core.data.model.PWTTransactionReportResponse
 import com.cluster.core.ui.SimpleBindingAdapter
-import com.cluster.core.util.CREDIT_CLUB_DATE_PATTERN
 import com.cluster.core.util.format
 import com.cluster.core.util.mask
 import com.cluster.core.util.toCurrencyFormat
 import com.cluster.ui.databinding.ItemCardTransferBinding
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 class CardTransferAdapter(
     val context: Context,

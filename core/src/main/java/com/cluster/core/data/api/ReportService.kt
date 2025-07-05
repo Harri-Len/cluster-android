@@ -2,11 +2,13 @@ package com.cluster.core.data.api
 
 import com.cluster.core.data.model.CardTransferReportResponse
 import com.cluster.core.data.model.CardWithdrawalStatusResponse
+import com.cluster.core.data.model.GoKollectReportResponse
 import com.cluster.core.data.model.PWTTransactionReportResponse
 import com.cluster.core.data.model.PosTransactionReport
 import com.cluster.core.data.model.TransactionReport
 import com.cluster.core.data.request.CTTransactionReportRequest
 import com.cluster.core.data.request.CardWithdrawalStatusRequest
+import com.cluster.core.data.request.GoKollectReportRequest
 import com.cluster.core.data.request.POSTransactionReportRequest
 import com.cluster.core.data.request.PWTTransactionReportRequest
 import com.cluster.core.type.ReportTypeField
@@ -55,5 +57,10 @@ interface ReportService {
         @Header("Authorization") authorization : String,
         @Body request : CardWithdrawalStatusRequest
     ) : CardWithdrawalStatusResponse
+
+    @POST("api/Report/GoKollectTransactions")
+    suspend fun getGoKollectTransactions(
+        @Body request : GoKollectReportRequest
+    ) : GoKollectReportResponse
 
 }

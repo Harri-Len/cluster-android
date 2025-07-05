@@ -22,6 +22,7 @@ import com.cluster.core.data.api.ReportService
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.model.AccountInfo
 import com.cluster.core.data.model.CardTransferReportResponse
+import com.cluster.core.data.model.GoKollectReportResponse
 import com.cluster.core.data.model.PWTTransactionReportResponse
 import com.cluster.core.data.model.PayBillRequest
 import com.cluster.core.data.model.PayBillResponse
@@ -66,6 +67,7 @@ import com.cluster.receiptDetails.cardTransferReport
 import com.cluster.receiptDetails.cashInReport
 import com.cluster.receiptDetails.commBankTransferReport
 import com.cluster.receiptDetails.createReceipt
+import com.cluster.receiptDetails.goKollectReport
 import com.cluster.receiptDetails.localFundsTransferReport
 import com.cluster.receiptDetails.receiptFooter
 import com.cluster.receiptDetails.receiptTranStatus
@@ -276,6 +278,29 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
 
                         }
                     )
+                }
+                TransactionType.GoKollectPayment.label -> {
+                    val reportItem = reportItemJson?.let {
+                        Json.decodeFromString<GoKollectReportResponse.Result>(it)
+                    }
+                    goKollectReport(
+                        custName = reportItem?.customerName.orEmpty(),
+                        paymentMode = reportItem?.paymentMode.orEmpty(),
+                        serviceType = reportItem?.serviceType.orEmpty(),
+                        amountWithdrawn = reportItem?.withdrawalAmount?.toCurrencyFormat().orEmpty(),
+                        amountSent = reportItem?.transferAmount?.toCurrencyFormat().orEmpty(),
+                        transferStatus = reportItem?.transferStatus.orEmpty(),
+                        gokollectReference = reportItem?.gokollectReference.orEmpty(),
+                        rrn = reportItem?.retrievalReferenceNumber.orEmpty(),
+                        print = {
+                            mainScope.launch {
+                                if (reportItem != null) {
+                                    printGoKollectReceipt(reportItem)
+                                }
+                            }
+                        }) {
+
+                    }
                 }
                 TransactionType.FundsTransferCommercialBank.label -> {
                     val reportItem = reportItemJson?.let {
@@ -595,6 +620,19 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
                 preferences = preferences
             )
         )
+    }
+
+    private suspend fun printGoKollectReceipt(item: GoKollectReportResponse.Result){
+
+        val responseCode =  when(selectedTransactionStatus) {
+            "Successful" -> "00"
+            "Failed" -> "06"
+            "Pending" -> "24"
+            "Not Found" -> "XX"
+            else -> {
+                "06"
+            }
+        }
     }
     private suspend fun printPosCashoutReceipt(item: PosTransactionReport.Report, type: TransactionType, currentTransactionStatus : String?, responseCode : String?, transactionReference : String?){
         when(type) {
