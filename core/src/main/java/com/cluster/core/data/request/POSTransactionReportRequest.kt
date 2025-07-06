@@ -50,11 +50,12 @@ data class CardWithdrawalStatusRequest(
     val amount : Double? = 0.0
 )
 
+@Serializable
 data class GoKollectReportRequest(
     val AgentPhoneNumber : String? = "",
     val From : String? = "",
     val To : String? = "",
     val TransactionStatus : Int? = 3,
-    val StartIndex: String? = "",
-    val MaxSize: String? = "",
+    val StartIndex: Int? = 0,
+    val MaxSize: Int? = 20,
 )

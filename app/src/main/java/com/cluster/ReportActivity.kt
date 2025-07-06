@@ -446,8 +446,8 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     From = fromDateString.value,
                     To = toDateString.value,
                     TransactionStatus = selectedTransactionStatus.value.code,
-                    StartIndex = "$startIndex",
-                    MaxSize = "$maxSize",
+                    StartIndex = startIndex,
+                    MaxSize = maxSize,
                 )
                 val (response, error) = safeRunIO {
                     reportService.getGoKollectTransactions(request)

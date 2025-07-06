@@ -11,6 +11,7 @@ import com.cluster.core.data.prefs.LocalStorage.Companion.COLLECTION
 import com.cluster.core.data.prefs.LocalStorage.Companion.CROSS_BANK_TOKEN_WITHDRAWAL
 import com.cluster.core.data.prefs.LocalStorage.Companion.DEPOSIT
 import com.cluster.core.data.prefs.LocalStorage.Companion.FUNDS_TRANSFER_COMMERCIAL_BANK
+import com.cluster.core.data.prefs.LocalStorage.Companion.GOKOLLECT
 import com.cluster.core.data.prefs.LocalStorage.Companion.LOCAL_FUNDS_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.NOTHING
 import com.cluster.core.data.prefs.LocalStorage.Companion.OTHER_BANK_CARD_TRANSFER
@@ -53,7 +54,8 @@ class TransactionTypeConfigImpl(
                 LOCAL_FUNDS_TRANSFER,
                 COLLECTION,
                 CROSS_BANK_TOKEN_WITHDRAWAL,
-                REGISTRATION
+                REGISTRATION,
+                GOKOLLECT
             )
             if(returnedTransactionList.contains(SAME_BANK_CARD_TRANSFER) || returnedTransactionList.contains(
                     OTHER_BANK_CARD_TRANSFER
