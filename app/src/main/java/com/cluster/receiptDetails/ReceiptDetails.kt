@@ -243,7 +243,7 @@ fun goKollectReport(
             rowItem(item = "Payment Mode", itemValue = paymentMode)
             rowItem(item = "Service Type", itemValue = serviceType)
             rowItem(item = "Amount Withdrawn", itemValue = amountWithdrawn)
-            rowItem(item = "Amount Sent", itemValue = amountSent)
+            rowItem(item = "Amount Transferred", itemValue = amountSent)
             rowItem(item = "Transfer Status", itemValue = transferStatus)
             rowItem(item = "GoKollect Reference", itemValue = gokollectReference)
             rowItem(item = "Transaction Ref.", itemValue = rrn)
