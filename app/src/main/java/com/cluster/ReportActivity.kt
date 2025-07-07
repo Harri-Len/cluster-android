@@ -18,16 +18,19 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.cluster.activity.ReportDetailsActivity
 import com.cluster.adapter.CardTransferAdapter
+import com.cluster.adapter.GoKollectPaymentAdapter
 import com.cluster.adapter.PWTReportAdapter
 import com.cluster.adapter.PosReportAdapter
 import com.cluster.adapter.TransactionReportAdapter
 import com.cluster.core.data.api.ReportService
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.model.CardTransferReportResponse
+import com.cluster.core.data.model.GoKollectReportResponse
 import com.cluster.core.data.model.PWTTransactionReportResponse
 import com.cluster.core.data.model.PosTransactionReport
 import com.cluster.core.data.model.TransactionReport
 import com.cluster.core.data.request.CTTransactionReportRequest
+import com.cluster.core.data.request.GoKollectReportRequest
 import com.cluster.core.data.request.POSTransactionReportRequest
 import com.cluster.core.data.request.PWTTransactionReportRequest
 import com.cluster.core.type.TransactionStatus
@@ -62,6 +65,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
     private var selectedTransactionStatus = mutableStateOf(TransactionStatus.Successful)
     private var transactionAdapter = TransactionReportAdapter(mutableListOf(), selectedTransactionType, localStorage){}
     private var posReportAdapter = PosReportAdapter(mutableListOf()){}
+    private var goKollectPaymentAdapter = GoKollectPaymentAdapter(this@ReportActivity, mutableListOf()){}
     private var pwtReportAdapter = PWTReportAdapter(mutableListOf()){}
     private var cardTransferAdapter = CardTransferAdapter(this@ReportActivity, mutableListOf()){}
 
@@ -435,6 +439,52 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 }
             }
 
+            TransactionType.GoKollectPayment -> {
+                if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.VISIBLE else dialogProvider.showProgressBar("Getting GoKollect transactions")
+                val request = GoKollectReportRequest(
+                    AgentPhoneNumber = localStorage.agentPhone,
+                    From = fromDateString.value,
+                    To = toDateString.value,
+                    TransactionStatus = selectedTransactionStatus.value.code,
+                    StartIndex = startIndex,
+                    MaxSize = maxSize,
+                )
+                val (response, error) = safeRunIO {
+                    reportService.getGoKollectTransactions(request)
+                }
+                if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.GONE else dialogProvider.hideProgressBar()
+
+                if (error != null) return dialogProvider.showError(error)
+                response ?: return dialogProvider.showInternalError()
+
+                binding.content.totalCountContentTv.text = response.data?.totalCount.toString()
+                binding.content.totalVolumeContentTv.text = response.data?.totalVolume?.toCurrencyFormat()
+
+                if (searchText.value.isNotEmpty()){
+                    var data = response.data?.results?.toList()
+                    data = data?.filter {
+                        it.retrievalReferenceNumber.contains(searchText.value, ignoreCase = true) || it.customerName.contains(searchText.value, ignoreCase = true)
+                    }
+                    binding.content.totalCountContentTv.text = data?.size.toString()
+                    if(data?.isEmpty() == true && isLoadingMore.not()) {
+                        showToastMessage()
+                        goKollectPaymentAdapter.setData(null)
+                    }
+                    if (isLoadingMore) goKollectPaymentAdapter.addData(data) else goKollectPaymentAdapter.setData(data)
+                }
+                else {
+                    response.data?.results?.toList()?.let {
+                        if(it.isEmpty().and(isLoadingMore.not())) {
+                            showToastMessage()
+                            goKollectPaymentAdapter.setData(it)
+                        }
+                        else {
+                            if(isLoadingMore) goKollectPaymentAdapter.addData(it) else goKollectPaymentAdapter.setData(it)
+                        }
+                    }
+                }
+            }
+
             else -> {
                 if(isLoadingMore) binding.content.loadingProgressBar.visibility = View.VISIBLE else dialogProvider.showProgressBar("Getting transactions")
                 val (response, error) = safeRunIO {
@@ -512,6 +562,15 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                     startActivity(intent)
                 }
                 binding.content.container.adapter = cardTransferAdapter
+            }
+            TransactionType.GoKollectPayment -> {
+                goKollectPaymentAdapter = GoKollectPaymentAdapter(this@ReportActivity, mutableListOf()){
+                    intent.putExtra("transactionType", selectedTransactionType.label)
+                    intent.putExtra("transactionStatus", selectedTransactionStatus.value.label)
+                    intent.putExtra("report_item", Json.encodeToString(GoKollectReportResponse.Result.serializer(), it))
+                    startActivity(intent)
+                }
+                binding.content.container.adapter = goKollectPaymentAdapter
             }
             else -> {
                 transactionAdapter = TransactionReportAdapter(mutableListOf(), selectedTransactionType, localStorage){

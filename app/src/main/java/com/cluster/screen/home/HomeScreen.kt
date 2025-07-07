@@ -35,6 +35,8 @@ import com.cluster.core.data.api.AgentLoansService
 import com.cluster.core.data.api.AuthenticationService
 import com.cluster.core.data.api.SubscriptionService
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.FUNDS_TRANSFER_COMMERCIAL_BANK
+import com.cluster.core.data.prefs.LocalStorage.Companion.LOCAL_FUNDS_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.REPORT_CODE
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.CreditClubFragment
@@ -136,10 +138,12 @@ fun  HomeScreen(
     }
 
     LaunchedEffect(Unit){
-        if (localStorage.fTTransactionSettings == null){
-            authViewModel.getFTTwoFAStatus(
-                localStorage, authRepo, dialogProvider
-            )
+        if(returnedList != null && (returnedList.contains(LOCAL_FUNDS_TRANSFER) || returnedList.contains(FUNDS_TRANSFER_COMMERCIAL_BANK))) {
+            if (localStorage.fTTransactionSettings == null) {
+                authViewModel.getFTTwoFAStatus(
+                    localStorage, authRepo, dialogProvider
+                )
+            }
         }
     }
 

@@ -22,6 +22,7 @@ import com.cluster.core.data.api.ReportService
 import com.cluster.core.data.api.retrofitService
 import com.cluster.core.data.model.AccountInfo
 import com.cluster.core.data.model.CardTransferReportResponse
+import com.cluster.core.data.model.GoKollectReportResponse
 import com.cluster.core.data.model.PWTTransactionReportResponse
 import com.cluster.core.data.model.PayBillRequest
 import com.cluster.core.data.model.PayBillResponse
@@ -33,6 +34,7 @@ import com.cluster.core.data.request.CollectionReportRequest
 import com.cluster.core.data.request.CrossBankRequest
 import com.cluster.core.data.request.DepositRequest
 import com.cluster.core.data.request.FundsTransferRequest
+import com.cluster.core.data.request.GokollectRequest
 import com.cluster.core.data.request.POSCashoutRequest
 import com.cluster.core.data.request.PWTReceiptRequest
 import com.cluster.core.data.request.WithdrawalRequest
@@ -55,6 +57,7 @@ import com.cluster.receipt.collectionReportReceipt
 import com.cluster.receipt.crossBankTokenReceipt
 import com.cluster.receipt.depositReceipt
 import com.cluster.receipt.fundsTransferReceipt
+import com.cluster.receipt.gokollectReportReceipt
 import com.cluster.receipt.payWithTransferReceipt
 import com.cluster.receipt.posCashoutReceipt
 import com.cluster.receipt.withdrawalReceipt
@@ -66,6 +69,7 @@ import com.cluster.receiptDetails.cardTransferReport
 import com.cluster.receiptDetails.cashInReport
 import com.cluster.receiptDetails.commBankTransferReport
 import com.cluster.receiptDetails.createReceipt
+import com.cluster.receiptDetails.goKollectReport
 import com.cluster.receiptDetails.localFundsTransferReport
 import com.cluster.receiptDetails.receiptFooter
 import com.cluster.receiptDetails.receiptTranStatus
@@ -276,6 +280,44 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
 
                         }
                     )
+                }
+                TransactionType.GoKollectPayment.label -> {
+                    val reportItem = reportItemJson?.let {
+                        Json.decodeFromString<GoKollectReportResponse.Result>(it)
+                    }
+                    goKollectReport(
+                        custName = reportItem?.customerName.orEmpty(),
+                        paymentMode = reportItem?.paymentMode.orEmpty(),
+                        serviceType = reportItem?.serviceType.orEmpty(),
+                        amountWithdrawn = reportItem?.withdrawalAmount?.toCurrencyFormat().orEmpty(),
+                        amountSent = reportItem?.transferAmount?.toCurrencyFormat().orEmpty(),
+                        transferStatus = reportItem?.transferStatus.orEmpty(),
+                        gokollectReference = reportItem?.gokollectReference.orEmpty(),
+                        rrn = reportItem?.retrievalReferenceNumber.orEmpty(),
+                        print = {
+                            mainScope.launch {
+                                if (reportItem != null) {
+                                    printGoKollectReceipt(reportItem)
+                                }
+                            }
+                        }) {
+                        val receiptContent = """
+                                   Agent Code: ${localStorage.agent?.agentCode}
+                                   Agent Phone: ${localStorage.agentPhone}
+                                   Agent Address: ${localStorage.agentCurrentAddress}
+                                   --------------------------------
+                                   Transfer Amount: ${reportItem?.transferAmount?.toCurrencyFormat() ?: ""}
+                                   Withdrawal Amount: ${reportItem?.withdrawalAmount?.toCurrencyFormat() ?: ""}
+                                   Customer Name: ${reportItem?.customerName.orEmpty()}
+                                   Payment Mode: ${reportItem?.paymentMode.orEmpty()}
+                                   Service Type: ${reportItem?.serviceType.orEmpty()}
+                                   Gokollect Reference : ${reportItem?.gokollectReference.orEmpty()}
+                                   Transfer Status : ${reportItem?.transferStatus.orEmpty()}
+                                   Transaction Reference: ${reportItem?.retrievalReferenceNumber.orEmpty()}
+                                """.trimIndent()
+
+                        shareReceipt(receiptContent, " GoKollect Receipt")
+                    }
                 }
                 TransactionType.FundsTransferCommercialBank.label -> {
                     val reportItem = reportItemJson?.let {
@@ -589,6 +631,41 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
             cardTransferReportReceipt(
                 context = this,
                 request = cardTransferReceipt,
+                isSuccessful = selectedTransactionStatus == TransactionStatus.Successful.label,
+                reason = selectedTransactionStatus,
+                responseCode = responseCode,
+                preferences = preferences
+            )
+        )
+    }
+
+    private suspend fun printGoKollectReceipt(item: GoKollectReportResponse.Result){
+
+        val goKollectRequest = GokollectRequest(
+            paymentMode = item.paymentMode,
+            transferAmount = item.transferAmount,
+            withdrawalAmount = item.withdrawalAmount,
+            transferStatus = item.transferStatus,
+            retrievalReferenceNumber = item.retrievalReferenceNumber,
+            transactionStatus = item.transactionStatus,
+            serviceType = item.serviceType,
+            customerName = item.customerName
+        )
+
+        val responseCode =  when(selectedTransactionStatus) {
+            "Successful" -> "00"
+            "Failed" -> "06"
+            "Pending" -> "24"
+            "Not Found" -> "XX"
+            else -> {
+                "06"
+            }
+        }
+
+        posPrinter.print(
+            gokollectReportReceipt(
+                context = this,
+                request = goKollectRequest,
                 isSuccessful = selectedTransactionStatus == TransactionStatus.Successful.label,
                 reason = selectedTransactionStatus,
                 responseCode = responseCode,

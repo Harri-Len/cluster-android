@@ -140,7 +140,7 @@ fun TransactionsScreen(
             if(returnedList.contains(GOKOLLECT)){
                 item{
                     SmallMenuButton(
-                        text = "GoKollect",
+                        text = "GoKollect Payment",
                         icon = painterResource(R.drawable.collections_icon),
                         onClick = {
                             composeNavController.navigate(Routes.GoKollect)
