@@ -642,14 +642,14 @@ class ReportDetailsActivity : CreditClubActivity(R.layout.activity_report_detail
     private suspend fun printGoKollectReceipt(item: GoKollectReportResponse.Result){
 
         val goKollectRequest = GokollectRequest(
-            paymentMode = item.paymentMode,
+            paymentMode = item.paymentMode.orEmpty(),
             transferAmount = item.transferAmount,
             withdrawalAmount = item.withdrawalAmount,
-            transferStatus = item.transferStatus,
-            retrievalReferenceNumber = item.retrievalReferenceNumber,
+            transferStatus = item.transferStatus.orEmpty(),
+            retrievalReferenceNumber = item.retrievalReferenceNumber.orEmpty(),
             transactionStatus = item.transactionStatus,
             serviceType = item.serviceType,
-            customerName = item.customerName
+            customerName = item.customerName.orEmpty()
         )
 
         val responseCode =  when(selectedTransactionStatus) {

@@ -463,7 +463,7 @@ class ReportActivity : CreditClubActivity(R.layout.activity_report) {
                 if (searchText.value.isNotEmpty()){
                     var data = response.data?.results?.toList()
                     data = data?.filter {
-                        it.retrievalReferenceNumber.contains(searchText.value, ignoreCase = true) || it.customerName.contains(searchText.value, ignoreCase = true)
+                        it.retrievalReferenceNumber?.contains(searchText.value, ignoreCase = true) == true || it.customerName?.contains(searchText.value, ignoreCase = true) == true
                     }
                     binding.content.totalCountContentTv.text = data?.size.toString()
                     if(data?.isEmpty() == true && isLoadingMore.not()) {

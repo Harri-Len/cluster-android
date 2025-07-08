@@ -256,7 +256,6 @@ class HomeFragment : CreditClubFragment() {
         }
     }
 
-//    @OptIn(ExperimentalAnimatedInsets::class)
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,

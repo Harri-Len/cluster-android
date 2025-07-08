@@ -229,7 +229,7 @@ class GoKollectReportResponse {
     @Serializable
     class Result{
         @SerialName("PaymentMode")
-        val paymentMode : String = ""
+        val paymentMode : String? = null
 
         @SerialName("TransferAmount")
         val transferAmount  = 0.0
@@ -238,16 +238,16 @@ class GoKollectReportResponse {
         val withdrawalAmount  = 0.0
 
         @SerialName("TransferStatus")
-        val transferStatus = ""
+        val transferStatus: String? = null
 
         @SerialName("SettlementStatus")
-        val settlementStatus =  ""
+        val settlementStatus : String? =  null
 
         @SerialName("CustomerName")
-        val customerName = ""
+        val customerName : String? = null
 
         @SerialName("CustomerPhoneNumber")
-        val customerPhoneNumber = ""
+        val customerPhoneNumber : String? = null
 
         @SerialName("AgentPhoneNumber")
         val agentPhoneNumber = ""
@@ -256,13 +256,13 @@ class GoKollectReportResponse {
         val gokollectReference = ""
 
         @SerialName("RetrievalReferenceNumber")
-        val retrievalReferenceNumber = ""
+        val retrievalReferenceNumber : String? = null
 
         @SerialName("TransactionStatus")
-        val transactionStatus = ""
+        val transactionStatus : String = ""
 
         @SerialName("ServiceType")
-        val serviceType = ""
+        val serviceType : String = ""
     }
 
 }
