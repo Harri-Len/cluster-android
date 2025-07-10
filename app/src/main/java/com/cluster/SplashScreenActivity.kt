@@ -8,8 +8,11 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.widget.DialogProvider
+import com.cluster.core.util.delegates.getArrayList
 import com.cluster.core.util.localStorage
+import com.cluster.pos.extension.posConfig
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
@@ -50,7 +53,7 @@ class SplashScreenActivity : AppCompatActivity(R.layout.activity_splashscreen) {
 
         val nextActivity = when {
             isNotActivated  -> AgentActivationActivity::class.java
-            !localStorage.isLoginWithPasswordEnabled -> MainActivity::class.java
+            !localStorage.isLoginWithPasswordEnabled && localStorage.agent != null && localStorage.authorizationToken != null-> MainActivity::class.java
             else -> LoginActivity::class.java
         }
         val intent = Intent(

@@ -1,6 +1,8 @@
 package com.cluster.screen.preferences
 
 import android.content.SharedPreferences
+import android.util.Log
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +22,7 @@ import androidx.compose.material.Switch
 import androidx.compose.material.SwitchDefaults
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -106,12 +109,12 @@ fun PreferencesSettings(
     val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
     val coroutineScope = rememberCoroutineScope()
     val isNfcEnabledFromFeatureFlagging = returnedList?.contains(NFC) ?: false
-    val isLWPEnabledFromFeatureFlagging = returnedList?.contains(PAY_WITH_TRANSFER) ?: false
+    val isLWPEnabledFromFeatureFlagging = returnedList?.contains(PAY_WITH_TRANSFER) ?: false // change to a feature flag for passwordless login
     val authenticationService : AuthenticationService by rememberRetrofitService()
     val authRepo = AuthenticationServiceRepository(authenticationService)
     val authViewModel : AuthViewModel = viewModel()
     var loginPin by remember{ mutableStateOf("") }
-    var isLoginPinValid by remember{ mutableStateOf(false) }
+    var toggleValue by remember { mutableStateOf(false) }
     val dialogProvider by rememberDialogProvider()
 
     val validateLoginPin : suspend CoroutineScope.() -> Unit = validateLoginPin@ {
@@ -130,7 +133,11 @@ fun PreferencesSettings(
             loginPin = loginPin,
             dialogProvider = dialogProvider,
             authRepo = authRepo,
-            onSuccess = { isLoginPinValid =  true }
+            onSuccess = {
+                Log.d("toggleValue---", toggleValue.toString())
+                loginWithoutPasswordState = toggleValue
+                localStorage.isLoginWithPasswordEnabled = toggleValue
+            }
         )
 
     }
@@ -256,22 +263,18 @@ fun PreferencesSettings(
                             checkedThumbColor = colorResource(id = R.color.colorPrimary)
                         ),
                         onCheckedChange = { onCheckedValueChange ->
-                            if(localStorage.isLoginWithPasswordEnabled){
+                            if(loginWithoutPasswordState){
                                 dialogProvider.confirm("Disable Login Password"
                                     , "Disabling password login may reduce the security of your account on this terminal. Are you sure you want to proceed?"){
                                     onSubmit {
+                                        toggleValue = onCheckedValueChange
                                         coroutineScope.launch {
                                             validateLoginPin()
-                                        }
-                                        if (isLoginPinValid) {
-                                            loginWithoutPasswordState = it
-                                            localStorage.isLoginWithPasswordEnabled = it
-                                        }else{
-                                            dialogProvider.showError("Invalid Login Pin")
                                         }
                                     }
                                 }
                             }else{
+                                Toast.makeText(context, "Password on login enabled...", Toast.LENGTH_LONG).show()
                                 loginWithoutPasswordState = onCheckedValueChange
                                 localStorage.isLoginWithPasswordEnabled = onCheckedValueChange
                             }
