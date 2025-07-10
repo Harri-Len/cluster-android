@@ -109,7 +109,7 @@ fun PreferencesSettings(
     val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
     val coroutineScope = rememberCoroutineScope()
     val isNfcEnabledFromFeatureFlagging = returnedList?.contains(NFC) ?: false
-    val isLWPEnabledFromFeatureFlagging = returnedList?.contains(PAY_WITH_TRANSFER) ?: false // change to a feature flag for passwordless login
+    val isLWPEnabledFromFeatureFlagging = returnedList?.contains(LWP) ?: false
     val authenticationService : AuthenticationService by rememberRetrofitService()
     val authRepo = AuthenticationServiceRepository(authenticationService)
     val authViewModel : AuthViewModel = viewModel()
