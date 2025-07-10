@@ -5,19 +5,20 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.TextUtils
-import android.util.Log
 import android.view.View
 import androidx.core.content.edit
 import androidx.databinding.library.BuildConfig
 import coil.imageLoader
 import coil.request.ImageRequest
+import com.cluster.core.data.CreditClubSurveyClient
 import com.cluster.core.data.TRANSACTIONS_CLIENT
 import com.cluster.core.data.api.*
 import com.cluster.core.data.model.LoginRequest
 import com.cluster.core.data.model.SurveyQuestion
+import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.prefs.LocalStorage.Companion.USER_TYPE
-import com.cluster.core.data.request.SubmitSurveyRequest
+import com.cluster.core.data.request.SurveySubmissionRequest
 import com.cluster.core.data.response.isSuccessful
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.getLatestVersion
@@ -30,7 +31,6 @@ import com.cluster.databinding.ActivityLoginBinding
 import com.cluster.pos.*
 import com.cluster.pos.api.PosApiService
 import com.cluster.pos.data.PosDatabase
-import com.cluster.pos.data.PosPreferences
 import com.cluster.pos.extension.posConfig
 import com.cluster.pos.extension.posParameter
 import com.cluster.pos.model.NewPosTenant
@@ -45,10 +45,8 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
-import org.koin.core.parameter.parametersOf
 import java.time.Instant
 import java.util.*
-import kotlin.collections.HashMap
 
 private const val PASSWORD_LENGTH = 6
 
@@ -62,6 +60,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     private val staticService: StaticService by retrofitService()
     private val authService: AuthService by retrofitService()
     private val versionService: VersionService by retrofitService()
+    private val surveyClient : CreditClubSurveyClient by inject()
     private val loginTrace = Firebase.performance.newTrace("login_time_to_value")
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -180,24 +179,38 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
 
     private fun checkLocalSurveyQuestions() {
         var surveyQuestions by jsonPrefs.jsonStore(
-            "DATA_SURVEY_QUESTIONS",
+            "SURVEY_QUESTIONS_DATA",
             ListSerializer(SurveyQuestion.serializer())
         )
         val questions = surveyQuestions ?: return
         if (questions.isEmpty()) return
 
-        SurveyDialog.create(this, questions) {
+        SurveyDialog.create(this, questions, localStorage.surveyTitle,
+            onCloseButtonClicked = {
+                ioScope.launch {
+                    safeRunIO {
+                        surveyClient.service.cancelSurvey(
+                            surveyId = questions[0].surveyId,
+                            userId = localStorage.agent?.agentCode.toString(),
+                            institutionCode = localStorage.institutionCode
+                        )
+                    }
+                }
+            }) {
             onSubmit { data ->
                 ioScope.launch {
                     safeRunIO {
-                        val surveyData = SubmitSurveyRequest(
-                            answers = data,
-                            institutionCode = localStorage.institutionCode,
-                            agentPhoneNumber = localStorage.agentPhone,
-                            geoLocation = localStorage.lastKnownLocation,
+                        val surveyData = SurveySubmissionRequest(
+                            respondent = localStorage.agent?.agentName,
+                            respondentId = localStorage.agent?.agentCode.toString(),
+                            institutionCode = localStorage.institutionCode.toString(),
+                            questionResponses = data
                         )
 
-                        staticService.submitSurvey(surveyData)
+                        questions[0].surveyId.let {
+                            surveyClient.service.submitSurvey(
+                                surveyId = it, surveyData)
+                        }
                     }
                     surveyQuestions = null
                 }
@@ -235,23 +248,23 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     }
 
     private fun downloadSurveyQuestions() {
-        var surveyQuestions by jsonPrefs.jsonStore<List<SurveyQuestion>>(
-            "DATA_SURVEY_QUESTIONS",
+        var surveyQuestions by jsonPrefs.jsonStore(
+            "SURVEY_QUESTIONS_DATA",
             ListSerializer(SurveyQuestion.serializer())
         )
         ioScope.launch {
-            val (response) = safeRunIO {
-                staticService.getSurveyQuestions(
-                    localStorage.institutionCode,
-                    localStorage.agentPhone,
-                    packageInfo?.versionName
+            val (response, error) = safeRunIO {
+                surveyClient.service.getSurveyQuestions(
+                    localStorage.agent?.agentCode.toString(),
+                    localStorage.institutionCode.toString()
                 )
             }
 
             response ?: return@launch
-            val data = response.data ?: return@launch
+            val data = response.questions
 
-            if (response.isSuccessful) {
+            if (response.questions != null) {
+                localStorage.surveyTitle = response.title.toString()
                 surveyQuestions = data
             }
         }
@@ -263,6 +276,7 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
     }
 
     override fun onBackPressed() {
+        super.onBackPressed()
         dialogProvider.confirm("Close Application", null) {
             onSubmit {
                 finish()

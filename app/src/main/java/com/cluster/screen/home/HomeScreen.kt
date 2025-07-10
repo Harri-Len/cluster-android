@@ -1,6 +1,10 @@
 package com.cluster.screen.home
 
+import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.SharedPreferences
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -10,8 +14,13 @@ import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -34,6 +43,8 @@ import com.cluster.core.data.api.AgentLoansService
 import com.cluster.core.data.api.AuthenticationService
 import com.cluster.core.data.api.SubscriptionService
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.FUNDS_TRANSFER_COMMERCIAL_BANK
+import com.cluster.core.data.prefs.LocalStorage.Companion.LOCAL_FUNDS_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.REPORT_CODE
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.CreditClubFragment
@@ -44,8 +55,11 @@ import com.cluster.ui.rememberRetrofitService
 import com.cluster.utility.openPageById
 import com.cluster.viewmodel.AppViewModel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.*
 
+@SuppressLint("UnusedMaterialScaffoldPaddingParameter")
 @Composable
 fun  HomeScreen(
     mainNavController: NavController,
@@ -54,6 +68,9 @@ fun  HomeScreen(
     preferences: SharedPreferences,
     viewModel: AppViewModel
 ) {
+    val context = LocalContext.current
+    var backPressedOnce by remember { mutableStateOf(false)}
+    val scope = rememberCoroutineScope()
     val returnedList = getArrayList("institution_features", preferences)
     val returnedODValues = viewModel.agentLoanOverdraft.collectAsState()
     val frequentlyUsedView = returnedODValues.value
@@ -69,6 +86,7 @@ fun  HomeScreen(
             R.id.fn_pending_transactions to Routes.PendingTransactions,
             R.id.fn_subscription to Routes.Subscription,
             R.id.card_transfer_button to Routes.CardsTransfer,
+            R.id.gokollect_button to Routes.GoKollect,
             R.id.pay_with_transfer_button to Routes.PayWithTransfer
         )
     }
@@ -133,10 +151,29 @@ fun  HomeScreen(
     }
 
     LaunchedEffect(Unit){
-        if (localStorage.fTTransactionSettings == null){
-            authViewModel.getFTTwoFAStatus(
-                localStorage, authRepo, dialogProvider
-            )
+        if(returnedList != null && (returnedList.contains(LOCAL_FUNDS_TRANSFER) || returnedList.contains(FUNDS_TRANSFER_COMMERCIAL_BANK))) {
+            if (localStorage.fTTransactionSettings == null) {
+                authViewModel.getFTTwoFAStatus(
+                    localStorage, authRepo, dialogProvider
+                )
+            }
+        }
+    }
+
+    BackHandler {
+        if (backPressedOnce) {
+            (context as Activity).finish()
+        } else {
+            backPressedOnce = true
+            Toast.makeText(
+                context,
+                "Press back again to exit",
+                Toast.LENGTH_SHORT
+            ).show()
+            scope.launch {
+                delay(2_000)
+                backPressedOnce = false
+            }
         }
     }
 

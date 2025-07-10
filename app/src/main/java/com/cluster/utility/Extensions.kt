@@ -205,6 +205,8 @@ fun CreditClubFragment.openPageById(id: Int) {
 
         R.id.card_transfer_button -> startActivity(CardTransferActivity::class.java)
 
+        R.id.gokollect_button -> findNavController().navigate(Routes.GoKollect)
+
         R.id.bvn_update_button -> startActivity(BVNUpdateActivity::class.java)
 
         R.id.agent_mini_statement_button -> viewLifecycleOwner.lifecycleScope.launch {

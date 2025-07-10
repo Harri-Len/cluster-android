@@ -65,7 +65,7 @@ interface StaticService {
     suspend fun getDepositFee(@Body request: DepositRequest): BackendResponseWithPayload<AgentFee>?
 
     @POST("CreditClubStatic/SendToken")
-    suspend fun sendToken(@Body sendTokenRequest: SendTokenRequest): BackendResponse?
+    suspend fun sendToken(@Body sendTokenRequest: SendTokenRequest): BackendResponseWithPayload<AccountOpeningValidationData>?
 
     @POST("CreditClubStatic/ConfirmToken")
     suspend fun confirmToken(@Body confirmTokenRequest: ConfirmTokenRequest): BackendResponse?
@@ -140,22 +140,12 @@ interface StaticService {
     @POST("CreditClubStatic/MiniStatement")
     suspend fun miniStatement(@Body request: MiniStatementRequest): MiniStatementResponse?
 
-    @POST("CreditClubStatic/SubmitSurvey")
-    suspend fun submitSurvey(@Body request: SubmitSurveyRequest)
-
     @GET("CreditClubStatic/GetBannerImages")
     suspend fun getBannerImages(
         @Query("InstitutionCode") institutionCode: String?,
         @Query("AgentPhoneNumber") agentPhoneNumber: String?,
         @Query("AppVersionName") appVersionName: String?
     ): ApiResponse<List<String>>
-
-    @GET("CreditClubStatic/GetSurveyQuestions")
-    suspend fun getSurveyQuestions(
-        @Query("InstitutionCode") institutionCode: String?,
-        @Query("AgentPhoneNumber") agentPhoneNumber: String?,
-        @Query("AppVersionName") appVersionName: String?
-    ): ApiResponse<List<SurveyQuestion>>
 
     @GET("CreditClubStatic/GetStates")
     suspend fun getStates(@Query("institutionCode") institutionCode: String?): ApiResponse<List<State>?>?

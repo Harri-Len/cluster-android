@@ -74,6 +74,14 @@ class AccountInfoFragment : CreditClubFragment(R.layout.fragment_customer_reques
             return
         }
 
+        viewModel.currentPhoneNumber.value?.let { phoneNumber ->
+            if (phoneNumber.isNotEmpty() && phoneNumber.length != 11) {
+                dialogProvider.showError("Please enter a valid Phone Number")
+                return
+            }
+        }
+
+
         if (viewModel.requiresProduct.value == true && viewModel.productName.value.isNullOrBlank()) {
             dialogProvider.showError("Please select a product")
             return
@@ -112,7 +120,7 @@ class AccountInfoFragment : CreditClubFragment(R.layout.fragment_customer_reques
 
         val accountInfo = AccountInfo(phoneNumber = result.phoneNumber)
 
-        activity.requireAndValidateToken(accountInfo, operationType = TokenType.AccountOpening) {
+        activity.requireAndValidateToken(accountInfo, operationType = TokenType.AccountOpening, currentPhoneNumber = viewModel.currentPhoneNumber.value) {
             onSubmit {
                 viewModel.afterAccountInfo.value?.invoke()
             }

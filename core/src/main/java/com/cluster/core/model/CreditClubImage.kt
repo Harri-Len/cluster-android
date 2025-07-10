@@ -17,7 +17,7 @@ import java.io.ByteArrayOutputStream
  * Appzone Ltd
  */
 @Serializable(with = CreditClubImageSerializer::class)
-class CreditClubImage(context: Context, private val image: Image) {
+class CreditClubImage(val context: Context, private val image: Image) {
 
     val bitmap: Bitmap? by lazy { context.compressImage() }
     val path get() = image.path

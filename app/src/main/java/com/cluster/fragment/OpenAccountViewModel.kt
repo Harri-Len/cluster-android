@@ -9,6 +9,7 @@ class OpenAccountViewModel : ViewModel() {
     val passportString = MutableLiveData<String>()
     val signatureString = MutableLiveData<String>()
     val bvn = MutableLiveData<String>()
+    val currentPhoneNumber = MutableLiveData<String>()
     val dob = MutableLiveData<String>()
     val agentPIN = MutableLiveData<String>()
 

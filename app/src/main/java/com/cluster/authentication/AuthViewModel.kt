@@ -28,14 +28,11 @@ class AuthViewModel() : ViewModel() {
         authRepo: AuthenticationServiceRepository,
         dialogProvider: DialogProvider,
     ) : Boolean {
-        val (response, error) =  authRepo.getAgentSettings(
+        val (response) =  authRepo.getAgentSettings(
             agentCode = localStorage.agent?.agentCode!!,
             authorization =  "Bearer ${localStorage.authorizationToken}",
         )
 
-        if (error != null || response == null){
-            dialogProvider.showError("Could not retrieve agent settings")
-        }
         if (response?.isUssdSuccess() == true){
             val value = response.data?.find { it["Code"] == "LFT"}?.value.toString().split(",")
             if (value.isNotEmpty() && value.size == 2){
@@ -46,9 +43,7 @@ class AuthViewModel() : ViewModel() {
             }
 
         }
-        else {
-            dialogProvider.showErrorAndWait(response?.message ?: "No 2FA Settings for this agent")
-        }
+
         return localStorage.fTTransactionSettings.toBoolean()
     }
 

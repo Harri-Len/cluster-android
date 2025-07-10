@@ -16,6 +16,8 @@
     <string name="activateAccount">Activate Account</string>
     <string name="confirmOTP">Confirm OTP</string>
     <string name="verifyAccount">Verify Account</string>
+    <string name="continue_message">By continuing, you agree to Novus\u00A0</string>
+    <string name="terms">terms and condition</string>
     <string name="agentSetup">Agent Setup</string>
     <string name="section_format">Hello World from section: %1$d</string>
     <string name="lastName">Last name</string>
@@ -26,6 +28,7 @@
     <string name="phoneNo">Phone Number</string>
     <string name="confirmPhoneNumber">Confirm Phone Number</string>
     <string name="phoneNumber_hint">Enter phone number&#8230;</string>
+    <string name="alt_phoneNumber_hint">Enter alternative phone number&#8230;</string>
     <string name="phone_number_required">The customer\'s phone number is required for this transaction.</string>
     <string name="cvv_instruction">Please enter the 3 or 4-digit number at the back of your card.</string>
     <string name="bank_required">Please select the bank that issued the ATM card.</string>
@@ -450,13 +453,20 @@
     <string name="loans">Loans</string>
     <string name="funds_transfer">Funds Transfer</string>
     <string name="card_transfer">Card Transfer</string>
+    <string name="gokollect">GoKollect Payment</string>
     <string name="make_transfer">Make Transfer</string>
     <string name="other_bank">Other Bank</string>
+    <string name="payment_details">Payment Details</string>
+    <string name="payment">Payment</string>
+    <string name="confirm_transaction">Confirm Transaction</string>
+    <string name="proceed_to_payment">Proceed to payment</string>
+    <string name="confirm_transaction_">Confirm transaction</string>
     <string name="withdraw_using_token">Mobile Token</string>
     <string name="withdraw_using_ussd">USSD Token</string>
     <string name="withdraw_using_mmo_wallet">Withdraw using MMO Wallet</string>
     <string name="withdraw_using_qr_code">Withdraw using QR Code</string>
     <string name="confirm">Confirm</string>
+    <string name="confirm_payment">Confirm Payment</string>
     <string name="complete_transaction">Complete Transaction</string>
     <string name="select_bank">Select Bank</string>
     <string name="enter_account">Enter Account</string>
@@ -476,6 +486,8 @@
     <string name="payment_item">Payment Item</string>
     <string name="customer_email_optional">Customer Email (optional)</string>
     <string name="biller">Biller</string>
+    <string name="payment_reference">Enter payment reference</string>
+    <string name="validate_reference">Validate reference</string>
     <string name="subscription">Subscription</string>
     <string name="profile">Profile</string>
     <string name="balance_enquiry">Balance Enquiry</string>
@@ -518,6 +530,8 @@
     <string name="countdown">Countdown</string>
     <string name="transaction_processing">Your transaction is processing, this may take up to 2mins. Thank you for your patience</string>
     <string name="still_processing">Still processing. Thank you for your patience.</string>
+    <string name="transaction_pending">"No pending Transactions"</string>
+    <string name="terms_and_conditions" />
     <string-array name="transaction_types">
         <item>CashIn</item>
         <item>CashOut</item>
@@ -528,4 +542,9 @@
         <item>FundsTransferCommercialBank</item>
         <item>LocalFundsTransfer</item>
     </string-array>
+
+    <!-- Strings related to app flavor -->
+    <string name="novus_flavor">novusmfb</string>
+    <string name="terms_and_condition">Terms And Condition</string>
+    <string name="we_d_love_your_feedback">We\'d Love Your Feedback</string>
 </resources>

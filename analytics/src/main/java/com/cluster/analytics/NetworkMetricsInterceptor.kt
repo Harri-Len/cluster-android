@@ -1,13 +1,11 @@
 package com.cluster.analytics
 
-import com.cluster.core.data.ClusterObjectBox
 import com.cluster.core.data.api.AppConfig
 import com.cluster.core.data.api.RequestFailureException
 import com.cluster.core.data.model.NetworkMeasurement
 import com.cluster.core.data.prefs.AppDataStorage
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.pos.Platform
-import io.objectbox.kotlin.boxFor
 import okhttp3.Interceptor
 import okhttp3.Response
 import java.time.Duration

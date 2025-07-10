@@ -1,5 +1,6 @@
 package com.cluster.screen.paywithtransfer
 
+
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,11 +23,13 @@ import com.cluster.core.data.model.InitiatePayment
 import com.cluster.core.data.model.InitiatePaymentRequest
 import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.newTransactionReference
+import com.cluster.core.data.response.ApiResponse
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.getMessage
 import com.cluster.core.util.isKotlinNPE
 import com.cluster.core.util.safeRunIO
 import com.cluster.ui.*
+import com.cluster.viewmodel.GoKollectViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch

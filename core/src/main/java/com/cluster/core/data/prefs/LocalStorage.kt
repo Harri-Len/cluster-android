@@ -7,6 +7,7 @@ import com.cluster.core.data.model.AgentInfo
 import com.cluster.core.data.model.AgentLoanEligibility
 import com.cluster.core.data.model.AuthResponse
 import com.cluster.core.data.model.NetworkMeasurement
+import com.cluster.core.data.model.PendingTransaction
 import com.cluster.core.util.delegates.*
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -24,12 +25,15 @@ class LocalStorage(
     var agentPhone: String? by valueStore(AGENT_PHONE)
     var sessionID: String? by valueStore(SESSION_ID)
     var lastKnownLocation: String by valueStore("LAST_KNOWN_LOCATION", "0.00;0.00")
+    var agentCurrentAddress : String? by valueStore(AGENT_CURRENT_ADDRESS, "")
     var authorizationToken: String? by valueStore(AUTH_TOKEN)
     var lastLogin : String? by valueStore(LAST_LOGIN)
     var institutionName: String? by valueStore(INSTITUTION_NAME)
     var institutionLogo: String? by valueStore(INSTITUTION_LOGO)
     var agentAccountNumber: String? by valueStore(AGENT_ACCOUNT_NUMBER)
-    var agentBankName: String? by valueStore(AGENT_BANK_NAME)
+    var agentBankName: String? by valueStore("AGENT_GK_BANK_NAME")
+    var agentGKAccountNumber: String? by valueStore("AGENT_GK_ACCOUNT_NUMBER")
+    var agentGKBankName: String? by valueStore(AGENT_BANK_NAME)
     var fTTransactionSettings : String? by valueStore(FT_TRANSACTION_SETTING)
     val authResponse: AuthResponse? by jsonStore(KEY_AUTH, AuthResponse.serializer(), defaultJson)
     var isSubAgent : String? by valueStore(IS_SUB_AGENT)
@@ -46,9 +50,16 @@ class LocalStorage(
         defaultJson
     )
 
+    var pendingTransaction by jsonMutableListStore<PendingTransaction>(
+        "pending_transaction",
+        defaultJson
+    )
+
     var isNfcEnabledOrDisabled: Boolean by booleanStore("enable_nfc", false)
     var isNotificationSoundEnabledOrDisabled: Boolean by booleanStore("notification_sound", false)
     var isEmailPreferenceEnabledOrDisabled: Boolean by booleanStore("new_email_preference_5", false)
+    var surveyTitle : String by valueStore("Survey_Title", "")
+
     fun getString(key: String): String? = getString(key, null)
 
     fun putString(key: String, value: String?) = edit { putString(key, value) }
@@ -69,6 +80,7 @@ class LocalStorage(
         const val AGENT_BANK_NAME = "AGENT BANK NAME"
         const val FT_TRANSACTION_SETTING = "FT_TRANSACTION_SETTING"
         const val JSON_STORAGE = "JSON_STORAGE"
+        const val AGENT_CURRENT_ADDRESS = "AGENT_CURRENT_ADDRESS"
 
         const val SuccessCount = "SUCCESS_COUNT"
         const val NoInternetCount = "NO_INTERNET_COUNT"
@@ -91,6 +103,7 @@ class LocalStorage(
         const val FUNDS_TRANSFER_COMMERCIAL_BANK = "IFT"
         const val LOCAL_FUNDS_TRANSFER = "LFT"
         const val COLLECTION = "COL"
+        const val GOKOLLECT = "GOK"
         const val CROSS_BANK_TOKEN_WITHDRAWAL = "IBTW"
         const val REGISTRATION = "ACC"
         const val CARD_BALANCE_INQUIRY = "CBL"
@@ -102,6 +115,7 @@ class LocalStorage(
         const val REPORT_CODE = "RPT"
         const val CUSTOMER_BALANCE_INQUIRY = "CBE"
         const val NFC = "T2P"
+        const val TC = "T&C"
         const val NOTHING = "Nothing"
         const val INSTITUTION_FEATURES = "institution_features"
         const val USER_TYPE = "user_type"

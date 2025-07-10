@@ -29,10 +29,16 @@
         tools:replace="extractNativeLibs"
         tools:targetApi="n">
         <activity
-            android:name=".activity.ReportDetailsActivity"
-            android:label="ReportDetails"
+            android:name=".TermsActivity"
+            android:exported="false"
+            android:label="Terms and Conditions"
             android:theme="@style/AppTheme.NoActionBar"
-            android:exported="false" />
+            />
+        <activity
+            android:name=".activity.ReportDetailsActivity"
+            android:exported="false"
+            android:label="ReportDetails"
+            android:theme="@style/AppTheme.NoActionBar" />
         <activity
             android:name=".MainActivity"
             android:icon="@mipmap/ic_launcher"
@@ -70,11 +76,11 @@
             android:name=".ReportActivity"
             android:exported="false"
             android:label="@string/reports"
-            android:theme="@style/AppTheme.NoActionBar"
-            android:parentActivityName=".MainActivity">
+            android:parentActivityName=".MainActivity"
+            android:theme="@style/AppTheme.NoActionBar">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value="com.cluster.MainActivity"/>
+                android:value="com.cluster.MainActivity" />
         </activity>
         <activity
             android:name=".DepositActivity"

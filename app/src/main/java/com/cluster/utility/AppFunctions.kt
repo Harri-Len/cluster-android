@@ -38,6 +38,7 @@ object FunctionIds {
     const val PAY_WITH_TRANSFER = 25
     const val CARD_TRANSFER = 26
     const val RESET_TRANSACTION_PIN = 27
+    const val GOKOLLECT = 28
 }
 
 fun registerAppFunctions() {
@@ -65,6 +66,7 @@ fun registerAppFunctions() {
     AppFunctions.register(FunctionIds.USSD_WITHDRAWAL, AppFunction(R.id.ussd_withdrawal_button, R.string.ussd_withdrawal, R.drawable.payday_loan))
     AppFunctions.register(FunctionIds.PAY_WITH_TRANSFER, AppFunction(R.id.pay_with_transfer_button, R.string.pay_with_transfer, R.drawable.pay_with_transfer))
     AppFunctions.register(FunctionIds.CARD_TRANSFER, AppFunction(R.id.card_transfer_button, R.string.card_transfer, R.drawable.card_transfer_icon))
+    AppFunctions.register(FunctionIds.GOKOLLECT, AppFunction(R.id.gokollect_button, R.string.gokollect, R.drawable.collections_icon))
     AppFunctions.register(FunctionIds.PENDING_TRANSACTIONS, AppFunction(R.id.fn_pending_transactions, R.string.pending_transactions, R.drawable.ic_baseline_hourglass_bottom_24))
     AppFunctions.register(FunctionIds.CHANGE_PASSWORD, AppFunction(R.id.change_password_button, R.string.change_password, R.drawable.login_password))
     AppFunctions.register(FunctionIds.RESET_TRANSACTION_PIN, AppFunction(R.id.reset_transaction_pin, R.string.reset_transaction_pin, R.drawable.login_password))

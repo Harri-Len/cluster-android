@@ -58,4 +58,6 @@
     <string name="transferStatus">Completed</string>
     <string name="pwt_acc_no">PWT Acct.</string>
     <string name="agent_acc_no_report">Agent Acc.</string>
+    <string name="payment_mode">Payment Mode</string>
+    <string name="gokollect_reference">GoKollect Reference</string>
 </resources>

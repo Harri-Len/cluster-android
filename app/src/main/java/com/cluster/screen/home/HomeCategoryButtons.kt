@@ -2,8 +2,8 @@ package com.cluster.screen.home
 
 import android.content.SharedPreferences
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.lazy.GridCells
-import androidx.compose.foundation.lazy.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -17,7 +17,6 @@ import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.prefs.LocalStorage.Companion.REGISTRATION
 import com.cluster.core.util.delegates.getArrayList
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeCategoryButtons(
     homeNavController: NavHostController,
@@ -26,7 +25,7 @@ fun HomeCategoryButtons(
 ) {
     val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
     LazyVerticalGrid(
-        cells = GridCells.Adaptive(minSize = 100.dp)
+         columns = GridCells.Adaptive(minSize = 100.dp)
     ) {
         if (returnedList != null) {
             if(returnedList.contains(REGISTRATION) || (returnedList.contains(CUSTOMER_BALANCE_INQUIRY))) {

@@ -1,6 +1,9 @@
 import com.cluster.buildsrc.Versions
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
+plugins {
+    id "org.sonarqube" version "5.0.0.4638"
+}
 apply plugin: "com.android.application"
 apply plugin: "kotlin-android"
 apply plugin: "kotlin-kapt"
@@ -9,6 +12,13 @@ apply plugin: "com.google.gms.google-services"
 apply plugin: "com.google.firebase.crashlytics"
 apply plugin: "com.google.firebase.firebase-perf"
 apply plugin: "io.objectbox"
+
+sonar {
+    properties {
+        property "sonar.projectKey", "appzonegroup_creditclub.consolidated.polarismobile_59fd1be5-e3ff-44e6-8c46-b61615877d8c"
+        property "sonar.projectName", "CreditClub.Consolidated.PolarisMobile"
+    }
+}
 
 kapt {
     correctErrorTypes = true
@@ -76,6 +86,7 @@ android {
             minifyEnabled true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             buildConfigField("String", "API_HOST", "\"https://www.cluster.africa\"")
+            buildConfigField("String", "NEW_API_HOST", "\"https://www.cluster.africa\"")
             buildConfigField("String", "NOTIFICATION_TOKEN", "\"C175CFBE-E036-487B-9CC5-D8DFD2199989\"")
             buildConfigField("String", "TRUESTORE_PASS", "\"P@55w0rd123\"")
             manifestPlaceholders = [usesCleartextTraffic: "false"]
@@ -87,6 +98,7 @@ android {
             minifyEnabled true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             buildConfigField("String", "API_HOST", "\"https://staging.mybankone.com\"")
+            buildConfigField("String", "NEW_API_HOST", "\"https://dev.cluster.africa\"")
             buildConfigField("String", "NOTIFICATION_TOKEN", "\"C175CFBE-E036-487B-9CC5-D8DFD2199989\"")
             buildConfigField("String", "TRUESTORE_PASS", "\"P@55w0rd123\"")
             manifestPlaceholders = [usesCleartextTraffic: "true"]
@@ -98,6 +110,7 @@ android {
         debug {
             debuggable true
             buildConfigField("String", "API_HOST", "\"https://staging.mybankone.com\"")
+            buildConfigField("String", "NEW_API_HOST", "\"https://dev.cluster.africa\"")
             buildConfigField("String", "NOTIFICATION_TOKEN", '"C175CFBE-E036-487B-9CC5-D8DFD2199989"')
             buildConfigField("String", "TRUESTORE_PASS", "\"P@55w0rd123\"")
             manifestPlaceholders = [usesCleartextTraffic: "true"]
@@ -122,6 +135,11 @@ android {
         page {
             dimension "flavor"
             applicationId "com.creditclub.pagefinancials"
+        }
+
+        novusmfb {
+            dimension "flavor"
+            applicationId "com.creditclub.novusmfb"
         }
 
         access {
@@ -187,12 +205,10 @@ android {
     }
     kotlinOptions {
         jvmTarget = JavaVersion.VERSION_11.toString()
-        useIR = true
     }
     tasks.withType(KotlinCompile).configureEach {
         kotlinOptions {
             jvmTarget = JavaVersion.VERSION_11.toString()
-           useIR = true
         }
     }
     composeOptions {
@@ -205,12 +221,17 @@ android {
 }
 
 dependencies {
+
+    configurations.configureEach {
+        exclude group: "com.google.android.play", module: "core"
+    }
     implementation(project(":core"))
     implementation(project(":uicentral"))
     implementation(project(":poscore"))
     implementation(project(":pos"))
     implementation(project(":analytics"))
 
+    novusmfbImplementation(project(":horizonpay"))
     creditclubImplementation(project(":telpo"))
     polarisImplementation(project(":nexgo"))
     polarisImplementation(project(":telpo"))
@@ -233,6 +254,8 @@ dependencies {
     pageImplementation(project(":nexgo"))
     pageImplementation(project(":horizonpay"))
     zikoramfbImplementation(project(":urovo_v67"))
+    zikoramfbImplementation(project(":horizonpay"))
+    mfbgenericImplementation(project(":trident_s680"))
 
     implementation("androidx.activity:activity-ktx:${Versions.activityKtx}")
     implementation("androidx.legacy:legacy-support-v4:1.0.0")

@@ -44,4 +44,25 @@ interface CardTransferService {
 
     @GET("api/CardTransfer/GetBanks")
     suspend fun getBanks(@Query("institutionCode") institutionCode: String?):   Response?
+
+    @GET("api/GoKollect/CardTransfer/GetTransactionFee")
+    suspend fun getGoKollectCTFee(
+        @Query("reference") reference: String,
+        @Query("institutionCode") institutionCode : String,
+        @Query("agentPhoneNumber") agentPhoneNumber : String,
+        @Query("amount") amount : String
+    ) : ApiResponse<GetCTFee>
+
+    @POST("api/GoKollect/CardTransfer/Initiate")
+    suspend fun initiateGoKollectTransaction(
+        @Body initiateTransaction: InitiateGKTransaction
+    ) : ApiResponse<InitiateTransactionResponse>
+
+    @POST("api/GoKollect/CardTransfer/{reference}/Transfer")
+    suspend fun completeGoKollectCT(
+        @Header("geoLocation") geoLocation : String,
+        @Path("reference") reference : String,
+        @Query("institutionCode") institutionCode : String,
+        @Query("responseCode") responseCode : String
+    ) : ApiResponse<String>
 }

@@ -20,6 +20,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -31,10 +32,14 @@ import com.cluster.activity.UpdateActivity
 import com.cluster.clusterNavigation
 import com.cluster.conversation.LocalBackPressedDispatcher
 import com.cluster.core.data.api.*
+import com.cluster.core.data.model.GetAccountResponse
+import com.cluster.core.data.model.GetFee
 import com.cluster.core.data.model.NotificationRequest
 import com.cluster.core.data.prefs.AppDataStorage
 import com.cluster.core.data.prefs.LocalStorage
+import com.cluster.core.data.prefs.LocalStorage.Companion.GOKOLLECT
 import com.cluster.core.data.prefs.LocalStorage.Companion.PAY_WITH_TRANSFER
+import com.cluster.core.data.response.ApiResponse
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.ui.widget.DialogConfirmParams
 import com.cluster.core.ui.widget.DialogProvider
@@ -49,6 +54,7 @@ import com.cluster.screen.home.HomeScreen
 import com.cluster.subscriptionNavigation
 import com.cluster.ui.theme.CreditClubTheme
 import com.cluster.viewmodel.AppViewModel
+import com.cluster.viewmodel.GoKollectViewModel
 import com.cluster.viewmodel.PayWithTransferViewModel
 import com.cluster.viewmodel.ProvideViewModelStoreOwner
 import com.google.accompanist.insets.ProvideWindowInsets
@@ -64,6 +70,7 @@ class HomeFragment : CreditClubFragment() {
     private val notificationViewModel: NotificationViewModel by activityViewModels()
     private val payWithTransferViewModel : PayWithTransferViewModel by activityViewModels()
     private val appViewModel: AppViewModel by activityViewModels()
+    private val goKollectViewModel: GoKollectViewModel by activityViewModels()
     private val agentLoanService: AgentLoansService by retrofitService()
     private val payWithTransferService : PayWithTransferService by retrofitService()
     private val posApiService : PosApiService by retrofitService()
@@ -105,6 +112,32 @@ class HomeFragment : CreditClubFragment() {
             }
 
             getInstitutionFeatures?.let { institutionFeatures ->
+
+                if(institutionFeatures.contains(GOKOLLECT)){
+                    coroutineScope {
+                        val(response, error) = safeRunIO {
+                            localStorage.authorizationToken.let {
+                                payWithTransferService.getGKAccount(
+                                    authorization = "Bearer $it"
+                                )
+                            }
+                        }
+
+                        if(response == null || error != null){
+                            return@coroutineScope
+                        }
+
+                        if(!response.isUssdSuccess()){
+                            localStorage.agentGKAccountNumber = null
+                            localStorage.agentGKBankName = null
+                        }
+
+                        if(response.isUssdSuccess()){
+                            localStorage.agentGKAccountNumber = response.data?.agentAccount
+                            localStorage.agentGKBankName = response.data?.agentBank
+                        }
+                    }
+                }
                 if(institutionFeatures.contains(PAY_WITH_TRANSFER)){
                     coroutineScope {
                         val(response, error) = safeRunIO {
@@ -223,7 +256,6 @@ class HomeFragment : CreditClubFragment() {
         }
     }
 
-//    @OptIn(ExperimentalAnimatedInsets::class)
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -265,6 +297,7 @@ class HomeFragment : CreditClubFragment() {
                                     navController = composeNavController,
                                     dialogProvider = dialogProvider,
                                     appViewModel = appViewModel,
+                                    goKollectViewModel = goKollectViewModel,
                                     viewModelStoreOwner = viewModelStoreOwner,
                                     context = context,
                                     fragment = this@HomeFragment,

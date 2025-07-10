@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.databinding.DataBindingUtil
 import com.cluster.core.data.model.CardTransferReportRequest
+import com.cluster.core.data.model.GoKollectCTReportRequest
 import com.cluster.core.util.format
 import com.cluster.pos.card.AccountType
 import com.cluster.pos.card.CardReaderEvent
@@ -25,7 +26,9 @@ import com.cluster.pos.helpers.IsoSocketHelperSingleton
 import com.cluster.pos.helpers.TransactionMessageStatusCodeConverter
 import com.cluster.pos.models.FinancialTransaction
 import com.cluster.pos.models.PosTransaction
+import com.cluster.pos.printer.ParcelablePrintJob
 import com.cluster.pos.printer.PrinterStatus
+import com.cluster.pos.printer.goKollectCTReceipt
 import com.cluster.pos.printer.posCTReceipt
 import com.cluster.pos.printer.posReceipt
 import kotlinx.coroutines.Dispatchers
@@ -307,6 +310,7 @@ internal fun CTTransactionActivity.showTransactionStatusPage(
     context: Context,
     posTransaction: PosTransaction,
     cardTransferReportRequest: CardTransferReportRequest,
+    goKollectCTReportRequest: GoKollectCTReportRequest,
     bankName : String,
     preferences: SharedPreferences,
     response : ISOMsg? = null
@@ -370,14 +374,27 @@ internal fun CTTransactionActivity.showTransactionStatusPage(
                     dialogProvider.showErrorAndWait(printerStatus.message)
                     return@launch
                 } else {
-                    val receipt = posCTReceipt(
-                        context = context,
-                        posTransaction = posTransaction,
-                        isCustomerCopy = false,
-                        bankName = bankName,
-                        cardTransferReportRequest = cardTransferReportRequest,
-                        preferences = preferences
-                    )
+                    var receipt : ParcelablePrintJob? = null
+
+                    if(goKollectCTReportRequest.customerName.isNullOrEmpty()){
+                        receipt = posCTReceipt(
+                            context = context,
+                            posTransaction = posTransaction,
+                            isCustomerCopy = false,
+                            bankName = bankName,
+                            cardTransferReportRequest = cardTransferReportRequest,
+                            preferences = preferences
+                        )
+                    }
+                    else{
+                        receipt = goKollectCTReceipt(
+                            context = context,
+                            posTransaction = posTransaction,
+                            isCustomerCopy = false,
+                            goKollectCTReportRequest = goKollectCTReportRequest,
+                            preferences = preferences
+                        )
+                    }
                     printer.printAsync(receipt)
                 }
             }
@@ -393,15 +410,29 @@ internal fun CTTransactionActivity.showTransactionStatusPage(
                     dialogProvider.showErrorAndWait(printerStatus.message)
                     return@launch
                 } else {
-                    val receipt = posCTReceipt(
-                        context = context,
-                        posTransaction = posTransaction,
-                        isCustomerCopy = true,
-                        bankName = bankName,
-                        cardTransferReportRequest = cardTransferReportRequest,
-                        preferences = preferences
-                    )
-                    printer.printAsync(receipt)
+
+                    var customerReceipt : ParcelablePrintJob? = null
+
+                    if(goKollectCTReportRequest.customerName.isNullOrEmpty()){
+                        customerReceipt = posCTReceipt(
+                            context = context,
+                            posTransaction = posTransaction,
+                            isCustomerCopy = true,
+                            bankName = bankName,
+                            cardTransferReportRequest = cardTransferReportRequest,
+                            preferences = preferences
+                        )
+                    }
+                    else{
+                        customerReceipt = goKollectCTReceipt(
+                            context = context,
+                            posTransaction = posTransaction,
+                            isCustomerCopy = true,
+                            goKollectCTReportRequest = goKollectCTReportRequest,
+                            preferences = preferences
+                        )
+                    }
+                    printer.printAsync(customerReceipt)
                 }
             }
         }

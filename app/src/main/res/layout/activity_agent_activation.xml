@@ -142,6 +142,37 @@
 
                 </LinearLayout>
 
+                <LinearLayout
+                    android:id="@+id/conditions_layout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:visibility="visible"
+                    android:layout_margin="16dp"
+                    android:textAlignment="textStart"
+                    >
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/TermsAndConditionTv1"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/continue_message"
+                        android:textSize="13sp"
+                        />
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/TermsAndConditionTv2"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/terms"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:textSize="13sp"
+                        android:clickable="true"
+                        android:textColor="@color/colorPrimary"
+                        android:focusable="true" />
+
+                </LinearLayout>
+
                 <com.cluster.ui.CustomButton
                     android:id="@+id/submit_btn"
                     style="@style/button_style"

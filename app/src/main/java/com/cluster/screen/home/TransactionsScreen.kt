@@ -5,8 +5,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.GridCells
-import androidx.compose.foundation.lazy.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +28,7 @@ import com.cluster.core.data.prefs.LocalStorage.Companion.COLLECTION
 import com.cluster.core.data.prefs.LocalStorage.Companion.CROSS_BANK_TOKEN_WITHDRAWAL
 import com.cluster.core.data.prefs.LocalStorage.Companion.DEPOSIT
 import com.cluster.core.data.prefs.LocalStorage.Companion.FUNDS_TRANSFER_COMMERCIAL_BANK
+import com.cluster.core.data.prefs.LocalStorage.Companion.GOKOLLECT
 import com.cluster.core.data.prefs.LocalStorage.Companion.INSTITUTION_FEATURES
 import com.cluster.core.data.prefs.LocalStorage.Companion.LOCAL_FUNDS_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.TOKEN_WITHDRAWAL
@@ -36,7 +37,6 @@ import com.cluster.core.util.delegates.getArrayList
 import com.cluster.pos.Platform
 import com.cluster.utility.openPageById
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TransactionsScreen(
     fragment: CreditClubFragment,
@@ -48,7 +48,7 @@ fun TransactionsScreen(
     val returnedList = getArrayList(INSTITUTION_FEATURES, preferences)
 
     LazyVerticalGrid(
-        cells = GridCells.Adaptive(minSize = 100.dp)
+        columns = GridCells.Adaptive(minSize = 100.dp)
     ) {
         if (Platform.isPOS) {
             item {
@@ -134,6 +134,17 @@ fun TransactionsScreen(
                         text = "Collections",
                         icon = painterResource(R.drawable.collections_icon),
                         onClick = { fragment.openPageById(R.id.collection_payment_button) }
+                    )
+                }
+            }
+            if(returnedList.contains(GOKOLLECT)){
+                item{
+                    SmallMenuButton(
+                        text = "GoKollect Payment",
+                        icon = painterResource(R.drawable.collections_icon),
+                        onClick = {
+                            composeNavController.navigate(Routes.GoKollect)
+                        }
                     )
                 }
             }

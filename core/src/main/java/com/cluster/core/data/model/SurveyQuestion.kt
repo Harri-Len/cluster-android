@@ -3,30 +3,28 @@ package com.cluster.core.data.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-
-/**
- * Created by Emmanuel Nosakhare <enosakhare@appzonegroup.com> on 15/11/2019.
- * Appzone Ltd
- */
 @Serializable
 class SurveyQuestion(
-    @SerialName("ID") var id: String = "0",
-    @SerialName("Name") var name: String = "",
-    @SerialName("Type") var type: SurveyQuestionType = SurveyQuestionType.Rating
+    @SerialName("id") var id: Int,
+    @SerialName("surveyId") var surveyId: Int,
+    @SerialName("text") var text: String? = "",
+    @SerialName("questionType") var questionType: String = SurveyQuestionType.Ratings.value
 ) {
 
-    @SerialName("Options")
-    var options: List<Option>? = null
+    @SerialName("questionOptions")
+    var questionOptions: List<Option>? = null
 
     @Serializable
     class Option(
-        @SerialName("ID") var id: String = "",
-        @SerialName("Text") var text: String = ""
+        @SerialName("id") var id: Int? = 0,
+        @SerialName("questionId") var questionId: Int? = 0,
+        @SerialName("text") var text: String = ""
     )
 }
 
-enum class SurveyQuestionType {
-    Rating,
-    MultipleChoice,
-    Boolean
+enum class SurveyQuestionType(val value : String) {
+    Ratings("Rating5"),
+    MultipleChoice("MultiChoice"),
+    Boolean( "Boolean"),
+    OpenEnded("OpenEnded")
 }

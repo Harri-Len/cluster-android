@@ -1,7 +1,7 @@
 package com.cluster.fragment
 
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.Transformations
+import androidx.lifecycle.map
 import androidx.lifecycle.ViewModel
 import com.cluster.core.data.model.AccountInfo
 
@@ -12,6 +12,6 @@ class WithdrawalViewModel : ViewModel() {
     val tokenSent = MutableLiveData<Boolean>()
     val hasExternalToken = MutableLiveData<Boolean>()
     val accountInfo: MutableLiveData<AccountInfo> = MutableLiveData()
-    val accountName = Transformations.map(accountInfo) { it?.accountName }
+    val accountName = accountInfo.map { it.accountName }
     val showPhoneNumberInput = MutableLiveData<Boolean>()
 }

@@ -14,5 +14,6 @@ enum class CardReaderEvent(val code: Int, val message: String) {
     CANCELLED(-2, "Cancelled"),
     CHIP_FAILURE(-3, "ICC card failure"),
     Timeout(-2, "Cancelled"),
-    HYBRID_FAILURE(-4, "ICC card failure")
+    HYBRID_FAILURE(-4, "ICC card failure"),
+    Unknown(-5, "Unknown Status")
 }
