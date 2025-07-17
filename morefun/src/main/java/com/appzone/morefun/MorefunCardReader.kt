@@ -2,6 +2,7 @@ package com.appzone.morefun
 
 import android.os.Bundle
 import android.os.IBinder
+import android.util.Log
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.pos.PosManager
 import com.cluster.pos.PosParameter
@@ -9,6 +10,7 @@ import com.cluster.pos.card.CardData
 import com.cluster.pos.card.CardReader
 import com.cluster.pos.card.CardReaderEvent
 import com.cluster.pos.card.CardReaderEventListener
+import com.morefun.yapi.ServiceResult
 import com.morefun.yapi.device.reader.icc.IccCardType
 import com.morefun.yapi.device.reader.icc.IccReaderSlot
 import com.morefun.yapi.device.reader.icc.OnSearchIccCardListener
@@ -18,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
+import java.security.Provider.Service
 import kotlin.coroutines.suspendCoroutine
 
 class MorefunCardReader(
@@ -74,7 +77,20 @@ class MorefunCardReader(
         }
 
         override fun onSearchResult(p0: Int, p1: Bundle?) {
-            TODO("Not yet implemented")
+            when(p0){
+                ServiceResult.Success -> {
+                    cardEventStatus = CardReaderEvent.CHIP
+                }
+                ServiceResult.IccCardReader_Base_Error,ServiceResult.IccCardReader_CardInit_Error  -> {
+                    cardEventStatus = CardReaderEvent.CHIP_FAILURE
+                }
+                ServiceResult.IccCardReader_Other_Error -> {
+                    cardEventStatus = CardReaderEvent.CANCELLED
+                }
+                ServiceResult.TimeOut -> {
+                    cardEventStatus = CardReaderEvent.Timeout
+                }
+            }
         }
 
     }
@@ -85,21 +101,12 @@ class MorefunCardReader(
                 return CardReaderEvent.CANCELLED
             }
             if(iccCardReader.isCardExists){
-                iccCardReader.searchCard(iccCardListener,10, arrayOf(IccCardType.CPUCARD, IccCardType.AT24CXX, IccCardType.AT88SC102))
+              val ret = iccCardReader.searchCard(iccCardListener,10, arrayOf(IccCardType.CPUCARD, IccCardType.AT24CXX, IccCardType.AT88SC102))
+                Log.d("ret--", ret.toString())
+
             }
 
         }
-    }
-
-    private suspend fun waitForCardExistence(timeoutMillis: Long = 20_000): Boolean {
-        val startTime = System.currentTimeMillis()
-        while (System.currentTimeMillis() - startTime < timeoutMillis) {
-            if (iccCardReader.isCardExists) {
-                return true
-            }
-            delay(200)
-        }
-        return false
     }
 
     private fun deviceClose(){
