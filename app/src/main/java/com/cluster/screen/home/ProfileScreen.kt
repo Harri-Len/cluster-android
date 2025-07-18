@@ -54,6 +54,7 @@ import com.cluster.pos.Platform
 import com.cluster.ui.rememberBean
 import com.cluster.ui.rememberRetrofitService
 import com.cluster.utility.logout
+import com.cluster.utility.logoutWithSettings
 import com.cluster.utility.openPageById
 import com.cluster.utility.showToast
 import com.cluster.viewmodel.AppViewModel
@@ -291,10 +292,13 @@ fun ProfileScreen(
                     .clickable {
                         if(!localStorage.isLoginWithPasswordEnabled){
                             context.showToast("Logging out would redirect you to the login page but your login preference is still intact..")
+                            (context as Activity).logoutWithSettings(preferences)
                         }
-                        (context as Activity).logout(preferences)
-                        localStorage.fTTransactionSettings = null
-                        localStorage.isSubAgent = null
+                        else {
+                            (context as Activity).logout(preferences)
+                            localStorage.fTTransactionSettings = null
+                            localStorage.isSubAgent = null
+                        }
                     },
             ) {
                 Text(
