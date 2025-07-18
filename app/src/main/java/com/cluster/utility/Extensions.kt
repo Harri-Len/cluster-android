@@ -42,21 +42,23 @@ fun Activity.logout(preferences: SharedPreferences) {
     val ioScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     ioScope.launch {
         safeRunIO {
-            CoreDatabase.getInstance(applicationContext).appFunctionUsageDao().deleteAll().run {
-                debugOnly {
-                    Log.d("DebugLogOut", "*********App Functions deleted successfully.**********")
+            if(localStorage.isLoginWithPasswordEnabled){
+                CoreDatabase.getInstance(applicationContext).appFunctionUsageDao().deleteAll().run {
+                    debugOnly {
+                        Log.d("DebugLogOut", "*********App Functions deleted successfully.**********")
+                    }
                 }
-            }
 
-            deleteArrayList(INSTITUTION_FEATURES, preferences).run {
-                debugOnly {
-                    Log.d("DebugLogOut", "************Features deleted successfully.************")
+                deleteArrayList(INSTITUTION_FEATURES, preferences).run {
+                    debugOnly {
+                        Log.d("DebugLogOut", "************Features deleted successfully.************")
+                    }
                 }
-            }
 
-            deleteArrayList("INSTITUTION_LOGO_BITMAP", preferences).run {
-                debugOnly {
-                    Log.d("DebugLogOut", "************Institution Logo deleted successfully.************")
+                deleteArrayList("INSTITUTION_LOGO_BITMAP", preferences).run {
+                    debugOnly {
+                        Log.d("DebugLogOut", "************Institution Logo deleted successfully.************")
+                    }
                 }
             }
 
