@@ -8,6 +8,13 @@
             android:authorities="${applicationId}.MorefunPosManagerProvider"
             android:enabled="true"
             android:exported="false" />
+
+        <provider
+            android:authorities="${applicationId}.MorefunServiceProvider"
+            android:name="com.appzone.morefun.MorefunServiceProvider"
+            android:enabled="true"
+            android:exported="false"
+            />
     </application>
 
 </manifest>

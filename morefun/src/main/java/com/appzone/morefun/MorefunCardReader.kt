@@ -72,9 +72,6 @@ class MorefunCardReader(
     }
 
     private val iccCardListener = object : OnSearchIccCardListener.Stub() {
-        override fun asBinder(): IBinder {
-            TODO("Not yet implemented")
-        }
 
         override fun onSearchResult(p0: Int, p1: Bundle?) {
             when(p0){
@@ -102,7 +99,7 @@ class MorefunCardReader(
             }
             if(iccCardReader.isCardExists){
               val ret = iccCardReader.searchCard(iccCardListener,10, arrayOf(IccCardType.CPUCARD, IccCardType.AT24CXX, IccCardType.AT88SC102))
-                Log.d("ret--", ret.toString())
+              Log.d("ret--", ret.toString())
 
             }
 
