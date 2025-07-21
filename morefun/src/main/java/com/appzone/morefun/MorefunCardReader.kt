@@ -1,9 +1,10 @@
 package com.appzone.morefun
 
 import android.os.Bundle
-import android.os.IBinder
 import android.util.Log
+import com.appzone.morefun.utils.StringUitls
 import com.cluster.core.ui.CreditClubActivity
+import com.cluster.pos.PosConfig
 import com.cluster.pos.PosManager
 import com.cluster.pos.PosParameter
 import com.cluster.pos.card.CardData
@@ -14,13 +15,21 @@ import com.morefun.yapi.ServiceResult
 import com.morefun.yapi.device.reader.icc.IccCardType
 import com.morefun.yapi.device.reader.icc.IccReaderSlot
 import com.morefun.yapi.device.reader.icc.OnSearchIccCardListener
+import com.morefun.yapi.device.reader.mag.MagCardInfoEntity
+import com.morefun.yapi.device.reader.mag.OnSearchMagCardListener
+import com.morefun.yapi.emv.EmvTermCfgConstrants
+import com.morefun.yapi.emv.EmvTransDataConstrants
 import com.morefun.yapi.engine.DeviceServiceEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
-import java.security.Provider.Service
+import org.koin.core.component.get
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.coroutines.suspendCoroutine
 
 class MorefunCardReader(
@@ -34,9 +43,11 @@ class MorefunCardReader(
     private var cardEventStatus : CardReaderEvent = CardReaderEvent.Unknown
     // contact IC Card Reader
     private val iccCardReader = deviceServiceEngine.getIccCardReader(IccReaderSlot.ICSlOT1)
+    private val magCardReader = deviceServiceEngine.magCardReader
 
     private var userCancel = false
     private var isSessionOver = false
+    private var supportsMagStripe = true
     override suspend fun waitForCard(): CardReaderEvent {
         dialogProvider.showProgressBar(
             title = "Please insert card",
@@ -50,25 +61,51 @@ class MorefunCardReader(
             }
         }
         delay(200)
-        cardReaderEvent = suspendCoroutine { continuation ->
-            CoroutineScope(Dispatchers.Main).launch {
-                detectCard()
-            }
-        }
+        cardReaderEvent = withContext(Dispatchers.IO) { detectCard() }
         dialogProvider.hideProgressBar()
         return cardReaderEvent
     }
 
     override suspend fun read(amountStr: String): CardData? {
-        TODO("Not yet implemented")
+        val cardData: CardData? = suspendCoroutine { continuation ->
+            if (!iccCardReader.isCardExists) {
+                return@suspendCoroutine dialogProvider.showError("No card detected, please insert card") {
+                    onClose {
+                        CoroutineScope(Dispatchers.Main).launch {
+                            waitForCard()
+                        }
+                    }
+                }
+            }
+            dialogProvider.showProgressBar("Processing", "IC Card Detected...")
+            deviceServiceEngine.emvHandler.initTermConfig(getInitTermConfig())
+            deviceServiceEngine.emvHandler.emvTrans(getTransBundle(), MorefunEmvListener())
+        }
+        return cardData
     }
 
     override fun endWatch() {
-        TODO("Not yet implemented")
+        isSessionOver = true
+        deviceServiceEngine.emvHandler.endPBOC()
     }
 
     override suspend fun onRemoveCard(onEventChange: CardReaderEventListener) {
-        TODO("Not yet implemented")
+        if (!userCancel && !isSessionOver) {
+            if(!iccCardReader.isCardExists){
+                userCancel = true
+                deviceClose()
+                onEventChange(CardReaderEvent.REMOVED)
+            }
+        }
+    }
+
+    private val magCardListener = object : OnSearchMagCardListener.Stub(){
+        override fun onSearchResult(p0: Int, p1: MagCardInfoEntity?) {
+            if (p0 == ServiceResult.Success) {
+
+            }
+        }
+
     }
 
     private val iccCardListener = object : OnSearchIccCardListener.Stub() {
@@ -100,13 +137,77 @@ class MorefunCardReader(
             if(iccCardReader.isCardExists){
               val ret = iccCardReader.searchCard(iccCardListener,10, arrayOf(IccCardType.CPUCARD, IccCardType.AT24CXX, IccCardType.AT88SC102))
               Log.d("ret--", ret.toString())
-
+                return if (ret == 0) {
+                    CardReaderEvent.CHIP
+                } else {
+                    CardReaderEvent.CHIP_FAILURE
+                }
             }
-
         }
     }
 
     private fun deviceClose(){
         iccCardReader.stopSearch()
+    }
+
+    private fun getInitTermConfig() : Bundle {
+        val bundle = Bundle()
+        bundle.putByteArray(
+            EmvTermCfgConstrants.TERMCAP,
+            byteArrayOf(0xE0.toByte(), 0xE0.toByte(), 0xC8.toByte())
+        )
+        bundle.putByteArray(
+            EmvTermCfgConstrants.ADDTERMCAP,
+            byteArrayOf(0xF2.toByte(), 0x00.toByte(), 0xF0.toByte(), 0xA0.toByte(), 0x01.toByte())
+        )
+        bundle.putByteArray(
+            EmvTermCfgConstrants.ADD_TERMCAP_EX,
+            byteArrayOf(0xF2.toByte(), 0x00.toByte(), 0xF0.toByte(), 0xA0.toByte(), 0x01.toByte())
+        )
+        bundle.putByte(EmvTermCfgConstrants.TERMTYPE, 0x22.toByte())
+        bundle.putByteArray(
+            EmvTermCfgConstrants.COUNTRYCODE,
+            byteArrayOf(0x03.toByte(), 0x56.toByte())
+        )
+        bundle.putByteArray(
+            EmvTermCfgConstrants.CURRENCYCODE,
+            byteArrayOf(0x03.toByte(), 0x56.toByte())
+        )
+        bundle.putByteArray(
+            EmvTermCfgConstrants.TRANS_PROP_9F66,
+            byteArrayOf(0x36, 0x00.toByte(), 0xc0.toByte(), 0x00.toByte())
+        )
+        return bundle
+    }
+
+    private fun getTransBundle() : Bundle {
+        val bundle = Bundle()
+        val managementData = get<PosParameter>().managementData
+
+        bundle.putBoolean(EmvTransDataConstrants.FORCE_ONLINE_CALL_PIN, true)
+        bundle.putBoolean(EmvTransDataConstrants.EMV_TRANS_ENABLE_CONTACTLESS, false)
+        bundle.putBoolean(EmvTransDataConstrants.EMV_TRANS_ENABLE_CONTACT, true)
+        bundle.putBoolean(EmvTransDataConstrants.CONTACT_SERVICE_SWITCH, false)
+        bundle.putBoolean(EmvTransDataConstrants.SELECT_APP_RETURN_AID, false)
+        bundle.putBoolean(EmvTransDataConstrants.SELECT_APP_RETURN_PRIORITY, true)
+
+        bundle.putInt(EmvTransDataConstrants.CHECK_CARD_TIME_OUT, 30)
+        bundle.putInt(EmvTransDataConstrants.ISQPBOCFORCEONLINE, 1)
+
+        bundle.putByte(EmvTransDataConstrants.B9C, 0x00.toByte())
+
+        bundle.putString(EmvTransDataConstrants.TRANSDATE, SimpleDateFormat("yyMMdd", Locale.getDefault()).format(Date()))
+        bundle.putString(EmvTransDataConstrants.TRANSTIME, SimpleDateFormat("hhmmss", Locale.getDefault()).format(Date()))
+        bundle.putString(EmvTransDataConstrants.SEQNO, "0001")
+        bundle.putLong(EmvTransDataConstrants.TRANSAMT, sessionData.amount)
+        bundle.putString(EmvTransDataConstrants.MERID,  managementData.cardAcceptorId)
+        bundle.putString(EmvTransDataConstrants.TERMID,   get<PosConfig>().terminalId)
+
+        bundle.putStringArrayList(
+            EmvTransDataConstrants.TERMINAL_TLVS,
+            StringUitls.createArrayList("DF840B06000000000001", "DF81190118")
+        )
+
+        return bundle
     }
 }

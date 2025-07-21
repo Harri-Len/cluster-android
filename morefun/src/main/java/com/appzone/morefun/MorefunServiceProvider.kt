@@ -81,7 +81,6 @@ class MorefunServiceProvider : ContentProvider() {
             val success = withContext(Dispatchers.Main) {
                 (context as Application).bindService(intent, connection, Context.BIND_AUTO_CREATE)
             }
-
             if (!success) {
                 debugOnly {
                     Log.e("MorefunPosManager", "bindService failed. Retrying in 2s...")
