@@ -54,7 +54,9 @@ import com.cluster.pos.Platform
 import com.cluster.ui.rememberBean
 import com.cluster.ui.rememberRetrofitService
 import com.cluster.utility.logout
+import com.cluster.utility.logoutWithSettings
 import com.cluster.utility.openPageById
+import com.cluster.utility.showToast
 import com.cluster.viewmodel.AppViewModel
 import kotlinx.coroutines.coroutineScope
 import java.util.*
@@ -288,9 +290,15 @@ fun ProfileScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable {
-                        (context as Activity).logout(preferences)
-                        localStorage.fTTransactionSettings = null
-                        localStorage.isSubAgent = null
+                        if(!localStorage.isLoginWithPasswordEnabled){
+                            context.showToast("Logging out would redirect you to the login page but your login preference is still intact..")
+                            (context as Activity).logoutWithSettings(preferences)
+                        }
+                        else {
+                            (context as Activity).logout(preferences)
+                            localStorage.fTTransactionSettings = null
+                            localStorage.isSubAgent = null
+                        }
                     },
             ) {
                 Text(

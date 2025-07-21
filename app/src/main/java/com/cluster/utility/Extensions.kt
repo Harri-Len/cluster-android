@@ -42,23 +42,23 @@ fun Activity.logout(preferences: SharedPreferences) {
     val ioScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     ioScope.launch {
         safeRunIO {
-            CoreDatabase.getInstance(applicationContext).appFunctionUsageDao().deleteAll().run {
-                debugOnly {
-                    Log.d("DebugLogOut", "*********App Functions deleted successfully.**********")
+                CoreDatabase.getInstance(applicationContext).appFunctionUsageDao().deleteAll().run {
+                    debugOnly {
+                        Log.d("DebugLogOut", "*********App Functions deleted successfully.**********")
+                    }
                 }
-            }
 
-            deleteArrayList(INSTITUTION_FEATURES, preferences).run {
-                debugOnly {
-                    Log.d("DebugLogOut", "************Features deleted successfully.************")
+                deleteArrayList(INSTITUTION_FEATURES, preferences).run {
+                    debugOnly {
+                        Log.d("DebugLogOut", "************Features deleted successfully.************")
+                    }
                 }
-            }
 
-            deleteArrayList("INSTITUTION_LOGO_BITMAP", preferences).run {
-                debugOnly {
-                    Log.d("DebugLogOut", "************Institution Logo deleted successfully.************")
+                deleteArrayList("INSTITUTION_LOGO_BITMAP", preferences).run {
+                    debugOnly {
+                        Log.d("DebugLogOut", "************Institution Logo deleted successfully.************")
+                    }
                 }
-            }
 
             PWTNotificationWorker.cancelJob()
             stopSound(context = this@logout)
@@ -71,7 +71,27 @@ fun Activity.logout(preferences: SharedPreferences) {
 
 
     intent.putExtra("LOGGED_OUT", true)
-    localStorage.isLoginWithPasswordEnabled = true
+
+    finish()
+    startActivity(intent)
+}
+
+
+fun Activity.logoutWithSettings(preferences: SharedPreferences) {
+    val ioScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    ioScope.launch {
+        safeRunIO {
+            PWTNotificationWorker.cancelJob()
+            stopSound(context = this@logoutWithSettings)
+        }
+    }
+    val intent = Intent(applicationContext, LoginActivity::class.java)
+    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+
+    intent.putExtra("LOGGED_OUT", true)
 
     finish()
     startActivity(intent)

@@ -134,7 +134,6 @@ fun PreferencesSettings(
             dialogProvider = dialogProvider,
             authRepo = authRepo,
             onSuccess = {
-                Log.d("toggleValue---", toggleValue.toString())
                 loginWithoutPasswordState = toggleValue
                 localStorage.isLoginWithPasswordEnabled = toggleValue
             }
