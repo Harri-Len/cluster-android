@@ -145,8 +145,7 @@ class TridentPosManager(
         }
         override fun isCompatible(context: Context): Boolean {
             return try{
-                POSDeviceManager.getInstance()
-                true
+                POSDeviceManager.getInstance() != null
             }catch (err : Exception){
                 debugOnly { Log.e("TridentPos", err.message, err) }
                 FirebaseCrashlytics.getInstance().recordException(err)

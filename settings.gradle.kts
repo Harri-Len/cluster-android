@@ -16,6 +16,7 @@ include(":telpo")
 include(":horizonpay")
 include(":urovo_v67", "urovosdkLibs-v67")
 include(":trident_s680")
+include(":morefun")
 
 buildCache {
     local {
@@ -27,4 +28,3 @@ buildCache {
         isEnabled = false
     }
 }
-include(":morefun")
