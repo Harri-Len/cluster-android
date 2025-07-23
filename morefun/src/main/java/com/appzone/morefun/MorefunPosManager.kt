@@ -1,6 +1,7 @@
 package com.appzone.morefun
 
 import android.content.Context
+import android.os.Build
 import android.util.Log
 import com.appzone.morefun.utils.EmvUtils
 import com.appzone.morefun.utils.HexUtil
@@ -82,7 +83,8 @@ class MorefunPosManager( private val activity: CreditClubActivity) : PosManager,
             capk.capkExpDate = byteArrayOf(37, 18, 49)
             capk.checksumHash = jsonObject.hash39.hexBytes
             capk.capkExponent = jsonObject.exponent38.hexBytes
-            deviceServiceEngine?.emvHandler?.addCAPKParam(HexUtil.hexStringToByte(capk.toCapkHexString()))
+            val ret1 = deviceServiceEngine?.emvHandler?.addCAPKParam(HexUtil.hexStringToByte(capk.toCapkHexString()))
+            Log.d("ret1", ret1.toString())
         }
     }
 
@@ -105,7 +107,8 @@ class MorefunPosManager( private val activity: CreditClubActivity) : PosManager,
             emvAidPara.tfL_Domestic = jsonObject.tflDomestic22.hexBytes
             emvAidPara.thresholdValueDomestic = jsonObject.offlineThresholdDomestic24.hexBytes
             emvAidPara.rfcvmLimit = "000000000000".hexBytes
-           deviceServiceEngine?.emvHandler?.addAidParam(HexUtil.hexStringToByte(emvAidPara.toAidHexString()))
+           val ret0 =  deviceServiceEngine?.emvHandler?.addAidParam(HexUtil.hexStringToByte(emvAidPara.toAidHexString()))
+            Log.d("ret0", ret0.toString())
         }
     }
 
@@ -127,13 +130,8 @@ class MorefunPosManager( private val activity: CreditClubActivity) : PosManager,
         }
 
         override fun isCompatible(context: Context): Boolean {
-             return  try {
-                  DeviceServiceEngine.Stub.getDefaultImpl()
-                 true
-               }catch (ex: Exception){
-                 debugOnly { Log.e("MorefunPosManager", ex.message, ex) }
-                 false
-               }
+            val manufacturerName = Build.MANUFACTURER
+            return manufacturerName.contains("Morefun")
         }
 
         override fun setup(context: Context) {
