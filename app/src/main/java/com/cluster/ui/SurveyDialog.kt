@@ -4,13 +4,19 @@ import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowManager
+import android.widget.Button
 import android.widget.RatingBar
+import android.widget.Toast
+import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
 import androidx.databinding.DataBindingUtil
 import androidx.databinding.ViewDataBinding
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -30,7 +36,7 @@ import com.cluster.core.ui.widget.DialogOptionItem
 import com.cluster.databinding.LayoutOpenEndedBinding
 
 
-class SurveyDialog private constructor(context: Context, private val questions: List<SurveyQuestion>, surveyTitle: String,  val onCloseButtonClicked: () -> Unit) :
+class SurveyDialog private constructor(context: Context, private val questions: List<SurveyQuestion>, surveyTitle: String, isCancellable : Boolean,  val onCloseButtonClicked: () -> Unit) :
     Dialog(context) {
 
     val answers: MutableList<QuestionResponse> = MutableList(questions.size) {
@@ -58,8 +64,13 @@ class SurveyDialog private constructor(context: Context, private val questions: 
 
         setContentView(binding.root)
         binding.btnClose.setOnClickListener {
-            onCloseButtonClicked()
-            dismiss()
+            if(isCancellable){
+                onCloseButtonClicked()
+                dismiss()
+            }
+            else{
+                Toast.makeText(context,"You cannot proceed without completing the survey. Please complete it and submit", Toast.LENGTH_LONG).show()
+            }
         }
         binding.btnSubmit.setOnClickListener {
             onNext()
@@ -84,6 +95,25 @@ class SurveyDialog private constructor(context: Context, private val questions: 
             binding.recyclerViewSurvey.smoothScrollToPosition(currentPosition + 1)
         }
     }
+
+    private fun highlightSelection(selected : Button, unselected: Button){
+        selected.apply {
+            setRoundedBackground(R.color.colorPrimary)
+        }
+        unselected.apply {
+            setRoundedBackground(R.color.colorAccentTransparent)
+        }
+    }
+
+    private fun resetSelection(selected : Button, unselected: Button){
+        selected.apply {
+            setRoundedBackground(R.color.colorAccentTransparent)
+        }
+        unselected.apply {
+            setRoundedBackground(R.color.colorAccentTransparent)
+        }
+    }
+
 
     inner class SurveyAdapter(override var values: MutableList<SurveyQuestion>) :
         SimpleAdapter<ViewHolder, SurveyQuestion>() {
@@ -116,6 +146,9 @@ class SurveyDialog private constructor(context: Context, private val questions: 
             with(holder.binding) {
                 when (this) {
                     is LayoutRatingBinding -> {
+                        if(answer.response == null){
+                            ratingBar.rating = 0f
+                        }
                         title = question.text
                         ratingBar.onRatingBarChangeListener =
                             RatingBar.OnRatingBarChangeListener { _, rating, _ ->
@@ -127,28 +160,36 @@ class SurveyDialog private constructor(context: Context, private val questions: 
                         val options =
                             question.questionOptions?.map { DialogOptionItem(it.text) } ?: emptyList()
 
-                        title = question.text
+                        title = question.text?.lineSequence()?.firstOrNull() ?: ""
                         list.layoutManager = LinearLayoutManager(context)
                         list.adapter = SurveyMultipleChoiceAdapter(options.toMutableList(), onItemClick = {
+
                             answer.response = question.questionOptions?.get(it)?.text
                             onNext()
                         })
                     }
 
                     is LayoutBooleanBinding -> {
+                        if(answer.response == null){
+                            resetSelection(btnYes, btnNo)
+                        }
                         title = question.text
-
                         btnYes.setOnClickListener {
                             answer.response = "Yes"
+                            highlightSelection(btnYes, btnNo)
                             onNext()
                         }
 
                         btnNo.setOnClickListener {
                             answer.response = "No"
+                            highlightSelection(btnNo, btnYes)
                             onNext()
                         }
                     }
                     is LayoutOpenEndedBinding -> {
+                        if(answer.response == null){
+                            answerText.setText("")
+                        }
                         answerText.addTextChangedListener(object : TextWatcher {
                             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                                 answer.response = s.toString()
@@ -160,6 +201,7 @@ class SurveyDialog private constructor(context: Context, private val questions: 
                     }
                 }
             }
+
         }
 
         override fun getItemViewType(position: Int): Int {
@@ -180,10 +222,21 @@ class SurveyDialog private constructor(context: Context, private val questions: 
             context: Context,
             questions: List<SurveyQuestion>,
             surveyTitle : String,
+            isCancellable: Boolean,
             onCloseButtonClicked: () -> Unit,
             newListener: DialogListenerBlock<List<QuestionResponse>>? = null
         ): SurveyDialog {
-            return SurveyDialog(context, questions, surveyTitle, onCloseButtonClicked).apply { listener = newListener }
+            return SurveyDialog(context, questions, surveyTitle, isCancellable, onCloseButtonClicked).apply { listener = newListener }
         }
     }
 }
+
+fun Button.setRoundedBackground(colorRes: Int, cornerRadiusDp: Float = 16f) {
+    val drawable = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = cornerRadiusDp * context.resources.displayMetrics.density
+        setColor(ContextCompat.getColor(context, colorRes))
+    }
+    background = drawable
+}
+
