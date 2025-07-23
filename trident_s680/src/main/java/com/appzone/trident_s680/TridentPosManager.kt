@@ -1,6 +1,7 @@
 package com.appzone.trident_s680
 
 import android.content.Context
+import android.os.Build
 import android.util.Log
 import com.appzone.trident_s680.emv.EmvUtils
 import com.cluster.core.ui.CreditClubActivity
@@ -144,13 +145,8 @@ class TridentPosManager(
             }
         }
         override fun isCompatible(context: Context): Boolean {
-            return try{
-                POSDeviceManager.getInstance() != null
-            }catch (err : Exception){
-                debugOnly { Log.e("TridentPos", err.message, err) }
-                FirebaseCrashlytics.getInstance().recordException(err)
-                false
-            }
+            val manufacturerName = Build.BRAND
+            return manufacturerName.contains("SPRD")
         }
         override fun setup(context: Context) {
         }

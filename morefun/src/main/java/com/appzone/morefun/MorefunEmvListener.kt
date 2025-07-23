@@ -1,11 +1,13 @@
 package com.appzone.morefun
 
 import android.os.Bundle
+import android.util.Log
+import com.cluster.core.ui.CreditClubActivity
 import com.morefun.yapi.emv.OnEmvProcessListener
 import org.koin.core.component.KoinComponent
 
 class MorefunEmvListener(
-
+    activity: CreditClubActivity
 ) : OnEmvProcessListener.Stub(), KoinComponent {
     override fun onSelApp(p0: MutableList<String>?, p1: Boolean) {
         TODO("Not yet implemented")
@@ -68,11 +70,11 @@ class MorefunEmvListener(
     }
 
     override fun inputAmount(p0: Int) {
-        TODO("Not yet implemented")
+        Log.d("cardResult", "")
     }
 
     override fun onGetCardResult(p0: Int, p1: Bundle?) {
-        TODO("Not yet implemented")
+        Log.d("cardResult", "")
     }
 
     override fun onDisplayMessage() {
