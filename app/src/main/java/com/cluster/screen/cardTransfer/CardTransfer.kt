@@ -2,7 +2,6 @@ package com.cluster.screen.cardTransfer
 
 import android.content.Intent
 import android.content.SharedPreferences
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,7 +89,6 @@ enum class CTTransactionType(val code: String) {
 }
 
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CardTransfer(
     navController: NavController,
@@ -116,6 +114,7 @@ fun CardTransfer(
     var bank: Bank? by remember(isSameBank) { mutableStateOf(null) }
     var receiverAccountNumber by remember(bank) { mutableStateOf("") }
     var transferAmountString by remember(bank) { mutableStateOf("") }
+    val isCompleted = remember { mutableStateOf(false) }
     var nameEnquiryResponse: CtNameEnquiryResponse? by remember { mutableStateOf(null) }
     val isVerified = nameEnquiryResponse != null
     var narration by remember { mutableStateOf("") }
@@ -389,8 +388,6 @@ fun CardTransfer(
         )
         return
     }
-
-    val isCompleted = remember { mutableStateOf(false) }
 
     if (isCompleted.value) {
         LaunchedEffect(Unit) {

@@ -202,6 +202,72 @@ class CardTransferReportResponse{
 }
 
 @Serializable
+class GoKollectReportResponse {
+    @SerialName("Data")
+    var data: GokollectReport? = null
+
+    @SerialName("Message")
+    val message : String = ""
+
+    @SerialName("IsSuccessful")
+    val isSuccessful : Boolean = false
+
+    @SerialName("Code")
+    val code : String = ""
+    @Serializable
+    class GokollectReport {
+        @SerialName("TotalCount")
+        val totalCount = 0
+
+        @SerialName("TotalVolume")
+        val totalVolume = 0.0
+
+        @SerialName("Results")
+        val results : List<Result>?  = null
+    }
+
+    @Serializable
+    class Result{
+        @SerialName("PaymentMode")
+        val paymentMode : String? = null
+
+        @SerialName("TransferAmount")
+        val transferAmount  = 0.0
+
+        @SerialName("WithdrawalAmount")
+        val withdrawalAmount  = 0.0
+
+        @SerialName("TransferStatus")
+        val transferStatus: String? = null
+
+        @SerialName("SettlementStatus")
+        val settlementStatus : String? =  null
+
+        @SerialName("CustomerName")
+        val customerName : String? = null
+
+        @SerialName("CustomerPhoneNumber")
+        val customerPhoneNumber : String? = null
+
+        @SerialName("AgentPhoneNumber")
+        val agentPhoneNumber = ""
+
+        @SerialName("GokollectReference")
+        val gokollectReference = ""
+
+        @SerialName("RetrievalReferenceNumber")
+        val retrievalReferenceNumber : String? = null
+
+        @SerialName("TransactionStatus")
+        val transactionStatus : String = ""
+
+        @SerialName("ServiceType")
+        val serviceType : String = ""
+    }
+
+}
+
+@Serializable
 data class CardWithdrawalStatusResponse(
     @SerialName("Data")
     val data : DateUpdatedData? = null,

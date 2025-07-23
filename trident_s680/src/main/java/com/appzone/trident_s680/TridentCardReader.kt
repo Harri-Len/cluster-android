@@ -92,6 +92,7 @@ class TridentCardReader(
             terminalConfig.transCurrencyCode = EmvConfig.TRANS_CURRENCY_CODE
             terminalConfig.terminalType = EmvConfig.TERMINAL_TYPE
             terminalConfig.transCurrencyExp = EmvConfig.TRANS_CURRENCY_EXP
+            terminalConfig.isForceOnline = true
             emvDevice.termConfig = terminalConfig
 
             val transData = EMVTransData()
