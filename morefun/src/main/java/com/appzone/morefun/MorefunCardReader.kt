@@ -79,9 +79,15 @@ class MorefunCardReader(
             }
             dialogProvider.showProgressBar("Processing", "IC Card Detected...")
             deviceServiceEngine.emvHandler.initTermConfig(getInitTermConfig())
-            deviceServiceEngine.emvHandler.emvTrans(getTransBundle(),
-                MorefunEmvListener(activity = activity)
+            val emvListener =    MorefunEmvListener(
+                activity = activity,
+                deviceServiceEngine = deviceServiceEngine,
+                sessionData = sessionData,
+                cardReaderEvent = cardReaderEvent,
+                continuation = continuation,
+                defaultPosParameter = defaultPosParameter
             )
+            deviceServiceEngine.emvHandler.emvTrans(getTransBundle(),emvListener)
         }
         return cardData
     }

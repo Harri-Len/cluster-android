@@ -1,15 +1,83 @@
 package com.appzone.morefun.utils;
 
+import android.os.Bundle;
 import android.os.RemoteException;
+import android.text.TextUtils;
+import android.util.Log;
 
 import com.morefun.yapi.ServiceResult;
+import com.morefun.yapi.device.pinpad.DukptCalcObj;
 import com.morefun.yapi.emv.EmvAidPara;
 import com.morefun.yapi.emv.EmvCapk;
+import com.morefun.yapi.emv.EmvDataSource;
 import com.morefun.yapi.engine.DeviceServiceEngine;
 
 import java.util.List;
 
 public class EmvUtils {
+
+    public static final String[] arqcTLVTags = new String[]{
+            "9F26",
+            "9F27",
+            "9F10",
+            "9F37",
+            "9F36",
+            "95",
+            "9A",
+            "9C",
+            "9F02",
+            "5F2A",
+            "82",
+            "9F1A",
+            "9F33",
+            "9F34",
+            "9F35",
+            "9F1E",
+            "84",
+            "9F09",
+            "9F63",
+            "50",
+            "9F12",
+    };
+
+    public static final String[] tags = new String[]{
+            "5F20",
+            "5F30",
+            "9F03",
+            "9F26",
+            "9F27",
+            "9F10",
+            "9F37",
+            "9F36",
+            "95",
+            "9A",
+            "9C",
+            "9F02",
+            "5F2A",
+            "82",
+            "9F1A",
+            "9F03",
+            "9F33",
+            "9F34",
+            "9F35",
+            "9F1E",
+            "84",
+            "9F09",
+            "9F41",
+            "9F63",
+            "5F24",
+            "DF810C",
+            "5A",
+            "57",
+            "5F24",
+    };
+
+
+    public static byte[] getExampleARPCData() {
+        //TODO Data returned by background server ,should be contain 91 tag, if you need to test ARPC
+        // such as : 91 0A F9 8D 4B 51 B4 76 34 74 30 30 ,   if need to set 71 and 72  ,Please add this String
+        return HexUtil.hexStringToByte("8A023030");
+    }
 
     public static void downloadAID(DeviceServiceEngine deviceServiceEngine) {
         String[] aidList = new String[]{
@@ -118,6 +186,64 @@ public class EmvUtils {
         } catch (RemoteException e) {
             e.printStackTrace();
         }
+    }
+
+    public static String getPbocData(String tagName, boolean isHex, DeviceServiceEngine deviceServiceEngine) {
+        try {
+            byte[] data = new byte[512];
+//            Log.d(TAG, "getPbocData Tag:" + tagName);
+            Bundle bundle = new Bundle();
+            bundle.putInt(DukptCalcObj.Param.DUKPT_KEY_INDEX, 0);
+
+            int len = deviceServiceEngine.getEmvHandler().readEmvData(new String[]{tagName.toUpperCase()}, data, bundle);
+            if (len > 0) {
+                TlvData tlvData = TlvData.fromRawData(HexUtil.subByte(data, 0, len), 0);
+                if (isHex) {
+                    return tlvData.getValue();
+                } else {
+                    return tlvData.getGBKValue();
+                }
+            }
+            return null;
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+
+    public static String readTrack2(DeviceServiceEngine deviceServiceEngine) {
+        String track2 = getPbocData(EmvDataSource.GET_TRACK2_TAG_6B, true, deviceServiceEngine);
+        if (!TextUtils.isEmpty(track2) && track2.endsWith("F")) {
+            return track2.substring(0, track2.length() - 1);
+        }
+        return track2;
+    }
+
+
+    protected static String getPanFromTrack2(DeviceServiceEngine deviceServiceEngine) {
+        String track2 = readTrack2(deviceServiceEngine);
+        if (track2 != null) {
+            for (int i = 0; i < track2.length(); i++) {
+                if (track2.charAt(i) == '=' || track2.charAt(i) == 'D') {
+                    int endIndex = Math.min(i, 19);
+                    return track2.substring(0, endIndex);
+                }
+            }
+        }
+        return null;
+    }
+
+
+    public static String readPan(DeviceServiceEngine deviceServiceEngine) {
+        String pan = getPbocData("5A", true, deviceServiceEngine);
+        if (TextUtils.isEmpty(pan)) {
+            return getPanFromTrack2(deviceServiceEngine);
+        }
+        if (pan.endsWith("F")) {
+            return pan.substring(0, pan.length() - 1);
+        }
+        return pan;
     }
 
     private void clearCAPK(DeviceServiceEngine deviceServiceEngine) {
