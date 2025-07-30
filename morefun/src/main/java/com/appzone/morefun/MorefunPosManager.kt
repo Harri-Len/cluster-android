@@ -8,6 +8,7 @@ import com.appzone.morefun.utils.HexUtil
 import com.appzone.morefun.utils.toAidHexString
 import com.appzone.morefun.utils.toCapkHexString
 import com.cluster.core.ui.CreditClubActivity
+import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.core.util.debugOnly
 import com.cluster.pos.PosManager
 import com.cluster.pos.PosManagerCompanion
@@ -32,6 +33,7 @@ import com.cluster.pos.extensions.tacDenial30
 import com.cluster.pos.extensions.tacOnline31
 import com.cluster.pos.extensions.targetPercentageDomestic27
 import com.cluster.pos.extensions.tflDomestic22
+import com.cluster.pos.printer.PosPrinter
 import com.morefun.yapi.emv.EmvAidPara
 import com.morefun.yapi.emv.EmvCapk
 import com.morefun.yapi.engine.DeviceServiceEngine
@@ -126,6 +128,9 @@ class MorefunPosManager( private val activity: CreditClubActivity) : PosManager,
         override val module: Module = module {
             factory<PosManager> { (activity: CreditClubActivity) ->
                 MorefunPosManager(activity)
+            }
+            factory<PosPrinter> { (context: Context, dialogProvider: DialogProvider) ->
+                MorefunPrinter(context, dialogProvider)
             }
         }
 

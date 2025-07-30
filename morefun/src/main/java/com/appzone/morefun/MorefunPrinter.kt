@@ -1,33 +1,44 @@
 package com.appzone.morefun
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.os.Bundle
+import android.os.IBinder
 import android.view.Gravity
 import com.cluster.core.ui.widget.DialogProvider
 import com.cluster.pos.printer.Alignment
+import com.cluster.pos.printer.ImageNode
+import com.cluster.pos.printer.ImageNodeBitMap
 import com.cluster.pos.printer.PosPrinter
 import com.cluster.pos.printer.PrintJob
 import com.cluster.pos.printer.PrintNode
 import com.cluster.pos.printer.PrinterStatus
 import com.cluster.pos.printer.TextNode
+import com.cluster.pos.printer.WalkPaper
+import com.cluster.pos.printer.printJob
 import com.morefun.yapi.ServiceResult
 import com.morefun.yapi.device.printer.FontFamily
-import com.morefun.yapi.device.printer.MulPrintStrEntity
 import com.morefun.yapi.device.printer.OnPrintListener
 import com.morefun.yapi.device.printer.Printer
 import com.morefun.yapi.device.printer.PrinterConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 
 class MorefunPrinter(override val context: Context, override val dialogProvider: DialogProvider) : PosPrinter  {
 
-    private val printerDevice = MorefunServiceProvider.deviceServiceEngine?.printer
-    private val multipleAppPrinterDevice = MorefunServiceProvider.deviceServiceEngine?.multipleAppPrinter
+    private val printer = MorefunServiceProvider.deviceServiceEngine?.printer
     private val mainScope = CoroutineScope(Dispatchers.Main)
+
+    init {
+        printer?.initPrinter()
+    }
     override fun check(): PrinterStatus {
         var status = PrinterStatus.NOT_READY
-        if(printerDevice != null){
-            status = translateStatus(printerDevice.status)
+        if(printer != null){
+            status = translateStatus(printer.status)
         }
         return status
     }
@@ -37,7 +48,10 @@ class MorefunPrinter(override val context: Context, override val dialogProvider:
         message: String,
         block: ((PrinterStatus) -> Unit)?
     ) {
-        TODO("Not yet implemented")
+        mainScope.launch {
+            val status = print(printJob(nodes))
+            block?.invoke(status)
+        }
     }
 
     override suspend fun print(
@@ -45,7 +59,33 @@ class MorefunPrinter(override val context: Context, override val dialogProvider:
         message: String,
         retryOnFail: Boolean
     ): PrinterStatus {
-        TODO("Not yet implemented")
+        val config = Bundle()
+        config.putInt(PrinterConfig.COMMON_GRAYLEVEL, PrinterConfig.PRINT_DENSITY_NORMAL)
+        printer?.setConfig(config)
+        for (node in printJob.nodes) when (node) {
+            is TextNode -> printer?.printText(node)
+            is ImageNode -> printer?.printImage(node)
+            is ImageNodeBitMap -> printer?.printImageBitmap(node)
+            is WalkPaper -> printer?.walkPaper(node.walkPaperAfterPrint)
+        }
+        return suspendCoroutine { continuation ->
+            printer?.startPrint(object :  OnPrintListener{
+                override fun asBinder(): IBinder {
+                    TODO("Not yet implemented")
+                }
+
+                override fun onPrintResult(p0: Int) {
+                    if(p0 == ServiceResult.Success){
+                        continuation.resume(translateStatus(printer.status))
+                        printer.cutPaper()
+                    }
+                    else{
+                        continuation.resume(translateStatus(printer.status))
+                    }
+                }
+
+            })
+        }
     }
 
     private fun translateStatus(code: Int): PrinterStatus = when (code) {
@@ -59,7 +99,16 @@ class MorefunPrinter(override val context: Context, override val dialogProvider:
         else -> PrinterStatus.NOT_READY
     }
 
-    private fun Printer.printText(node: TextNode) : List<Any>{
+    private fun Printer.printImage(node : ImageNode) {
+        val bitmap = BitmapFactory.decodeResource(context.resources, node.drawable)
+        appendImage(bitmap)
+    }
+
+    private fun Printer.printImageBitmap(nodeBitMap: ImageNodeBitMap) {
+        appendImage(nodeBitMap.bitMap)
+    }
+
+    private fun Printer.printText(node: TextNode) {
         val fontSize = when {
             node.wordFont > 30 -> FontFamily.BIG
             node.wordFont >= 20 -> FontFamily.MIDDLE
@@ -67,29 +116,14 @@ class MorefunPrinter(override val context: Context, override val dialogProvider:
             node.wordFont < 15 -> FontFamily.SMALL
             else -> FontFamily.SMALL
         }
+        appendPrnStr(node.text, fontSize, node.isBold)
+        walkPaper(node.walkPaperAfterPrint)
+    }
 
-        val config = Bundle()
-        config.putInt(PrinterConfig.COMMON_GRAYLEVEL, PrinterConfig.PRINT_DENSITY_NORMAL)
-
-        val list: MutableList<MulPrintStrEntity> = ArrayList()
-        val entity = MulPrintStrEntity("", fontSize)
-        entity.isBold = if(node.isBold) 1 else 0
-        entity.fontsize = fontSize
-        entity.gravity = node.align.toPrintAlign
-        entity.marginX = 50
-        entity.isUnderline = true
-        entity.yspace = 30
-        list.add(entity)
-        list.add(MulPrintStrEntity(node.text + "\n\n", fontSize))
-//        multipleAppPrinterDevice?.printStr(list, object : OnPrintListener.Stub() {
-//            override fun onPrintResult(p0: Int) {
-//                TODO("Not yet implemented")
-//            }
-//
-//        }, config)
-//        walkPaper(node.walkPaperAfterPrint)
-
-        return listOf(config, list)
+    private fun Printer.walkPaper(distance: Int) {
+        if (distance > 0) {
+            appendPrnStr("\n".repeat(distance / 3), FontFamily.MIDDLE, false)
+        }
     }
 
 
