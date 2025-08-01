@@ -46,6 +46,7 @@ import org.koin.dsl.module
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 
+
 class MorefunPosManager( private val activity: CreditClubActivity) : PosManager, KoinComponent {
     private var deviceServiceEngine = MorefunServiceProvider.deviceServiceEngine
     private val posParameter: PosParameter by inject()
