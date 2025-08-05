@@ -257,6 +257,7 @@ dependencies {
     zikoramfbImplementation(project(":horizonpay"))
     mfbgenericImplementation(project(":trident_s680"))
     mfbgenericImplementation(project(":morefun"))
+    pageImplementation(project(":morefun"))
 
     implementation("androidx.activity:activity-ktx:${Versions.activityKtx}")
     implementation("androidx.legacy:legacy-support-v4:1.0.0")

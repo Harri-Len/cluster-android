@@ -87,7 +87,6 @@ class MorefunPosManager( private val activity: CreditClubActivity) : PosManager,
             capk.checksumHash = jsonObject.hash39.hexBytes
             capk.capkExponent = jsonObject.exponent38.hexBytes
             val ret1 = deviceServiceEngine?.emvHandler?.addCAPKParam(HexUtil.hexStringToByte(capk.toCapkHexString()))
-            Log.d("ret1", ret1.toString())
         }
     }
 
@@ -111,7 +110,6 @@ class MorefunPosManager( private val activity: CreditClubActivity) : PosManager,
             emvAidPara.thresholdValueDomestic = jsonObject.offlineThresholdDomestic24.hexBytes
             emvAidPara.rfcvmLimit = "000000000000".hexBytes
            val ret0 =  deviceServiceEngine?.emvHandler?.addAidParam(HexUtil.hexStringToByte(emvAidPara.toAidHexString()))
-            Log.d("ret0", ret0.toString())
         }
     }
 

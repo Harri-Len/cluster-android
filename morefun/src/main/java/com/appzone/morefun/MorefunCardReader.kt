@@ -87,7 +87,7 @@ class MorefunCardReader(
                 continuation = continuation,
                 defaultPosParameter = defaultPosParameter
             )
-            deviceServiceEngine.emvHandler.emvTrans(getTransBundle(),emvListener)
+            deviceServiceEngine.emvHandler.emvTrans(getTransBundle(amountStr),emvListener)
         }
         return cardData
     }
@@ -144,7 +144,6 @@ class MorefunCardReader(
             }
             if(iccCardReader.isCardExists){
               val ret = iccCardReader.searchCard(iccCardListener,10, arrayOf(IccCardType.CPUCARD, IccCardType.AT24CXX, IccCardType.AT88SC102))
-              Log.d("ret--", ret.toString())
                 return if (ret == 0) {
                     CardReaderEvent.CHIP
                 } else {
@@ -188,7 +187,7 @@ class MorefunCardReader(
         return bundle
     }
 
-    private fun getTransBundle() : Bundle {
+    private fun getTransBundle(amount : String) : Bundle {
         val bundle = Bundle()
         val managementData = get<PosParameter>().managementData
 
@@ -207,7 +206,7 @@ class MorefunCardReader(
         bundle.putString(EmvTransDataConstrants.TRANSDATE, SimpleDateFormat("yyMMdd", Locale.getDefault()).format(Date()))
         bundle.putString(EmvTransDataConstrants.TRANSTIME, SimpleDateFormat("hhmmss", Locale.getDefault()).format(Date()))
         bundle.putString(EmvTransDataConstrants.SEQNO, "0001")
-        bundle.putLong(EmvTransDataConstrants.TRANSAMT, sessionData.amount)
+        bundle.putString(EmvTransDataConstrants.TRANSAMT, amount)
         bundle.putString(EmvTransDataConstrants.MERID,  managementData.cardAcceptorId)
         bundle.putString(EmvTransDataConstrants.TERMID,   get<PosConfig>().terminalId)
 
