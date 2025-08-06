@@ -21,7 +21,10 @@ import com.cluster.pos.utils.asDesEdeKey
 import com.cluster.pos.utils.encrypt
 import com.morefun.yapi.ServiceResult
 import com.morefun.yapi.device.pinpad.DispTextMode
+import com.morefun.yapi.device.pinpad.DukptCalcObj
 import com.morefun.yapi.device.pinpad.DukptCalcObj.DukptAlgEnum
+import com.morefun.yapi.device.pinpad.DukptCalcObj.DukptOperEnum
+import com.morefun.yapi.device.pinpad.DukptCalcObj.DukptTypeEnum
 import com.morefun.yapi.device.pinpad.OnPinPadInputListener
 import com.morefun.yapi.device.pinpad.PinAlgorithmMode
 import com.morefun.yapi.device.pinpad.PinPadConstrants
@@ -338,6 +341,22 @@ class MorefunEmvListener(
         return output.toString()
     }
 
+    fun String.decrypt() : String? {
+        val alg = DukptAlgEnum.DUKPT_ALG_CBC
+        val oper = DukptOperEnum.DUKPT_DECRYPT
+        val type = DukptTypeEnum.DUKPT_DES_KEY_DATA1
+
+        val dukptCalcObj = DukptCalcObj(
+            DukptCalcObj.DukptKeyIndexEnum.values()[0],
+            type,
+            oper,
+            alg,
+            this
+        )
+        val bundle: Bundle = deviceServiceEngine.pinPad.dukptCalcDes(dukptCalcObj)
+        return bundle.getString(DukptCalcObj.DUKPT_DATA)
+    }
+
     private fun applyCardData() {
         cardData.mIccString = getField55().uppercase()
         cardData.apply {
@@ -356,6 +375,7 @@ class MorefunEmvListener(
             cardMethod = cardReaderEvent
         }
 
+        Log.d("track2---", cardData.track2.decrypt().toString())
     }
 
     private fun onlineProc(){
