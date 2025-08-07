@@ -5,6 +5,7 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import com.morefun.yapi.engine.DeviceInfoConstrants;
+import com.morefun.yapi.engine.DeviceServiceEngine;
 
 import java.util.ArrayList;
 
@@ -47,5 +48,24 @@ public class StringUitls {
             "H9",
             "MF960",
     };
+    public static String getDeviceModel(DeviceServiceEngine deviceServiceEngine) {
+        try {
+            Bundle devInfo = deviceServiceEngine.getDevInfo();
+            String model = devInfo.getString(DeviceInfoConstrants.COMMOM_MODEL);
+            Log.d("TAG", "getDeviceModel: " + model);
+            return model;
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return "";
+    }
+    public static boolean hasKeyboard(DeviceServiceEngine deviceServiceEngine) {
+        for (String model : HAS_KEYBOARD) {
+            if (getDeviceModel(deviceServiceEngine).contains(model)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
 }
