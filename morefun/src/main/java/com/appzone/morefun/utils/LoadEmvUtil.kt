@@ -16,9 +16,6 @@ fun ByteArray.toHexString(): String =
 fun Int.toHexLength(): String =
     "%02X".format(this)
 
-val String.hexBytes: ByteArray
-    get() = chunked(2).map { it.toInt(16).toByte() }.toByteArray()
-
 
 fun EmvCapk.toCapkHexString(): String = buildString {
     append("9F06") // RID

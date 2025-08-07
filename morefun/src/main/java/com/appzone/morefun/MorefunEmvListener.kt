@@ -21,10 +21,7 @@ import com.cluster.pos.utils.asDesEdeKey
 import com.cluster.pos.utils.encrypt
 import com.morefun.yapi.ServiceResult
 import com.morefun.yapi.device.pinpad.DispTextMode
-import com.morefun.yapi.device.pinpad.DukptCalcObj
 import com.morefun.yapi.device.pinpad.DukptCalcObj.DukptAlgEnum
-import com.morefun.yapi.device.pinpad.DukptCalcObj.DukptOperEnum
-import com.morefun.yapi.device.pinpad.DukptCalcObj.DukptTypeEnum
 import com.morefun.yapi.device.pinpad.OnPinPadInputListener
 import com.morefun.yapi.device.pinpad.PinAlgorithmMode
 import com.morefun.yapi.device.pinpad.PinPadConstrants
@@ -76,6 +73,35 @@ class MorefunEmvListener(
             }
             return
         }
+        val amount = sessionData.amount
+        val dukptConfig = sessionData.getDukptConfig?.invoke(cardData.pan, amount / 100.0)
+        val posParameter: PosParameter =
+            sessionData.getPosParameter?.invoke(cardData.pan, amount / 100.0)
+                ?: defaultPosParameter
+        if (dukptConfig != null) {
+            val ipekBytes = dukptConfig.ipek.hexBytes
+            val ksnBytes = dukptConfig.ksn.hexBytes
+
+            val cipherKey = dukptConfig.ipek.padEnd(32, '0').hexBytes.asDesEdeKey
+            val oldKcv = prefs.getString("kcv", null)
+            val newKcv = cipherKey.encrypt(ByteArray(8)).hexString
+
+            val loginBundle = Bundle()
+            val businessId = "09100000"
+            val ret = deviceServiceEngine.login(loginBundle, businessId)
+            Log.d("ret---d", ret.toString())
+            val alg = DukptAlgEnum.DUKPT_ALG_CBC
+
+
+        } else{
+            val loginBundle = Bundle()
+            val businessId = "00000000"
+            val ret = deviceServiceEngine.login(loginBundle, businessId)
+            Log.d("ret---", ret.toString())
+
+            val masterKey = posParameter.masterKey.hexBytes
+            val pinKey = posParameter.pinKey.hexBytes
+        }
         if(isOnlinePin){
             val cardNo = cardData.pan
             inputOnlinePin(cardNo, object : OnInputPinListener{
@@ -86,10 +112,9 @@ class MorefunEmvListener(
         } else {
             inputOfflinePin(offlinePinType,  object : OnInputPinListener{
                 override fun onInputPin(pinBlock: ByteArray?) {
-                    if(pinBlock != null){
-                        cardData.pinBlock = pinBlock.hexString
+                        cardData.pinBlock = ""
+                        cardData.ksnData = ""
                         deviceServiceEngine.emvHandler.onSetCardHolderInputPin(pinBlock)
-                    }
                 }
             })
         }
@@ -174,22 +199,6 @@ class MorefunEmvListener(
         try {
             val minLength = 0
             val maxLength = 4
-            val amount = sessionData.amount
-            val dukptConfig = sessionData.getDukptConfig?.invoke(cardData.pan, amount / 100.0)
-            val posParameter: PosParameter =
-                sessionData.getPosParameter?.invoke(cardData.pan, amount / 100.0)
-                    ?: defaultPosParameter
-            if (dukptConfig != null) {
-                val ipekBytes = dukptConfig.ipek.hexBytes
-                val ksnBytes = dukptConfig.ksn.hexBytes
-
-                val cipherKey = dukptConfig.ipek.padEnd(32, '0').hexBytes.asDesEdeKey
-                val oldKcv = prefs.getString("kcv", null)
-                val newKcv = cipherKey.encrypt(ByteArray(8)).hexString
-
-            }
-            val alg = DukptAlgEnum.DUKPT_ALG_CBC
-            pinpad
 
             pinpad.apply {
                 setTimeOut(60)
@@ -341,22 +350,6 @@ class MorefunEmvListener(
         return output.toString()
     }
 
-    fun String.decrypt() : String? {
-        val alg = DukptAlgEnum.DUKPT_ALG_CBC
-        val oper = DukptOperEnum.DUKPT_DECRYPT
-        val type = DukptTypeEnum.DUKPT_DES_KEY_DATA1
-
-        val dukptCalcObj = DukptCalcObj(
-            DukptCalcObj.DukptKeyIndexEnum.values()[0],
-            type,
-            oper,
-            alg,
-            this
-        )
-        val bundle: Bundle = deviceServiceEngine.pinPad.dukptCalcDes(dukptCalcObj)
-        return bundle.getString(DukptCalcObj.DUKPT_DATA)
-    }
-
     private fun applyCardData() {
         cardData.mIccString = getField55().uppercase()
         cardData.apply {
@@ -375,7 +368,7 @@ class MorefunEmvListener(
             cardMethod = cardReaderEvent
         }
 
-        Log.d("track2---", cardData.track2.decrypt().toString())
+        Log.d("track 2--", cardData.track2)
     }
 
     private fun onlineProc(){

@@ -191,7 +191,7 @@ class MorefunCardReader(
         val bundle = Bundle()
         val managementData = get<PosParameter>().managementData
 
-        bundle.putBoolean(EmvTransDataConstrants.FORCE_ONLINE_CALL_PIN, true)
+        bundle.putBoolean(EmvTransDataConstrants.FORCE_ONLINE_CALL_PIN, false)
         bundle.putBoolean(EmvTransDataConstrants.EMV_TRANS_ENABLE_CONTACTLESS, false)
         bundle.putBoolean(EmvTransDataConstrants.EMV_TRANS_ENABLE_CONTACT, true)
         bundle.putBoolean(EmvTransDataConstrants.CONTACT_SERVICE_SWITCH, false)
