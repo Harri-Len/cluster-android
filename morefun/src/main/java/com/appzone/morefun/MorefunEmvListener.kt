@@ -4,8 +4,11 @@ import android.app.AlertDialog
 import android.os.Bundle
 import android.os.RemoteException
 import android.util.Log
+import android.widget.Toast
+import androidx.core.content.edit
 import com.appzone.morefun.utils.EmvUtils
 import com.appzone.morefun.utils.StringUitls
+import com.cluster.core.data.prefs.getEncryptedSharedPreferences
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.util.debugOnly
 import com.cluster.pos.PosManager
@@ -13,11 +16,18 @@ import com.cluster.pos.PosParameter
 import com.cluster.pos.card.CardData
 import com.cluster.pos.card.CardReaderEvent
 import com.cluster.pos.card.CardTransactionStatus
+import com.cluster.pos.extensions.hexBytes
+import com.cluster.pos.extensions.hexString
+import com.cluster.pos.utils.asDesEdeKey
+import com.cluster.pos.utils.encrypt
 import com.morefun.yapi.ServiceResult
 import com.morefun.yapi.device.pinpad.DispTextMode
+import com.morefun.yapi.device.pinpad.DukptLoadObj
 import com.morefun.yapi.device.pinpad.OnPinPadInputListener
 import com.morefun.yapi.device.pinpad.PinAlgorithmMode
 import com.morefun.yapi.device.pinpad.PinPadConstrants
+import com.morefun.yapi.device.pinpad.WorkKeyType
+import com.morefun.yapi.emv.EmvDataSource
 import com.morefun.yapi.emv.EmvOnlineResult
 import com.morefun.yapi.emv.OnEmvProcessListener
 import com.morefun.yapi.engine.DeviceServiceEngine
@@ -35,11 +45,16 @@ class MorefunEmvListener(
 ) : OnEmvProcessListener.Stub(), KoinComponent {
     private val OFFLINE_PIN_AGAIN = 0x02
     private val OFFLINE_PIN_LAST = 0x01
+    private val OFFLINE_PIN_NORMAL = 0x03
+    private val DUKPT_KEY_INDEX = 0
+    private val MASTER_KEY_INDEX = 0
+    private val PIN_KEY_INDEX = 0
     private var offlinePinLeftTimes = 3
     private val cardData = MorefunCardData()
     private val dialogProvider = activity.dialogProvider
     private var field55: String? = null
     private var hasResumed: Boolean = false
+    private val prefs = activity.getEncryptedSharedPreferences("com.morefun.manager")
     override fun onSelApp(p0: MutableList<String>?, p1: Boolean) {
         if (p0 != null) {
             selApp(p0)
@@ -52,17 +67,30 @@ class MorefunEmvListener(
     }
 
     override fun onCardHolderInputPin(isOnlinePin: Boolean, offlinePinType: Int) {
+        dialogProvider.hideProgressBar()
+        if(!isOnlinePin && offlinePinLeftTimes < 1) {
+            deviceServiceEngine.emvHandler.endPBOC()
+            if (!hasResumed) {
+                hasResumed = true
+                continuation.resume(MorefunCardData().apply {
+                    status = CardTransactionStatus.CardRestricted
+                })
+            }
+            return
+        }
         if(isOnlinePin){
-            val cardNo = EmvUtils.readPan(deviceServiceEngine)
+            val cardNo = cardData.pan
             inputOnlinePin(cardNo, object : OnInputPinListener{
-                override fun onInputPin(pinBlock: ByteArray) {
+                override fun onInputPin(pinBlock: ByteArray?) {
                     deviceServiceEngine.emvHandler.onSetCardHolderInputPin(pinBlock)
                 }
             })
         } else {
             inputOfflinePin(offlinePinType,  object : OnInputPinListener{
-                override fun onInputPin(pinBlock: ByteArray) {
-                    deviceServiceEngine.emvHandler.onSetCardHolderInputPin(pinBlock)
+                override fun onInputPin(pinBlock: ByteArray?) {
+                        cardData.pinBlock = ""
+                        cardData.ksnData = ""
+                        deviceServiceEngine.emvHandler.onSetCardHolderInputPin(pinBlock)
                 }
             })
         }
@@ -138,24 +166,80 @@ class MorefunEmvListener(
     }
 
     private fun inputOnlinePin(pan : String, listener : OnInputPinListener) {
+        val pinpad = deviceServiceEngine.pinPad
         val panBlock = pan.toByteArray()
         val bundle = Bundle()
+        bundle.putBoolean(PinPadConstrants.COMMON_SUPPORT_KEYVOICE, true)
         bundle.putBoolean(PinPadConstrants.COMMON_IS_PHYSICAL_KEYBOARD, StringUitls.hasKeyboard(deviceServiceEngine))
+
+        val amount = sessionData.amount
+        val dukptConfig = sessionData.getDukptConfig?.invoke(cardData.pan, amount / 100.0)
+        val posParameter: PosParameter =
+            sessionData.getPosParameter?.invoke(cardData.pan, amount / 100.0)
+                ?: defaultPosParameter
+        if (dukptConfig != null) {
+            val ipekBytes = dukptConfig.ipek.hexBytes
+            val ksnBytes = dukptConfig.ksn.hexBytes
+
+            val cipherKey = dukptConfig.ipek.padEnd(32, '0').hexBytes.asDesEdeKey
+            val oldKcv = prefs.getString("kcv", null)
+            val newKcv = cipherKey.encrypt(ByteArray(8)).hexString
+
+            val loginBundle = Bundle()
+            val businessId = "09100000"
+            deviceServiceEngine.login(loginBundle, businessId)
+            if(oldKcv != newKcv){
+                val dukptLoadObj = DukptLoadObj(
+                    ipekBytes.hexString,
+                    ksnBytes.hexString,
+                    DukptLoadObj.DukptKeyTypeEnum.DUKPT_BDK_PLAINTEXT,
+                    DukptLoadObj.DukptKeyIndexEnum.values()[DUKPT_KEY_INDEX]
+                )
+                val result =  pinpad.dukptLoad(dukptLoadObj)
+                if (result == 0) prefs.edit { putString("kcv", newKcv) }
+            }
+            pinpad.increaseKSN(DUKPT_KEY_INDEX, true)
+
+        } else{
+            val loginBundle = Bundle()
+            val businessId = "00000000"
+            deviceServiceEngine.login(loginBundle, businessId)
+
+            val masterKey = posParameter.masterKey
+            val masterKeyKcv = masterKey.padEnd(32, '0').hexBytes.asDesEdeKey.encrypt(ByteArray(8))
+            val pinKey = posParameter.pinKey
+
+            pinpad.apply {
+               val ret1 =  loadCipherMKey(MASTER_KEY_INDEX, masterKey.hexBytes, masterKeyKcv, MASTER_KEY_INDEX)
+                Log.d("MK--", ret1.toString())
+                val ret2 = loadWKey(PIN_KEY_INDEX, WorkKeyType.PINKEY, pinKey.hexBytes,  pinKey.hexBytes.size)
+                Log.d("SK--", ret2.toString())
+            }
+        }
 
         try {
             val minLength = 0
             val maxLength = 4
-            deviceServiceEngine.pinPad.apply {
-                setTimeOut(30)
+
+            pinpad.apply {
+                setTimeOut(60)
                 setSupportPinLen(intArrayOf(minLength,maxLength))
-                inputOnlinePin(bundle, panBlock,0, PinAlgorithmMode.ISO9564FMT1, object : OnPinPadInputListener.Stub(){
+                inputOnlinePin(bundle, panBlock,1, PinAlgorithmMode.ISO9564FMT1, object : OnPinPadInputListener.Stub(){
                     override fun onInputResult(ret: Int, pinBlock : ByteArray?, ksn: String?) {
+                        if(ret == ServiceResult.TimeOut){
+                            Toast.makeText(activity, "Timeout", Toast.LENGTH_SHORT).show()
+                        }
                         if (pinBlock != null) {
+
+                            Log.d("pinBlock--", pinBlock.hexString)
                             listener.onInputPin(pinBlock)
                         }
                     }
 
                     override fun onSendKey(p0: Byte) {
+                        if (p0 == ServiceResult.PinPad_Input_Cancel.toByte()) {
+                            listener.onInputPin(null)
+                        }
                     }
 
                 })
@@ -173,56 +257,49 @@ class MorefunEmvListener(
         val bundle = Bundle()
         bundle.putBoolean(PinPadConstrants.COMMON_IS_RANDOM, false)
         bundle.putInt(PinPadConstrants.COMMON_LAYOUT_ID, 4)
-
+        bundle.putBoolean(PinPadConstrants.COMMON_SUPPORT_KEYVOICE, true)
         bundle.putBoolean(PinPadConstrants.COMMON_IS_PHYSICAL_KEYBOARD, StringUitls.hasKeyboard(deviceServiceEngine))
 
         when (offlinePinType) {
             OFFLINE_PIN_AGAIN -> {
                 bundle.putString(
-                    PinPadConstrants.COMMON_OFFLINE_PIN_CONTENT,
+                    PinPadConstrants.TITLE_HEAD_CONTENT,
                     "Your PIN is incorrect.$offlinePinLeftTimes Attempts remaining"
                 )
             }
             OFFLINE_PIN_LAST -> {
-                bundle.putString(PinPadConstrants.COMMON_OFFLINE_PIN_CONTENT, "Last Try")
+                bundle.putString(  PinPadConstrants.TITLE_HEAD_CONTENT, "Last Try")
+            }
+            OFFLINE_PIN_NORMAL -> {
+                bundle.putString(  PinPadConstrants.TITLE_HEAD_CONTENT, "Enter your offline pin")
             }
             else -> {
-                deviceServiceEngine.emvHandler.endPBOC()
-                if (!hasResumed) {
-                    hasResumed = true
-                    continuation.resume(MorefunCardData().apply {
-                        status = CardTransactionStatus.CardRestricted
-                    })
-                }
+                bundle.putString(  PinPadConstrants.TITLE_HEAD_CONTENT, "Enter your offline pin")
             }
         }
-//        bundle.putString(PinPadConstrants.COMMON_LINE1_TEXT_CONTENT, "Total")
-//        bundle.putString(PinPadConstrants.COMMON_LINE2_TEXT_CONTENT, "$100.00")
-//        bundle.putString(PinPadConstrants.COMMON_LINE3_TEXT_CONTENT, "**** 1001")
-//        bundle.putString(PinPadConstrants.COMMON_LINE4_TEXT_CONTENT, "Please enter you card PIN")
-        bundle.putString(
-            PinPadConstrants.TITLE_HEAD_CONTENT,
-            "Enter Offline Pin"
-        )
 
         try {
-            val minLength = 0
-            val maxLength = 4
-            deviceServiceEngine.pinPad.apply {
-                setSupportPinLen(intArrayOf(minLength,maxLength))
-                setTimeOut(30)
-                inputText(bundle, object : OnPinPadInputListener.Stub(){
-                    override fun onInputResult(p0: Int, pinBlock: ByteArray?, p2: String?) {
-                        if (pinBlock != null) {
-                            listener.onInputPin(pinBlock)
+            activity.runOnUiThread {
+                val minLength = 0
+                val maxLength = 4
+                deviceServiceEngine.pinPad.apply {
+                    setSupportPinLen(intArrayOf(minLength,maxLength))
+                    setTimeOut(60)
+                    inputText(bundle, object : OnPinPadInputListener.Stub(){
+                        override fun onInputResult(p0: Int, pinBlock: ByteArray?, p2: String?) {
+                            if (pinBlock != null) {
+                                listener.onInputPin(pinBlock)
+                            }
                         }
-                    }
 
-                    override fun onSendKey(p0: Byte) {
-                        TODO("Not yet implemented")
-                    }
+                        override fun onSendKey(p0: Byte) {
+                            if (p0 == ServiceResult.PinPad_Input_Cancel.toByte()) {
+                                listener.onInputPin(null)
+                            }
+                        }
 
-                }, DispTextMode.PASSWORD)
+                    }, DispTextMode.PASSWORD)
+                }
             }
         }
         catch (e: Exception){
@@ -255,16 +332,16 @@ class MorefunEmvListener(
 
     private fun emvFinish(retCode : Int, data : Bundle?){
         when(retCode){
-            ServiceResult.Success -> {
-
+            ServiceResult.Success, ServiceResult.Emv_Declined -> {
+                applyCardData()
             }
             ServiceResult.Emv_Terminate -> {
-
+                cardData.status = CardTransactionStatus.Failure
             }
             ServiceResult.TimeOut -> {
                 cardData.status = CardTransactionStatus.Timeout
             }
-            ServiceResult.Emv_Declined, ServiceResult.Fail -> {
+             ServiceResult.Fail -> {
                 cardData.status = CardTransactionStatus.Failure
             }
             ServiceResult.Emv_Cancel -> {
@@ -280,39 +357,95 @@ class MorefunEmvListener(
         }
     }
 
-//    private fun applyCardData() {
-//
-//        cardData.mIccString = getField55().uppercase()
-//        val cardDataInfo = emvDevice.iccCardInfo
-//        cardData.apply {
-//            pan = cardDataInfo.cardNO
-//            track2 = getTLV(0x57)?.value.toString().uppercase()
-//            var markerIndex = track2.indexOf("D", ignoreCase = true)
-//            if (markerIndex < 0) {
-//                markerIndex = track2.indexOf("=")
-//            }
-//            src = track2.substring(markerIndex + 5, markerIndex + 8)
-//            status = CardTransactionStatus.Success
-//            transactionAmount = getTLV(0x9F02)?.value.toString()
-//            exp = getTLV(0x5F24)?.value.toString()
-//            holder = getTLV(0x5F20)?.toHexString()?.hexToAsci()?.replace("/", " ")?.drop(3)?.trim().toString()
-//            cardSequenceNumber = getTLV(0x5F34)?.value.toString()
-//            aid = getTLV(0x9F06)?.value.toString().uppercase()
-//            cardMethod = cardReaderEvent
-//        }
-//        val tvr = getTLV(0x95)?.byteValue
-//        if (tvr?.isNotEmpty() == true && tvr.last() == 1.toByte()) {
-//            cardData.status = CardTransactionStatus.OfflinePinVerifyError
-//        }
-//    }
+    fun getValue(tag : String,isHex : Boolean = true) : String{
+        return EmvUtils.getPbocData(tag, isHex, deviceServiceEngine)
+    }
+
+    fun String.hexToAsci(): String {
+        val output = StringBuilder()
+        // Process two hex characters at a time
+        for (i in indices step 2) {
+            val str = this.substring(i, i + 2)
+            val charCode = str.toInt(16)
+            output.append(charCode.toChar())
+        }
+        return output.toString()
+    }
+
+    private fun applyCardData() {
+        cardData.mIccString = getField55().uppercase()
+        cardData.apply {
+            track2 = getValue(EmvDataSource.GET_TRACK2_TAG_6B)
+            var markerIndex = track2.indexOf("D", ignoreCase = true)
+            if (markerIndex < 0) {
+                markerIndex = track2.indexOf("=")
+            }
+            src = track2.substring(markerIndex + 5, markerIndex + 8)
+            status = CardTransactionStatus.Success
+            transactionAmount = getValue("9F02")
+            exp = getValue("5F24")
+            holder = getValue("5F20").hexToAsci().replace("/", " ")
+            cardSequenceNumber = getValue("5F34")
+            aid = getValue("4F")
+            cardMethod = cardReaderEvent
+        }
+        val tvr = getValue("95").hexBytes
+        if (tvr?.isNotEmpty() == true && tvr.last() == 1.toByte()) {
+            cardData.status = CardTransactionStatus.OfflinePinVerifyError
+        }
+        Log.d("track 2", cardData.track2)
+        Log.d("pan", cardData.pan)
+        Log.d("amount", cardData.transactionAmount)
+        Log.d("exp", cardData.exp)
+        Log.d("src", cardData.src)
+        Log.d("holder", cardData.holder)
+        Log.d("csn", cardData.cardSequenceNumber)
+        Log.d("aid", cardData.aid)
+        Log.d("iccString", cardData.iccString)
+        Log.d("card Method", cardData.cardMethod.toString())
+        Log.d("status", cardData.status.toString())
+        Log.d("pinBlock", cardData.pinBlock)
+        Log.d("amount__", getValue("9F02"))
+
+    }
 
     private fun onlineProc(){
         val online = Bundle()
         val onlineRespCode = "00"
-        val arpcData: ByteArray = EmvUtils.getExampleARPCData()
+        val arpcData = EmvUtils.getExampleARPCData()
         online.putString(EmvOnlineResult.REJCODE, onlineRespCode)
         online.putByteArray(EmvOnlineResult.RECVARPC_DATA, arpcData)
         deviceServiceEngine.emvHandler.onSetOnlineProcResponse(ServiceResult.Success, online)
+    }
+
+    private fun getField55(): String {
+        if (field55 != null) return field55!!
+
+        val tags = arrayOf(
+            "82",
+            "84",
+            "95",
+            "9F26",
+            "9F27",
+            "9F10",
+            "9F37",
+            "9F36",
+            "9A",
+            "9C",
+            "9F02",
+            "9F03",
+            "5F2A",
+            "9F1A",
+            "9F03",
+            "9F33",
+            "9F34",
+            "9F35",
+            "9F09",
+            "9F41"
+        )
+
+        field55 = EmvUtils.getTLVDatas(tags, deviceServiceEngine)
+        return field55!!
     }
 
 

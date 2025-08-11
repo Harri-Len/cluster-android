@@ -78,7 +78,7 @@ fun BalanceCard() {
         modifier = Modifier
             .heightIn(100.dp, 120.dp)
             .fillMaxWidth()
-            .padding(6.dp),
+            .padding(3.dp),
         elevation = 2.dp,
         backgroundColor = colorResource(R.color.colorBalanceCardBg),
         contentColor = MaterialTheme.colors.onSecondary,
@@ -87,7 +87,7 @@ fun BalanceCard() {
         Column(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
-                .padding(16.dp),
+                .padding(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically){
                 Text(

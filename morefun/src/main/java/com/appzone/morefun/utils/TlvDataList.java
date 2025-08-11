@@ -5,7 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 
 public class TlvDataList {
-    private List<TlvData> data = new ArrayList<TlvData>();
+    private static List<TlvData> data = new ArrayList<TlvData>();
 
     public static TlvDataList fromBinary(byte[] data) {
         TlvDataList l = new TlvDataList();
@@ -41,7 +41,7 @@ public class TlvDataList {
         return null != getTLV(tag);
     }
 
-    public TlvData getTLV(String tag) {
+    public static TlvData getTLV(String tag) {
         for (TlvData d : data) {
             if (d.getTag().equals(tag)) {
                 return d;

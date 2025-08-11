@@ -276,4 +276,26 @@ public class EmvUtils {
 
         }
     }
+
+    public static String getTLVDatas(String[] tags,DeviceServiceEngine deviceServiceEngine) {
+        for (int i = 0; i < tags.length; i++) {
+            tags[i] = tags[i].toUpperCase();
+        }
+        try {
+            byte[] buffer = new byte[3096];
+
+            Bundle bundle = new Bundle();
+            bundle.putInt(DukptCalcObj.Param.DUKPT_KEY_INDEX, 0);
+
+            int byteNum = deviceServiceEngine.getEmvHandler().readEmvData(tags, buffer, bundle);
+            if (byteNum > 0) {
+                return HexUtil.bytesToHexString(HexUtil.subByte(buffer, 0, byteNum));
+            } else {
+                return "";
+            }
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
 }

@@ -2,6 +2,8 @@ package com.appzone.morefun
 
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.graphics.Typeface
+import android.os.Binder
 import android.os.Bundle
 import android.os.IBinder
 import android.view.Gravity
@@ -61,6 +63,7 @@ class MorefunPrinter(override val context: Context, override val dialogProvider:
     ): PrinterStatus {
         val config = Bundle()
         config.putInt(PrinterConfig.COMMON_GRAYLEVEL, PrinterConfig.PRINT_DENSITY_NORMAL)
+        config.putInt(PrinterConfig.COMMON_TYPEFACE, Typeface.NORMAL)
         printer?.setConfig(config)
         for (node in printJob.nodes) when (node) {
             is TextNode -> printer?.printText(node)
@@ -71,7 +74,7 @@ class MorefunPrinter(override val context: Context, override val dialogProvider:
         return suspendCoroutine { continuation ->
             printer?.startPrint(object :  OnPrintListener{
                 override fun asBinder(): IBinder {
-                    TODO("Not yet implemented")
+                    return Binder()
                 }
 
                 override fun onPrintResult(p0: Int) {
@@ -116,7 +119,7 @@ class MorefunPrinter(override val context: Context, override val dialogProvider:
             node.wordFont < 15 -> FontFamily.SMALL
             else -> FontFamily.SMALL
         }
-        appendPrnStr(node.text, fontSize, node.isBold)
+        appendPrnStr(if (node.align == Alignment.LEFT) node.text else node.text.printAlignCenter(), fontSize, node.isBold)
         walkPaper(node.walkPaperAfterPrint)
     }
 
@@ -126,11 +129,13 @@ class MorefunPrinter(override val context: Context, override val dialogProvider:
         }
     }
 
+    private fun String.printAlignCenter(paperWidth : Int = 42) : String{
+        val clean = this.trim()
+        if (clean.length >= paperWidth) return clean
+        val padding = paperWidth - clean.length
+        val padStart = padding / 2
+        val padEnd = padding - padStart
+        return " ".repeat(padStart) + clean + " ".repeat(padEnd)
+    }
 
-    private inline val Alignment.toPrintAlign
-        get() = when (this) {
-            Alignment.LEFT -> Gravity.START
-            Alignment.RIGHT -> Gravity.END
-            else -> Gravity.CENTER
-        }
 }
