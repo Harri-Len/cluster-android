@@ -350,6 +350,18 @@ class TridentEmvListener(
         if (tvr?.isNotEmpty() == true && tvr.last() == 1.toByte()) {
             cardData.status = CardTransactionStatus.OfflinePinVerifyError
         }
+        Log.d("track 2", cardData.track2)
+        Log.d("pan", cardData.pan)
+        Log.d("amount", cardData.transactionAmount)
+        Log.d("exp", cardData.exp)
+        Log.d("src", cardData.src)
+        Log.d("holder", cardData.holder)
+        Log.d("csn", cardData.cardSequenceNumber)
+        Log.d("aid", cardData.aid)
+        Log.d("iccString", cardData.iccString)
+        Log.d("card Method", cardData.cardMethod.toString())
+        Log.d("status", cardData.status.toString())
+        Log.d("pinBlock", cardData.pinBlock)
     }
 
     private fun tripleDesDecrypt(pinKey: ByteArray, encryptedPinBlock: ByteArray): ByteArray {

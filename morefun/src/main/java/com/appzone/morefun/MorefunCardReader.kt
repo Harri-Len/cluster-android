@@ -12,11 +12,13 @@ import com.cluster.pos.card.CardReader
 import com.cluster.pos.card.CardReaderEvent
 import com.cluster.pos.card.CardReaderEventListener
 import com.morefun.yapi.ServiceResult
+import com.morefun.yapi.device.reader.icc.ICCSearchResult
 import com.morefun.yapi.device.reader.icc.IccCardType
 import com.morefun.yapi.device.reader.icc.IccReaderSlot
 import com.morefun.yapi.device.reader.icc.OnSearchIccCardListener
 import com.morefun.yapi.device.reader.mag.MagCardInfoEntity
 import com.morefun.yapi.device.reader.mag.OnSearchMagCardListener
+import com.morefun.yapi.emv.EmvChannelType
 import com.morefun.yapi.emv.EmvTermCfgConstrants
 import com.morefun.yapi.emv.EmvTransDataConstrants
 import com.morefun.yapi.engine.DeviceServiceEngine
@@ -87,7 +89,7 @@ class MorefunCardReader(
                 continuation = continuation,
                 defaultPosParameter = defaultPosParameter
             )
-            deviceServiceEngine.emvHandler.emvTrans(getTransBundle(amountStr),emvListener)
+            deviceServiceEngine.emvHandler.emvTrans(getTransBundle(),emvListener)
         }
         return cardData
     }
@@ -187,7 +189,7 @@ class MorefunCardReader(
         return bundle
     }
 
-    private fun getTransBundle(amount : String) : Bundle {
+    private fun getTransBundle() : Bundle {
         val bundle = Bundle()
         val managementData = get<PosParameter>().managementData
 
@@ -197,16 +199,15 @@ class MorefunCardReader(
         bundle.putBoolean(EmvTransDataConstrants.CONTACT_SERVICE_SWITCH, false)
         bundle.putBoolean(EmvTransDataConstrants.SELECT_APP_RETURN_AID, false)
         bundle.putBoolean(EmvTransDataConstrants.SELECT_APP_RETURN_PRIORITY, true)
-
+        bundle.putInt(EmvTransDataConstrants.CHANNELTYPE, EmvChannelType.FROM_ICC)
         bundle.putInt(EmvTransDataConstrants.CHECK_CARD_TIME_OUT, 30)
-        bundle.putInt(EmvTransDataConstrants.ISQPBOCFORCEONLINE, 1)
 
         bundle.putByte(EmvTransDataConstrants.B9C, 0x00.toByte())
 
         bundle.putString(EmvTransDataConstrants.TRANSDATE, SimpleDateFormat("yyMMdd", Locale.getDefault()).format(Date()))
         bundle.putString(EmvTransDataConstrants.TRANSTIME, SimpleDateFormat("hhmmss", Locale.getDefault()).format(Date()))
         bundle.putString(EmvTransDataConstrants.SEQNO, "0001")
-        bundle.putString(EmvTransDataConstrants.TRANSAMT, amount)
+        bundle.putString(EmvTransDataConstrants.TRANSAMT, sessionData.amount.toString().padStart(12, '0').takeLast(12))
         bundle.putString(EmvTransDataConstrants.MERID,  managementData.cardAcceptorId)
         bundle.putString(EmvTransDataConstrants.TERMID,   get<PosConfig>().terminalId)
 

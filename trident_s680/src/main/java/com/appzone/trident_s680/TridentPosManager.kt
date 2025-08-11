@@ -105,7 +105,8 @@ class TridentPosManager(
             aid.floorLimit = jsonObject.tflDomestic22.hexBytes
             aid.threshold = jsonObject.offlineThresholdDomestic24.hexBytes
             aid.cvmRequiredLimit = "000000000000".hexBytes
-            emvDevice.addAID(aid)
+            val ret1 = emvDevice.addAID(aid)
+            Log.d("ret2--", ret1.toString())
         }
     }
 
@@ -125,7 +126,8 @@ class TridentPosManager(
             capk.expireDate = "251231"
             capk.checkSum = jsonObject.hash39.hexBytes
             capk.exponent = jsonObject.exponent38.hexBytes
-            emvDevice.addCAPK(capk)
+            val ret3 = emvDevice.addCAPK(capk)
+            Log.d("ret3--", ret3.toString())
         }
     }
     override fun cleanUpEmv() {
