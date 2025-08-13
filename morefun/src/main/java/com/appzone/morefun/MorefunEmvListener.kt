@@ -1,14 +1,18 @@
 package com.appzone.morefun
 
 import android.app.AlertDialog
+import android.content.Context
 import android.os.Bundle
 import android.os.RemoteException
 import android.util.Log
 import android.widget.Toast
 import androidx.core.content.edit
 import com.appzone.morefun.utils.EmvUtils
+import com.appzone.morefun.utils.HexUtil
 import com.appzone.morefun.utils.StringUitls
 import com.cluster.core.data.prefs.getEncryptedSharedPreferences
+import com.cluster.core.dukpt.PinBlockHelper
+import com.cluster.core.dukpt.SharedPref
 import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.util.debugOnly
 import com.cluster.pos.PosManager
@@ -16,12 +20,17 @@ import com.cluster.pos.PosParameter
 import com.cluster.pos.card.CardData
 import com.cluster.pos.card.CardReaderEvent
 import com.cluster.pos.card.CardTransactionStatus
+import com.cluster.pos.extensions.bytesToHexString
 import com.cluster.pos.extensions.hexBytes
 import com.cluster.pos.extensions.hexString
 import com.cluster.pos.utils.asDesEdeKey
 import com.cluster.pos.utils.encrypt
 import com.morefun.yapi.ServiceResult
 import com.morefun.yapi.device.pinpad.DispTextMode
+import com.morefun.yapi.device.pinpad.DukptCalcObj
+import com.morefun.yapi.device.pinpad.DukptCalcObj.DukptAlgEnum
+import com.morefun.yapi.device.pinpad.DukptCalcObj.DukptOperEnum
+import com.morefun.yapi.device.pinpad.DukptCalcObj.DukptTypeEnum
 import com.morefun.yapi.device.pinpad.DukptLoadObj
 import com.morefun.yapi.device.pinpad.OnPinPadInputListener
 import com.morefun.yapi.device.pinpad.PinAlgorithmMode
@@ -32,6 +41,8 @@ import com.morefun.yapi.emv.EmvOnlineResult
 import com.morefun.yapi.emv.OnEmvProcessListener
 import com.morefun.yapi.engine.DeviceServiceEngine
 import org.koin.core.component.KoinComponent
+import javax.crypto.Cipher
+import javax.crypto.spec.SecretKeySpec
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
 
@@ -46,14 +57,13 @@ class MorefunEmvListener(
     private val OFFLINE_PIN_AGAIN = 0x02
     private val OFFLINE_PIN_LAST = 0x01
     private val OFFLINE_PIN_NORMAL = 0x03
-    private val DUKPT_KEY_INDEX = 0
-    private val MASTER_KEY_INDEX = 0
-    private val PIN_KEY_INDEX = 0
+    private val KEY_INDEX = 1
     private var offlinePinLeftTimes = 3
     private val cardData = MorefunCardData()
     private val dialogProvider = activity.dialogProvider
     private var field55: String? = null
     private var hasResumed: Boolean = false
+    private val pinBlockHelper = PinBlockHelper()
     private val prefs = activity.getEncryptedSharedPreferences("com.morefun.manager")
     override fun onSelApp(p0: MutableList<String>?, p1: Boolean) {
         if (p0 != null) {
@@ -79,7 +89,7 @@ class MorefunEmvListener(
             return
         }
         if(isOnlinePin){
-            val cardNo = cardData.pan
+            val cardNo = cardData.pan.replace("F", "")
             inputOnlinePin(cardNo, object : OnInputPinListener{
                 override fun onInputPin(pinBlock: ByteArray?) {
                     deviceServiceEngine.emvHandler.onSetCardHolderInputPin(pinBlock)
@@ -193,12 +203,12 @@ class MorefunEmvListener(
                     ipekBytes.hexString,
                     ksnBytes.hexString,
                     DukptLoadObj.DukptKeyTypeEnum.DUKPT_BDK_PLAINTEXT,
-                    DukptLoadObj.DukptKeyIndexEnum.values()[DUKPT_KEY_INDEX]
+                    DukptLoadObj.DukptKeyIndexEnum.values()[KEY_INDEX]
                 )
                 val result =  pinpad.dukptLoad(dukptLoadObj)
                 if (result == 0) prefs.edit { putString("kcv", newKcv) }
             }
-            pinpad.increaseKSN(DUKPT_KEY_INDEX, true)
+            pinpad.increaseKSN(KEY_INDEX, true)
 
         } else{
             val loginBundle = Bundle()
@@ -206,14 +216,10 @@ class MorefunEmvListener(
             deviceServiceEngine.login(loginBundle, businessId)
 
             val masterKey = posParameter.masterKey
-            val masterKeyKcv = masterKey.padEnd(32, '0').hexBytes.asDesEdeKey.encrypt(ByteArray(8))
             val pinKey = posParameter.pinKey
-
             pinpad.apply {
-               val ret1 =  loadCipherMKey(MASTER_KEY_INDEX, masterKey.hexBytes, masterKeyKcv, MASTER_KEY_INDEX)
-                Log.d("MK--", ret1.toString())
-                val ret2 = loadWKey(PIN_KEY_INDEX, WorkKeyType.PINKEY, pinKey.hexBytes,  pinKey.hexBytes.size)
-                Log.d("SK--", ret2.toString())
+                loadPlainMKey(KEY_INDEX, masterKey.hexBytes, masterKey.hexBytes.size, true)
+                loadPlainWKey(KEY_INDEX, WorkKeyType.PINKEY,pinKey.hexBytes,pinKey.hexBytes.size)
             }
         }
 
@@ -222,17 +228,37 @@ class MorefunEmvListener(
             val maxLength = 4
 
             pinpad.apply {
-                setTimeOut(60)
+                setTimeOut(30)
                 setSupportPinLen(intArrayOf(minLength,maxLength))
-                inputOnlinePin(bundle, panBlock,1, PinAlgorithmMode.ISO9564FMT1, object : OnPinPadInputListener.Stub(){
+                inputOnlinePin(bundle, panBlock ,KEY_INDEX, PinAlgorithmMode.ISO9564FMT1, object : OnPinPadInputListener.Stub(){
                     override fun onInputResult(ret: Int, pinBlock : ByteArray?, ksn: String?) {
                         if(ret == ServiceResult.TimeOut){
                             Toast.makeText(activity, "Timeout", Toast.LENGTH_SHORT).show()
                         }
-                        if (pinBlock != null) {
-
-                            Log.d("pinBlock--", pinBlock.hexString)
+                        pinBlock?.let {
                             listener.onInputPin(pinBlock)
+                            if(dukptConfig != null){
+                                val dukptCalcObj = DukptCalcObj(
+                                    DukptCalcObj.DukptKeyIndexEnum.values()[KEY_INDEX],
+                                    DukptTypeEnum.DUKPT_DES_KEY_DATA1,
+                                    DukptOperEnum.DUKPT_DECRYPT,
+                                    DukptAlgEnum.DUKPT_ALG_CBC,
+                                    it.hexString
+                                )
+                                val dukptBundle = pinpad.dukptCalcDes(dukptCalcObj)
+                                val decryptedPinBlock  = dukptBundle.getString(DukptCalcObj.DUKPT_DATA)
+                                val storedKsn = SharedPref[activity, "ksn", ""]
+                                val incrementKsn = incrementKsn(activity, storedKsn.orEmpty())
+                                val workingKey = pinBlockHelper.getSessionKey(PosManager.IPEK, incrementKsn)
+                                val encryptedPinBlock = pinBlockHelper.desEncryptDukpt(workingKey, decryptedPinBlock.orEmpty())
+                                val transactionKsn = pinBlockHelper.generateTransKsn(incrementKsn)
+                                cardData.pinBlock = encryptedPinBlock
+                                cardData.ksnData = transactionKsn?.uppercase()
+                            } else{
+                                val decryptedPinBlock = tripleDesDecrypt(posParameter.pinKey.hexBytes, it)
+                                val newPinblock = posParameter.pinKey.hexBytes.asDesEdeKey.encrypt(decryptedPinBlock).copyOf(8)
+                                cardData.pinBlock = newPinblock.hexString
+                            }
                         }
                     }
 
@@ -284,7 +310,7 @@ class MorefunEmvListener(
                 val maxLength = 4
                 deviceServiceEngine.pinPad.apply {
                     setSupportPinLen(intArrayOf(minLength,maxLength))
-                    setTimeOut(60)
+                    setTimeOut(30)
                     inputText(bundle, object : OnPinPadInputListener.Stub(){
                         override fun onInputResult(p0: Int, pinBlock: ByteArray?, p2: String?) {
                             if (pinBlock != null) {
@@ -390,23 +416,29 @@ class MorefunEmvListener(
             cardMethod = cardReaderEvent
         }
         val tvr = getValue("95").hexBytes
-        if (tvr?.isNotEmpty() == true && tvr.last() == 1.toByte()) {
+        if (tvr.isNotEmpty() && tvr.last() == 1.toByte()) {
             cardData.status = CardTransactionStatus.OfflinePinVerifyError
         }
-        Log.d("track 2", cardData.track2)
-        Log.d("pan", cardData.pan)
-        Log.d("amount", cardData.transactionAmount)
-        Log.d("exp", cardData.exp)
-        Log.d("src", cardData.src)
-        Log.d("holder", cardData.holder)
-        Log.d("csn", cardData.cardSequenceNumber)
-        Log.d("aid", cardData.aid)
-        Log.d("iccString", cardData.iccString)
-        Log.d("card Method", cardData.cardMethod.toString())
-        Log.d("status", cardData.status.toString())
-        Log.d("pinBlock", cardData.pinBlock)
-        Log.d("amount__", getValue("9F02"))
+    }
 
+    private fun incrementKsn(context: Context, iKsn: String) : String {
+        var ksnValue = iKsn
+        ksnValue = ksnValue.substring(0, ksnValue.length - 5)
+        val counter = SharedPref[context, "ksnCounter", "0"]!!.toLong().plus(1)
+        SharedPref[activity, "ksnCounter"] = counter.toString()
+        if(counter > 99997){
+            SharedPref[activity, "ksnCounter"] = PosManager.KsnCounter
+        }
+        ksnValue += counter.toString().padStart(5, '0')
+        return ksnValue
+    }
+
+
+    private fun tripleDesDecrypt(pinKey: ByteArray, encryptedPinBlock: ByteArray): ByteArray {
+        val cipher = Cipher.getInstance("DESede/ECB/NoPadding")
+        val secretKeySpec = SecretKeySpec(pinKey, "DESede")
+        cipher.init(Cipher.DECRYPT_MODE, secretKeySpec)
+        return cipher.doFinal(encryptedPinBlock)
     }
 
     private fun onlineProc(){
