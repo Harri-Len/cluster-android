@@ -113,10 +113,9 @@ class MorefunPrinter(override val context: Context, override val dialogProvider:
 
     private fun Printer.printText(node: TextNode) {
         val fontSize = when {
-            node.wordFont > 30 -> FontFamily.BIG
+            node.wordFont > 30 -> FontFamily.MIDDLE
             node.wordFont >= 20 -> FontFamily.MIDDLE
-            node.wordFont >= 15 -> FontFamily.MIDDLE
-            node.wordFont < 15 -> FontFamily.SMALL
+            node.wordFont < 20 -> FontFamily.MIDDLE
             else -> FontFamily.SMALL
         }
         appendPrnStr(if (node.align == Alignment.LEFT) node.text else node.text.printAlignCenter(), fontSize, node.isBold)
