@@ -22,6 +22,53 @@ public class HexUtil {
         return result;
     }
 
+    public static String stringToHex(String input) {
+        StringBuilder sb = new StringBuilder();
+        for (char c : input.toCharArray()) {
+            sb.append(String.format("%02X", (int) c));
+        }
+        return sb.toString();
+    }
+
+
+    public static byte hexChar2Byte(char c) {
+        if (c >= '0' && c <= '9') {
+            return (byte) (c - '0');
+        } else if (c >= 'a' && c <= 'f') {
+            return (byte) (c - 'a' + 10);
+        } else if (c >= 'A' && c <= 'F') {
+            return (byte) (c - 'A' + 10);
+        } else {
+            return -1;
+        }
+    }
+
+    public static byte[] hexString2ByteArray(String hexStr) {
+        if (hexStr == null) {
+            return null;
+        }
+
+        if (hexStr.length() % 2 != 0) {
+            return null;
+        }
+        byte[] data = new byte[hexStr.length() / 2];
+        for (int i = 0; i < hexStr.length() / 2; i++) {
+            char hc = hexStr.charAt(2 * i);
+            char lc = hexStr.charAt(2 * i + 1);
+            byte hb = hexChar2Byte(hc);
+            byte lb = hexChar2Byte(lc);
+
+            if (hb < 0 || lb < 0) {
+                return null;
+            }
+
+            int n = hb << 4;
+            data[i] = (byte) (n + lb);
+        }
+
+        return data;
+    }
+
     public static byte asc_to_bcd(byte asc) {
         byte bcd;
 

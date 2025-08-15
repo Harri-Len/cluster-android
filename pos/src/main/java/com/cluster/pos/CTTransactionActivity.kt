@@ -248,7 +248,7 @@ abstract class CTTransactionActivity : PosActivity() {
                         return@launch
                     }
 
-                    if(Platform.deviceType !in setOf(7,9, 10, 11)) {
+                    if(Platform.deviceType !in setOf(7,9, 10)) {
                         if (cardData.pinBlock.isBlank()) {
                             dialogProvider.hideProgressBar()
                             renderTransactionFailure("Could not validate PIN")

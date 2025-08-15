@@ -163,7 +163,7 @@ class MorefunCardReader(
         val bundle = Bundle()
         bundle.putByteArray(
             EmvTermCfgConstrants.TERMCAP,
-            byteArrayOf(0xE0.toByte(), 0xE0.toByte(), 0xC8.toByte())
+            byteArrayOf(0xE0.toByte(), 0x60.toByte(), 0xC8.toByte())
         )
         bundle.putByteArray(
             EmvTermCfgConstrants.ADDTERMCAP,
@@ -174,14 +174,9 @@ class MorefunCardReader(
             byteArrayOf(0xF2.toByte(), 0x00.toByte(), 0xF0.toByte(), 0xA0.toByte(), 0x01.toByte())
         )
         bundle.putByte(EmvTermCfgConstrants.TERMTYPE, 0x22.toByte())
-        bundle.putByteArray(
-            EmvTermCfgConstrants.COUNTRYCODE,
-            byteArrayOf(0x03.toByte(), 0x56.toByte())
-        )
-        bundle.putByteArray(
-            EmvTermCfgConstrants.CURRENCYCODE,
-            byteArrayOf(0x03.toByte(), 0x56.toByte())
-        )
+        bundle.putByteArray(EmvTermCfgConstrants.COUNTRYCODE, byteArrayOf(0x05.toByte(), 0x66.toByte()))
+        bundle.putByteArray(EmvTermCfgConstrants.CURRENCYCODE, byteArrayOf(0x05.toByte(), 0x66.toByte()))
+
         bundle.putByteArray(
             EmvTermCfgConstrants.TRANS_PROP_9F66,
             byteArrayOf(0x36, 0x00.toByte(), 0xc0.toByte(), 0x00.toByte())
@@ -193,12 +188,13 @@ class MorefunCardReader(
         val bundle = Bundle()
         val managementData = get<PosParameter>().managementData
 
-        bundle.putBoolean(EmvTransDataConstrants.FORCE_ONLINE_CALL_PIN, false)
+        bundle.putBoolean(EmvTransDataConstrants.FORCE_ONLINE_CALL_PIN, true)
         bundle.putBoolean(EmvTransDataConstrants.EMV_TRANS_ENABLE_CONTACTLESS, false)
         bundle.putBoolean(EmvTransDataConstrants.EMV_TRANS_ENABLE_CONTACT, true)
         bundle.putBoolean(EmvTransDataConstrants.CONTACT_SERVICE_SWITCH, false)
         bundle.putBoolean(EmvTransDataConstrants.SELECT_APP_RETURN_AID, false)
         bundle.putBoolean(EmvTransDataConstrants.SELECT_APP_RETURN_PRIORITY, true)
+        bundle.putInt(EmvTransDataConstrants.ISQPBOCFORCEONLINE, 1)
         bundle.putInt(EmvTransDataConstrants.CHANNELTYPE, EmvChannelType.FROM_ICC)
         bundle.putInt(EmvTransDataConstrants.CHECK_CARD_TIME_OUT, 30)
 
