@@ -145,8 +145,15 @@ class TridentPosManager(
             }
         }
         override fun isCompatible(context: Context): Boolean {
-            val manufacturerName = Build.BRAND
-            return manufacturerName.contains("sprd", ignoreCase = true)
+            return try{
+                val cardDevice = POSDeviceManager.getInstance().iccCardDevice
+                cardDevice.isCardExist
+                true
+            }catch (err : Exception){
+                debugOnly { Log.e("TridentPos", err.message, err) }
+                FirebaseCrashlytics.getInstance().recordException(err)
+                false
+            }
         }
         override fun setup(context: Context) {
         }
