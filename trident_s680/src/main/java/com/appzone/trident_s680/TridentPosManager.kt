@@ -146,7 +146,7 @@ class TridentPosManager(
         }
         override fun isCompatible(context: Context): Boolean {
             val manufacturerName = Build.BRAND
-            return false
+            return manufacturerName.contains("sprd", ignoreCase = true)
         }
         override fun setup(context: Context) {
         }

@@ -137,8 +137,8 @@ class MorefunPosManager( private val activity: CreditClubActivity) : PosManager,
         }
 
         override fun isCompatible(context: Context): Boolean {
-            val manufacturerName = Build.MANUFACTURER
-            return true
+            val name = context.packageManager.getPackageInfo("com.morefun.ysdk", 0).packageName
+            return name != null
         }
 
         override fun setup(context: Context) {
