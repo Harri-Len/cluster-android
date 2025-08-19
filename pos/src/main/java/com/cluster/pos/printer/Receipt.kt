@@ -415,12 +415,7 @@ fun goKollectCTReceipt(
     preferences: SharedPreferences
 ) = printJob {
 
-    if(context.localStorage.institutionLogo != null){
-        val institutionLogo : Bitmap = retrieveBitMap("INSTITUTION_LOGO_BITMAP", preferences, true)
-        logoUrl(institutionLogo)
-    } else {
-        logo()
-    }
+    goKollectLogo()
 
     if (isReprint) {
         text(

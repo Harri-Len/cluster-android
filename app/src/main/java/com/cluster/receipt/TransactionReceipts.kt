@@ -580,6 +580,52 @@ fun cardTransferReportReceipt(
 
 }
 
+fun gokollectReportReceipt(
+    context: Context,
+    request: GokollectRequest,
+    isSuccessful: Boolean = false,
+    reason: String? = null,
+    responseCode: String?,
+    preferences: SharedPreferences
+) = printJob{
+
+    goKollectLogo()
+
+    text(
+        text = context.localStorage.institutionName.toString(),
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
+        text = "GOKOLLECT PAYMENT",
+        align = Alignment.MIDDLE,
+        fontSize = 35,
+    )
+    text(
+        """
+        |Agent Code: ${context.localStorage.agent?.agentCode}
+        |Agent Phone: ${context.localStorage.agentPhone}
+        |Agent Address: ${context.localStorage.agentCurrentAddress}
+        |--------------------------
+        |Transfer Amount: ${request.transferAmount.toCurrencyFormat()}
+        |Withdrawal Amount: ${request.withdrawalAmount.toCurrencyFormat()}
+        |Beneficiary Name: ${request.customerName.uppercase()}
+        |Payment Mode: ${request.paymentMode}
+        |Service Type: ${request.serviceType}
+        |Transfer Status : ${request.transferStatus}
+        |Reference: ${request.retrievalReferenceNumber}
+        """.trimMargin()
+    )
+    transactionStatus(
+        context = context,
+        isSuccessful = isSuccessful,
+        responseCode = responseCode!!,
+        reason = reason,
+    )
+    footer(context)
+
+}
+
 fun payWithTransferReceipt(
     context: Context,
     request: PWTReceiptRequest,

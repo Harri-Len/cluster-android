@@ -216,6 +216,53 @@ fun cardTransferReport(
 }
 
 @Composable
+fun goKollectReport(
+    custName : String,
+    paymentMode : String,
+    serviceType : String,
+    amountWithdrawn : String,
+    amountSent : String,
+    transferStatus : String,
+    gokollectReference : String,
+    rrn : String,
+    print : () -> Unit,
+    share: () -> Unit
+){
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colorResource(id = R.color.BGLight))
+        ) {
+            rowItem(item = "Customer Name", itemValue = custName)
+            rowItem(item = "Payment Mode", itemValue = paymentMode)
+            rowItem(item = "Service Type", itemValue = serviceType)
+            rowItem(item = "Amount Withdrawn", itemValue = amountWithdrawn)
+            rowItem(item = "Amount Transferred", itemValue = amountSent)
+            rowItem(item = "Transfer Status", itemValue = transferStatus)
+            rowItem(item = "GoKollect Reference", itemValue = gokollectReference)
+            rowItem(item = "Transaction Ref.", itemValue = rrn)
+        }
+        Row(
+            modifier = Modifier
+                .padding(top = 30.dp, start = 10.dp, end = 10.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            receiptButton(
+                print = { print() },
+                share = {share() }
+            )
+        }
+    }
+}
+
+@Composable
 fun commBankTransferReport(
     acctNum: String,
     amount: String,

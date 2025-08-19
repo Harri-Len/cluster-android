@@ -9,6 +9,7 @@ import com.cluster.core.data.prefs.LocalStorage.Companion.COLLECTION
 import com.cluster.core.data.prefs.LocalStorage.Companion.CROSS_BANK_TOKEN_WITHDRAWAL
 import com.cluster.core.data.prefs.LocalStorage.Companion.DEPOSIT
 import com.cluster.core.data.prefs.LocalStorage.Companion.FUNDS_TRANSFER_COMMERCIAL_BANK
+import com.cluster.core.data.prefs.LocalStorage.Companion.GOKOLLECT
 import com.cluster.core.data.prefs.LocalStorage.Companion.LOCAL_FUNDS_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.PAY_WITH_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.REGISTRATION
@@ -61,7 +62,8 @@ enum class TransactionType(val code: Int, var label: String) {
     Nothing(16, "No Transactions Enabled"),
     PayWithTransfer(40, "Pay With Transfer"),
     CardTransfer(41, "Card Transfer"),
-    CollectionPayment(32, "Collections");
+    CollectionPayment(32, "Collections"),
+    GoKollectPayment(43, "GoKollectPayment");
 
     companion object {
 
@@ -87,6 +89,7 @@ fun String.toTransactionType() : String {
         COLLECTION -> "CollectionPayment"
         CROSS_BANK_TOKEN_WITHDRAWAL -> "CrossBankTokenWithdrawal"
         REGISTRATION -> "Registration"
+        GOKOLLECT -> "GoKollectPayment"
         else -> "Nothing"
     }
 }

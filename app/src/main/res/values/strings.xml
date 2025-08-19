@@ -546,4 +546,5 @@
     <!-- Strings related to app flavor -->
     <string name="novus_flavor">novusmfb</string>
     <string name="terms_and_condition">Terms And Condition</string>
+    <string name="we_d_love_your_feedback">We\'d Love Your Feedback</string>
 </resources>

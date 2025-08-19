@@ -246,10 +246,15 @@ abstract class CTTransactionActivity : PosActivity() {
 
                     val thisMonth = Instant.now().format("yyMM").toInt()
 
-                    if (cardData.exp.substring(0, 4).toInt() < thisMonth) {
+                    val cardExpiryDate = cardData.exp.substring(0,4)
+                    val isAllNumeric = cardExpiryDate.all { it.isDigit() }
+                    if (isAllNumeric && cardExpiryDate.toInt() < thisMonth) {
                         dialogProvider.hideProgressBar()
                         renderTransactionFailure("Invalid Card")
-
+                        return@launch
+                    } else if(!isAllNumeric) {
+                        dialogProvider.hideProgressBar()
+                        renderTransactionFailure("Invalid Expiry Format")
                         return@launch
                     }
 

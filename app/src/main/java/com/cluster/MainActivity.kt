@@ -21,7 +21,7 @@ class MainActivity : CreditClubActivity(R.layout.activity_main) {
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment)
         val fragment = navHostFragment?.childFragmentManager?.fragments?.get(0)
 
-        if (fragment == null || fragment !is CreditClubFragment || !fragment.onBackPressed()) super.onBackPressed()
+        if (fragment == null || fragment !is CreditClubFragment || !fragment.onBackPressed())  super.onBackPressed()
     }
 
     override fun onDestroy() {

@@ -10,7 +10,7 @@ public class EmvConfig {
     public static final byte[] TRANS_CURRENCY_CODE = ByteUtils.hexString2ByteArray("0566");
     public static final byte TRANS_CURRENCY_EXP = 0x02;
     public static final byte[] TERMINAL_TRANS_PREDICABLE = ByteUtils.hexString2ByteArray("36000000");
-    public static final byte[] TERMINAL_CAPABILITIES = ByteUtils.hexString2ByteArray("E0F0C8");
+    public static final byte[] TERMINAL_CAPABILITIES = ByteUtils.hexString2ByteArray("E060C8");
     public static final byte[] TRANS_REFER_CURRENCY_CODE = ByteUtils.hexString2ByteArray("0566");
     public static final byte TRANS_REFER_CURRENCY_EXP = 0x02;
     public static final boolean FORCE_ONLINE = true;

@@ -79,10 +79,10 @@ fun CTGoKollect(
                 dialogProvider.showProgressBar("Calculating fee...")
                 val (response, error) = safeRunIO {
                     cardTransferService.getGoKollectCTFee(
+                        reference = goKollectPaymentDetails?.retrievalReferenceNumber.orEmpty(),
                         institutionCode = localStorage.institutionCode!!,
-                        phoneNumber = localStorage.agentPhone!!,
+                        agentPhoneNumber = localStorage.agentPhone!!,
                         amount = transferAmountString,
-                        transactionType = "GoKollectPayment"
                     )
                 }
                 dialogProvider.hideProgressBar()
