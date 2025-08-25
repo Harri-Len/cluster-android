@@ -56,7 +56,7 @@ object PWTNotificationWorker {
                                 ringOut(context = context)
                             }
                             notification.message?.let { popUpService.showNotification(it) }
-                            Toast.makeText(context, notification.message ?: "", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, notification.message ?: "", Toast.LENGTH_LONG).show()
                         }
 
                         val (readResponse, error) = safeRunSuspend {
