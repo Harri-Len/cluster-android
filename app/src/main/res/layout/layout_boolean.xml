@@ -48,7 +48,7 @@
 
             <Button
                 android:id="@+id/btn_yes"
-                style="@style/AppButton.Round.Primary"
+                style="@style/AppButton.Round.Accent"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:max="5"

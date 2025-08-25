@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.text.TextUtils
 import android.view.View
+import android.widget.Toast
 import androidx.core.content.edit
 import androidx.databinding.library.BuildConfig
 import coil.imageLoader
@@ -185,17 +186,30 @@ class LoginActivity : CreditClubActivity(R.layout.activity_login) {
         val questions = surveyQuestions ?: return
         if (questions.isEmpty()) return
 
-        SurveyDialog.create(this, questions, localStorage.surveyTitle,
+        ioScope.launch {
+            val (response, error) = safeRunIO {
+                surveyClient.service.getSurveyQuestions(
+                    localStorage.agent?.agentCode.toString(),
+                    localStorage.institutionCode.toString()
+                )
+            }
+
+            if (response?.allowCancellation != null) {
+                localStorage.allowCancellation = response.allowCancellation!!
+            }
+        }
+
+        SurveyDialog.create(this, questions, localStorage.surveyTitle, localStorage.allowCancellation,
             onCloseButtonClicked = {
-                ioScope.launch {
-                    safeRunIO {
-                        surveyClient.service.cancelSurvey(
-                            surveyId = questions[0].surveyId,
-                            userId = localStorage.agent?.agentCode.toString(),
-                            institutionCode = localStorage.institutionCode
-                        )
+                    ioScope.launch {
+                        safeRunIO {
+                            surveyClient.service.cancelSurvey(
+                                surveyId = questions[0].surveyId,
+                                userId = localStorage.agent?.agentCode.toString(),
+                                institutionCode = localStorage.institutionCode
+                            )
+                        }
                     }
-                }
             }) {
             onSubmit { data ->
                 ioScope.launch {

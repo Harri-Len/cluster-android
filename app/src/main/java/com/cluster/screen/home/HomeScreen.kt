@@ -24,7 +24,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
@@ -46,7 +45,6 @@ import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.data.prefs.LocalStorage.Companion.FUNDS_TRANSFER_COMMERCIAL_BANK
 import com.cluster.core.data.prefs.LocalStorage.Companion.LOCAL_FUNDS_TRANSFER
 import com.cluster.core.data.prefs.LocalStorage.Companion.REPORT_CODE
-import com.cluster.core.ui.CreditClubActivity
 import com.cluster.core.ui.CreditClubFragment
 import com.cluster.core.util.delegates.getArrayList
 import com.cluster.ui.rememberBean

@@ -8,14 +8,19 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.cluster.core.data.prefs.LocalStorage
 import com.cluster.core.ui.widget.DialogProvider
+import com.cluster.core.util.delegates.getArrayList
 import com.cluster.core.util.localStorage
+import com.cluster.pos.extension.posConfig
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.core.parameter.parametersOf
+
+private const val KEY_ACTIVATED = "ACTIVATED"
 
 class SplashScreenActivity : AppCompatActivity(R.layout.activity_splashscreen) {
     private val mainScope = MainScope()
@@ -43,11 +48,13 @@ class SplashScreenActivity : AppCompatActivity(R.layout.activity_splashscreen) {
     }
 
     private suspend fun loadPage() {
+        val isNotActivated = localStorage.getString(KEY_ACTIVATED, null) == null
         delay(3000)
-        val nextActivity = if (localStorage.getString("ACTIVATED", null) == null) {
-            AgentActivationActivity::class.java
-        } else {
-            LoginActivity::class.java
+
+        val nextActivity = when {
+            isNotActivated  -> AgentActivationActivity::class.java
+            !localStorage.isLoginWithPasswordEnabled && localStorage.agent != null && localStorage.authorizationToken != null-> MainActivity::class.java
+            else -> LoginActivity::class.java
         }
         val intent = Intent(
             this@SplashScreenActivity,

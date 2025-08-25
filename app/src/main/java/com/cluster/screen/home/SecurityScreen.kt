@@ -164,7 +164,7 @@ fun SecurityScreen(
             return@validateLoginPin
         }
         if (collectLoginPin.length != 6) {
-            dialogProvider.showErrorAndWait("Transaction pin must be 6 digits")
+            dialogProvider.showErrorAndWait("Login pin must be 6 digits")
             return@validateLoginPin
         }
         loginPin = collectLoginPin

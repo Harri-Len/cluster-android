@@ -30,7 +30,7 @@ android {
     buildTypes {
         release {
             consumerProguardFiles 'proguard-rules.pro'
-            buildConfigField("String", "API_HOST", "\"https://www.cluster.africa\"")
+            buildConfigField("String", "API_HOST", "\"hhttps://clustersurveys.qoreonline.com\"")
         }
         staging {
             matchingFallbacks = ['release', 'debug']

@@ -27,3 +27,4 @@ buildCache {
         isEnabled = false
     }
 }
+include(":morefun")
