@@ -2,4 +2,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.appzone.morefun">
 
+    <application android:hasCode="true">
+        <provider
+            android:name="com.appzone.morefun.MorefunPosManagerProvider"
+            android:authorities="${applicationId}.MorefunPosManagerProvider"
+            android:enabled="true"
+            android:exported="false" />
+
+        <provider
+            android:authorities="${applicationId}.MorefunServiceProvider"
+            android:name="com.appzone.morefun.MorefunServiceProvider"
+            android:enabled="true"
+            android:exported="false"
+            />
+    </application>
+
 </manifest>

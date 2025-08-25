@@ -1,6 +1,7 @@
 package com.appzone.trident_s680
 
 import android.content.Context
+import android.os.Build
 import android.util.Log
 import com.appzone.trident_s680.emv.EmvUtils
 import com.cluster.core.ui.CreditClubActivity
@@ -145,7 +146,8 @@ class TridentPosManager(
         }
         override fun isCompatible(context: Context): Boolean {
             return try{
-                POSDeviceManager.getInstance()
+                val cardDevice = POSDeviceManager.getInstance().iccCardDevice
+                cardDevice.isCardExist
                 true
             }catch (err : Exception){
                 debugOnly { Log.e("TridentPos", err.message, err) }
