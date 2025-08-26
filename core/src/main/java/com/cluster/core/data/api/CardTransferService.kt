@@ -45,12 +45,12 @@ interface CardTransferService {
     @GET("api/CardTransfer/GetBanks")
     suspend fun getBanks(@Query("institutionCode") institutionCode: String?):   Response?
 
-    @GET("api/GoKollect/CardTransfer/GetFee")
+    @GET("api/GoKollect/CardTransfer/GetTransactionFee")
     suspend fun getGoKollectCTFee(
+        @Query("reference") reference: String,
         @Query("institutionCode") institutionCode : String,
-        @Query("phoneNumber") phoneNumber : String,
-        @Query("amount") amount : String,
-        @Query("transactionType") transactionType : String
+        @Query("agentPhoneNumber") agentPhoneNumber : String,
+        @Query("amount") amount : String
     ) : ApiResponse<GetCTFee>
 
     @POST("api/GoKollect/CardTransfer/Initiate")

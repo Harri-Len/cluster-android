@@ -1,6 +1,7 @@
 package com.cluster.screen.goKollect
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -263,6 +264,18 @@ fun GoKollect(
         }
     }
 
+    fun navigateHome(){
+        navController.navigate(Routes.Home) {
+            popUpTo(navController.graph.id) {
+                inclusive = true
+            }
+        }
+    }
+
+    BackHandler {
+        navigateHome()
+    }
+
 
     Column(
         modifier = Modifier
@@ -274,11 +287,7 @@ fun GoKollect(
             onBackPressed = {
                 when (currentPage) {
                     CurrentPage.FirstPage -> {
-                        navController.navigate(Routes.Home) {
-                            popUpTo(navController.graph.id) {
-                                inclusive = true
-                            }
-                        }
+                     navigateHome()
                     }
                     CurrentPage.FourthPage -> {
                         currentPage = CurrentPage.ThirdPage
