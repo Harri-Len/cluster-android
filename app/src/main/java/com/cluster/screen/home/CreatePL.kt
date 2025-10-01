@@ -122,7 +122,7 @@ fun ConfirmPaymentLink(name: String, amount: String, description: String, option
             }
         }
         Spacer(modifier = Modifier.size(8.dp))
-        Button(modifier = Modifier.fillMaxWidth(), onClick = {}, colors = ButtonDefaults.buttonColors(
+        Button(modifier = Modifier.fillMaxWidth(), onClick = {popup = true}, colors = ButtonDefaults.buttonColors(
             backgroundColor = Color(231, 123, 22, 255),
         )) {
             Text(text = "Confirm", color = Color(255,255,255))
