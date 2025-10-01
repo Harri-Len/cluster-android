@@ -56,7 +56,7 @@ class LocalStorage(
     )
 
     var isNfcEnabledOrDisabled: Boolean by booleanStore("enable_nfc", false)
-    var isNotificationSoundEnabledOrDisabled: Boolean by booleanStore("notification_sound", false)
+    var isNotificationSoundEnabledOrDisabled: Boolean by booleanStore("notification_sound", true)
     var isEmailPreferenceEnabledOrDisabled: Boolean by booleanStore("new_email_preference_5", false)
     var surveyTitle : String by valueStore("Survey_Title", "")
     var allowCancellation : Boolean by booleanStore("allowCancellation", false)

@@ -40,6 +40,17 @@ fun PrintJobScope.logo(
     printGray = printGray,
 )
 
+fun PrintJobScope.goKollectLogo(
+    walkPaperAfterPrint: Int = 20,
+    align: Alignment = Alignment.MIDDLE,
+    printGray: Int = 5,
+) = image(
+    drawable = R.drawable.cc_gokollect_printer_logo,
+    walkPaperAfterPrint = walkPaperAfterPrint,
+    align = align,
+    printGray = printGray,
+)
+
 fun PrintJobScope.logoUrl(
     bitmap: Bitmap,
     walkPaperAfterPrint : Int = 20,

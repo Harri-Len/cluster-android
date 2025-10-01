@@ -17,10 +17,10 @@ interface SurveyService {
         @Query("institutionCode") institutionCode: String,
     ): SurveyResponseData<List<SurveyQuestion>>
 
-    @POST("api/Survey/CancelSurvey/{surveyId}/{userId}")
+    @POST("api/Survey/CancelSurvey/{surveyId}")
     suspend fun cancelSurvey(
         @Path("surveyId") surveyId : Int,
-        @Path("userId") userId : String,
+        @Query("userId") userId : String,
         @Query("institutionCode") institutionCode: String?
     ) : Boolean
 

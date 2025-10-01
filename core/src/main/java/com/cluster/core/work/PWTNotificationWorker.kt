@@ -1,6 +1,7 @@
 package com.cluster.core.work
 
 import android.content.Context
+import android.widget.Toast
 import com.cluster.core.data.api.NotificationService
 import com.cluster.core.data.model.NotificationRequest
 import com.cluster.core.data.model.NotificationResponse
@@ -55,6 +56,7 @@ object PWTNotificationWorker {
                                 ringOut(context = context)
                             }
                             notification.message?.let { popUpService.showNotification(it) }
+                            Toast.makeText(context, notification.message ?: "", Toast.LENGTH_LONG).show()
                         }
 
                         val (readResponse, error) = safeRunSuspend {
