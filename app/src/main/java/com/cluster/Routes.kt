@@ -34,6 +34,9 @@ object Routes {
     const val AgentLoanHistory = "agent/loan/history"
     const val OverdraftQualify = "agent/loan/overdraftQualify"
     const val Preferences = "home/notificationSettings"
+    const val PaymentLinks = "home/paymentlinks"
+    const val CreatePaymentLink = "paymentlinks/create"
+    const val ConfirmPaymentLink = "paymentlinks/confirm"
 
     fun supportConversation(reference: String, title: String) =
         "support/cases/${reference}/${title}/thread"

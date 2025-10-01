@@ -28,6 +28,9 @@ import com.cluster.screen.cardlesswithdrawal.USSDTokenScreen
 import com.cluster.screen.goKollect.CTGoKollect
 import com.cluster.screen.goKollect.GoKollect
 import com.cluster.screen.goKollect.PWTGokollect
+import com.cluster.screen.home.ConfirmPaymentLink
+import com.cluster.screen.home.CreatePaymentLink
+import com.cluster.screen.home.PaymentLinks
 import com.cluster.screen.home.SecurityScreen
 import com.cluster.screen.loan.AgentLoanHistoryScreen
 import com.cluster.screen.loan.AgentLoanRequestScreen
@@ -141,6 +144,13 @@ fun NavGraphBuilder.clusterNavigation(
             navController = navController,
             preferences = preferences
         )
+    }
+    composable(Routes.PaymentLinks) {
+        PaymentLinks(navigator = navController)
+    }
+
+    composable(Routes.CreatePaymentLink) {
+        CreatePaymentLink(navigator = navController)
     }
     
     composable(Routes.PinChange) {

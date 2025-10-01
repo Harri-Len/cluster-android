@@ -336,7 +336,8 @@
     <string name="transaction_summary">Please enter your PIN to cash out =N=<b>%s</b></string>
     <string name="title_activity_card_hotlist">Card Hot-list</string>
     <string name="customize_your_experience_and_settings">Customize your experience and settings</string>
-
+    <string name="payment_links">Payment links</string>
+    <string name="manage_your_payment_links">Manage your payment links</string>
     <string name="card_pan">Card PAN</string>
     <string name="card_pan_hint">Enter Card PAN&#8230;</string>
     <string name="account_number">Account Number</string>

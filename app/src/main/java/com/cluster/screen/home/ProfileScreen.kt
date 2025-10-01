@@ -260,6 +260,16 @@ fun ProfileScreen(
                 }
             )
         }
+        item {
+            NavigationRow(
+                title = stringResource(id = R.string.payment_links),
+                titleDescription = stringResource(id = R.string.manage_your_payment_links),
+                painter = painterResource(id = R.drawable.payment_links),
+                onClick = {
+                    composeNavController.navigate(Routes.PaymentLinks)
+                }
+            )
+        }
 
         item {
             Spacer(modifier = Modifier.height(20.dp))
