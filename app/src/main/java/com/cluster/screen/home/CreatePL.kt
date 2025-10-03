@@ -108,7 +108,7 @@ fun CreatePaymentLink(navigator: NavController, linker: SharedViewModel = viewMo
 }
 
 @Composable
-fun ConfirmPaymentLink(name: String, amount: String, description: String, option: String) {
+fun ConfirmPaymentLink(name: String, amount: String, description: String, option: String, navigator: NavController) {
     var popup by remember { mutableStateOf(false) }
 
     Column (modifier = Modifier.fillMaxSize()) {
@@ -141,7 +141,10 @@ fun ConfirmPaymentLink(name: String, amount: String, description: String, option
                             textAlign = TextAlign.Center
                         ), onClick = {null})
                         Spacer(modifier = Modifier.size(9.dp))
-                        Button(onClick = {popup = false}, colors = ButtonDefaults.buttonColors(
+                        Button(onClick = {
+                            popup = false,
+                            navigator.navigate(Routes.PaymentLinks)
+                        }, colors = ButtonDefaults.buttonColors(
                             backgroundColor = Color(231,123,22,255)
                         )) {
                             Text(text = "Close")
